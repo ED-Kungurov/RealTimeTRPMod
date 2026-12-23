@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "heat_metal",
+  "nameRu": "Раскаленный металл",
+  "nameEn": "Heat Metal",
+  "descriptionRu": "Вы выбираете металлический предмет в пределах дистанции (доспех или оружие). Цель получает 2к8 урона огнем гарантированно. Если цель держит предмет, она должна совершить спасбросок Телосложения, иначе выпустит предмет, прерывая вашу концентрацию. На последующих ходах при активной концентрации вы можете нанести этот урон повторно бонусным действием без траты ячеек.",
+  "descriptionEn": "Choose a manufactured metal object, such as a metal suit of armor or a weapon, that you can see within range. The target takes 2d8 fire damage. If it is holding the object, it must make a Constitution saving throw or drop it. If they drop it, concentration ends. On subsequent turns while concentrating, you can deal the damage again as a bonus action without spending a slot.",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 1,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "druid"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 90.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "68f2aaf7",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "c295ee44",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "4addaab7",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a9a89add",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "63980b32",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "605b3919",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "7d648833",
+            "type": "TAG_MATERIAL_CONSUMED",
+            "params": {},
+            "slots": {},
+            "children": [
+              {
+                "uid": "8eaf5f2b",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:emerald",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "2b5ddea7",
+        "type": "FLOW_REPEAT",
+        "params": {
+          "count": "5"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "8dbc3afb",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "2",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "FIRE",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "7c578507",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "SELECTED",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "034540b7",
+            "type": "FLOW_WAIT",
+            "params": {
+              "seconds": "2.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "8da6bdc4",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "165c111b",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "thorn_whip",
+  "nameRu": "Терновый кнут",
+  "nameEn": "Thorn Whip",
+  "descriptionRu": "Вы создаете длинный покрытый шипами кнут из лозы. Совершите атаку заклинанием против цели. При попадании наносит 1d6 колющего урона и притягивает цель размером не больше Большого на расстояние до 5 блоков ближе к вам.",
+  "descriptionEn": "Create a long, vine-like whip covered in thorns. Perform a spell attack against a target. On hit, deal 1d6 piercing damage and pull the target up to 5 blocks closer if it is Large or smaller.",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "druid"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 30.0,
+    "maxTargets": 1
+  },
+  "resolution": {
+    "type": "SPELL_ATTACK",
+    "projectiles": 1
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "DAMAGE",
+      "diceCount": 1,
+      "diceSides": 6,
+      "cantripScaling": true,
+      "damageType": "PIERCING"
+    },
+    {
+      "trigger": "ON_HIT",
+      "type": "PULL",
+      "strength": 0.9,
+      "verticalBoost": 0.15
+    }
+  ],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14,
+    "spread": 0.15,
+    "speed": 0.03,
+    "castSound": "minecraft:entity.fishing_bobber.throw"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "29a4c279",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "f97a5f35",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "be8945e5",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cb2d9212",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "030b413b",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "1",
+          "sides": "6",
+          "flat": "0",
+          "damageType": "PIERCING",
+          "upcastDice": "0",
+          "addSpellMod": "false",
+          "cantripScale": "true",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "e7d1ec56",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "30.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "150352b4",
+        "type": "EFF_MOVE",
+        "params": {
+          "moveType": "PULL",
+          "strength": "0.9",
+          "vertical": "0.15"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "e7d1ec56",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "30.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "e98dd00c",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.fishing_bobber.throw",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "7c17ba75",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BEAM",
+          "count": "14",
+          "spread": "0.15",
+          "speed": "0.03",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "7724acd4",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

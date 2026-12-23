@@ -1,0 +1,242 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "moonbeam",
+  "nameRu": "Лунный луч",
+  "nameEn": "Moonbeam",
+  "descriptionRu": "Серебристый луч бледного света сияет сверху вниз в цилиндре радиусом 2 блока и высотой 20 блоков. Цилиндр освещен тусклым светом. Когда существо входит в область заклинания, оно окутывается призрачным пламенем и должно совершить спасбросок Телосложения, получая 2к10 урона излучением при провале или половину этого урона при успехе. На последующих ходах при активной концентрации вы можете повторно использовать заклинание, чтобы переместить луч в сторону ближайшей цели до 30 блоков без траты ячеек.",
+  "descriptionEn": "A silvery beam of pale light shines down in a 2-block radius, 20-block-high cylinder. The cylinder is illuminated with dim light. When a creature enters the spell's area, it is engulfed in ghostly flames and must make a Constitution saving throw, taking 2d10 radiant damage on a failed save, or half as much on a successful one. On subsequent turns while concentrating, you can use an action to move the beam up to 30 blocks towards the nearest hostile target without spending a slot.",
+  "iconPreset": "moonbeam",
+  "school": "EVOCATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 1,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "druid"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 180.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "f230d9ec",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "ea34c9f4",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1747ebf3",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b4428551",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "98d08139",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6ec7a53d",
+            "type": "TAG_MATERIAL_CONSUMED",
+            "params": {},
+            "slots": {},
+            "children": [
+              {
+                "uid": "e4d9b15a",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:emerald",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "4a50ae55",
+        "type": "FLOW_REPEAT",
+        "params": {
+          "count": "6"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "7b25e883",
+            "type": "CHECK_SAVING_THROW",
+            "params": {
+              "saveStat": "CONSTITUTION",
+              "onSuccess": "HALF_DAMAGE",
+              "disadvUndeadFiend": "false"
+            },
+            "slots": {
+              "target": {
+                "uid": "2c0d051f",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "AOE_POINT",
+                  "rangeFeet": "120",
+                  "aoeShape": "CYLINDER",
+                  "aoeSizeFeet": "10",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [
+              {
+                "uid": "c0112128",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "2",
+                  "sides": "10",
+                  "flat": "0",
+                  "damageType": "RADIANT",
+                  "upcastDice": "1",
+                  "addSpellMod": "false",
+                  "cantripScale": "false",
+                  "lifesteal": "0.0"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "f2ac63df",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "60",
+                      "aoeShape": "SPHERE",
+                      "aoeSizeFeet": "15",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "c0028847",
+            "type": "FLOW_WAIT",
+            "params": {
+              "seconds": "2.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "5e9dd113",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "9efbb7d4",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

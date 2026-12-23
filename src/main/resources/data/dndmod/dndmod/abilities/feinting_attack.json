@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "MANEUVER",
+  "id": "feinting_attack",
+  "nameRu": "Атака с финтом",
+  "nameEn": "Feinting Attack",
+  "descriptionRu": "Вы тратите одну кость превосходства 1 бонусным действием, чтобы совершить финт против существа в пределах 4.5 блоков. Следующий бросок атаки по нему в течение 12 сек. совершается с преимуществом. При попадании кость превосходства добавляется к урону.",
+  "descriptionEn": "You spend one superiority die as a bonus action to feint against a creature within 4.5 blocks. Your next attack roll against it within 12 seconds has advantage. On a hit, adds the superiority die to the damage.",
+  "builtinBehavior": "",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": false,
+  "allowedClasses": [
+    "warrior"
+  ],
+  "minLevel": 3,
+  "autoKnown": false,
+  "maneuver": {
+    "superiorityDieCost": 1,
+    "addSuperiorityDieToEffect": true,
+    "requiresBattleMaster": true
+  },
+  "runtime": {
+    "executionMode": "INSTANT",
+    "weaponMeleeOnly": true,
+    "consumeOnTrigger": true
+  },
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 10.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:crit",
+    "particleCount": 12
+  },
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "4e807c06",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "978ac76b",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "MANEUVER"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6e794beb",
+            "type": "RES_SUPERIORITY_DIE",
+            "params": {
+              "amount": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "311f528d",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "0ed37c12",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "0007d922",
+            "type": "TAG_MIN_LEVEL",
+            "params": {
+              "minLevel": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d63ef3ae",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warrior"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "5d547977",
+        "type": "EFF_ADVANTAGE",
+        "params": {
+          "advantageMode": "ATTACK_ADV",
+          "seconds": "6",
+          "consumeOnUse": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "a3a27f67",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "e974c3de",
+        "type": "FLOW_ON_EVENT",
+        "params": {
+          "event": "MELEE_HIT",
+          "duration": "6",
+          "consume": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "c73963e1",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "1",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "SLASHING",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "0d12fe00",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "90d42a91",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "12",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "4c56bbde",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:crit",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

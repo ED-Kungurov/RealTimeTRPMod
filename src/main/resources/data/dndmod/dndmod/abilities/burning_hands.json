@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "burning_hands",
+  "nameRu": "Огненные ладони",
+  "nameEn": "Burning Hands",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "CONE",
+    "aoeSizeFeet": 15.0,
+    "maxTargets": 12,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 3,
+      "diceSides": 6,
+      "upcastDiceCount": 1,
+      "damageType": "FIRE"
+    }
+  ],
+  "vfx": {
+    "shape": "CONE",
+    "particleId": "minecraft:flame",
+    "particleCount": 26,
+    "spread": 0.4,
+    "speed": 0.08,
+    "castSound": "minecraft:entity.blaze.shoot"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "64308efe",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "4b691414",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a3d83ff3",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d62dddcc",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "05fa787b",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "3",
+          "sides": "6",
+          "flat": "0",
+          "damageType": "FIRE",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "5aa60830",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "CONE",
+              "aoeSizeFeet": "15.0",
+              "maxTargets": "12",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "db61a46a",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.blaze.shoot",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "f0c1bef3",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "CONE",
+          "count": "26",
+          "spread": "0.4",
+          "speed": "0.08",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "9ed3ede8",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:flame",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

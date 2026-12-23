@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "water_walk",
+  "nameRu": "Хождение по воде",
+  "nameEn": "Water Walk",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "druid",
+    "cleric",
+    "ranger",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 45.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "8e7808bf",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "13ee709b",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e0bc08f2",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f6676140",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "0e42d3fd",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "9fabe4b1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e653a16a",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "ranger"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "26867a4b",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "bcb6279f",
+        "type": "EFF_APPLY_STATUS",
+        "params": {
+          "effectId": "dndmod:water_walk",
+          "seconds": "300",
+          "amplifier": "0",
+          "showIcon": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "cedab931",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "30",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "5294ff9c",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "3fdd82d3",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

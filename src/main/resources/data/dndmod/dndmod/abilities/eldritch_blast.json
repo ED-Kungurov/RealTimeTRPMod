@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "eldritch_blast",
+  "nameRu": "Мистический заряд",
+  "nameEn": "Eldritch Blast",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "eldritch_blast",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "warlock"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 180.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "11e63489",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "b2773f0f",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "9f1affbf",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "65b4a976",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1e2c4c77",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "961be4d7",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "3a79304f",
+        "type": "CHECK_SPELL_ATTACK",
+        "params": {},
+        "slots": {
+          "target": {
+            "uid": "c9f4a758",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "120",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "52c25976",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "1",
+              "sides": "10",
+              "flat": "0",
+              "damageType": "FORCE",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "true",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "22111eaa",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "574ef785",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "bceb0cae",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

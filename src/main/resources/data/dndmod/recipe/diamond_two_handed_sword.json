@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "I",
+    "W",
+    "S"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:diamond"
+    },
+    "W": {
+      "item": "minecraft:diamond_sword"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "dndmod:diamond_two_handed_sword"
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "bless",
+  "nameRu": "Благословение",
+  "nameEn": "Bless",
+  "descriptionRu": "Вы благословляете до трёх существ на свой выбор в пределах дистанции. Каждый раз, когда цель совершает бросок атаки или спасбросок, она бросает дополнительный к4 и добавляет его к результату. Требует концентрации. Материал: Бутылёк воды (оставляет пустую колбу). Повышение уровня ячейки позволяет выбрать одну дополнительную цель за каждый круг выше 1-го.",
+  "descriptionEn": "You bless up to three creatures of your choice within range. Whenever a target makes an attack roll or a saving throw before the spell ends, the target can roll a d4 and add the number rolled to the result. Requires concentration. Material: Water Bottle (leaves empty glass bottle). Upcast allows targeting one additional creature per slot level above 1st.",
+  "iconPreset": "",
+  "school": "ENCHANTMENT",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "cleric",
+    "paladin"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 45.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "75f5ca64",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "83889b9e",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e14f54ae",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "238afc70",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "ENCHANTMENT"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1947a754",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5cce7a12",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "paladin"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1a09bd7c",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "fa2b7037",
+        "type": "EFF_ADVANTAGE",
+        "params": {
+          "advantageMode": "ATTACK_ADV",
+          "seconds": "60",
+          "consumeOnUse": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "110b253e",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "30",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "3",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "add24fbc",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "958fb898",
+        "type": "EFF_ADVANTAGE",
+        "params": {
+          "advantageMode": "SAVE_ADV",
+          "seconds": "60",
+          "consumeOnUse": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "cc1799e5",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "30",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "3",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "34a9cdc1",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "d04575db",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "3221d7d9",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

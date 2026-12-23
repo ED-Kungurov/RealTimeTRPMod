@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/amethyst_shard",
+  "overrides": [
+    { "predicate": { "dndmod:ability_id": 0.01 }, "model": "dndmod:item/cloak_of_shadows" },
+    { "predicate": { "dndmod:ability_id": 0.02 }, "model": "dndmod:item/invoke_duplicity" },
+    { "predicate": { "dndmod:ability_id": 0.03 }, "model": "dndmod:item/divine_smite" }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "spider_climb",
+  "nameRu": "Паук",
+  "nameEn": "Spider Climb",
+  "descriptionRu": "Вы касаетесь существа. Цель получает возможность карабкаться по вертикальным поверхностям на 1 час. Требует концентрации. Материал: Паучий глаз.",
+  "descriptionEn": "You touch a creature. The target gains the ability to climb vertical surfaces for 1 hour. Requires concentration. Material: Spider Eye.",
+  "iconPreset": "spider_climb",
+  "school": "TRANSMUTATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 13.5
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "b6b7b1de",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "1a86e280",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "efa0d7d7",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "db66a5a4",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6e213a73",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f815903d",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "254af380",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "918f5c43",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "de92f8d6",
+        "type": "EFF_APPLY_STATUS",
+        "params": {
+          "effectId": "dndmod:spider_climb",
+          "seconds": "180",
+          "amplifier": "0",
+          "showIcon": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "5bcdb733",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "10",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "88fe47ce",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b4bcfd12",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

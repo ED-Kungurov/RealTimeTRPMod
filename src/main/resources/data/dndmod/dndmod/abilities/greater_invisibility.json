@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "greater_invisibility",
+  "nameRu": "Высшая невидимость",
+  "nameEn": "Greater Invisibility",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "greater_invisibility",
+  "school": "ILLUSION",
+  "level": 4,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "wizard",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 13.5
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "3587ca3c",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "2c911dba",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "4"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e9696956",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "25d18320",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "ILLUSION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "77f85b93",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a272560f",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "82aa041a",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dca4e482",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "4682ba40",
+        "type": "EFF_APPLY_STATUS",
+        "params": {
+          "effectId": "minecraft:invisibility",
+          "seconds": "60",
+          "amplifier": "0",
+          "showIcon": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "192058c0",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "c47837ca",
+        "type": "EFF_ADVANTAGE",
+        "params": {
+          "advantageMode": "ATTACK_ADV",
+          "seconds": "60",
+          "consumeOnUse": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "f39461fc",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "0c5152a2",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "8ba90e66",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "MANEUVER",
+  "id": "parry",
+  "nameRu": "Парирование",
+  "nameEn": "Parry",
+  "descriptionRu": "Когда другое существо наносит вам урон рукопашной атакой (не через спасбросок), вы тратите одну кость превосходства и уменьшаете полученный урон на величину, равную броску кости превосходства + ваш модификатор Ловкости.",
+  "descriptionEn": "When another creature damages you with a melee attack (not a saving throw), you spend one superiority die and reduce the damage taken by the superiority die roll + your Dexterity modifier.",
+  "builtinBehavior": "",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": false,
+  "allowedClasses": [
+    "warrior"
+  ],
+  "minLevel": 3,
+  "autoKnown": false,
+  "maneuver": {
+    "superiorityDieCost": 1,
+    "addSuperiorityDieToEffect": true,
+    "requiresBattleMaster": true
+  },
+  "runtime": {
+    "executionMode": "INSTANT",
+    "weaponMeleeOnly": true,
+    "consumeOnTrigger": true
+  },
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 10.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:crit",
+    "particleCount": 12
+  },
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "8126c742",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "e5baa8ec",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "MANEUVER"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b7601aa0",
+            "type": "RES_SUPERIORITY_DIE",
+            "params": {
+              "amount": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "841810f9",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dab807bc",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e0208bcb",
+            "type": "TAG_MIN_LEVEL",
+            "params": {
+              "minLevel": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "421f4f43",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warrior"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "57a50270",
+        "type": "EFF_RESISTANCE",
+        "params": {
+          "damageType": "ALL",
+          "seconds": "3"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "6f91f774",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "d5bfd304",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "12",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "4c6df792",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:crit",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

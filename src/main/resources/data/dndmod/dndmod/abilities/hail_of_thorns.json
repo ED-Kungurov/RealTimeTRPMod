@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "hail_of_thorns",
+  "nameRu": "Град шипов",
+  "nameEn": "Hail of Thorns",
+  "descriptionRu": "В следующий раз, когда вы попадете по существу дальнобойной атакой оружием, пока активно это заклинание, вокруг цели вылетает град шипов. Цель и все существа в пределах 2,5 блоков от неё должны совершить спасбросок Ловкости, получая 1к10 колющего урона при провале (или половину при успехе). Повышение уровня ячейки увеличивает урон на 1к10 за каждый круг выше 1-го (макс. 6к10).",
+  "descriptionEn": "The next time you hit a creature with a ranged weapon attack before the spell ends, this spell creates a rain of thorns. In addition to the normal effect of the attack, the target and each creature within 2.5 blocks of it must succeed on a Dexterity saving throw or take 1d10 piercing damage (half on success). Upcast increases damage by 1d10 per slot level (max 6d10).",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 1,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "ranger"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "0804ee97",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "0b6a6903",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "4476bf26",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bbada25c",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "CONJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "2ea5ef88",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "ranger"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "54e81a71",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "62972c6f",
+        "type": "FLOW_ON_EVENT",
+        "params": {
+          "event": "RANGED_HIT",
+          "duration": "60",
+          "consume": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "cef70ee8",
+            "type": "CHECK_SAVING_THROW",
+            "params": {
+              "saveStat": "DEXTERITY",
+              "onSuccess": "HALF_DAMAGE",
+              "disadvUndeadFiend": "false"
+            },
+            "slots": {
+              "target": {
+                "uid": "0e5b1185",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "AOE_POINT",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "10",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [
+              {
+                "uid": "8b16ef85",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "1",
+                  "sides": "10",
+                  "flat": "0",
+                  "damageType": "PIERCING",
+                  "upcastDice": "1",
+                  "addSpellMod": "false",
+                  "cantripScale": "false",
+                  "lifesteal": "0.0"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "5b8f07bb",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "60",
+                      "aoeShape": "SPHERE",
+                      "aoeSizeFeet": "15",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "0b46491b",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "cf6dbf7a",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

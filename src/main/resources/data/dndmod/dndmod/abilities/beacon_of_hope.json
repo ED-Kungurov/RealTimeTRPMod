@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "beacon_of_hope",
+  "nameRu": "Маяк надежды",
+  "nameEn": "Beacon of Hope",
+  "descriptionRu": "Выберите любое количество существ в пределах дистанции. Пока заклинание активно, все цели совершают спасброски Мудрости с преимуществом, а также восстанавливают от любого лечения максимально возможное количество хитов.",
+  "descriptionEn": "Choose any number of creatures within range. For the duration, each target has advantage on Wisdom saving throws and rolls maximum hit points from any healing.",
+  "iconPreset": "",
+  "school": "ABJURATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "cleric"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 45.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "c6623482",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "50162b8e",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "9e6e905b",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d03aa53a",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "ABJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "8f3bfca5",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "0ef41a90",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "1611a095",
+        "type": "EFF_ADVANTAGE",
+        "params": {
+          "advantageMode": "SAVE_ADV",
+          "seconds": "60",
+          "consumeOnUse": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "105e85aa",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "30",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "38b02aec",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "e67ccc16",
+        "type": "EFF_APPLY_STATUS",
+        "params": {
+          "effectId": "minecraft:regeneration",
+          "seconds": "60",
+          "amplifier": "0",
+          "showIcon": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "f8b6d6f3",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "30",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "53703ed9",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "4edfdbbc",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "5644bf0d",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

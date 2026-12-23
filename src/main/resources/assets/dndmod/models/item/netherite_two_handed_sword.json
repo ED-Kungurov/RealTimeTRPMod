@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "dndmod:item/netherite_two_handed_sword"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [ 0, 90, 55 ],
+      "translation": [ 0, 6.0, 0.5 ],
+      "scale": [ 1.7, 1.7, 1.7 ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [ 0, 90, 55 ],
+      "translation": [ 0, 6.0, 0.5 ],
+      "scale": [ 1.7, 1.7, 1.7 ]
+    },
+    "firstperson_righthand": {
+      "rotation": [ 0, -90, 25 ],
+      "translation": [ 1.13, 5.0, 1.13 ],
+      "scale": [ 1.36, 1.36, 1.36 ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [ 0, 90, -25 ],
+      "translation": [ 1.13, 5.0, 1.13 ],
+      "scale": [ 1.36, 1.36, 1.36 ]
+    },
+    "gui": {
+      "rotation": [ 0, 0, 0 ],
+      "translation": [ 0, 0, 0 ],
+      "scale": [ 1.45, 1.45, 1.45 ]
+    }
+  }
+}

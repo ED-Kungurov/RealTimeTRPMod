@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "poison_spray",
+  "nameRu": "Ядовитые брызги",
+  "nameEn": "Poison Spray",
+  "descriptionRu": "Вы простираете руку к существу, видимому в пределах дистанции, и выпускаете из ладони клубы токсичного газа. Существо должно преуспеть в спасброске Телосложения, иначе оно получит урон ядом 1к12.",
+  "descriptionEn": "You extend your hand toward a creature you can see within range and project a puff of noxious gas from your palm. The creature must succeed on a Constitution saving throw or take 1d12 poison damage.",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "druid",
+    "warlock",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 10.0,
+    "maxTargets": 1
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "CONSTITUTION",
+    "onSaveSuccess": "NONE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 1,
+      "diceSides": 12,
+      "cantripScaling": true,
+      "damageType": "POISON"
+    }
+  ],
+  "vfx": {
+    "shape": "CONE",
+    "particleId": "minecraft:witch",
+    "particleCount": 18,
+    "spread": 0.3,
+    "speed": 0.05,
+    "castSound": "minecraft:entity.evoker.cast_spell"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "d4f4045b",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "523656fa",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a2f193d9",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "CONJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f8faaf9e",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "2391a831",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ebf1190c",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "8cdc5c88",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "2f4fc698",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "1",
+          "sides": "12",
+          "flat": "0",
+          "damageType": "POISON",
+          "upcastDice": "0",
+          "addSpellMod": "false",
+          "cantripScale": "true",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "059686b7",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "10.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "850be188",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.evoker.cast_spell",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "c2c3aa89",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "CONE",
+          "count": "18",
+          "spread": "0.3",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b1a563c9",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:witch",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="dndmod"
+version="1.0.0"
+displayName="DnD Mod"
+authors="DnD Mod Team"
+description='''
+Мод добавляет систему создания персонажа D&D: выбор класса, расы и имени.
+'''
+
+[[mixins]]
+config="dndmod.mixins.json"
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[dependencies.dndmod]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.234,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.dndmod]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

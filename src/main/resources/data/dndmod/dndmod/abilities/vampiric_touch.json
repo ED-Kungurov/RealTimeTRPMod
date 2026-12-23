@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "vampiric_touch",
+  "nameRu": "Прикосновение вампира",
+  "nameEn": "Vampiric Touch",
+  "descriptionRu": "Касание вашей окутанной тенями рукой может вытягивать жизненные силы у других. Вы совершаете атаку заклинанием, нанося 3к6 урона некротической энергией при попадании и восстанавливая хиты в размере половины нанесенного урона. Пока активна концентрация (до 1 мин), вы можете повторять эту атаку без траты ячеек.",
+  "descriptionEn": "The touch of your shadow-wreathed hand can siphon life force from others. Make a spell attack, dealing 3d6 necrotic damage on a hit and healing yourself for half of that amount. While concentrating (up to 1 min), you can make this attack again on subsequent turns without spending a slot.",
+  "iconPreset": "",
+  "school": "NECROMANCY",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "warlock"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 13.5
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "a8368d80",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "f54a6093",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f2973aeb",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "0801d74d",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "NECROMANCY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6497586f",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cc0b6e77",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5c531591",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "d0e8a7b5",
+        "type": "CHECK_SPELL_ATTACK",
+        "params": {},
+        "slots": {
+          "target": {
+            "uid": "d6085e85",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "10",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "330a9397",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "3",
+              "sides": "6",
+              "flat": "0",
+              "damageType": "NECROTIC",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.5"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "299abc13",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "81d9244b",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "ba218bca",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "mislead",
+  "nameRu": "Фальшивый двойник",
+  "nameEn": "Mislead",
+  "descriptionRu": "Вы становитесь невидимым и создаете на своем месте иллюзорного двойника, повторяющего ваши движения. Вы можете перекастовать заклинание для переноса сознания в двойника и обратно.",
+  "descriptionEn": "You become invisible and spawn an illusionary double at your position that replicates your movement. You can recast to project consciousness into the double and back.",
+  "iconPreset": "mislead",
+  "school": "ILLUSION",
+  "level": 5,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "wizard"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "5954dc84",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "5e84a866",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "5"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d3a60dc5",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5d13c6e0",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "ILLUSION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "c25afdf1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a7ccf5ec",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "c202116a",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "84ea59a9",
+        "type": "EFF_WORLD_UTILITY",
+        "params": {
+          "action": "CLONE_DECOY",
+          "seconds": "60",
+          "amount": "1"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "aebad7e5",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "788c9f67",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "1228e35d",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

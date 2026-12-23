@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "misty_step",
+  "nameRu": "Туманный шаг",
+  "nameEn": "Misty Step",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 2,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 30.0,
+    "includeCaster": true
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [
+    {
+      "trigger": "ON_CAST",
+      "type": "TELEPORT"
+    }
+  ],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:witch",
+    "particleCount": 22,
+    "spread": 0.4,
+    "speed": 0.06,
+    "castSound": "minecraft:entity.enderman.teleport"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "51729c07",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "738a1c7c",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ee889e62",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "03da15be",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "CONJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "51d1de82",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "68984b15",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "458b13cd",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "17b6966a",
+        "type": "EFF_MOVE",
+        "params": {
+          "moveType": "TELEPORT",
+          "strength": "1.2",
+          "vertical": "0.25"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "bd469d03",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELF",
+              "rangeFeet": "30.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "e253c09d",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.enderman.teleport",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "a06b48dc",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "22",
+          "spread": "0.4",
+          "speed": "0.06",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "9220558a",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:witch",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

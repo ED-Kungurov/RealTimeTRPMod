@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "lightning_arrow",
+  "nameRu": "Молниевая стрела",
+  "nameEn": "Lightning Arrow",
+  "descriptionRu": "Ваша следующая дальнобойная атака оружием наносит 4к8 урона электричеством при попадании или половину при промахе. Вне зависимости от попадания, все существа в пределах 5 блоков от цели должны совершить спасбросок Ловкости, получая 2к8 урона электричеством при провале или половину при успехе. Концентрация до 1 мин.",
+  "descriptionEn": "Your next ranged weapon attack deals 4d8 lightning damage on a hit, or half on a miss. In either case, creatures within 5 blocks of the target must make a Dexterity save, taking 2d8 lightning damage on a failure, or half on a success. Concentration up to 1 min.",
+  "iconPreset": "lightning_arrow",
+  "school": "TRANSMUTATION",
+  "level": 3,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "ranger"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "e47653a8",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "d563e912",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5e90e622",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d00272a7",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "84c43494",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "ranger"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "fd1567fe",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "3c5c7a8f",
+        "type": "FLOW_ON_EVENT",
+        "params": {
+          "event": "RANGED_HIT",
+          "duration": "60",
+          "consume": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b58fb64d",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "4",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "LIGHTNING",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "f4da4a4b",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "d8c98234",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "69e663f1",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

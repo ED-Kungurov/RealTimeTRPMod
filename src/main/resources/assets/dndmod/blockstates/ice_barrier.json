@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "age=0": { "model": "dndmod:block/ice_barrier_age0" },
+    "age=1": { "model": "dndmod:block/ice_barrier_age1" },
+    "age=2": { "model": "dndmod:block/ice_barrier_age2" },
+    "age=3": { "model": "dndmod:block/ice_barrier_age3" },
+    "age=4": { "model": "dndmod:block/ice_barrier" }
+  }
+}

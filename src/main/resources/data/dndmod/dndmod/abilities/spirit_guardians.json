@@ -1,0 +1,270 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "spirit_guardians",
+  "nameRu": "Стражи духа",
+  "nameEn": "Spirit Guardians",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "cleric"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "f8214f14",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "f041654e",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "0165d6ab",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "825e23a4",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "CONJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "73e2e042",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "230a8bda",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "144e253c",
+        "type": "FLOW_REPEAT",
+        "params": {
+          "count": "6"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "6d766af9",
+            "type": "CHECK_SAVING_THROW",
+            "params": {
+              "saveStat": "WISDOM",
+              "onSuccess": "HALF_DAMAGE",
+              "disadvUndeadFiend": "false"
+            },
+            "slots": {
+              "target": {
+                "uid": "58afc697",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "AOE_SELF",
+                  "rangeFeet": "0",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {
+                  "behavior": {
+                    "uid": "0d57a53d",
+                    "type": "TAG_BEHAVIOR",
+                    "params": {
+                      "behavior": "HOSTILE"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                },
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [
+              {
+                "uid": "b6770493",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "3",
+                  "sides": "8",
+                  "flat": "0",
+                  "damageType": "RADIANT",
+                  "upcastDice": "1",
+                  "addSpellMod": "false",
+                  "cantripScale": "false",
+                  "lifesteal": "0.0"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "d4241384",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "60",
+                      "aoeShape": "SPHERE",
+                      "aoeSizeFeet": "15",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              },
+              {
+                "uid": "e294988e",
+                "type": "EFF_APPLY_STATUS",
+                "params": {
+                  "effectId": "minecraft:slowness",
+                  "seconds": "3",
+                  "amplifier": "0",
+                  "showIcon": "true"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "073a8593",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "60",
+                      "aoeShape": "SPHERE",
+                      "aoeSizeFeet": "15",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "c4a62be7",
+            "type": "FLOW_WAIT",
+            "params": {
+              "seconds": "2.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "6ec20d0f",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "d60b993d",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

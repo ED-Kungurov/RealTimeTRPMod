@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "healing_word",
+  "nameRu": "Лечащее слово",
+  "nameEn": "Healing Word",
+  "descriptionRu": "Выбранное вами существо в пределах дистанции восстанавливает количество хитов, равное 1к4 + модификатор вашей базовой характеристики. Не действует на нежить и конструктов. Повышение уровня ячейки увеличивает лечение на 1к4 за каждый круг выше 1-го.",
+  "descriptionEn": "A creature of your choice that you can see within range regains hit points equal to 1d4 + your spellcasting ability modifier. This spell has no effect on undead or constructs. Upcast increases healing by 1d4 per slot level above 1st.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "druid",
+    "cleric"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 60.0,
+    "maxTargets": 1,
+    "selfTargetableOnAir": true,
+    "includeCaster": true,
+    "targetFilter": "SELF_AND_ALLIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "HEAL",
+      "diceCount": 1,
+      "diceSides": 4,
+      "addSpellMod": true,
+      "upcastDiceCount": 1
+    }
+  ],
+  "vfx": {
+    "shape": "TARGET_HALO",
+    "particleId": "minecraft:heart",
+    "particleCount": 10,
+    "spread": 0.35,
+    "speed": 0.03,
+    "castSound": "minecraft:block.beacon.activate",
+    "impactSound": "minecraft:entity.experience_orb.pickup"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "ed0857ad",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "7e5675ec",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "03faef8b",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "da78c619",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ac930fe1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "c82a64b8",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6e5d99a7",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "b16ecc2f",
+        "type": "EFF_HEAL",
+        "params": {
+          "dice": "1",
+          "sides": "4",
+          "flat": "0",
+          "upcastDice": "1",
+          "addSpellMod": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "7656fe96",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "60.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "69f293f0",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:block.beacon.activate",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "9050d298",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.experience_orb.pickup",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "57723508",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "TARGET_HALO",
+          "count": "10",
+          "spread": "0.35",
+          "speed": "0.03",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "1b859bdb",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:heart",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

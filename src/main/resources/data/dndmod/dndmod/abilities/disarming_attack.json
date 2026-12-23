@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "MANEUVER",
+  "id": "disarming_attack",
+  "nameRu": "Обезоруживающая атака",
+  "nameEn": "Disarming Attack",
+  "descriptionRu": "При попадании добавляет кость превосходства к урону. Цель должна совершить спасбросок Силы. При провале она выроняет удерживаемый предмет у своих ног.",
+  "descriptionEn": "On a hit, adds your superiority die to the damage. Target must make a Strength saving throw. On a failure, the target drops their held item at their feet.",
+  "builtinBehavior": "",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "allowedClasses": [
+    "warrior"
+  ],
+  "minLevel": 3,
+  "autoKnown": false,
+  "maneuver": {
+    "superiorityDieCost": 1,
+    "addSuperiorityDieToEffect": true,
+    "requiresBattleMaster": true
+  },
+  "runtime": {
+    "executionMode": "ON_WEAPON_HIT",
+    "weaponMeleeOnly": true,
+    "consumeOnTrigger": true
+  },
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 10.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:crit",
+    "particleCount": 12
+  },
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "cbdd8570",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "68f09728",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "MANEUVER"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "99b4f58d",
+            "type": "RES_SUPERIORITY_DIE",
+            "params": {
+              "amount": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "fa8c492c",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "31dc803a",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "c53d8291",
+            "type": "TAG_MIN_LEVEL",
+            "params": {
+              "minLevel": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a6a454b4",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warrior"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "0857c267",
+        "type": "FLOW_ON_EVENT",
+        "params": {
+          "event": "WEAPON_HIT",
+          "duration": "20",
+          "consume": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "0f2bc0fc",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "1",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "SLASHING",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "cbda3b30",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "b8f2fafe",
+            "type": "EFF_WORLD_UTILITY",
+            "params": {
+              "action": "DISARM",
+              "seconds": "6",
+              "amount": "0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "3debc140",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60",
+                  "aoeShape": "SPHERE",
+                  "aoeSizeFeet": "15",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "41c6bf97",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "12",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "0dbad5ed",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:crit",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

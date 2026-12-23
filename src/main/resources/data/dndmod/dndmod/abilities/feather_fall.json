@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "feather_fall",
+  "nameRu": "Плавное падение",
+  "nameEn": "Feather Fall",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "wizard",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 60.0,
+    "maxTargets": 5,
+    "includeCaster": true,
+    "targetFilter": "SELF_AND_ALLIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "APPLY_EFFECT",
+      "effectId": "minecraft:slow_falling",
+      "durationTicks": 1200,
+      "amplifier": 0
+    }
+  ],
+  "vfx": {
+    "shape": "RING",
+    "particleId": "minecraft:end_rod",
+    "particleCount": 18,
+    "spread": 0.4,
+    "speed": 0.02,
+    "castSound": "minecraft:entity.illusioner.cast_spell"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "5791122f",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "14cd8fac",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "90fe39d0",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "943ac56f",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "15536e03",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b06d752a",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "c1fd41c2",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "2777d6aa",
+        "type": "EFF_APPLY_STATUS",
+        "params": {
+          "effectId": "minecraft:slow_falling",
+          "seconds": "60",
+          "amplifier": "0",
+          "showIcon": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "03f22d6a",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "60.0",
+              "maxTargets": "5",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "f0754009",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.illusioner.cast_spell",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "5d670210",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "RING",
+          "count": "18",
+          "spread": "0.4",
+          "speed": "0.02",
+          "radius": "18.0",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "2253d9a6",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:end_rod",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

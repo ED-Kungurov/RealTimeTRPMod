@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "M",
+    "L"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:netherite_chestplate"
+    },
+    "M": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "L": {
+      "item": "minecraft:netherite_leggings"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "dndmod:netherite_armor"
+  }
+}

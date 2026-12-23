@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "M",
+    "L"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:golden_chestplate"
+    },
+    "M": {
+      "item": "minecraft:gold_ingot"
+    },
+    "L": {
+      "item": "minecraft:golden_leggings"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "dndmod:golden_armor"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NIN",
+    "N N",
+    " T "
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "dndmod:bear_tooth"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "dndmod:bear_tooth_neckplace"
+  }
+}

@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "crusaders_mantle",
+  "nameRu": "Мантия крестоносца",
+  "nameEn": "Crusader's Mantle",
+  "descriptionRu": "От вас исходит аура святой силы радиусом 15 блоков. Пока заклинание активно, аура перемещается вместе с вами. Находясь в ауре, все невраждебные существа (включая вас) при попадании атакой оружием наносят дополнительно 1к4 урона излучением.",
+  "descriptionEn": "Holy power radiates from you in an aura with a 15-block radius. While active, the aura moves with you. Any non-hostile creature in the aura (including you) deals an extra 1d4 radiant damage on hits with weapon attacks.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "paladin"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "07cb2de2",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "a828baa8",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "86071553",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "00e98b7a",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b6210e69",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "paladin"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "2cc08560",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "a61b7d89",
+        "type": "EFF_ADVANTAGE",
+        "params": {
+          "advantageMode": "ATTACK_ADV",
+          "seconds": "60",
+          "consumeOnUse": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "87a65533",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "30",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "71a4d927",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "65abe7f8",
+        "type": "EFF_MARK",
+        "params": {
+          "dice": "1",
+          "sides": "4",
+          "damageType": "RADIANT",
+          "seconds": "60"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "0df03911",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "30",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "af6ea0b3",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "2cce6fc5",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "373689b6",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

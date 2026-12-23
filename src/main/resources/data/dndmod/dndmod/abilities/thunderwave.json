@@ -1,0 +1,285 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "thunderwave",
+  "nameRu": "Волна грома",
+  "nameEn": "Thunderwave",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "wizard",
+    "druid",
+    "sorcerer",
+    "cleric"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 15.0,
+    "maxTargets": 12,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "CONSTITUTION",
+    "onSaveSuccess": "HALF_DAMAGE_NO_STATUS"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 2,
+      "diceSides": 8,
+      "upcastDiceCount": 1,
+      "damageType": "THUNDER"
+    },
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "KNOCKBACK",
+      "strength": 1.35,
+      "verticalBoost": 0.25
+    }
+  ],
+  "vfx": {
+    "shape": "RING",
+    "particleId": "minecraft:explosion",
+    "particleCount": 24,
+    "spread": 0.5,
+    "speed": 0.06,
+    "castSound": "minecraft:entity.generic.explode"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "9fc95323",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "f30606e5",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d9506c64",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6568d4b7",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "86589b3f",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "3249506f",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "2dc6aebb",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b81da898",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "c9176a41",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "d3c3fe71",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "2",
+          "sides": "8",
+          "flat": "0",
+          "damageType": "THUNDER",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b58dc145",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15.0",
+              "maxTargets": "12",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "1eb47628",
+        "type": "EFF_MOVE",
+        "params": {
+          "moveType": "KNOCKBACK",
+          "strength": "1.35",
+          "vertical": "0.25"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b58dc145",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15.0",
+              "maxTargets": "12",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "55194b70",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.generic.explode",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "456a0459",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "RING",
+          "count": "24",
+          "spread": "0.5",
+          "speed": "0.06",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "75920c67",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:explosion",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

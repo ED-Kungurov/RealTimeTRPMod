@@ -1,0 +1,263 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "cure_wounds",
+  "nameRu": "Лечение ран",
+  "nameEn": "Cure Wounds",
+  "descriptionRu": "Существо, которого вы касаетесь, восстанавливает количество хитов, равное 1к8 + модификатор вашей базовой характеристики. Не действует на нежить и конструктов. Повышение уровня ячейки увеличивает лечение на 1к8 за каждый круг выше 1-го.",
+  "descriptionEn": "A creature you touch regains a number of hit points equal to 1d8 + your spellcasting ability modifier. This spell has no effect on undead or constructs. Upcast increases healing by 1d8 per slot level above 1st.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "druid",
+    "cleric",
+    "paladin",
+    "ranger"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 5.0,
+    "maxTargets": 1,
+    "selfTargetableOnAir": true,
+    "includeCaster": true,
+    "targetFilter": "SELF_AND_ALLIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "HEAL",
+      "diceCount": 1,
+      "diceSides": 8,
+      "addSpellMod": true,
+      "upcastDiceCount": 1
+    }
+  ],
+  "vfx": {
+    "shape": "TARGET_HALO",
+    "particleId": "minecraft:heart",
+    "particleCount": 12,
+    "spread": 0.35,
+    "speed": 0.03,
+    "castSound": "minecraft:block.beacon.activate",
+    "impactSound": "minecraft:entity.experience_orb.pickup"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "094973ed",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "23512b2f",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "3708e5e7",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "9b2ecd1c",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6257af19",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "30924e8c",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "3cb166dc",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cdc2aa0d",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "paladin"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b006ab13",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "ranger"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "ef7e5cdc",
+        "type": "EFF_HEAL",
+        "params": {
+          "dice": "1",
+          "sides": "8",
+          "flat": "0",
+          "upcastDice": "1",
+          "addSpellMod": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "d2b48cf3",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "5.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "771e69d3",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:block.beacon.activate",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "aef8b064",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.experience_orb.pickup",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "9ef3b54a",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "TARGET_HALO",
+          "count": "12",
+          "spread": "0.35",
+          "speed": "0.03",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "1203d639",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:heart",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "lightning_bolt",
+  "nameRu": "Молния",
+  "nameEn": "Lightning Bolt",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "lightning_bolt",
+  "school": "EVOCATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "LINE",
+    "aoeSizeFeet": 100.0,
+    "maxTargets": 16,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 8,
+      "diceSides": 6,
+      "upcastDiceCount": 1,
+      "damageType": "LIGHTNING"
+    }
+  ],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:electric_spark",
+    "particleCount": 28,
+    "spread": 0.2,
+    "speed": 0.06,
+    "castSound": "minecraft:entity.lightning_bolt.thunder",
+    "impactSound": "minecraft:entity.lightning_bolt.impact"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "17c0e579",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "4bd6a090",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "4cd8d955",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "79229509",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6c0c8f95",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "596c1314",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "62c5309b",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "8",
+          "sides": "6",
+          "flat": "0",
+          "damageType": "LIGHTNING",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "97ddf02a",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "LINE",
+              "aoeSizeFeet": "100.0",
+              "maxTargets": "16",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "0aca7901",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.lightning_bolt.thunder",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "782780f0",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.lightning_bolt.impact",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "cd2cf2b8",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BEAM",
+          "count": "28",
+          "spread": "0.2",
+          "speed": "0.06",
+          "radius": "30.0",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b454b221",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:electric_spark",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

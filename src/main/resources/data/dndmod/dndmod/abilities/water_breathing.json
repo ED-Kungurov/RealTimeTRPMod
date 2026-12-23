@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "water_breathing",
+  "nameRu": "Подводное дыхание",
+  "nameEn": "Water Breathing",
+  "descriptionRu": "Вы даруете до десяти согласным существам в пределах дистанции способность дышать под водой на 24 часа.",
+  "descriptionEn": "This spell grants up to ten willing creatures within range the ability to breathe underwater for 24 hours.",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "druid",
+    "ranger",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 30.0,
+    "maxTargets": 10,
+    "includeCaster": true,
+    "targetFilter": "SELF_AND_ALLIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "APPLY_EFFECT",
+      "effectId": "minecraft:water_breathing",
+      "durationTicks": 6000,
+      "amplifier": 0
+    }
+  ],
+  "vfx": {
+    "shape": "RING",
+    "particleId": "minecraft:enchant",
+    "particleCount": 16,
+    "spread": 0.4,
+    "speed": 0.02,
+    "castSound": "minecraft:block.beacon.activate"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "77b92e74",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "3c9e8d1e",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "264b5cc0",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "7fe87a64",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5a69402e",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "4b89419f",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6d237cf5",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "ranger"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b8b37161",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "56574311",
+        "type": "EFF_APPLY_STATUS",
+        "params": {
+          "effectId": "minecraft:water_breathing",
+          "seconds": "300",
+          "amplifier": "0",
+          "showIcon": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "2242eed5",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "30.0",
+              "maxTargets": "10",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "8797c05c",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:block.beacon.activate",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "6603e534",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "RING",
+          "count": "16",
+          "spread": "0.4",
+          "speed": "0.02",
+          "radius": "9.0",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "83c2aa39",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

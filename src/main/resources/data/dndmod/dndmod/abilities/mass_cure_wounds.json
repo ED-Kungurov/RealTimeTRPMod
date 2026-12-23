@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "mass_cure_wounds",
+  "nameRu": "Множественное лечение ран",
+  "nameEn": "Mass Cure Wounds",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 5,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 60.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 30.0,
+    "maxTargets": 6,
+    "includeCaster": true,
+    "targetFilter": "SELF_AND_ALLIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "HEAL",
+      "diceCount": 3,
+      "diceSides": 8,
+      "addSpellMod": true,
+      "upcastDiceCount": 1
+    }
+  ],
+  "vfx": {
+    "shape": "RING",
+    "particleId": "minecraft:heart",
+    "particleCount": 24,
+    "spread": 0.5,
+    "speed": 0.03,
+    "castSound": "minecraft:block.beacon.activate"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "e5e33538",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "0b65dea9",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "5"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "55a13b1f",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "8d746567",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "bf08401b",
+        "type": "EFF_HEAL",
+        "params": {
+          "dice": "3",
+          "sides": "8",
+          "flat": "0",
+          "upcastDice": "1",
+          "addSpellMod": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "dbb756b3",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_POINT",
+              "rangeFeet": "60.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "30.0",
+              "maxTargets": "6",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "3d11e05d",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:block.beacon.activate",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "f266c9eb",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "RING",
+          "count": "24",
+          "spread": "0.5",
+          "speed": "0.03",
+          "radius": "9.0",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "7414c23c",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:heart",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "shatter",
+  "nameRu": "Дребезги",
+  "nameEn": "Shatter",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 60.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 10.0,
+    "maxTargets": 12,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "CONSTITUTION",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 3,
+      "diceSides": 8,
+      "upcastDiceCount": 1,
+      "damageType": "THUNDER"
+    }
+  ],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:explosion",
+    "particleCount": 20,
+    "spread": 0.6,
+    "speed": 0.08,
+    "castSound": "minecraft:entity.evoker.cast_spell",
+    "impactSound": "minecraft:entity.generic.explode"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "399be2e7",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "b7b1ceb0",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff20201f",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f4a24711",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "0a4e654b",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "3",
+          "sides": "8",
+          "flat": "0",
+          "damageType": "THUNDER",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "4e223a1f",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_POINT",
+              "rangeFeet": "60.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "10.0",
+              "maxTargets": "12",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "c2b8f891",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.evoker.cast_spell",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "380417e8",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.generic.explode",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "4b8d8675",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "20",
+          "spread": "0.6",
+          "speed": "0.08",
+          "radius": "3.0",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "824c3438",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:explosion",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

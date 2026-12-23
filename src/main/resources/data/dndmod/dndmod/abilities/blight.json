@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "blight",
+  "nameRu": "Усыхание",
+  "nameEn": "Blight",
+  "descriptionRu": "Некротическая энергия переполняет существо в пределах дистанции, иссушая его. Цель должна совершить спасбросок Телосложения. При провале она получает 8к8 урона некротической энергией (или половину при успехе). Заклинание не действует на нежить и конструктов (кроме железных големов). Растения и подобные им существа (криперы, болотники, нюхачи, грибные коровы, вардены) совершают спасбросок с помехой и получают максимальный урон (64 при провале, 32 при успехе). Каждый круг ячейки выше 4-го увеличивает урон на 1к8 (+8/+4 для особых целей).",
+  "descriptionEn": "Necrotic energy washes over a creature of your choice within range, draining moisture and vitality from it. The target must make a Constitution saving throw. The target takes 8d8 necrotic damage on a failed save, or half as much damage on a successful one. The spell has no effect on undead or constructs (except iron golems). Plant-like creatures (creeper, bogged, sniffer, mooshroom, warden) make their saving throw with disadvantage, and the spell deals maximum damage (64 on failed save, 32 on success) without rolling dice. When cast at higher levels, damage increases by 1d8 (+8/+4 for special targets) per slot level above 4th.",
+  "iconPreset": "",
+  "school": "NECROMANCY",
+  "level": 4,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 30.0,
+    "maxTargets": 1
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "CONSTITUTION",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 8,
+      "diceSides": 8,
+      "upcastDiceCount": 1,
+      "damageType": "NECROTIC"
+    }
+  ],
+  "vfx": {
+    "shape": "TARGET_HALO",
+    "particleId": "minecraft:smoke",
+    "particleCount": 24,
+    "spread": 0.4,
+    "speed": 0.04,
+    "castSound": "minecraft:entity.elder_guardian.curse"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "3be60a9f",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "3019720c",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "4"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a2eecf37",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "af907168",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "NECROMANCY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6ab5cd46",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1617f25e",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bcec0a68",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "beacbe88",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "8",
+          "sides": "8",
+          "flat": "0",
+          "damageType": "NECROTIC",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "a5df505f",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "30.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "5452d593",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.elder_guardian.curse",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "94df1166",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "TARGET_HALO",
+          "count": "24",
+          "spread": "0.4",
+          "speed": "0.04",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "c6ce2d49",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:smoke",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

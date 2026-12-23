@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "M",
+    "L"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:iron_chestplate"
+    },
+    "M": {
+      "item": "minecraft:iron_ingot"
+    },
+    "L": {
+      "item": "minecraft:iron_leggings"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "dndmod:iron_armor"
+  }
+}

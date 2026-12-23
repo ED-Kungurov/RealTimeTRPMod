@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "polymorph",
+  "nameRu": "Превращение",
+  "nameEn": "Polymorph",
+  "descriptionRu": "Вы превращаете существо в овцу. Цель должна преуспеть в спасброске Мудрости, иначе превратится в овцу. Цвет шерсти овцы соответствует цвету шерсти, потраченной при касте (белая по умолчанию с фокусировкой). Цель принимает физические параметры овцы (Сила 8, Ловкость 10, Телосложение 10, AC 10, скорость снижена, ОЗ 8), но сохраняет свои ментальные показатели (Интеллект, Мудрость, Харизма). Если ОЗ овцы падают до 0, заклинание прекращается, а остаточный урон переносится на обычную форму существа. В форме овцы игроки могут только двигаться, каст заклинаний заблокирован.",
+  "descriptionEn": "This spell transforms a creature into a new form: a sheep. The target must succeed on a Wisdom saving throw or be transformed. The sheep's wool color matches the wool block consumed during cast (white by default with focus). The target adopts the sheep's statistics (Str 8, Dex 10, Con 10, AC 10, reduced speed, HP 8), but retains its original mental scores (Intelligence, Wisdom, Charisma). If the sheep's HP drops to 0, the spell terminates and excess damage carries over to the target's normal form. In sheep form, players can only move, and verbal components of spells are blocked.",
+  "iconPreset": "polymorph",
+  "school": "TRANSMUTATION",
+  "level": 4,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "allowedClasses": [
+    "bard",
+    "wizard",
+    "druid",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 30.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "2e4bdbc8",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "4018d482",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "4"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "b75712c2",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "26be878f",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f186e41b",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "27fbb7b9",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e591197c",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5159fe53",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f23fba38",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "d0b106be",
+        "type": "EFF_TRANSFORM",
+        "params": {
+          "entityId": "minecraft:sheep",
+          "tempHp": "12",
+          "speedAmp": "0",
+          "strengthAmp": "0",
+          "seconds": "60"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "030ae30f",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "60",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "true"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": [
+      {
+        "uid": "05ccd6d3",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "count": "14",
+          "spread": "0.35",
+          "speed": "0.05",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "10a25fc4",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:enchant",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

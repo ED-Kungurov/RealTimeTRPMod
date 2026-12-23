@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "firebolt",
+  "nameRu": "Огненный снаряд",
+  "nameEn": "Firebolt",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "firebolt",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 120.0,
+    "maxTargets": 1
+  },
+  "resolution": {
+    "type": "SPELL_ATTACK",
+    "projectiles": 1
+  },
+  "effects": [
+    {
+      "trigger": "ON_HIT",
+      "type": "DAMAGE",
+      "diceCount": 1,
+      "diceSides": 10,
+      "cantripScaling": true,
+      "damageType": "FIRE"
+    }
+  ],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:flame",
+    "particleCount": 14,
+    "spread": 0.15,
+    "speed": 0.03,
+    "castSound": "minecraft:entity.blaze.shoot",
+    "impactSound": "minecraft:item.firecharge.use"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "855ef53a",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "f8dbea15",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6d71ce36",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "17e6582f",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ac9621a8",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "921464da",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "f78e1ffb",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "dfc25fcf",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "1",
+          "sides": "10",
+          "flat": "0",
+          "damageType": "FIRE",
+          "upcastDice": "0",
+          "addSpellMod": "false",
+          "cantripScale": "true",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "9d85a8f7",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "120.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "655b96c1",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.blaze.shoot",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "0b71facd",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:item.firecharge.use",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "bd3ced33",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BEAM",
+          "count": "14",
+          "spread": "0.15",
+          "speed": "0.03",
+          "radius": "4.5",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "85a4e69c",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:flame",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

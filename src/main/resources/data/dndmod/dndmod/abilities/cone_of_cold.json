@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "cone_of_cold",
+  "nameRu": "Конус холода",
+  "nameEn": "Cone of Cold",
+  "descriptionRu": "",
+  "descriptionEn": "",
+  "iconPreset": "cone_of_cold",
+  "school": "EVOCATION",
+  "level": 5,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard",
+    "sorcerer"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "CONE",
+    "aoeSizeFeet": 60.0,
+    "maxTargets": 16,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "CONSTITUTION",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 8,
+      "diceSides": 8,
+      "upcastDiceCount": 1,
+      "damageType": "COLD"
+    }
+  ],
+  "vfx": {
+    "shape": "CONE",
+    "particleId": "minecraft:snowflake",
+    "particleCount": 36,
+    "spread": 0.5,
+    "speed": 0.07,
+    "castSound": "minecraft:entity.evoker.cast_spell",
+    "impactSound": "minecraft:block.glass.break"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "c86e7bf4",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "c9667ac7",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "5"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6e38a07e",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "514d33cb",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "73531f65",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "914f0f8c",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "792857aa",
+        "type": "EFF_DAMAGE",
+        "params": {
+          "dice": "8",
+          "sides": "8",
+          "flat": "0",
+          "damageType": "COLD",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "f1a8fe79",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0.0",
+              "aoeShape": "CONE",
+              "aoeSizeFeet": "60.0",
+              "maxTargets": "16",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "ef1e06d1",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.evoker.cast_spell",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "2aa96391",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:block.glass.break",
+          "volume": "1.0",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "c0e58713",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "CONE",
+          "count": "36",
+          "spread": "0.5",
+          "speed": "0.07",
+          "radius": "18.0",
+          "anchor": "TARGET"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "4b667e3e",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:snowflake",
+              "dustR": "1.0",
+              "dustG": "0.4",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        340
+      ]
+    }
+  }
+}

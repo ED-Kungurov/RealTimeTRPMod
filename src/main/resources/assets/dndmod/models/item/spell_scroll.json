@@ -1,0 +1,29 @@
+{
+  "parent": "minecraft:item/paper",
+  "overrides": [
+    { "predicate": { "dndmod:spell_id": 0.01 }, "model": "dndmod:item/chill_touch" },
+    { "predicate": { "dndmod:spell_id": 0.02 }, "model": "dndmod:item/cone_of_cold" },
+    { "predicate": { "dndmod:spell_id": 0.03 }, "model": "dndmod:item/dancing_lights" },
+    { "predicate": { "dndmod:spell_id": 0.04 }, "model": "dndmod:item/death_ward" },
+    { "predicate": { "dndmod:spell_id": 0.05 }, "model": "dndmod:item/eldritch_blast" },
+    { "predicate": { "dndmod:spell_id": 0.06 }, "model": "dndmod:item/enlarge" },
+    { "predicate": { "dndmod:spell_id": 0.07 }, "model": "dndmod:item/fire_shield" },
+    { "predicate": { "dndmod:spell_id": 0.08 }, "model": "dndmod:item/greater_invisibility" },
+    { "predicate": { "dndmod:spell_id": 0.09 }, "model": "dndmod:item/invisibility" },
+    { "predicate": { "dndmod:spell_id": 0.10 }, "model": "dndmod:item/jump" },
+    { "predicate": { "dndmod:spell_id": 0.11 }, "model": "dndmod:item/light" },
+    { "predicate": { "dndmod:spell_id": 0.12 }, "model": "dndmod:item/lightning_arrow" },
+    { "predicate": { "dndmod:spell_id": 0.13 }, "model": "dndmod:item/lightning_bolt" },
+    { "predicate": { "dndmod:spell_id": 0.14 }, "model": "dndmod:item/magic_missile" },
+    { "predicate": { "dndmod:spell_id": 0.15 }, "model": "dndmod:item/mending" },
+    { "predicate": { "dndmod:spell_id": 0.16 }, "model": "dndmod:item/mislead" },
+    { "predicate": { "dndmod:spell_id": 0.17 }, "model": "dndmod:item/moonbeam" },
+    { "predicate": { "dndmod:spell_id": 0.18 }, "model": "dndmod:item/polymorph" },
+    { "predicate": { "dndmod:spell_id": 0.19 }, "model": "dndmod:item/reduce" },
+    { "predicate": { "dndmod:spell_id": 0.20 }, "model": "dndmod:item/sacred_flame" },
+    { "predicate": { "dndmod:spell_id": 0.21 }, "model": "dndmod:item/shield" },
+    { "predicate": { "dndmod:spell_id": 0.22 }, "model": "dndmod:item/spider_climb" },
+    { "predicate": { "dndmod:spell_id": 0.23 }, "model": "dndmod:item/stoneskin" },
+    { "predicate": { "dndmod:spell_id": 0.24 }, "model": "dndmod:item/divine_smite" }
+  ]
+}

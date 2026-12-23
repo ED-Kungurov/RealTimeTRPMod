@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "C",
+    "M",
+    "L"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:leather_chestplate"
+    },
+    "M": {
+      "item": "minecraft:leather"
+    },
+    "L": {
+      "item": "minecraft:leather_leggings"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "dndmod:leather_armor"
+  }
+}
