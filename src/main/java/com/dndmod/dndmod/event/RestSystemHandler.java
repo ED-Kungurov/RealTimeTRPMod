@@ -1,0 +1,401 @@
+package com.dndmod.dndmod.event;
+
+import com.dndmod.dndmod.DnDMod;
+import com.dndmod.dndmod.capability.CharacterCapability;
+import com.dndmod.dndmod.character.CharacterData;
+import com.dndmod.dndmod.character.MobDangerRating;
+import com.dndmod.dndmod.character.AbilityScores;
+import com.dndmod.dndmod.character.AbilityType;
+import com.dndmod.dndmod.combat.CombatSystem;
+import com.dndmod.dndmod.weapon.WeaponManager;
+import com.dndmod.dndmod.weapon.DamageType;
+import com.dndmod.dndmod.command.ModCommands;
+import com.dndmod.dndmod.network.packet.SyncCharacterPacket;
+import com.dndmod.dndmod.character.Skill;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Mob;
+import com.dndmod.dndmod.ai.NoiseManager;
+import com.dndmod.dndmod.ai.MobGroupAlertManager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.Holder;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+
+@EventBusSubscriber(modid = DnDMod.MOD_ID)
+public class RestSystemHandler {
+
+    public static void resetTimer() {
+        restTimer = 0;
+    }
+
+
+    public static void tickGroupRest(net.minecraft.server.MinecraftServer server) {
+        if (server == null) return;
+        java.util.List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        if (players.isEmpty()) {
+            restTimer = 0;
+            return;
+        }
+        int totalPlayers = players.size();
+        int sittingPlayers = 0;
+        int restingPlayers = 0;
+        for (ServerPlayer sp : players) {
+            if (sp.getPersistentData().getBoolean("IsSitting")) {
+                sittingPlayers++;
+                if (!sp.getPersistentData().getBoolean("HasRestedThisSitting")) {
+                    restingPlayers++;
+                }
+            }
+        }
+        if (restingPlayers > 0) {
+            if (sittingPlayers == totalPlayers) {
+                restTimer++;
+                if (restTimer == 1) {
+                    for (ServerPlayer sp : players) {
+                        sp.displayClientMessage(Component.literal(""), true);
+                    }
+                }
+                if (restTimer >= 60) {
+                    restTimer = 0;
+                    for (ServerPlayer sp : players) {
+                        CharacterData data = CharacterCapability.getCharacterData(sp);
+                        if (data != null && data.isCharacterCreated()) {
+                            performShortRest(sp, data);
+                        }
+                        sp.getPersistentData().putBoolean("IsSitting", false);
+                        sp.setForcedPose(null);
+                        sp.refreshDimensions();
+                        sp.displayClientMessage(Component.literal(""), true);
+                        if (data != null) {
+                            data.setSitting(false);
+                            PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
+                        }
+                    }
+                }
+            } else {
+                restTimer = 0;
+                if (sittingPlayers > 0) {
+                    String text = "Игроков отдыхает: " + sittingPlayers + " из " + totalPlayers;
+                    for (ServerPlayer sp : players) {
+                        if (sp.getPersistentData().getBoolean("IsSitting")) {
+                            sp.displayClientMessage(Component.literal(text), true);
+                        }
+                    }
+                }
+            }
+        } else {
+            restTimer = 0;
+        }
+    }
+
+    public static int restTimer = 0;
+
+
+    @SubscribeEvent
+    public static void onPlayerWakeUp(net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (!event.wakeImmediately()) {
+                CharacterData data = CharacterCapability.getCharacterData(player);
+                if (data.isCharacterCreated()) {
+                    performLongRest(player, data);
+                }
+            }
+        }
+    }
+
+
+    public static void performShortRest(ServerPlayer player, com.dndmod.dndmod.character.CharacterData data) {
+        performShortRest(player, data, false);
+    }
+
+    public static void performShortRest(ServerPlayer player, com.dndmod.dndmod.character.CharacterData data,
+            boolean bypassLimits) {
+        player.getPersistentData().putBoolean("HasRestedThisSitting", true);
+        if (!bypassLimits && data.getShortRestsTaken() >= 2) {
+            return;
+        }
+
+        // Heal half of max HP, rounded up
+        float maxHp = player.getMaxHealth();
+        float healAmount = (float) Math.ceil(maxHp / 2.0f);
+
+        // Song of Rest (Песнь отдыха): Bard level 2+ within 20 blocks
+        net.minecraft.server.level.ServerLevel serverLevel = player.serverLevel();
+        ServerPlayer bestBard = null;
+        int highestBardLevel = 0;
+        if (com.dndmod.dndmod.effect.ModEffects.canHear(player)) {
+            for (ServerPlayer other : serverLevel.players()) {
+                com.dndmod.dndmod.character.CharacterData otherData = CharacterCapability.getCharacterData(other);
+                if (otherData != null && otherData.isCharacterCreated()
+                        && otherData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.BARD
+                        && otherData.getLevel() >= 2) {
+                    if (player.distanceTo(other) <= 20.0) {
+                        if (otherData.getLevel() > highestBardLevel) {
+                            highestBardLevel = otherData.getLevel();
+                            bestBard = other;
+                        }
+                    }
+                }
+            }
+        }
+        if (bestBard != null) {
+            int dieSize = 6;
+            if (highestBardLevel >= 10) {
+                dieSize = 10;
+            } else if (highestBardLevel >= 5) {
+                dieSize = 8;
+            }
+            int songBonus = com.dndmod.dndmod.weapon.WeaponManager.roll(dieSize);
+            healAmount += songBonus;
+        }
+
+        player.heal(healAmount);
+
+        HotbarLayoutManager.getPersistedData(player).putBoolean("SecondWindUsed", false);
+        HotbarLayoutManager.getPersistedData(player).putBoolean("ActionSurgeUsed", false);
+        HotbarLayoutManager.getPersistedData(player).putBoolean("DragonBreathUsed", false);
+        com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.onShortRest(player);
+
+        // Restore resources
+        boolean restoredResource = false;
+        if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.CLERIC ||
+                data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.DRUID ||
+                data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.PALADIN ||
+                data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WIZARD ||
+                (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.BARD && data.getLevel() >= 5) ||
+                (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARRIOR
+                        && com.dndmod.dndmod.character.SubclassIdentifiers.BATTLE_MASTER.equals(data.getCharacterSubclass()))) {
+            data.restoreClassResourceCharges();
+            restoredResource = true;
+        }
+
+        if (data.hasFeat("martial_adept") && !restoredResource) {
+            data.setClassResourceCharges(Math.min(data.getClassResourceCharges() + 1, data.getMaxClassResource()));
+        }
+
+        if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK) {
+            int[] maxSlots = data.getMaxSpellSlotsArray();
+            System.arraycopy(maxSlots, 1, data.getCurrentSpellSlots(), 1, 5);
+            resetWarlockRestFeatures(player, data);
+        }
+
+        if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.DRUID 
+                && com.dndmod.dndmod.character.SubclassIdentifiers.CIRCLE_OF_LAND.equals(data.getCharacterSubclass())
+                && data.getLevel() >= 2
+                && !HotbarLayoutManager.getPersistedData(player).getBoolean("NaturalRecoveryUsed")) {
+            
+            int maxRecoveryPoints = (int) Math.ceil(data.getLevel() / 2.0);
+            int remainingPoints = maxRecoveryPoints;
+            java.util.List<String> restoredList = new java.util.ArrayList<>();
+            
+            while (remainingPoints > 0) {
+                int bestLevelToRestore = -1;
+                for (int slotLvl = 5; slotLvl >= 1; slotLvl--) {
+                    if (slotLvl <= remainingPoints) {
+                        int max = data.getMaxSpellSlots(slotLvl);
+                        int cur = data.getCurrentSpellSlots(slotLvl);
+                        if (cur < max) {
+                            bestLevelToRestore = slotLvl;
+                            break;
+                        }
+                    }
+                }
+                
+                if (bestLevelToRestore == -1) {
+                    break;
+                }
+                
+                int cur = data.getCurrentSpellSlots(bestLevelToRestore);
+                data.setCurrentSpellSlots(bestLevelToRestore, cur + 1);
+                remainingPoints -= bestLevelToRestore;
+                restoredList.add(String.valueOf(bestLevelToRestore));
+            }
+            
+            if (!restoredList.isEmpty()) {
+                HotbarLayoutManager.getPersistedData(player).putBoolean("NaturalRecoveryUsed", true);
+                String slotsStr = String.join(", ", restoredList);
+                String logMsg = "Естественное восстановление [" + player.getName().getString() + "]: восстановлены ячейки: " + slotsStr;
+                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, player);
+            }
+        }
+
+        if (!bypassLimits) {
+            data.setShortRestsTaken(data.getShortRestsTaken() + 1);
+        }
+
+        // Sync to client
+        PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
+
+        // Visual effects: particles
+        net.minecraft.server.level.ServerLevel world = player.serverLevel();
+        world.sendParticles(
+                net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                player.getX(), player.getY() + 0.5, player.getZ(),
+                30, 0.5, 0.5, 0.5, 0.15);
+    }
+
+    public static void performLongRest(ServerPlayer player, com.dndmod.dndmod.character.CharacterData data) {
+        player.setHealth(player.getMaxHealth());
+        int currentFood = player.getFoodData().getFoodLevel();
+        player.getFoodData().setFoodLevel(Math.max(0, currentFood - 6));
+        player.removeAllEffects();
+        com.dndmod.dndmod.character.TempHpManager.clearTempHp(player);
+
+        int currentExhaustion = player.getPersistentData().getInt("ExhaustionLevel");
+        if (currentExhaustion > 0) {
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(player, "ExhaustionLevel", currentExhaustion - 1);
+        }
+
+        data.restoreAllSpellSlots();
+        data.setRelentlessEnduranceUsed(false);
+        data.clearAnalysisLog();
+        data.setShortRestsTaken(0);
+        // ФИКС БАГА: Долгий отдых не сбрасывал 12+ способностей (TidesOfChaos, WrathOfTheStorm, WarPriest, DivineStrike, WardingFlare, ColossusSlayer, ArcaneWard, ProjectedWard).
+        // ПРИЧИНА СБОЯ: Эти ключи хранятся в корневом player.getPersistentData(), а performLongRest удалял их из getPersistedData(player) (PlayerPersisted).
+        net.minecraft.nbt.CompoundTag pTag = HotbarLayoutManager.getPersistedData(player);
+        pTag.putBoolean("SecondWindUsed", false);
+        pTag.putBoolean("ActionSurgeUsed", false);
+        pTag.putBoolean("IndomitableUsed", false);
+        pTag.putBoolean("LayOnHandsUsed", false);
+        pTag.putBoolean("DragonBreathUsed", false);
+        pTag.putBoolean("NaturalRecoveryUsed", false);
+        com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.onLongRest(player);
+
+        net.minecraft.nbt.CompoundTag rootTag = player.getPersistentData();
+        rootTag.putBoolean("TidesOfChaosUsed", false);
+        rootTag.remove("TidesOfChaosActive");
+        rootTag.remove("WrathOfTheStormSpentCharges");
+        rootTag.remove("WarPriestSpentCharges");
+        rootTag.remove("DivineStrikeWarUsedThisTurn");
+        rootTag.remove("DivineStrikeLifeUsedThisTurn");
+        rootTag.remove("DivineStrikeTrickeryUsedThisTurn");
+        rootTag.remove("DivineStrikeNatureUsedThisTurn");
+        rootTag.remove("ColossusSlayerHits");
+        rootTag.remove("WardingFlareCharges");
+        data.restoreClassResourceCharges();
+
+        // Сброс Магической защиты (Arcane Ward) при долгом отдыхе
+        if (rootTag.contains("ArcaneWardHp")) {
+            rootTag.remove("ArcaneWardHp");
+            rootTag.remove("ArcaneWardMaxHp");
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                    player,
+                    new com.dndmod.dndmod.network.packet.SyncArcaneWardPacket(player.getId(), 0, 0)
+            );
+        }
+        if (rootTag.contains("ProjectedWardSharedTarget")) {
+            java.util.UUID targetUuid = rootTag.getUUID("ProjectedWardSharedTarget");
+            for (net.minecraft.server.level.ServerLevel serverLevel : player.server.getAllLevels()) {
+                net.minecraft.world.entity.Entity targetEnt = serverLevel.getEntity(targetUuid);
+                if (targetEnt != null) {
+                    targetEnt.getPersistentData().remove("ProjectedWardSharedWith");
+                    targetEnt.getPersistentData().remove("ProjectedWardTicks");
+                    break;
+                }
+            }
+        }
+        rootTag.remove("ProjectedWardSharedTarget");
+        rootTag.remove("ProjectedWardSharedWith");
+        rootTag.remove("ProjectedWardTicks");
+
+        if (com.dndmod.dndmod.character.SubclassIdentifiers.BEAST_MASTER.equals(data.getCharacterSubclass())) {
+            String option = data.getSubclassOption();
+            String companionType = "";
+            if (option != null && !option.isEmpty()) {
+                for (String opt : option.split(",")) {
+                    if (opt.equals("beast_companion_wolf") || opt.equals("beast_companion_phantom")) {
+                        companionType = opt;
+                        break;
+                    }
+                }
+            }
+
+            if (!companionType.isEmpty()) {
+                boolean companionExists = false;
+                for (net.minecraft.world.entity.LivingEntity comp : player.serverLevel().getEntitiesOfClass(
+                        net.minecraft.world.entity.LivingEntity.class, player.getBoundingBox().inflate(128.0))) {
+                    if (comp.getPersistentData().getBoolean("IsRangerCompanion")
+                            && player.getUUID().equals(comp.getPersistentData().getUUID("RangerOwner"))) {
+                        companionExists = comp.isAlive();
+                        break;
+                    }
+                }
+
+                if (!companionExists) {
+                    EntityAiEventHandler.spawnCompanion(player, companionType);
+                }
+            }
+        }
+
+        if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK) {
+            resetWarlockRestFeatures(player, data);
+        }
+        com.dndmod.dndmod.spell.LightSpell.removeActiveLight(player);
+
+        // Portent (Знамение) generation for Divination Wizards >= Level 2
+        if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WIZARD 
+                && com.dndmod.dndmod.character.SubclassIdentifiers.SCHOOL_OF_DIVINATION.equals(data.getCharacterSubclass())
+                && data.getLevel() >= 2) {
+            int r1 = WeaponManager.roll(20);
+            int r2 = WeaponManager.roll(20);
+            data.setPortentRolls(java.util.List.of(r1, r2));
+            com.dndmod.dndmod.combat.CombatLogManager.logAndSync("Знамение: После отдыха получены новые результаты прорицания: " + r1 + " и " + r2 + ".", player);
+        }
+
+        // The Third Eye (Третий глаз) cycle for Divination Wizards >= Level 10
+        if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WIZARD 
+                && com.dndmod.dndmod.character.SubclassIdentifiers.SCHOOL_OF_DIVINATION.equals(data.getCharacterSubclass())
+                && data.getLevel() >= 10) {
+            int oldState = data.getThirdEyeState();
+            int newState = (oldState == 1) ? 2 : 1;
+            data.setThirdEyeState(newState);
+            String stateName = (newState == 1) ? "Тёмное зрение" : "Видение невидимого";
+            com.dndmod.dndmod.combat.CombatLogManager.logAndSync("Третий глаз: Получено умение \"" + stateName + "\" до следующего продолжительного отдыха.", player);
+        }
+
+        PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
+    }
+
+
+    public static void resetWarlockRestFeatures(Player player, CharacterData data) {
+        if (data != null && data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK) {
+            net.minecraft.nbt.CompoundTag tag = player.getPersistentData();
+            tag.putBoolean("MistyEscapeUsed", false);
+            tag.putBoolean("DarkOnesOwnLuckUsed", false);
+            tag.remove("FiendishResilienceType");
+            data.setFiendishResilienceType("");
+            tag.putBoolean("EntropicWardUsed", false);
+            tag.remove("EntropicWardAdvantageActive");
+            tag.remove("EntropicWardTargetUuid");
+            tag.remove("EntropicWardAdvantageExpiry");
+        }
+    }
+
+
+    @SubscribeEvent
+    public static void onPlayerSleep(net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent event) {
+        ServerPlayer player = event.getEntity();
+        String activeShape = player.getPersistentData().getString("ActiveWildShape");
+        if (!activeShape.isEmpty()) {
+            var data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(player);
+            if (data != null) {
+                com.dndmod.dndmod.event.WildShapeManager.revertWildShape(player, data);
+            }
+            event.setProblem(net.minecraft.world.entity.player.Player.BedSleepingProblem.OTHER_PROBLEM);
+        }
+    }
+
+
+}

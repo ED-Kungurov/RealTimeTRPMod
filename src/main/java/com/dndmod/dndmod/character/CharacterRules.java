@@ -1,0 +1,122 @@
+package com.dndmod.dndmod.character;
+
+import java.util.Set;
+
+/**
+ * Единый источник правил и формул персонажа (ХП, классовые ресурсы, кости превосходства, модификаторы навыков),
+ * используемый одновременно сервером ({@link CharacterData}) и клиентом ({@code ClientCharacterData}, {@code LevelUpScreen}).
+ */
+public final class CharacterRules {
+
+    private CharacterRules() {}
+
+    public static int calculateMaxHp(boolean characterCreated, CharacterClass characterClass, String characterSubclass,
+                                     int level, int conMod, boolean hasDraconicResilience) {
+        if (!characterCreated) return 20;
+
+        int lvl1Base = 8;
+        int nextLevelBase = 5;
+        if (characterClass != null) {
+            switch (characterClass) {
+                case SORCERER, WIZARD -> {
+                    lvl1Base = 6;
+                    nextLevelBase = 4;
+                }
+                case BARD, DRUID, CLERIC, WARLOCK, ROGUE -> {
+                    lvl1Base = 8;
+                    nextLevelBase = 5;
+                }
+                case WARRIOR, PALADIN, RANGER -> {
+                    lvl1Base = 10;
+                    nextLevelBase = 6;
+                }
+                case BARBARIAN -> {
+                    lvl1Base = 12;
+                    nextLevelBase = 7;
+                }
+            }
+        }
+
+        int totalHp = (lvl1Base + conMod) + (level - 1) * (nextLevelBase + conMod);
+        if (hasDraconicResilience || SubclassIdentifiers.DRACONIC_BLOODLINE.equals(characterSubclass)) {
+            totalHp += level;
+        }
+        return Math.max(1, totalHp);
+    }
+
+    public static int getMaxClassResource(CharacterClass characterClass, String characterSubclass,
+                                          int level, int chaMod, boolean hasMartialAdept) {
+        int baseResource = 0;
+        if (characterClass == CharacterClass.BARD) {
+            baseResource = Math.max(1, chaMod);
+        } else if (characterClass == CharacterClass.BARBARIAN) {
+            if (level >= 6) baseResource = 4;
+            else if (level >= 3) baseResource = 3;
+            else baseResource = 2;
+        } else if (characterClass == CharacterClass.DRUID) {
+            baseResource = level >= 2 ? 2 : 0;
+        } else if (characterClass == CharacterClass.CLERIC) {
+            baseResource = level >= 6 ? 2 : 1;
+        } else if (characterClass == CharacterClass.SORCERER) {
+            if (level == 1) baseResource = 0;
+            else if (level == 2) baseResource = 2;
+            else baseResource = level;
+        } else if (characterClass == CharacterClass.WARRIOR) {
+            if (SubclassIdentifiers.BATTLE_MASTER.equals(characterSubclass)) {
+                baseResource = level >= 3 ? 4 : 0;
+            }
+        } else if (characterClass == CharacterClass.PALADIN) {
+            baseResource = level >= 3 ? 1 : 0;
+        } else if (characterClass == CharacterClass.WIZARD) {
+            baseResource = (level + 1) / 2;
+        }
+        return hasMartialAdept ? baseResource + 1 : baseResource;
+    }
+
+    public static int getSuperiorityDieSize(CharacterClass characterClass, String characterSubclass, int level) {
+        if (characterClass == CharacterClass.WARRIOR && SubclassIdentifiers.BATTLE_MASTER.equals(characterSubclass)) {
+            if (level >= 10) return 10;
+            if (level >= 3) return 8;
+        }
+        return 0;
+    }
+
+    public static int getNextSuperiorityDieSize(int subclassDieSize, int classResourceCharges, boolean hasMartialAdept) {
+        if (hasMartialAdept) {
+            if (subclassDieSize > 0) {
+                return (classResourceCharges == 1) ? 6 : subclassDieSize;
+            }
+            return 6;
+        }
+        return subclassDieSize;
+    }
+
+    public static boolean hasProficiency(CharacterClass characterClass, boolean hasBeguilingInfluence,
+                                         Set<Skill> skillProficiencies, Skill skill) {
+        if (characterClass == CharacterClass.WARLOCK && hasBeguilingInfluence
+                && (skill == Skill.DECEPTION || skill == Skill.PERSUASION)) {
+            return true;
+        }
+        return skillProficiencies != null && skillProficiencies.contains(skill);
+    }
+
+    public static int getSkillModifier(int abilityMod, int profBonus, boolean isProficient,
+                                       boolean isExpertise, boolean hasRemarkableAthlete,
+                                       boolean hasJackOfAllTrades, AbilityType skillAbility) {
+        int bonus = isProficient ? profBonus : 0;
+        if (isExpertise) {
+            bonus *= 2;
+        }
+        if (!isProficient) {
+            if (hasRemarkableAthlete
+                    && (skillAbility == AbilityType.STRENGTH
+                        || skillAbility == AbilityType.DEXTERITY
+                        || skillAbility == AbilityType.CONSTITUTION)) {
+                bonus = (profBonus + 1) / 2;
+            } else if (hasJackOfAllTrades) {
+                bonus = profBonus / 2;
+            }
+        }
+        return abilityMod + bonus;
+    }
+}

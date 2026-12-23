@@ -1,0 +1,1686 @@
+package com.dndmod.dndmod.client.gui;
+
+import com.dndmod.dndmod.character.*;
+import com.dndmod.dndmod.network.packet.CharacterCreationPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+import com.dndmod.dndmod.client.ClientCharacterData;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Многоступенчатый экран создания персонажа D&D.
+ * Шаги: Раса → (Подраса, если есть) → Класс → Характеристики+Имя.
+ * Боковая навигация, ванильный стиль Minecraft.
+ */
+public class CharacterCreationScreen extends Screen {
+
+    // --- Идентификаторы шагов ---
+    private static final int STEP_RACE         = 0;
+    private static final int STEP_SUBRACE      = 1;
+    private static final int STEP_CLASS        = 2;
+    private static final int STEP_SUBCLASS     = 6;
+    private static final int STEP_CLASS_SKILLS  = 3;
+    private static final int STEP_BACKGROUND   = 4;
+    private static final int STEP_ABILITIES    = 5;
+    private static final int STEP_FIGHTING_STYLE = 7;
+    private static final int STEP_EXPERTISE      = 8;
+    private static final int STEP_DRAGON_ANCESTRY = 9;
+    private static final int STEP_SPELLS          = 10;
+
+    private SpellSlotSelectionWidget creationCantripWidget = null;
+    private SpellSlotSelectionWidget creationSpellWidget = null;
+
+    // --- Цвета (ванильные, динамические) ---
+    private int COL_TITLE   = 0x404040;
+    private int COL_LABEL   = 0x404040;
+    private int COL_DARK    = 0x808080;
+    private int COL_GREEN   = 0x3F7A27;
+    private int COL_SIDEBAR = 0x808080;
+    private static final int COL_RED    = 0xFF5555;
+
+    // --- Геометрия ---
+    private static final int SIDEBAR_W = 84;
+    private static final int MAIN_W    = 306;
+    private static final int TOTAL_W   = SIDEBAR_W + MAIN_W;
+    private static final int TOTAL_H   = 260;
+
+    // --- Состояние ---
+    private int currentStep = STEP_RACE;
+
+    private CharacterRace        selectedRace       = CharacterRace.HUMAN;
+    private CharacterSubrace     selectedSubrace    = CharacterSubrace.HUMAN_DEFAULT;
+    private CharacterBackground  selectedBackground = CharacterBackground.SOLDIER;
+    private CharacterClass       selectedClass      = CharacterClass.WARRIOR;
+    private String               selectedSubclass   = "";
+    private FightingStyle        selectedFightingStyle = FightingStyle.DUELIST;
+    private DragonAncestry       selectedDragonAncestry = DragonAncestry.WHITE;
+    private final java.util.List<Skill> selectedClassSkills = new java.util.ArrayList<>();
+    private final java.util.List<Skill> selectedExpertiseSkills = new java.util.ArrayList<>();
+    private final java.util.List<Skill> selectedHalfElfSkills = new java.util.ArrayList<>();
+    private final java.util.List<Skill> selectedKnowledgeDomainSkills = new java.util.ArrayList<>();
+    private CharacterClass lastClassForSpells = null;
+    private String lastSubclassForSpells = null;
+
+    private double scrollAmount = 0.0;
+    private int totalSkillsHeight = 0;
+
+    private static class RenderedWidget {
+        final boolean isHeader;
+        final String headerText;
+        final Button button;
+        final int originalY;
+
+        RenderedWidget(String headerText, int originalY) {
+            this.isHeader = true;
+            this.headerText = headerText;
+            this.button = null;
+            this.originalY = originalY;
+        }
+
+        RenderedWidget(Button button, int originalY) {
+            this.isHeader = false;
+            this.headerText = null;
+            this.button = button;
+            this.originalY = originalY;
+        }
+    }
+    private final java.util.List<RenderedWidget> skillWidgets = new java.util.ArrayList<>();
+
+    private final int[] baseScores = new int[AbilityType.COUNT];
+    private AbilityType chosenBonusType = null;
+
+    private String  pendingName = "";
+    private String  warningText = "";
+    private String hoveredTooltip = null;
+
+    // --- Позиции ---
+    private int totalX, totalY, mainX, mainY;
+
+    private static final net.minecraft.resources.ResourceLocation ROCK_GNOME_BG =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/rock_gnome_background.png");
+    private static final net.minecraft.resources.ResourceLocation HUMAN_BG =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/human_background.png");
+    private static final net.minecraft.resources.ResourceLocation TIEFLING_BG =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/tiefling_background.png");
+
+    private net.minecraft.resources.ResourceLocation currentBg = null;
+    private net.minecraft.resources.ResourceLocation previousBg = null;
+    private float currentBgProgress = 0.0f;
+    private float previousBgProgress = 0.0f;
+    private CharacterSubrace lastSubrace = null;
+
+    private static class ScreenColors {
+        final int title;
+        final int label;
+        final int dark;
+        final int green;
+        final int sidebar;
+
+        ScreenColors(int title, int label, int dark, int green, int sidebar) {
+            this.title = title;
+            this.label = label;
+            this.dark = dark;
+            this.green = green;
+            this.sidebar = sidebar;
+        }
+    }
+
+    private static final ScreenColors VANILLA_COLORS = new ScreenColors(0x404040, 0x404040, 0x808080, 0x3F7A27, 0x808080);
+    private static final ScreenColors GNOME_COLORS = new ScreenColors(0xFFC58AE6, 0xFFD7B4F3, 0xFFB281CD, 0xFF9B59B6, 0xFFB281CD);
+    private static final ScreenColors HUMAN_COLORS = new ScreenColors(0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF);
+    private static final ScreenColors TIEFLING_COLORS = new ScreenColors(0xFF000000, 0xFF000000, 0xFF000000, 0xFF000000, 0xFF8B0000);
+
+    private ScreenColors getColorsForBg(net.minecraft.resources.ResourceLocation bg) {
+        if (bg == ROCK_GNOME_BG) return GNOME_COLORS;
+        if (bg == HUMAN_BG) return HUMAN_COLORS;
+        if (bg == TIEFLING_BG) return TIEFLING_COLORS;
+        return VANILLA_COLORS;
+    }
+
+    private net.minecraft.resources.ResourceLocation getBackgroundArtForSubrace(CharacterSubrace sub) {
+        if (sub == CharacterSubrace.ROCK_GNOME) return ROCK_GNOME_BG;
+        if (sub == CharacterSubrace.HUMAN_DEFAULT) return HUMAN_BG;
+        if (sub == CharacterSubrace.TIEFLING_DEFAULT) return TIEFLING_BG;
+        return null;
+    }
+
+    public CharacterCreationScreen() {
+        super(Component.translatable("gui.dndmod.character_creation_title"));
+        for (int i = 0; i < AbilityType.COUNT; i++) baseScores[i] = AbilityScores.MIN_SCORE;
+    }
+
+    @Override public boolean shouldCloseOnEsc() { return false; }
+    @Override public boolean isPauseScreen()    { return false; }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (currentStep == STEP_SPELLS) {
+            if (creationCantripWidget != null && creationCantripWidget.mouseClicked(mouseX, mouseY, button)) {
+                return true;
+            }
+            if (creationSpellWidget != null && creationSpellWidget.mouseClicked(mouseX, mouseY, button)) {
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (currentStep == STEP_SPELLS) {
+            if (creationCantripWidget != null && creationCantripWidget.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+                return true;
+            }
+            if (creationSpellWidget != null && creationSpellWidget.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+                return true;
+            }
+        }
+        if (currentStep == STEP_CLASS_SKILLS) {
+            int innerTop = mainY + 30;
+            int innerBottom = mainY + TOTAL_H - 35;
+            int viewportHeight = innerBottom - innerTop;
+            int maxScroll = Math.max(0, totalSkillsHeight - viewportHeight);
+            this.scrollAmount = Math.max(0.0, Math.min(this.scrollAmount - scrollY * 10, (double) maxScroll));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    // =====================================================================
+    // Видимые шаги (зависят от того, есть ли подрасы)
+    // =====================================================================
+
+    private List<Integer> getVisibleSteps() {
+        List<Integer> steps = new ArrayList<>();
+        steps.add(STEP_RACE);
+        if (CharacterSubrace.raceHasSubraces(selectedRace)) {
+            steps.add(STEP_SUBRACE);
+        }
+        steps.add(STEP_CLASS);
+        if (ClassFeatureRegistry.getSubclassSelectionFeature(selectedClass, 1) != null) {
+            steps.add(STEP_SUBCLASS);
+        }
+        if (selectedRace == CharacterRace.DRAGONBORN) {
+            steps.add(STEP_DRAGON_ANCESTRY);
+        }
+        if (selectedClass == CharacterClass.WARRIOR) {
+            steps.add(STEP_FIGHTING_STYLE);
+        }
+        steps.add(STEP_BACKGROUND);
+        steps.add(STEP_CLASS_SKILLS);
+        if (selectedClass == CharacterClass.ROGUE) {
+            steps.add(STEP_EXPERTISE);
+        }
+        if (com.dndmod.dndmod.character.SpellSelectionRules.getKnownCantripsQuota(selectedClass, selectedSubclass, 1) > 0 ||
+            com.dndmod.dndmod.character.SpellSelectionRules.getKnownSpellsQuota(selectedClass, selectedSubclass, 1) > 0) {
+            steps.add(STEP_SPELLS);
+        }
+        steps.add(STEP_ABILITIES);
+        return steps;
+    }
+
+    private String getStepName(int step) {
+        String key = switch (step) {
+            case STEP_RACE            -> "gui.dndmod.creation.step.race";
+            case STEP_SUBRACE         -> "gui.dndmod.creation.step.subrace";
+            case STEP_CLASS           -> "gui.dndmod.creation.step.class";
+            case STEP_SUBCLASS        -> "gui.dndmod.creation.step.subclass";
+            case STEP_FIGHTING_STYLE  -> "gui.dndmod.creation.step.fighting_style";
+            case STEP_CLASS_SKILLS    -> "gui.dndmod.creation.step.class_skills";
+            case STEP_BACKGROUND      -> "gui.dndmod.creation.step.background";
+            case STEP_ABILITIES       -> "gui.dndmod.creation.step.abilities";
+            case STEP_EXPERTISE       -> "gui.dndmod.creation.step.expertise";
+            case STEP_DRAGON_ANCESTRY -> "gui.dndmod.creation.step.dragon_ancestry";
+            case STEP_SPELLS          -> "gui.dndmod.creation.step.spells";
+            default -> "";
+        };
+        return key.isEmpty() ? "" : Component.translatable(key).getString();
+    }
+
+    private String getStepSelection(int step) {
+        return switch (step) {
+            case STEP_RACE            -> selectedRace.getDisplayName();
+            case STEP_SUBRACE         -> selectedSubrace.getDisplayName();
+            case STEP_CLASS           -> selectedClass.getDisplayName();
+            case STEP_SUBCLASS        -> com.dndmod.dndmod.character.SubclassIdentifiers.getDisplayNameString(selectedSubclass);
+            case STEP_FIGHTING_STYLE  -> selectedFightingStyle.getDisplayName();
+            case STEP_CLASS_SKILLS    -> {
+                int totalChosen = selectedClassSkills.size() + selectedHalfElfSkills.size();
+                int totalExpected = selectedClass.getSkillChoiceCount() + (selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT ? 2 : 0);
+                yield totalChosen + "/" + totalExpected;
+            }
+            case STEP_BACKGROUND      -> selectedBackground.getDisplayName();
+            case STEP_EXPERTISE       -> selectedExpertiseSkills.size() + "/2";
+            case STEP_DRAGON_ANCESTRY -> selectedDragonAncestry.getDisplayName();
+            case STEP_SPELLS       -> {
+                int cCount = creationCantripWidget != null ? creationCantripWidget.getSelectedIds().size() : 0;
+                int sCount = creationSpellWidget != null ? creationSpellWidget.getSelectedIds().size() : 0;
+                yield (cCount + sCount) + " выбр.";
+            }
+            default -> "";
+        };
+    }
+
+    // =====================================================================
+    // INIT
+    // =====================================================================
+
+    @Override
+    protected void init() {
+        totalX = (this.width - TOTAL_W) / 2;
+        totalY = (this.height - TOTAL_H) / 2;
+        mainX  = totalX + SIDEBAR_W;
+        mainY  = totalY;
+        buildWidgets();
+    }
+
+    private void buildWidgets() {
+        // Сохраняем имя перед пересозданием (поле убрано)
+        this.clearWidgets();
+
+        List<Integer> visible = getVisibleSteps();
+        int currentIdx = visible.indexOf(currentStep);
+        if (currentIdx < 0) { currentStep = STEP_RACE; currentIdx = 0; }
+
+        int visibleCount = visible.size();
+        int startY = totalY + 8;
+        int availableH = TOTAL_H - 16;
+        int rowH = visibleCount > 0 ? availableH / visibleCount : 50;
+
+        // --- Боковые вкладки ---
+        for (int i = 0; i < visible.size(); i++) {
+            final int step = visible.get(i);
+            final int idx  = i;
+            boolean canGo = (idx < currentIdx);
+
+            Button tab = Button.builder(Component.literal(getStepName(step)), btn -> {
+                if (idx < visible.indexOf(currentStep)) {
+                    warningText = "";
+                    currentStep = step;
+                    buildWidgets();
+                }
+            }).pos(totalX + 3, startY + i * rowH).size(SIDEBAR_W - 6, 20).build();
+            tab.active = canGo;
+            this.addRenderableWidget(tab);
+        }
+
+        // Reset scroll when step changes
+        if (currentStep != STEP_CLASS_SKILLS) {
+            scrollAmount = 0.0;
+        }
+
+        // --- Контент шага ---
+        switch (currentStep) {
+            case STEP_RACE         -> buildRaceStep();
+            case STEP_SUBRACE      -> buildSubraceStep();
+            case STEP_CLASS        -> buildClassStep();
+            case STEP_SUBCLASS     -> buildSubclassStep();
+            case STEP_FIGHTING_STYLE -> buildFightingStyleStep();
+            case STEP_CLASS_SKILLS -> buildClassSkillsStep();
+            case STEP_BACKGROUND   -> buildBackgroundStep();
+            case STEP_ABILITIES    -> buildAbilitiesStep();
+            case STEP_EXPERTISE    -> buildExpertiseStep();
+            case STEP_DRAGON_ANCESTRY -> buildDragonAncestryStep();
+            case STEP_SPELLS       -> buildSpellsStep();
+        }
+
+        // --- Далее / Создать ---
+        boolean isLast = (currentIdx == visible.size() - 1);
+        Component nextLabel = Component.translatable(isLast ? "gui.dndmod.create_character" : "gui.dndmod.next");
+        Button next = Button.builder(nextLabel, btn -> onNext())
+                .pos(mainX + MAIN_W - 110, mainY + TOTAL_H - 26)
+                .size(105, 20).build();
+        this.addRenderableWidget(next);
+
+        if (currentStep == STEP_CLASS) {
+            Button progressBtn = Button.builder(Component.translatable("gui.dndmod.progress"), btn -> {
+                CharacterClass oldClass = ClientCharacterData.characterClass;
+                CharacterSubrace oldSub = ClientCharacterData.characterSubrace;
+                String oldSubclass = ClientCharacterData.characterSubclass;
+
+                ClientCharacterData.characterClass = selectedClass;
+                ClientCharacterData.characterSubrace = selectedSubrace;
+                ClientCharacterData.characterSubclass = selectedSubclass;
+
+                Minecraft.getInstance().setScreen(new ProgressionRoadmapScreen(this) {
+                    @Override
+                    public void onClose() {
+                        ClientCharacterData.characterClass = oldClass;
+                        ClientCharacterData.characterSubrace = oldSub;
+                        ClientCharacterData.characterSubclass = oldSubclass;
+                        super.onClose();
+                    }
+                });
+            }).pos(mainX + 10, mainY + TOTAL_H - 26).size(80, 20).build();
+            progressBtn.active = (selectedClass != null);
+            this.addRenderableWidget(progressBtn);
+        }
+    }
+
+    // =====================================================================
+    // ШАГ 1 — РАСА
+    // =====================================================================
+
+    private void buildRaceStep() {
+        CharacterRace[] races = CharacterRace.values();
+        int cols = 3, cardW = 90, cardH = 20, gapX = 4, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < races.length; i++) {
+            final CharacterRace race = races[i];
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            this.addRenderableWidget(Button.builder(Component.literal(race.getDisplayName()), btn -> {
+                selectedRace = race;
+                selectedSubrace = CharacterSubrace.getDefaultFor(race);
+                chosenBonusType = null;
+                warningText = "";
+                selectedHalfElfSkills.clear();
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build());
+        }
+    }
+
+    // =====================================================================
+    // ШАГ 2 — ПОДРАСА
+    // =====================================================================
+
+    private void buildSubraceStep() {
+        List<CharacterSubrace> subs = CharacterSubrace.getSubracesFor(selectedRace);
+        int cols = 2, cardW = 130, cardH = 20, gapX = 6, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < subs.size(); i++) {
+            final CharacterSubrace sub = subs.get(i);
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            this.addRenderableWidget(Button.builder(Component.literal(sub.getDisplayName()), btn -> {
+                selectedSubrace = sub;
+                chosenBonusType = null;
+                warningText = "";
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build());
+        }
+    }
+
+    // =====================================================================
+    // ВЫБОР ПРЕДЫСТОРИИ
+    // =====================================================================
+
+    private void buildBackgroundStep() {
+        CharacterBackground[] bgs = CharacterBackground.values();
+        int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < bgs.length; i++) {
+            final CharacterBackground bg = bgs[i];
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            this.addRenderableWidget(Button.builder(Component.literal(bg.getDisplayName()), btn -> {
+                selectedBackground = bg;
+                selectedClassSkills.remove(bg.getSkill1());
+                selectedClassSkills.remove(bg.getSkill2());
+                warningText = "";
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build());
+        }
+    }
+
+    // =====================================================================
+    // ШАГ 3 — КЛАСС
+    // =====================================================================
+
+    private void buildClassStep() {
+        CharacterClass[] classes = CharacterClass.values();
+        int cols = 3, cardW = 90, cardH = 20, gapX = 4, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < classes.length; i++) {
+            final CharacterClass cls = classes[i];
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            this.addRenderableWidget(Button.builder(Component.literal(cls.getDisplayName()), btn -> {
+                if (selectedClass != cls) {
+                    selectedClass = cls;
+                    selectedClassSkills.clear();
+                    selectedHalfElfSkills.clear();
+                    selectedKnowledgeDomainSkills.clear();
+                    selectedSubclass = "";
+                    creationCantripWidget = null;
+                    creationSpellWidget = null;
+                }
+                warningText = "";
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build());
+        }
+    }
+
+    // =====================================================================
+    // ВЫБОР ПОДКЛАССА
+    // =====================================================================
+
+    private void buildSubclassStep() {
+        ClassFeature feature = ClassFeatureRegistry.getSubclassSelectionFeature(selectedClass, 1);
+        if (feature == null) {
+            currentStep = STEP_BACKGROUND;
+            buildWidgets();
+            return;
+        }
+        List<String> options = feature.getData();
+        int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < options.size(); i++) {
+            final String sc = options.get(i);
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            this.addRenderableWidget(Button.builder(com.dndmod.dndmod.character.SubclassIdentifiers.getDisplayName(sc), btn -> {
+                if (!sc.equals(selectedSubclass)) {
+                    selectedSubclass = sc;
+                    selectedKnowledgeDomainSkills.clear();
+                    creationCantripWidget = null;
+                    creationSpellWidget = null;
+                }
+                warningText = "";
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build());
+        }
+
+        if (selectedClass == CharacterClass.SORCERER && com.dndmod.dndmod.character.SubclassIdentifiers.DRACONIC_BLOODLINE.equals(selectedSubclass)) {
+            java.util.List<DragonAncestry> ancOptions = new java.util.ArrayList<>();
+            for (DragonAncestry a : DragonAncestry.values()) {
+                if (a != DragonAncestry.NONE) ancOptions.add(a);
+            }
+            int ancGridY = gridY + 35;
+            for (int i = 0; i < ancOptions.size(); i++) {
+                final DragonAncestry a = ancOptions.get(i);
+                int bx = gridX + (i % cols) * (cardW + gapX);
+                int by = ancGridY + (i / cols) * (cardH + gapY);
+
+                String damageTypeName = a.getDamageType().getDisplayName();
+                String label = a.getDisplayName() + " (" + damageTypeName + ")";
+
+                Button btn = Button.builder(Component.literal(label), btnClick -> {
+                    selectedDragonAncestry = a;
+                    warningText = "";
+                    buildWidgets();
+                }).pos(bx, by).size(cardW, cardH).build();
+
+                this.addRenderableWidget(btn);
+            }
+        }
+    }
+
+    // =====================================================================
+    // ВЫБОР БОЕВОГО СТИЛЯ
+    // =====================================================================
+
+    private void buildFightingStyleStep() {
+        java.util.List<FightingStyle> options = FightingStyle.getAvailableStyles(selectedClass);
+
+        int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < options.size(); i++) {
+            final FightingStyle style = options.get(i);
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            Button btn = Button.builder(Component.literal(style.getDisplayName()), btnClick -> {
+                selectedFightingStyle = style;
+                warningText = "";
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build();
+
+            btn.active = style.isActive();
+            this.addRenderableWidget(btn);
+        }
+    }
+
+    private void buildDragonAncestryStep() {
+        java.util.List<DragonAncestry> options = new java.util.ArrayList<>();
+        for (DragonAncestry a : DragonAncestry.values()) {
+            if (a != DragonAncestry.NONE) {
+                options.add(a);
+            }
+        }
+
+        int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 26;
+
+        for (int i = 0; i < options.size(); i++) {
+            final DragonAncestry a = options.get(i);
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            String damageTypeName = a.getDamageType().getDisplayName();
+            String label = a.getDisplayName() + " (" + damageTypeName + ")";
+
+            Button btn = Button.builder(Component.literal(label), btnClick -> {
+                selectedDragonAncestry = a;
+                warningText = "";
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build();
+
+            this.addRenderableWidget(btn);
+        }
+    }
+
+    // =====================================================================
+    // ШАГ 3.5 — НАВЫКИ КЛАССА
+    // =====================================================================
+
+    private void buildClassSkillsStep() {
+        skillWidgets.clear();
+
+        int currentY = 0;
+
+        // 1. Class Skills Header
+        String classHeader = Component.translatable("gui.dndmod.creation.class_skills_header", selectedClassSkills.size(), selectedClass.getSkillChoiceCount()).getString();
+        if (selectedClass == CharacterClass.BARD && selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT) {
+            classHeader = Component.translatable("gui.dndmod.creation.bard_he_skills_header", selectedClassSkills.size()).getString();
+        }
+        skillWidgets.add(new RenderedWidget(classHeader, currentY));
+        currentY += 14;
+
+        // Get class skills
+        java.util.List<Skill> classSkills = new java.util.ArrayList<>();
+        if (selectedClass == CharacterClass.BARD) {
+            classSkills.addAll(CharacterClass.ALL_STANDARD_SKILLS);
+        } else {
+            classSkills.addAll(selectedClass.getClassSkills());
+        }
+        classSkills.sort((a, b) -> a.getDisplayName().compareTo(b.getDisplayName()));
+
+        int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+        int gridX = mainX + 10;
+
+        for (int i = 0; i < classSkills.size(); i += 2) {
+            for (int col = 0; col < 2; col++) {
+                int idx = i + col;
+                if (idx >= classSkills.size()) break;
+                Skill skill = classSkills.get(idx);
+
+                boolean isBgSkill = (skill == selectedBackground.getSkill1() || skill == selectedBackground.getSkill2());
+                boolean isSelected = selectedClassSkills.contains(skill);
+                boolean isOtherSelected = selectedHalfElfSkills.contains(skill);
+
+                String label;
+                if (isBgSkill) {
+                    label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.bg").getString();
+                } else if (isOtherSelected) {
+                    label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.chosen").getString();
+                } else {
+                    label = (isSelected ? "● " : "○ ") + skill.getDisplayName();
+                }
+
+                int bx = gridX + col * (cardW + gapX);
+                Button btn = Button.builder(Component.literal(label), btnClick -> {
+                    if (selectedClassSkills.contains(skill)) {
+                        selectedClassSkills.remove(skill);
+                    } else {
+                        int maxClassSkills = selectedClass.getSkillChoiceCount();
+                        if (selectedClass == CharacterClass.BARD && selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT) {
+                            maxClassSkills += 2;
+                        }
+                        if (selectedClassSkills.size() < maxClassSkills) {
+                            selectedClassSkills.add(skill);
+                        }
+                    }
+                    buildWidgets();
+                }).pos(bx, 0).size(cardW, cardH).build();
+
+                btn.active = !isBgSkill && !isOtherSelected;
+                this.addWidget(btn);
+                skillWidgets.add(new RenderedWidget(btn, currentY));
+            }
+            currentY += cardH + gapY;
+        }
+
+        // 2. Universal Skills (Half-Elf)
+        if (selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT && selectedClass != CharacterClass.BARD) {
+            currentY += 5; // spacing
+            String elfHeader = Component.translatable("gui.dndmod.creation.half_elf_header", selectedHalfElfSkills.size()).getString();
+            skillWidgets.add(new RenderedWidget(elfHeader, currentY));
+            currentY += 14;
+
+            java.util.List<Skill> halfElfSkills = new java.util.ArrayList<>();
+            java.util.List<Skill> classSkillsInElf = new java.util.ArrayList<>();
+
+            for (Skill s : CharacterClass.ALL_STANDARD_SKILLS) {
+                if (classSkills.contains(s)) {
+                    classSkillsInElf.add(s);
+                } else {
+                    halfElfSkills.add(s);
+                }
+            }
+            halfElfSkills.sort((a, b) -> a.getDisplayName().compareTo(b.getDisplayName()));
+            classSkillsInElf.sort((a, b) -> a.getDisplayName().compareTo(b.getDisplayName()));
+
+            java.util.List<Skill> combinedElf = new java.util.ArrayList<>();
+            combinedElf.addAll(halfElfSkills);
+            combinedElf.addAll(classSkillsInElf);
+
+            for (int i = 0; i < combinedElf.size(); i += 2) {
+                for (int col = 0; col < 2; col++) {
+                    int idx = i + col;
+                    if (idx >= combinedElf.size()) break;
+                    Skill skill = combinedElf.get(idx);
+
+                    boolean isBgSkill = (skill == selectedBackground.getSkill1() || skill == selectedBackground.getSkill2());
+                    boolean isSelected = selectedHalfElfSkills.contains(skill);
+                    boolean isOtherSelected = selectedClassSkills.contains(skill);
+
+                    String label;
+                    if (isBgSkill) {
+                        label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.bg").getString();
+                    } else if (isOtherSelected) {
+                        label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.chosen").getString();
+                    } else {
+                        label = (isSelected ? "● " : "○ ") + skill.getDisplayName();
+                    }
+
+                    int bx = gridX + col * (cardW + gapX);
+                    Button btn = Button.builder(Component.literal(label), btnClick -> {
+                        if (selectedHalfElfSkills.contains(skill)) {
+                            selectedHalfElfSkills.remove(skill);
+                        } else if (selectedHalfElfSkills.size() < 2) {
+                            selectedHalfElfSkills.add(skill);
+                        }
+                        buildWidgets();
+                    }).pos(bx, 0).size(cardW, cardH).build();
+
+                    btn.active = !isBgSkill && !isOtherSelected;
+                    this.addWidget(btn);
+                    skillWidgets.add(new RenderedWidget(btn, currentY));
+                }
+                currentY += cardH + gapY;
+            }
+        }
+
+        if (selectedClass == CharacterClass.CLERIC && com.dndmod.dndmod.character.SubclassIdentifiers.KNOWLEDGE_DOMAIN.equals(selectedSubclass)) {
+            currentY += 5; // spacing
+            String knowledgeHeader = Component.translatable("gui.dndmod.creation.knowledge_header", selectedKnowledgeDomainSkills.size()).getString();
+            skillWidgets.add(new RenderedWidget(knowledgeHeader, currentY));
+            currentY += 14;
+
+            java.util.List<Skill> eligibleOptions = new java.util.ArrayList<>(java.util.List.of(
+                Skill.HISTORY, Skill.ARCANA, Skill.NATURE, Skill.RELIGION
+            ));
+            eligibleOptions.sort((a, b) -> a.getDisplayName().compareTo(b.getDisplayName()));
+
+            for (int i = 0; i < eligibleOptions.size(); i += 2) {
+                for (int col = 0; col < 2; col++) {
+                    int idx = i + col;
+                    if (idx >= eligibleOptions.size()) break;
+                    Skill skill = eligibleOptions.get(idx);
+
+                    boolean isBgSkill = (skill == selectedBackground.getSkill1() || skill == selectedBackground.getSkill2());
+                    boolean isClassSkill = selectedClassSkills.contains(skill);
+                    boolean isSelected = selectedKnowledgeDomainSkills.contains(skill);
+
+                    String label;
+                    if (isSelected) {
+                        label = "● " + skill.getDisplayName();
+                    } else {
+                        label = "○ " + skill.getDisplayName();
+                    }
+                    if (isBgSkill) {
+                        label += Component.translatable("gui.dndmod.creation.tag.bg").getString();
+                    } else if (isClassSkill) {
+                        label += Component.translatable("gui.dndmod.creation.tag.class").getString();
+                    }
+
+                    int bx = gridX + col * (cardW + gapX);
+                    Button btn = Button.builder(Component.literal(label), btnClick -> {
+                        if (selectedKnowledgeDomainSkills.contains(skill)) {
+                            selectedKnowledgeDomainSkills.remove(skill);
+                        } else if (selectedKnowledgeDomainSkills.size() < 2) {
+                            selectedKnowledgeDomainSkills.add(skill);
+                        }
+                        buildWidgets();
+                    }).pos(bx, 0).size(cardW, cardH).build();
+
+                    btn.active = true;
+                    this.addWidget(btn);
+                    skillWidgets.add(new RenderedWidget(btn, currentY));
+                }
+                currentY += cardH + gapY;
+            }
+        }
+
+        this.totalSkillsHeight = currentY;
+    }
+
+    private List<Skill> getEligibleExpertiseSkills() {
+        List<Skill> list = new ArrayList<>();
+        list.add(selectedBackground.getSkill1());
+        list.add(selectedBackground.getSkill2());
+        list.addAll(selectedClass.getFixedSkills());
+        for (Skill s : selectedClassSkills) {
+            if (!list.contains(s)) {
+                list.add(s);
+            }
+        }
+        for (Skill s : selectedHalfElfSkills) {
+            if (!list.contains(s)) {
+                list.add(s);
+            }
+        }
+        list.removeIf(Skill::isSavingThrow);
+        return list;
+    }
+
+    private void buildExpertiseStep() {
+        java.util.List<Skill> skills = getEligibleExpertiseSkills();
+        skills.sort((a, b) -> a.getDisplayName().compareTo(b.getDisplayName()));
+
+        int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+        int gridX = mainX + 10, gridY = mainY + 30;
+
+        for (int i = 0; i < skills.size(); i++) {
+            final Skill skill = skills.get(i);
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+
+            boolean isSelected = selectedExpertiseSkills.contains(skill);
+            String label = (isSelected ? "★ " : "☆ ") + skill.getDisplayName();
+
+            Button btn = Button.builder(Component.literal(label), btnClick -> {
+                if (selectedExpertiseSkills.contains(skill)) {
+                    selectedExpertiseSkills.remove(skill);
+                } else if (selectedExpertiseSkills.size() < 2) {
+                    selectedExpertiseSkills.add(skill);
+                }
+                buildWidgets();
+            }).pos(bx, by).size(cardW, cardH).build();
+
+            this.addRenderableWidget(btn);
+        }
+    }
+
+    // =====================================================================
+    // ШАГ 4 — ХАРАКТЕРИСТИКИ + ИМЯ
+    // =====================================================================
+
+    private void buildAbilitiesStep() {
+        AbilityType[] types = AbilityType.values();
+        int tableX = mainX + 10;
+        int tableY = mainY + 30;
+        int rowH   = 24;
+
+        for (int i = 0; i < types.length; i++) {
+            final AbilityType type = types[i];
+            final int idx = i;
+            int ry = tableY + i * rowH;
+
+            // [-]
+            this.addRenderableWidget(Button.builder(Component.literal("-"), btn -> {
+                if (baseScores[idx] > AbilityScores.MIN_SCORE) {
+                    baseScores[idx]--;
+                    warningText = "";
+                    buildWidgets();
+                }
+            }).pos(tableX + 88, ry).size(18, 16).build());
+
+            // [+]
+            this.addRenderableWidget(Button.builder(Component.literal("+"), btn -> {
+                if (baseScores[idx] < AbilityScores.MAX_SCORE && getRemainingPoints() > 0) {
+                    baseScores[idx]++;
+                    warningText = "";
+                    buildWidgets();
+                }
+            }).pos(tableX + 128, ry).size(18, 16).build());
+
+            // Кнопка выбора +1 для Полуэльфа
+            if (selectedSubrace.hasPlayerChoice() && selectedSubrace.canChoose(type)) {
+                boolean chosen = (chosenBonusType == type);
+                this.addRenderableWidget(Button.builder(
+                        Component.literal(chosen ? "\u25CF" : "\u25CB"),
+                        btn -> {
+                            chosenBonusType = (chosenBonusType == type) ? null : type;
+                            warningText = "";
+                            buildWidgets();
+                        }
+                ).pos(tableX + 158, ry).size(16, 16).build());
+            }
+        }
+
+        // --- Имя (поле убрано по запросу пользователя) ---
+    }
+
+    private int getRemainingPoints() {
+        int spent = 0;
+        for (int s : baseScores) spent += (s - AbilityScores.MIN_SCORE);
+        return AbilityScores.POINTS_TO_DISTRIBUTE - spent;
+    }
+
+    // =====================================================================
+    // НАВИГАЦИЯ
+    // =====================================================================
+
+    private void onNext() {
+        List<Integer> visible = getVisibleSteps();
+        int idx = visible.indexOf(currentStep);
+
+        if (currentStep == STEP_CLASS_SKILLS) {
+            int expectedClassSkills = selectedClass.getSkillChoiceCount();
+            if (selectedClass == CharacterClass.BARD && selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT) {
+                expectedClassSkills += 2;
+            }
+            if (selectedClassSkills.size() != expectedClassSkills) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.class_skills", expectedClassSkills).getString();
+                return;
+            }
+            if (selectedClass != CharacterClass.BARD && selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT) {
+                if (selectedHalfElfSkills.size() != 2) {
+                    warningText = Component.translatable("gui.dndmod.creation.warn.half_elf_skills").getString();
+                    return;
+                }
+            }
+            if (selectedClass == CharacterClass.CLERIC && com.dndmod.dndmod.character.SubclassIdentifiers.KNOWLEDGE_DOMAIN.equals(selectedSubclass)) {
+                if (selectedKnowledgeDomainSkills.size() != 2) {
+                    warningText = Component.translatable("gui.dndmod.creation.warn.knowledge_skills").getString();
+                    return;
+                }
+            }
+        }
+
+        if (currentStep == STEP_EXPERTISE) {
+            if (selectedExpertiseSkills.size() != 2) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.expertise").getString();
+                return;
+            }
+        }
+
+        if (currentStep == STEP_SUBCLASS) {
+            if (selectedSubclass.isEmpty()) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.subclass").getString();
+                return;
+            }
+        }
+
+        if (idx == visible.size() - 1) {
+            // Последний шаг — проверки и создание
+            if (getRemainingPoints() != 0) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.points", AbilityScores.POINTS_TO_DISTRIBUTE).getString();
+                return;
+            }
+            if (selectedSubrace.hasPlayerChoice() && chosenBonusType == null) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.bonus_ability").getString();
+                return;
+            }
+            confirm();
+        } else {
+            warningText = "";
+            currentStep = visible.get(idx + 1);
+            buildWidgets();
+        }
+    }
+
+    
+    private void buildSpellsStep() {
+        if (selectedClass != lastClassForSpells || !java.util.Objects.equals(selectedSubclass, lastSubclassForSpells)) {
+            creationCantripWidget = null;
+            creationSpellWidget = null;
+            lastClassForSpells = selectedClass;
+            lastSubclassForSpells = selectedSubclass;
+        }
+
+        int startY = mainY + 36;
+        int cantripQuota = com.dndmod.dndmod.character.SpellSelectionRules.getKnownCantripsQuota(selectedClass, selectedSubclass, 1);
+        int spellQuota = com.dndmod.dndmod.character.SpellSelectionRules.getKnownSpellsQuota(selectedClass, selectedSubclass, 1);
+
+        if (cantripQuota > 0) {
+            if (creationCantripWidget == null) {
+                java.util.List<com.dndmod.dndmod.spell.Spell> pool = com.dndmod.dndmod.character.SpellSelectionRules.getEligibleCantrips(selectedClass, selectedSubclass);
+                creationCantripWidget = new SpellSlotSelectionWidget(net.minecraft.network.chat.Component.translatable("gui.dndmod.known_cantrips").getString(), pool, java.util.Collections.emptyList(), cantripQuota, false);
+            }
+            creationCantripWidget.setPosition(mainX + 15, startY, MAIN_W - 30);
+            startY += creationCantripWidget.getHeight() + 10;
+        } else {
+            creationCantripWidget = null;
+        }
+
+        if (spellQuota > 0) {
+            if (creationSpellWidget == null) {
+                java.util.List<com.dndmod.dndmod.spell.Spell> pool = com.dndmod.dndmod.character.SpellSelectionRules.getEligibleSpells(selectedClass, selectedSubclass, 1);
+                creationSpellWidget = new SpellSlotSelectionWidget(net.minecraft.network.chat.Component.translatable("gui.dndmod.known_spells").getString(), pool, java.util.Collections.emptyList(), spellQuota, false);
+            }
+            creationSpellWidget.setPosition(mainX + 15, startY, MAIN_W - 30);
+        } else {
+            creationSpellWidget = null;
+        }
+    }
+
+private void confirm() {
+        int expectedClassSkills = selectedClass.getSkillChoiceCount();
+        if (selectedClass == CharacterClass.BARD && selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT) {
+            expectedClassSkills += 2;
+        }
+        if (selectedClassSkills.size() != expectedClassSkills) {
+            warningText = Component.translatable("gui.dndmod.creation.warn.skills", expectedClassSkills).getString();
+            return;
+        }
+        if (selectedClass != CharacterClass.BARD && selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT) {
+            if (selectedHalfElfSkills.size() != 2) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.half_elf_skills").getString();
+                return;
+            }
+        }
+
+        if (selectedClass == CharacterClass.CLERIC && com.dndmod.dndmod.character.SubclassIdentifiers.KNOWLEDGE_DOMAIN.equals(selectedSubclass)) {
+            if (selectedKnowledgeDomainSkills.size() != 2) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.knowledge_skills").getString();
+                return;
+            }
+        }
+
+        if (selectedClass == CharacterClass.ROGUE && selectedExpertiseSkills.size() != 2) {
+            warningText = Component.translatable("gui.dndmod.creation.warn.expertise").getString();
+            return;
+        }
+
+        int cantripQuota = com.dndmod.dndmod.character.SpellSelectionRules.getKnownCantripsQuota(selectedClass, selectedSubclass, 1);
+        int cantripsPoolSize = com.dndmod.dndmod.character.SpellSelectionRules.getEligibleCantrips(selectedClass, selectedSubclass).size();
+        int expectedCantrips = Math.min(cantripQuota, cantripsPoolSize);
+        if (expectedCantrips > 0 && (creationCantripWidget == null || creationCantripWidget.getSelectedIds().size() != expectedCantrips)) {
+            warningText = Component.translatable("gui.dndmod.creation.warn.cantrips", expectedCantrips).getString();
+            return;
+        }
+
+        int spellQuota = com.dndmod.dndmod.character.SpellSelectionRules.getKnownSpellsQuota(selectedClass, selectedSubclass, 1);
+        int spellsPoolSize = com.dndmod.dndmod.character.SpellSelectionRules.getEligibleSpells(selectedClass, selectedSubclass, 1).size();
+        int expectedSpells = Math.min(spellQuota, spellsPoolSize);
+        if (expectedSpells > 0 && (creationSpellWidget == null || creationSpellWidget.getSelectedIds().size() != expectedSpells)) {
+            warningText = Component.translatable("gui.dndmod.creation.warn.spells", expectedSpells).getString();
+            return;
+        }
+
+        String name = net.minecraft.client.Minecraft.getInstance().player.getName().getString();
+
+        String chosenId = (chosenBonusType != null) ? chosenBonusType.getId() : "";
+        java.util.List<String> skillIds = new java.util.ArrayList<>();
+        for (Skill s : selectedClassSkills) {
+            skillIds.add(s.getId());
+        }
+        for (Skill s : selectedHalfElfSkills) {
+            skillIds.add(s.getId());
+        }
+
+        java.util.List<String> expertiseIds = new java.util.ArrayList<>();
+        for (Skill s : selectedExpertiseSkills) {
+            expertiseIds.add(s.getId());
+        }
+
+        if (selectedClass == CharacterClass.CLERIC && com.dndmod.dndmod.character.SubclassIdentifiers.KNOWLEDGE_DOMAIN.equals(selectedSubclass)) {
+            for (Skill s : selectedKnowledgeDomainSkills) {
+                if (!skillIds.contains(s.getId())) {
+                    skillIds.add(s.getId());
+                }
+                if (!expertiseIds.contains(s.getId())) {
+                    expertiseIds.add(s.getId());
+                }
+            }
+        }
+
+        String styleId = (selectedClass == CharacterClass.WARRIOR) ? selectedFightingStyle.getId() : "none";
+        String ancestryId = (selectedRace == CharacterRace.DRAGONBORN || (selectedClass == CharacterClass.SORCERER && com.dndmod.dndmod.character.SubclassIdentifiers.DRACONIC_BLOODLINE.equals(selectedSubclass))) ? selectedDragonAncestry.getId() : "";
+
+        java.util.List<String> creationCantrips = creationCantripWidget != null ? creationCantripWidget.getSelectedIds() : java.util.Collections.emptyList();
+        java.util.List<String> creationSpells = creationSpellWidget != null ? creationSpellWidget.getSelectedIds() : java.util.Collections.emptyList();
+
+        CharacterCreationPacket packet = new CharacterCreationPacket(
+                selectedClass.getId(),
+                selectedRace.getId(),
+                selectedSubrace.getId(),
+                selectedBackground.getId(),
+                name,
+                baseScores.clone(),
+                chosenId,
+                skillIds,
+                selectedSubclass,
+                styleId,
+                expertiseIds,
+                ancestryId,
+                creationCantrips,
+                creationSpells
+        );
+        PacketDistributor.sendToServer(packet);
+        this.onClose();
+    }
+
+    // =====================================================================
+    // РЕНДЕР
+    // =====================================================================
+
+    private boolean hasBackgroundArt(CharacterSubrace sub) {
+        return sub == CharacterSubrace.ROCK_GNOME 
+            || sub == CharacterSubrace.HUMAN_DEFAULT 
+            || sub == CharacterSubrace.TIEFLING_DEFAULT;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        // Пустой — рисуем один раз в render()
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        this.hoveredTooltip = null;
+
+        // 1. Затемнение
+        g.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+
+        // Transition logic checking if both previous and current subraces have background arts
+        net.minecraft.resources.ResourceLocation targetBg = getBackgroundArtForSubrace(selectedSubrace);
+        if (lastSubrace != selectedSubrace) {
+            boolean hadArtBefore = hasBackgroundArt(lastSubrace);
+            boolean hasArtNow = hasBackgroundArt(selectedSubrace);
+
+            if (hadArtBefore && hasArtNow) {
+                // Instantly swap the background!
+                previousBg = currentBg;
+                previousBgProgress = 1.0f; // Keep static underneath
+                currentBg = targetBg;
+                currentBgProgress = 0.0f; // Slide new one on top
+            } else if (hadArtBefore && !hasArtNow) {
+                // Switching from art to no art: run reverse animation!
+                previousBg = currentBg;
+                previousBgProgress = currentBgProgress;
+                currentBg = null;
+                currentBgProgress = 0.0f;
+            } else if (!hadArtBefore && hasArtNow) {
+                // Switching from no art to art: run entrance animation!
+                previousBg = null;
+                previousBgProgress = 0.0f;
+                currentBg = targetBg;
+                currentBgProgress = 0.0f;
+            }
+            lastSubrace = selectedSubrace;
+        }
+
+        // Smooth progress updates
+        if (currentBg != null) {
+            if (currentBgProgress < 1.0f) {
+                currentBgProgress = Math.min(1.0f, currentBgProgress + 0.015f);
+            }
+            if (currentBgProgress == 1.0f) {
+                previousBg = null;
+                previousBgProgress = 0.0f;
+            }
+        }
+        if (previousBg != null && currentBg == null) {
+            if (previousBgProgress > 0.0f) {
+                previousBgProgress = Math.max(0.0f, previousBgProgress - 0.015f);
+            }
+            if (previousBgProgress == 0.0f) {
+                previousBg = null;
+            }
+        }
+
+        // Color blending
+        if (currentBg != null) {
+            ScreenColors from = getColorsForBg(previousBg);
+            ScreenColors to = getColorsForBg(currentBg);
+            float ease = easeInOutCubic(currentBgProgress);
+            COL_TITLE = blendColor(from.title, to.title, ease);
+            COL_LABEL = blendColor(from.label, to.label, ease);
+            COL_DARK  = blendColor(from.dark, to.dark, ease);
+            COL_GREEN = blendColor(from.green, to.green, ease);
+            COL_SIDEBAR = blendColor(from.sidebar, to.sidebar, ease);
+        } else if (previousBg != null) {
+            ScreenColors from = VANILLA_COLORS;
+            ScreenColors to = getColorsForBg(previousBg);
+            float ease = easeInOutCubic(previousBgProgress);
+            COL_TITLE = blendColor(from.title, to.title, ease);
+            COL_LABEL = blendColor(from.label, to.label, ease);
+            COL_DARK  = blendColor(from.dark, to.dark, ease);
+            COL_GREEN = blendColor(from.green, to.green, ease);
+            COL_SIDEBAR = blendColor(from.sidebar, to.sidebar, ease);
+        } else {
+            COL_TITLE = 0x404040;
+            COL_LABEL = 0x404040;
+            COL_DARK  = 0x808080;
+            COL_GREEN = 0x3F7A27;
+            COL_SIDEBAR = 0x808080;
+        }
+
+        // Draw backgrounds and vanilla panels
+        float easeCurr = currentBg != null ? easeInOutCubic(currentBgProgress) : 0.0f;
+        float easePrev = previousBg != null ? easeInOutCubic(previousBgProgress) : 0.0f;
+
+        int dyCurr = (int) (TOTAL_H * easeCurr);
+        int dyPrev = (int) (TOTAL_H * easePrev);
+
+        if (currentBg != null) {
+            // Draw previous bg underneath if it exists, otherwise draw vanilla panels in the background
+            if (previousBg != null) {
+                g.blit(previousBg, totalX, totalY, 0.0f, 0.0f, TOTAL_W, TOTAL_H, TOTAL_W, TOTAL_H);
+            } else {
+                GuiRenderHelper.renderVanillaPanel(g, totalX, totalY, SIDEBAR_W, TOTAL_H);
+                GuiRenderHelper.renderVanillaPanel(g, mainX, mainY, MAIN_W, TOTAL_H);
+            }
+
+            // Draw current bg as a vertical wipe rising over the base layer
+            if (dyCurr > 0) {
+                int y_boundary = totalY + dyCurr;
+                g.enableScissor(totalX, totalY, totalX + TOTAL_W, y_boundary);
+                g.blit(currentBg, totalX, totalY, 0.0f, 0.0f, TOTAL_W, TOTAL_H, TOTAL_W, TOTAL_H);
+                g.disableScissor();
+
+                // Draw transition line
+                if (dyCurr < TOTAL_H) {
+                    drawTransitionLine(g, y_boundary);
+                }
+            }
+        } else if (previousBg != null) {
+            // No current bg: we are fading out previousBg to vanilla panels
+            GuiRenderHelper.renderVanillaPanel(g, totalX, totalY, SIDEBAR_W, TOTAL_H);
+            GuiRenderHelper.renderVanillaPanel(g, mainX, mainY, MAIN_W, TOTAL_H);
+
+            if (dyPrev > 0) {
+                int y_boundary = totalY + dyPrev;
+                g.enableScissor(totalX, totalY, totalX + TOTAL_W, y_boundary);
+                g.blit(previousBg, totalX, totalY, 0.0f, 0.0f, TOTAL_W, TOTAL_H, TOTAL_W, TOTAL_H);
+                g.disableScissor();
+
+                // Draw transition line
+                if (dyPrev < TOTAL_H) {
+                    drawTransitionLine(g, y_boundary);
+                }
+            }
+        } else {
+            // No background arts at all: just draw standard vanilla panels
+            GuiRenderHelper.renderVanillaPanel(g, totalX, totalY, SIDEBAR_W, TOTAL_H);
+            GuiRenderHelper.renderVanillaPanel(g, mainX, mainY, MAIN_W, TOTAL_H);
+        }
+
+        // 3. Боковая панель — подписи
+        renderSidebarLabels(g);
+
+        // 4. Контент
+        renderStepContent(g, mx, my, pt);
+
+        // 5. Предупреждение
+        if (!warningText.isEmpty()) {
+            drawCenter(g, warningText, mainX + MAIN_W / 2, mainY + TOTAL_H - 42, COL_RED);
+        }
+
+        // 6. Виджеты
+        super.render(g, mx, my, pt);
+
+        // 7. Отрисовка всплывающей подсказки
+        if (hoveredTooltip != null) {
+            g.renderComponentTooltip(font, List.of(Component.literal(hoveredTooltip)), mx, my);
+        }
+    }
+
+    private void renderSidebarLabels(GuiGraphics g) {
+        List<Integer> visible = getVisibleSteps();
+        int curIdx = visible.indexOf(currentStep);
+
+        int visibleCount = visible.size();
+        int startY = totalY + 8;
+        int availableH = TOTAL_H - 16;
+        int rowH = visibleCount > 0 ? availableH / visibleCount : 50;
+
+        for (int i = 0; i < visible.size(); i++) {
+            int step = visible.get(i);
+            int ty = startY + i * rowH;
+
+            // Подсветка текущего шага
+            if (i == curIdx) {
+                g.fill(totalX + 2, ty - 2, totalX + SIDEBAR_W - 2, ty + rowH - 2, 0x30000000);
+            }
+
+            // Подпись выбора (под кнопкой)
+            String sel = getStepSelection(step);
+            if (!sel.isEmpty()) {
+                var lines = font.split(Component.literal(sel), SIDEBAR_W - 8);
+                if (!lines.isEmpty()) {
+                    drawStringShadowed(g, lines.get(0), totalX + 5, ty + 21, COL_SIDEBAR);
+                }
+            }
+        }
+    }
+
+    private void renderStepContent(GuiGraphics g, int mx, int my, float pt) {
+        int cx = mainX + MAIN_W / 2;
+
+        switch (currentStep) {
+            case STEP_RACE -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.race").getString(), cx, mainY + 8, COL_TITLE);
+                // Описание
+                int descY = mainY + 26 + 3 * 23 + 8;
+                renderWrapped(g, selectedRace.getDescription(), cx, descY, 200, COL_DARK);
+                // Подсветка
+                highlightCard(g, indexOf(CharacterRace.values(), selectedRace),
+                        3, mainX + 10, mainY + 26, 90, 20, 4, 3);
+                
+                renderRaceDetailsBottom(g, selectedSubrace, cx, mainY + 125, mx, my);
+            }
+            case STEP_SUBRACE -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.subrace").getString(), cx, mainY + 8, COL_TITLE);
+                List<CharacterSubrace> subs = CharacterSubrace.getSubracesFor(selectedRace);
+                highlightCard(g, indexOf(subs.toArray(), selectedSubrace),
+                        2, mainX + 10, mainY + 26, 130, 20, 6, 3);
+                
+                renderRaceDetailsBottom(g, selectedSubrace, cx, mainY + 60, mx, my);
+            }
+            case STEP_BACKGROUND -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.background").getString(), cx, mainY + 8, COL_TITLE);
+                int descY = mainY + 192;
+                String skill1 = selectedBackground.getSkill1().getDisplayName();
+                String skill2 = selectedBackground.getSkill2().getDisplayName();
+                drawCenter(g, Component.translatable("gui.dndmod.creation.bg_skills").getString(), cx, descY, COL_TITLE);
+                drawCenter(g, skill1 + ", " + skill2, cx, descY + 12, COL_DARK);
+                highlightCard(g, indexOf(CharacterBackground.values(), selectedBackground),
+                        2, mainX + 10, mainY + 26, 140, 20, 10, 3);
+            }
+            case STEP_CLASS -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.class").getString(), cx, mainY + 8, COL_TITLE);
+                int descY = mainY + 26 + 4 * 23 + 8;
+                renderWrapped(g, selectedClass.getDescription(), cx, descY, MAIN_W - 30, COL_DARK);
+                highlightCard(g, indexOf(CharacterClass.values(), selectedClass),
+                        3, mainX + 10, mainY + 26, 90, 20, 4, 3);
+
+                var descLines = font.split(Component.literal(selectedClass.getDescription()), MAIN_W - 30);
+                int featuresY = descY + descLines.size() * 10 + 6;
+                List<ClassFeature> features = ClassFeatureRegistry.getFeaturesForLevel(selectedClass, 1);
+                if (!features.isEmpty()) {
+                    drawCenter(g, Component.translatable("gui.dndmod.creation.features_lvl1").getString(), cx, featuresY, COL_TITLE);
+                    int itemY = featuresY + 12;
+                    for (ClassFeature feature : features) {
+                        String displayName = feature.getDisplayName();
+                        String text = "• " + displayName;
+                        int textWidth = font.width(text);
+                        int minX = cx - textWidth / 2;
+                        int maxX = cx + textWidth / 2;
+                        int minY = itemY;
+                        int maxY = itemY + 9;
+
+                        boolean hovered = (mx >= minX && mx <= maxX && my >= minY && my <= maxY);
+                        int color = hovered ? COL_GREEN : COL_DARK;
+
+                        drawCenter(g, text, cx, itemY, color);
+
+                        if (hovered) {
+                            String desc = TooltipHelper.getDescription(displayName);
+                            if (desc != null) {
+                                this.hoveredTooltip = desc;
+                            }
+                        }
+                        itemY += 12;
+                    }
+                }
+            }
+            case STEP_SUBCLASS -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.subclass").getString(), cx, mainY + 8, COL_TITLE);
+                ClassFeature feature = ClassFeatureRegistry.getSubclassSelectionFeature(selectedClass, 1);
+                if (feature != null) {
+                    List<String> options = feature.getData();
+                    highlightCard(g, options.indexOf(selectedSubclass),
+                            2, mainX + 10, mainY + 26, 140, 20, 10, 3);
+                }
+                if (selectedClass == CharacterClass.SORCERER && com.dndmod.dndmod.character.SubclassIdentifiers.DRACONIC_BLOODLINE.equals(selectedSubclass)) {
+                    java.util.List<DragonAncestry> ancOptions = new java.util.ArrayList<>();
+                    for (DragonAncestry a : DragonAncestry.values()) {
+                        if (a != DragonAncestry.NONE) ancOptions.add(a);
+                    }
+                    int ancGridY = mainY + 26 + 35;
+                    drawStringShadowed(g, Component.translatable("gui.dndmod.creation.dragon_ancestor").getString(), mainX + 10, mainY + 26 + 23, COL_TITLE);
+                    highlightCard(g, ancOptions.indexOf(selectedDragonAncestry),
+                            2, mainX + 10, ancGridY, 140, 20, 10, 3);
+                }
+            }
+            case STEP_FIGHTING_STYLE -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.fighting_style").getString(), cx, mainY + 8, COL_TITLE);
+                java.util.List<FightingStyle> options = FightingStyle.getAvailableStyles(selectedClass);
+                highlightCard(g, options.indexOf(selectedFightingStyle),
+                        2, mainX + 10, mainY + 26, 140, 20, 10, 3);
+
+                int descY = mainY + 120;
+                drawCenter(g, Component.translatable("gui.dndmod.creation.style_description").getString(), cx, descY, COL_TITLE);
+                renderWrapped(g, TooltipHelper.getDescription(selectedFightingStyle.getDisplayName()), cx, descY + 12, MAIN_W - 30, COL_DARK);
+
+                int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+                int gridX = mainX + 10, gridY = mainY + 26;
+                for (int i = 0; i < options.size(); i++) {
+                    FightingStyle style = options.get(i);
+                    int bx = gridX + (i % cols) * (cardW + gapX);
+                    int by = gridY + (i / cols) * (cardH + gapY);
+                    if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + cardH) {
+                        String desc = TooltipHelper.getDescription(style.getDisplayName());
+                        if (desc != null) {
+                            this.hoveredTooltip = desc;
+                        }
+                    }
+                }
+            }
+            case STEP_CLASS_SKILLS -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.skills").getString(), cx, mainY + 8, COL_TITLE);
+
+                int innerTop = mainY + 30;
+                int innerBottom = mainY + TOTAL_H - 35;
+                int viewportHeight = innerBottom - innerTop;
+
+                // Scissor test
+                g.enableScissor(mainX + 5, innerTop, mainX + MAIN_W - 5, innerBottom);
+
+                for (RenderedWidget rw : skillWidgets) {
+                    int drawY = innerTop + rw.originalY - (int) scrollAmount;
+                    if (rw.isHeader) {
+                        if (drawY >= innerTop - 9 && drawY <= innerBottom) {
+                            drawStringShadowed(g, rw.headerText, mainX + 12, drawY + 2, COL_TITLE);
+                        }
+                    } else {
+                        Button btn = rw.button;
+                        btn.setY(drawY);
+                        boolean visible = (drawY >= innerTop - btn.getHeight() && drawY <= innerBottom);
+                        btn.visible = visible;
+                        if (visible) {
+                            btn.render(g, mx, my, pt);
+                        }
+                    }
+                }
+
+                g.disableScissor();
+
+                // Draw scrollbar if content exceeds viewport
+                if (totalSkillsHeight > viewportHeight) {
+                    int trackX = mainX + MAIN_W - 8;
+                    int trackY = innerTop;
+                    
+                    // Draw track
+                    g.fill(trackX, trackY, trackX + 4, trackY + viewportHeight, 0xFF1E1E1E);
+                    
+                    // Draw thumb
+                    int thumbHeight = Math.max(10, (int) ((double) viewportHeight * viewportHeight / totalSkillsHeight));
+                    int maxScroll = totalSkillsHeight - viewportHeight;
+                    int thumbY = trackY + (int) ((double) (viewportHeight - thumbHeight) * scrollAmount / maxScroll);
+                    
+                    g.fill(trackX, thumbY, trackX + 4, thumbY + thumbHeight, 0xFF8B8B8B);
+                }
+            }
+            case STEP_ABILITIES -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.abilities_dist").getString(), cx, mainY + 8, COL_TITLE);
+                renderAbilityTable(g);
+
+                // Имя — метка removed as per user request
+                // g.drawString(font, "Имя:", mainX + 10, mainY + TOTAL_H - 46, COL_LABEL, false);
+            }
+            case STEP_EXPERTISE -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.expertise").getString(), cx, mainY + 8, COL_TITLE);
+            }
+            case STEP_SPELLS -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.spells").getString(), cx, mainY + 8, COL_TITLE);
+                String[] tooltipHolder = new String[1];
+                if (creationCantripWidget != null) {
+                    creationCantripWidget.render(g, mx, my, pt, tooltipHolder);
+                }
+                if (creationSpellWidget != null) {
+                    creationSpellWidget.render(g, mx, my, pt, tooltipHolder);
+                }
+                if (tooltipHolder[0] != null) {
+                    this.hoveredTooltip = tooltipHolder[0];
+                }
+            }
+            case STEP_DRAGON_ANCESTRY -> {
+                drawCenter(g, Component.translatable("gui.dndmod.creation.choose.dragon_ancestry").getString(), cx, mainY + 8, COL_TITLE);
+                java.util.List<DragonAncestry> options = new java.util.ArrayList<>();
+                for (DragonAncestry a : DragonAncestry.values()) {
+                    if (a != DragonAncestry.NONE) options.add(a);
+                }
+                highlightCard(g, options.indexOf(selectedDragonAncestry),
+                        2, mainX + 10, mainY + 26, 140, 20, 10, 3);
+
+                int descY = mainY + 140;
+                drawCenter(g, Component.translatable("gui.dndmod.creation.damage_type").getString(), cx, descY, COL_TITLE);
+                String dmgLabel = selectedDragonAncestry.getDamageType() != null
+                        ? selectedDragonAncestry.getDamageType().getDisplayName()
+                        : Component.translatable("gui.dndmod.hud.none").getString();
+                drawCenter(g, dmgLabel, cx, descY + 12, COL_GREEN);
+
+                int cols = 2, cardW = 140, cardH = 20, gapX = 10, gapY = 3;
+                int gridX = mainX + 10, gridY = mainY + 26;
+                for (int i = 0; i < options.size(); i++) {
+                    DragonAncestry a = options.get(i);
+                    int bx = gridX + (i % cols) * (cardW + gapX);
+                    int by = gridY + (i / cols) * (cardH + gapY);
+                    if (mx >= bx && mx <= bx + cardW && my >= by && my <= by + cardH) {
+                        String trans = a.getDamageType() != null
+                                ? a.getDamageType().getDisplayName()
+                                : Component.translatable("gui.dndmod.hud.none").getString();
+                        this.hoveredTooltip = Component.translatable("gui.dndmod.creation.dragon_grant_tooltip", trans).getString();
+                    }
+                }
+            }
+        }
+    }
+
+    private void renderAbilityTable(GuiGraphics g) {
+        int tableX = mainX + 10;
+        int tableY = mainY + 30;
+        int rowH   = 24;
+
+        // Осталось очков
+        int rem = getRemainingPoints();
+        int remCol = rem == 0 ? COL_GREEN : (rem < 0 ? COL_RED : COL_LABEL);
+        String remText = Component.translatable("gui.dndmod.creation.points", rem, AbilityScores.POINTS_TO_DISTRIBUTE).getString();
+        drawStringShadowed(g, remText, mainX + MAIN_W - font.width(remText) - 10, mainY + 18, remCol);
+
+        for (int i = 0; i < AbilityType.COUNT; i++) {
+            AbilityType type = AbilityType.values()[i];
+            int ry = tableY + i * rowH;
+            int base = baseScores[i];
+            int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusType);
+            int total = base + racialBonus;
+
+            // Название
+            drawStringShadowed(g, type.getDisplayName(), tableX, ry + 4, COL_LABEL);
+
+            // Базовое значение (между кнопками [-] и [+])
+            drawCenter(g, String.valueOf(base), tableX + 116, ry + 4, COL_LABEL);
+
+            // Расовый бонус (справа от [+])
+            if (selectedSubrace.hasPlayerChoice()) {
+                // Полуэльф: фиксированный бонус + кнопки выбора
+                int fixed = selectedSubrace.getFixedBonus(type);
+                if (fixed > 0) {
+                    drawStringShadowed(g, "+" + fixed, tableX + 152, ry + 4, COL_GREEN);
+                }
+                // Кнопки ○/● рендерятся как виджеты
+            } else {
+                if (racialBonus > 0) {
+                    drawStringShadowed(g, "+" + racialBonus, tableX + 152, ry + 4, COL_GREEN);
+                }
+            }
+
+            // Итог + модификатор
+            String modStr = AbilityType.formatModifier(total);
+            drawStringShadowed(g, total + " (" + modStr + ")", tableX + 195, ry + 4, COL_LABEL);
+        }
+    }
+
+    // =====================================================================
+    // ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ
+    // =====================================================================
+
+    private void renderRaceDetailsBottom(GuiGraphics g, CharacterSubrace sub, int cx, int startY, int mx, int my) {
+        String bonus = sub.getBonusDescription(true);
+        if (!bonus.isEmpty()) {
+            drawCenter(g, Component.translatable("gui.dndmod.creation.abilities_prefix", bonus).getString(), cx, startY, COL_TITLE);
+            startY += 12;
+        }
+        
+        drawCenter(g, Component.translatable("gui.dndmod.creation.features").getString(), cx, startY, COL_TITLE);
+        startY += 12;
+        
+        List<String> features;
+        if (sub == CharacterSubrace.DRAGONBORN_DEFAULT) {
+            features = new ArrayList<>();
+            String colorName = selectedDragonAncestry.getDisplayName().toLowerCase();
+            features.add(Component.translatable("gui.dndmod.sheet.dragon_ancestry", colorName).getString());
+            features.add(Component.translatable("racial_feature.dndmod.dragon_breath").getString());
+
+            String dmgName = Component.translatable("gui.dndmod.sheet.none").getString();
+            if (selectedDragonAncestry.getDamageType() != null) {
+                dmgName = selectedDragonAncestry.getDamageType().getDisplayName().toLowerCase();
+            }
+            features.add(Component.translatable("gui.dndmod.sheet.resistance_item", dmgName).getString());
+        } else {
+            features = sub.getRacialFeatures();
+        }
+        for (String feat : features) {
+            String localizedName = getLocalizedRacialFeatureName(feat);
+            String text = "• " + localizedName;
+            
+            int textW = font.width(text);
+            int tx = cx - textW / 2;
+            int ty = startY;
+            boolean hovered = (mx >= tx && mx <= tx + textW && my >= ty && my <= ty + 9);
+            int color = hovered ? COL_GREEN : COL_DARK;
+            
+            drawCenter(g, text, cx, startY, color);
+            
+            if (hovered) {
+                String desc = TooltipHelper.getDescription(feat);
+                if (desc != null) {
+                    this.hoveredTooltip = desc;
+                }
+            }
+            startY += 12;
+        }
+    }
+
+    private void drawStringShadowed(GuiGraphics g, String text, int x, int y, int color) {
+        g.drawString(font, text, x, y, color, false);
+    }
+
+    private void drawStringShadowed(GuiGraphics g, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) {
+        g.drawString(font, text, x, y, color, false);
+    }
+
+    private void drawTransitionLine(GuiGraphics g, int y_boundary) {
+        int y1 = Math.max(totalY, y_boundary - 6);
+        int y2 = Math.min(totalY + TOTAL_H, y_boundary + 6);
+        g.fill(totalX, y1, totalX + TOTAL_W, y2, 0x1A888888);
+
+        int y3 = Math.max(totalY, y_boundary - 3);
+        int y4 = Math.min(totalY + TOTAL_H, y_boundary + 3);
+        g.fill(totalX, y3, totalX + TOTAL_W, y4, 0x33AAAAAA);
+
+        int y5 = Math.max(totalY, y_boundary - 1);
+        int y6 = Math.min(totalY + TOTAL_H, y_boundary + 1);
+        g.fill(totalX, y5, totalX + TOTAL_W, y6, 0x77DDDDDD);
+    }
+
+    /** Рисует текст по центру БЕЗ тени */
+    private void drawCenter(GuiGraphics g, String text, int cx, int y, int color) {
+        drawStringShadowed(g, text, cx - font.width(text) / 2, y, color);
+    }
+
+    /** Рисует текст с переносом, по центру, без тени */
+    private void renderWrapped(GuiGraphics g, String text, int cx, int y, int maxW, int color) {
+        var lines = font.split(Component.literal(text), maxW);
+        int ly = y;
+        for (var line : lines) {
+            drawStringShadowed(g, line, cx - font.width(line) / 2, ly, color);
+            ly += 10;
+        }
+    }
+
+    /** Индекс элемента в массиве */
+    private int indexOf(Object[] arr, Object target) {
+        for (int i = 0; i < arr.length; i++) if (arr[i] == target) return i;
+        return -1;
+    }
+
+    /** Подсветка выбранной карточки в сетке */
+    private void highlightCard(GuiGraphics g, int idx, int cols,
+            int gx, int gy, int cw, int ch, int px, int py) {
+        if (idx < 0) return;
+        int bx = gx + (idx % cols) * (cw + px);
+        int by = gy + (idx / cols) * (ch + py);
+        int c = 0xFF3F7A27;
+        g.fill(bx - 1, by - 1, bx + cw + 1, by,          c);
+        g.fill(bx - 1, by + ch, bx + cw + 1, by + ch + 1, c);
+        g.fill(bx - 1, by,     bx,            by + ch,     c);
+        g.fill(bx + cw, by,    bx + cw + 1,   by + ch,     c);
+    }
+
+    private int blendColor(int colorStart, int colorEnd, float progress) {
+        int rS = (colorStart >> 16) & 0xFF;
+        int gS = (colorStart >> 8) & 0xFF;
+        int bS = colorStart & 0xFF;
+        int aS = (colorStart >> 24) & 0xFF;
+        if (aS == 0) aS = 0xFF;
+
+        int rE = (colorEnd >> 16) & 0xFF;
+        int gE = (colorEnd >> 8) & 0xFF;
+        int bE = colorEnd & 0xFF;
+        int aE = (colorEnd >> 24) & 0xFF;
+        if (aE == 0) aE = 0xFF;
+
+        int r = rS + (int)((rE - rS) * progress);
+        int g = gS + (int)((gE - gS) * progress);
+        int b = bS + (int)((bE - bS) * progress);
+        int a = aS + (int)((aE - aS) * progress);
+
+        return (a << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    public static String getLocalizedRacialFeatureName(String featRu) {
+        String rid = switch (featRu) {
+            case "Тёмное зрение" -> "darkvision";
+            case "Общение с маленькими зверями" -> "speak_with_small_beasts";
+            case "Природная иллюзия (будет скоро)" -> "natural_illusionist";
+            case "Гномья хитрость" -> "gnome_cunning";
+            case "Ремесленник (будет скоро)" -> "tinker";
+            case "Дварфийская устойчивость" -> "dwarven_resilience";
+            case "Владение доспехами дварфов" -> "dwarven_armor_training";
+            case "Дварфская выносливость (+1 к макс. ХП за уровень)" -> "dwarven_toughness";
+            case "Оружие дыхания" -> "dragon_breath";
+            case "Сопротивление стихии" -> "elemental_resistance";
+            case "Непоколебимая стойкость" -> "relentless_endurance";
+            case "Яростные атаки" -> "savage_attacks";
+            case "Угрожающий вид (будет скоро)" -> "menacing";
+            case "Везучий" -> "lucky";
+            case "Храбрый (будет скоро)" -> "brave";
+            case "Проворство полуросликов (будет скоро)" -> "halfling_nimbleness";
+            case "Устойчивость коренастых" -> "stout_resilience";
+            case "Естественная скрытность (будет скоро)" -> "naturally_stealthy";
+            case "Наследие фей (будет скоро)" -> "fey_ancestry";
+            case "Универсальность навыков" -> "skill_versatility";
+            case "Инфернальное наследие (будет скоро)" -> "infernal_legacy";
+            case "Адское сопротивление" -> "hellish_resistance";
+            case "Фокус (будет скоро)" -> "cantrip";
+            case "Эльфийское оружие (будет скоро)" -> "elf_weapon_training";
+            case "Быстроногий (+17% скорости)" -> "fleet_of_foot";
+            case "Маскировка в дикой природе (будет скоро)" -> "mask_of_the_wild";
+            case "Дополнительных особенностей нет" -> "no_additional_features";
+            default -> null;
+        };
+        if (rid != null) {
+            return net.minecraft.network.chat.Component.translatable("racial_feature.dndmod." + rid).getString();
+        }
+        return featRu;
+    }
+
+    private float easeInOutCubic(float x) {
+        return x < 0.5f ? 4.0f * x * x * x : 1.0f - (float) Math.pow(-2.0f * x + 2.0f, 3.0f) / 2.0f;
+    }
+}

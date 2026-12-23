@@ -1,0 +1,29 @@
+package com.dndmod.dndmod.block;
+
+import com.dndmod.dndmod.DnDMod;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.DeferredHolder;
+
+public class ModBlocks {
+    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, DnDMod.MOD_ID);
+
+    public static final DeferredHolder<Block, IceBarrierBlock> ICE_BARRIER = BLOCKS.register("ice_barrier",
+            () -> new IceBarrierBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.ICE)
+                    .noOcclusion()
+                    .noCollission()
+                    .strength(0.5f)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+            )
+    );
+
+    public static void register(IEventBus eventBus) {
+        BLOCKS.register(eventBus);
+    }
+}

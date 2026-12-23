@@ -1,0 +1,197 @@
+package com.dndmod.dndmod.client.gui;
+
+import com.dndmod.dndmod.client.ClientCombatLog;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import java.util.ArrayList;
+import java.util.List;
+
+public class CombatLogScreen extends Screen {
+
+    private static final int PANEL_W = 320;
+    private static final int PANEL_H = 170;
+
+    private final Screen parent;
+    
+    private double scrollAmount = 0.0;
+    private int totalHeight = 0;
+    private int cachedLogVersion = -1;
+    private int cachedWidth = -1;
+    private final List<RenderLine> renderLines = new ArrayList<>();
+
+    private static class RenderLine {
+        final net.minecraft.util.FormattedCharSequence text;
+        final int color;
+        final boolean isEntryStart;
+
+        RenderLine(net.minecraft.util.FormattedCharSequence text, int color, boolean isEntryStart) {
+            this.text = text;
+            this.color = color;
+            this.isEntryStart = isEntryStart;
+        }
+    }
+
+    public CombatLogScreen(Screen parent) {
+        super(Component.translatable("gui.dndmod.combat_log"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        int cx = this.width / 2;
+        int cy = this.height / 2;
+        int y = cy - 100;
+
+        this.addRenderableWidget(Button.builder(
+                Component.translatable("gui.dndmod.back"),
+                btn -> Minecraft.getInstance().setScreen(parent)
+        ).pos(cx - 55, y + PANEL_H + 10).size(110, 20).build());
+
+        // First layout and auto-scroll to bottom
+        buildRenderLines();
+        this.scrollAmount = Math.max(0, totalHeight - (PANEL_H - 16));
+    }
+
+    private void buildRenderLines() {
+        int currentVersion = ClientCombatLog.getVersion();
+        if (currentVersion == cachedLogVersion && this.width == cachedWidth) {
+            return;
+        }
+        cachedLogVersion = currentVersion;
+        cachedWidth = this.width;
+        renderLines.clear();
+        totalHeight = 0;
+        
+        List<String> logs = ClientCombatLog.getLogs();
+        int maxW = PANEL_W - 24; // Spacing on sides (width = 320, text starts at x+12, scrollbar on right)
+
+        // Iterate from oldest (last in reversed logs) to newest (first in reversed logs)
+        boolean firstLine = true;
+        for (int i = logs.size() - 1; i >= 0; i--) {
+            String entry = logs.get(i);
+            String[] entryLines = entry.split("\n");
+            boolean firstLineOfEntry = true;
+            
+            for (String line : entryLines) {
+                int color = 0xCCCCCC;
+                if (line.contains("Hit!") || line.contains("Попадание!")) color = 0x55FF55;
+                else if (line.contains("Miss!") || line.contains("Промах!")) color = 0xFF5555;
+                else if (line.contains("Roll:") || line.contains("Бросок:")) color = 0x55FFFF;
+                else if (line.contains("Success") || line.contains("Успех")) color = 0x55FF55;
+                else if (line.contains("Failed") || line.contains("Провал")) color = 0xFF5555;
+
+                var wrapped = font.split(Component.literal(line), maxW);
+                for (var formatted : wrapped) {
+                    renderLines.add(new RenderLine(formatted, color, firstLineOfEntry));
+                    
+                    if (firstLineOfEntry && !firstLine) {
+                        totalHeight += 6; // separator spacing
+                    }
+                    totalHeight += 10; // line height
+                    
+                    firstLineOfEntry = false;
+                    firstLine = false;
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int maxScroll = Math.max(0, totalHeight - (PANEL_H - 16));
+        this.scrollAmount = Math.max(0.0, Math.min(this.scrollAmount - scrollY * 10, (double) maxScroll));
+        return true;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        // Пустой
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        g.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+
+        int cx = this.width / 2;
+        int cy = this.height / 2;
+        int x = cx - PANEL_W / 2;
+        int y = cy - 100;
+
+        g.drawCenteredString(font, "Журнал боёв (Combat Log)", cx, y - 15, 0xFFFFFF);
+
+        // Render main panel
+        g.fill(x, y, x + PANEL_W, y + PANEL_H, 0x90000000);
+        g.fill(x, y, x + PANEL_W, y + 1, 0xFF555555);
+        g.fill(x, y + PANEL_H - 1, x + PANEL_W, y + PANEL_H, 0xFF555555);
+        g.fill(x, y, x + 1, y + PANEL_H, 0xFF555555);
+        g.fill(x + PANEL_W - 1, y, x + PANEL_W, y + PANEL_H, 0xFF555555);
+
+        // Update list & auto-scroll if at bottom
+        int maxScrollBefore = Math.max(0, totalHeight - (PANEL_H - 16));
+        boolean wasAtBottom = (scrollAmount >= maxScrollBefore - 2);
+
+        buildRenderLines();
+
+        int maxScrollAfter = Math.max(0, totalHeight - (PANEL_H - 16));
+        if (wasAtBottom) {
+            scrollAmount = maxScrollAfter;
+        } else {
+            scrollAmount = Math.max(0.0, Math.min(scrollAmount, (double) maxScrollAfter));
+        }
+
+        int viewportHeight = PANEL_H - 16;
+        int innerTop = y + 8;
+        int innerBottom = y + PANEL_H - 8;
+
+        if (renderLines.isEmpty()) {
+            g.drawCenteredString(font, "Нет записей о боях.", cx, y + 80, 0x808080);
+        } else {
+            // Apply scissor test
+            g.enableScissor(x + 8, innerTop, x + PANEL_W - 12, innerBottom);
+
+            int currentY = innerTop - (int) scrollAmount;
+            for (int i = 0; i < renderLines.size(); i++) {
+                RenderLine rl = renderLines.get(i);
+                
+                if (rl.isEntryStart && i > 0) {
+                    if (currentY + 2 >= innerTop && currentY + 3 <= innerBottom) {
+                        // Draw separator
+                        g.fill(x + 8, currentY + 2, x + PANEL_W - 12, currentY + 3, 0x40FFFFFF);
+                    }
+                    currentY += 6;
+                }
+
+                if (currentY >= innerTop - 9 && currentY <= innerBottom) {
+                    g.drawString(font, rl.text, x + 12, currentY, rl.color, true);
+                }
+                currentY += 10;
+            }
+
+            g.disableScissor();
+
+            // Render scrollbar if content exceeds viewport
+            if (totalHeight > viewportHeight) {
+                int trackX = x + PANEL_W - 8;
+                int trackY = innerTop;
+                
+                // Draw track
+                g.fill(trackX, trackY, trackX + 4, trackY + viewportHeight, 0xFF1E1E1E);
+                
+                // Draw thumb
+                int thumbHeight = Math.max(10, (int) ((double) viewportHeight * viewportHeight / totalHeight));
+                int maxScroll = totalHeight - viewportHeight;
+                int thumbY = trackY + (int) ((double) (viewportHeight - thumbHeight) * scrollAmount / maxScroll);
+                
+                g.fill(trackX, thumbY, trackX + 4, thumbY + thumbHeight, 0xFF8B8B8B);
+            }
+        }
+
+        super.render(g, mx, my, pt);
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+}

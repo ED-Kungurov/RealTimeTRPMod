@@ -1,0 +1,533 @@
+package com.dndmod.dndmod.client;
+
+import com.dndmod.dndmod.character.*;
+import com.dndmod.dndmod.client.gui.CharacterCreationScreen;
+import com.dndmod.dndmod.network.packet.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+
+public class ClientPacketHandler {
+    // Фикс перезарядки дополнительной атаки для приемов и кары паладина.
+    // Причина бага: отсутствие раздельного учета боевого кулдауна на клиенте.
+    // Решение: Добавляем статическое поле layout1CombatCooldown и синхронизируем NBT-параметр DndLayout1CombatCooldown.
+    public static int layout1Cooldown = 0;
+    public static int layout1DynamicMaxCooldown = 0;
+    public static int layout1CombatCooldown = 0;
+    public static int layout1CombatMaxCooldown = 0;
+    public static int layout2Cooldown = 0;
+    public static final int layout1MaxCooldown = 120;
+    public static final int layout2MaxCooldown = 120;
+
+    public static void resetSessionState() {
+        layout1Cooldown = 0;
+        layout1DynamicMaxCooldown = 0;
+        layout1CombatCooldown = 0;
+        layout1CombatMaxCooldown = 0;
+        layout2Cooldown = 0;
+        toastQueue.clear();
+        toastCooldownTicks = 0;
+    }
+
+    public static void updateLayout1DynamicMaxes(int cd1, int cd1Combat) {
+        layout1DynamicMaxCooldown = cd1 > 0 ? Math.max(layout1DynamicMaxCooldown, cd1) : 0;
+        if (cd1Combat >= 0) {
+            layout1CombatMaxCooldown = cd1Combat > 0 ? Math.max(layout1CombatMaxCooldown, cd1Combat) : 0;
+        }
+    }
+
+    public static void handleSyncLayoutCooldowns(SyncLayoutCooldownsPacket packet) {
+        layout1Cooldown = packet.cd1();
+        layout2Cooldown = packet.cd2();
+        layout1CombatCooldown = packet.cd1Combat();
+        updateLayout1DynamicMaxes(packet.cd1(), packet.cd1Combat());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.getPersistentData().putInt("DndLayout1Cooldown", packet.cd1());
+            mc.player.getPersistentData().putInt("DndLayout2Cooldown", packet.cd2());
+            mc.player.getPersistentData().putInt("DndLayout1CombatCooldown", packet.cd1Combat());
+        }
+    }
+
+    public static void handleSyncOffhandCooldown(SyncOffhandCooldownPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.getPersistentData().putInt("OffhandCooldown", packet.cooldown());
+            mc.player.getPersistentData().putInt("OffhandMaxCooldown", packet.maxCooldown());
+        }
+    }
+
+    public static void handleSyncVulnerabilityTicks(SyncVulnerabilityTicksPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            int oldVal = mc.player.getPersistentData().getInt(packet.key());
+            mc.player.getPersistentData().putInt(packet.key(), packet.value());
+            if (packet.value() > oldVal && packet.value() > 1000) {
+                if ("StoneskinTicks".equals(packet.key())) {
+                    com.dndmod.dndmod.client.ClientModEvents.stoneskinOverlayTicks = 20;
+                } else if ("DeathWardTicks".equals(packet.key())) {
+                    com.dndmod.dndmod.client.ClientModEvents.deathWardOverlayTicks = 20;
+                } else if ("WaterWalkTicks".equals(packet.key())) {
+                    com.dndmod.dndmod.client.ClientModEvents.waterWalkOverlayTicks = 20;
+                }
+            }
+        }
+    }
+
+    public static void handleSyncResistanceEffectType(SyncResistanceEffectTypePacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            if (packet.effectType().isEmpty()) {
+                mc.player.getPersistentData().remove("ResistanceEffectType");
+            } else {
+                mc.player.getPersistentData().putString("ResistanceEffectType", packet.effectType());
+            }
+        }
+    }
+
+    public static void handleSyncAttackRoll(SyncAttackRollPacket packet) {
+        com.dndmod.dndmod.client.ClientAttackRollData.setAttackRoll(packet.leftValue(), packet.rightValue(), packet.hit());
+    }
+
+    public static void handleSyncSavingThrow(SyncSavingThrowPacket packet) {
+        com.dndmod.dndmod.client.ClientSavingThrowData.setSavingThrow(packet.leftValue(), packet.rightValue(), packet.success());
+    }
+
+    public static void handleSyncLockpickStart(StartLockpickPacket packet) {
+        ClientLockpickData.active = true;
+        ClientLockpickData.chestPos = packet.chestPos();
+        ClientLockpickData.chestEntityId = packet.chestEntityId();
+        ClientLockpickData.roll = packet.roll();
+        ClientLockpickData.modifier = packet.modifier();
+        ClientLockpickData.dc = packet.dc();
+        ClientLockpickData.success = packet.success();
+        ClientLockpickData.animationTicks = 0;
+        ClientLockpickData.isTaming = packet.isTaming();
+
+        Minecraft.getInstance().setScreen(new com.dndmod.dndmod.client.gui.LockpickScreen());
+    }
+
+    public static void handleSyncFortuneStart(StartFortunePacket packet) {
+        ClientFortuneData.active = true;
+        ClientFortuneData.resourceItem = packet.resourceItem();
+        ClientFortuneData.baseDropCount = packet.baseDropCount();
+        ClientFortuneData.roll = packet.roll();
+        ClientFortuneData.modifier = packet.modifier();
+        ClientFortuneData.dc = packet.dc();
+        ClientFortuneData.success = packet.success();
+        ClientFortuneData.animationTicks = 0;
+        ClientFortuneData.skillName = packet.skillName();
+        ClientFortuneData.successCount = packet.success() ? 1 : 0;
+        ClientFortuneData.fortuneLevel = packet.fortuneLevel();
+
+        Minecraft.getInstance().setScreen(new com.dndmod.dndmod.client.gui.FortuneScreen());
+    }
+
+    public static void handleSyncFortuneNextRoll(SyncNextFortuneRollPacket packet) {
+        ClientFortuneData.roll = packet.roll();
+        ClientFortuneData.dc = packet.dc();
+        ClientFortuneData.success = packet.success();
+        ClientFortuneData.successCount = packet.successCount();
+        ClientFortuneData.animationTicks = 0;
+    }
+
+    public static void handleSyncCharacter(SyncCharacterPacket packet) {
+        int oldXp = ClientCharacterData.xp;
+
+        ClientCharacterData.characterCreated = packet.characterCreated();
+        ClientCharacterData.characterClass   = CharacterClass.fromId(packet.className());
+        ClientCharacterData.characterRace    = CharacterRace.fromId(packet.raceName());
+        ClientCharacterData.characterSubrace = CharacterSubrace.fromId(packet.subraceName());
+        ClientCharacterData.characterName    = packet.characterName();
+        ClientCharacterData.abilityScores.setBaseArray(packet.baseScores());
+        ClientCharacterData.abilityScores.setChosenBonusAbility(packet.chosenBonusAbility());
+        ClientCharacterData.xp    = packet.xp();
+        ClientCharacterData.level = packet.level();
+
+        if (XpNotificationManager.hasSyncedBefore) {
+            int newXp = packet.xp();
+            if (packet.characterCreated() && newXp > oldXp) {
+                XpNotificationManager.addNotification(newXp - oldXp);
+            }
+        } else {
+            XpNotificationManager.hasSyncedBefore = true;
+        }
+
+        ClientCharacterData.successfulAnalyses.clear();
+        ClientCharacterData.successfulAnalyses.addAll(packet.successAnalyses());
+        ClientCharacterData.failedAnalyses.clear();
+        ClientCharacterData.failedAnalyses.addAll(packet.failAnalyses());
+
+        ClientCharacterData.characterBackground = CharacterBackground.fromId(packet.backgroundName());
+        ClientCharacterData.skillProficiencies.clear();
+        for (String sId : packet.skillProficiencies()) {
+            Skill skill = Skill.fromId(sId);
+            if (skill != null) {
+                ClientCharacterData.skillProficiencies.add(skill);
+            }
+        }
+        ClientCharacterData.expertiseSkills.clear();
+        for (String sId : packet.expertiseSkills()) {
+            Skill skill = Skill.fromId(sId);
+            if (skill != null) {
+                ClientCharacterData.expertiseSkills.add(skill);
+            }
+        }
+        ClientCharacterData.appliedASICount = packet.appliedASICount();
+        ClientCharacterData.characterSubclass = packet.subclass();
+        ClientCharacterData.fightingStyle = packet.fightingStyle();
+        ClientCharacterData.fightingStyle2 = packet.fightingStyle2();
+        ClientCharacterData.dragonAncestry = packet.dragonAncestry();
+        ClientCharacterData.subclassOption = packet.subclassOption();
+        ClientCharacterData.feats.clear();
+        ClientCharacterData.feats.addAll(packet.feats());
+        ClientCharacterData.eldritchInvocations.clear();
+        ClientCharacterData.eldritchInvocations.addAll(packet.eldritchInvocations());
+        ClientCharacterData.chosenMetamagic.clear();
+        ClientCharacterData.chosenMetamagic.addAll(packet.chosenMetamagic());
+        System.arraycopy(packet.currentSpellSlots(), 0, ClientCharacterData.currentSpellSlots, 0, 6);
+        ClientCharacterData.classResourceCharges = packet.classResourceCharges();
+        ClientCharacterData.shortRestsTaken = packet.shortRestsTaken();
+        ClientCharacterData.isSitting = packet.isSitting();
+        ClientModEvents.isSittingClient = packet.isSitting();
+        ClientCharacterData.bardicInspirationDice = packet.bardicInspirationDice();
+        ClientCharacterData.combatInspirationDice = packet.combatInspirationDice();
+        ClientCharacterData.fiendishResilienceType = packet.fiendishResilienceType();
+        ClientCharacterData.thirdEyeState = packet.thirdEyeState();
+        ClientCharacterData.portentRolls.clear();
+        for (int r : packet.portentRolls()) {
+            ClientCharacterData.portentRolls.add(r);
+        }
+ 
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            if (!packet.isSitting()) {
+                if (mc.player.getForcedPose() == net.minecraft.world.entity.Pose.SITTING) {
+                    mc.player.setForcedPose(null);
+                    mc.player.refreshDimensions();
+                }
+            }
+            com.dndmod.dndmod.character.CharacterData clientData = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(mc.player);
+            if (clientData != null) {
+                // ФИКС СИНХРОНИЗАЦИИ: устанавливаем класс, подкласс, уровень и фиты ДО baseScores и classResourceCharges,
+                // чтобы setLevel не сбрасывал очки и getMaxClassResource считался корректно; а также синхронизируем
+                // chosenMetamagic, knownCantrips, knownSpells и анализы мобов.
+                clientData.setCharacterCreated(packet.characterCreated());
+                clientData.setCharacterClass(com.dndmod.dndmod.character.CharacterClass.fromId(packet.className()));
+                clientData.setCharacterSubclass(packet.subclass());
+                clientData.setLevel(packet.level());
+                clientData.setCharacterRace(com.dndmod.dndmod.character.CharacterRace.fromId(packet.raceName()));
+                clientData.setCharacterSubrace(com.dndmod.dndmod.character.CharacterSubrace.fromId(packet.subraceName()));
+                clientData.setCharacterName(packet.characterName());
+                clientData.getAbilityScores().setBaseArray(packet.baseScores());
+                clientData.getAbilityScores().setChosenBonusAbility(packet.chosenBonusAbility());
+                clientData.setXp(packet.xp());
+                clientData.getSuccessfulAnalyses().clear();
+                clientData.getSuccessfulAnalyses().addAll(packet.successAnalyses());
+                clientData.getFailedAnalyses().clear();
+                clientData.getFailedAnalyses().addAll(packet.failAnalyses());
+                clientData.setCharacterBackground(com.dndmod.dndmod.character.CharacterBackground.fromId(packet.backgroundName()));
+                clientData.getSkillProficiencies().clear();
+                for (String sId : packet.skillProficiencies()) {
+                    com.dndmod.dndmod.character.Skill skill = com.dndmod.dndmod.character.Skill.fromId(sId);
+                    if (skill != null) {
+                        clientData.getSkillProficiencies().add(skill);
+                    }
+                }
+                clientData.getExpertiseSkills().clear();
+                for (String sId : packet.expertiseSkills()) {
+                    com.dndmod.dndmod.character.Skill skill = com.dndmod.dndmod.character.Skill.fromId(sId);
+                    if (skill != null) {
+                        clientData.getExpertiseSkills().add(skill);
+                    }
+                }
+                clientData.setAppliedASICount(packet.appliedASICount());
+                clientData.setFightingStyle(com.dndmod.dndmod.character.FightingStyle.fromId(packet.fightingStyle()));
+                clientData.setFightingStyle2(com.dndmod.dndmod.character.FightingStyle.fromId(packet.fightingStyle2()));
+                clientData.setDragonAncestry(packet.dragonAncestry());
+                clientData.replaceSubclassOption(packet.subclassOption());
+                clientData.getFeats().clear();
+                clientData.getFeats().addAll(packet.feats());
+                clientData.getEldritchInvocations().clear();
+                clientData.getEldritchInvocations().addAll(packet.eldritchInvocations());
+                clientData.getChosenMetamagic().clear();
+                clientData.getChosenMetamagic().addAll(packet.chosenMetamagic());
+                clientData.setKnownCantrips(packet.knownCantrips());
+                clientData.setKnownSpells(packet.knownSpells());
+                ClientCharacterData.knownCantrips.clear();
+                ClientCharacterData.knownCantrips.addAll(packet.knownCantrips());
+                ClientCharacterData.knownSpells.clear();
+                ClientCharacterData.knownSpells.addAll(packet.knownSpells());
+                System.arraycopy(packet.currentSpellSlots(), 0, clientData.getCurrentSpellSlots(), 0, 6);
+                clientData.setClassResourceCharges(packet.classResourceCharges());
+                clientData.setShortRestsTaken(packet.shortRestsTaken());
+                clientData.setSitting(packet.isSitting());
+                clientData.setBardicInspirationDice(packet.bardicInspirationDice());
+                clientData.setCombatInspirationDice(packet.combatInspirationDice());
+                clientData.setFiendishResilienceType(packet.fiendishResilienceType());
+                clientData.setThirdEyeState(packet.thirdEyeState());
+                clientData.getPortentRolls().clear();
+                for (int r : packet.portentRolls()) {
+                    clientData.getPortentRolls().add(r);
+                }
+            }
+        }
+        if (!packet.characterCreated() && mc.player != null && !(mc.screen instanceof CharacterCreationScreen)) {
+            mc.setScreen(new CharacterCreationScreen());
+        }
+
+        if (packet.characterCreated() && mc.player != null) {
+            int expected = ClassFeatureRegistry.getExpectedASICount(ClientCharacterData.characterClass, ClientCharacterData.level);
+            boolean hasPendingASI = ClientCharacterData.appliedASICount < expected;
+            if (mc.screen instanceof com.dndmod.dndmod.client.gui.LevelUpScreen lus) {
+                if (ClientCharacterData.level >= LevelSystem.MAX_LEVEL && !hasPendingASI) {
+                    lus.onClose();
+                } else {
+                    mc.setScreen(new com.dndmod.dndmod.client.gui.LevelUpScreen(lus.getParentSheet()));
+                }
+            } else if (hasPendingASI) {
+                mc.setScreen(new com.dndmod.dndmod.client.gui.LevelUpScreen(mc.screen instanceof com.dndmod.dndmod.client.gui.CharacterSheetScreen ? mc.screen : null));
+            }
+        }
+    }
+
+    public static void handleSpawnDamageNumber(SpawnDamageNumberPacket packet) {
+        com.dndmod.dndmod.weapon.DamageType type = com.dndmod.dndmod.weapon.DamageType.BLUDGEONING;
+        try {
+            type = com.dndmod.dndmod.weapon.DamageType.valueOf(packet.damageTypeName());
+        } catch (Exception e) {
+            // Fallback
+        }
+        com.dndmod.dndmod.client.DamageIndicatorRenderer.spawn(
+                packet.x(),
+                packet.y(),
+                packet.z(),
+                packet.amount(),
+                type,
+                packet.isCritical()
+        );
+    }
+
+    public static void handleSpawnQuestionMark(com.dndmod.dndmod.network.packet.SpawnQuestionMarkPacket packet) {
+        com.dndmod.dndmod.client.DamageIndicatorRenderer.spawnQuestionMark(
+                packet.x(),
+                packet.y(),
+                packet.z()
+        );
+    }
+
+    public static void handleCombatLog(CombatLogPacket packet) {
+        ClientCombatLog.addLog(packet.entry());
+    }
+
+    public static void handleDeathSave(DeathSavePacket packet) {
+        boolean wasActive = com.dndmod.dndmod.client.ClientDeathSaveData.active;
+        com.dndmod.dndmod.client.ClientDeathSaveData.active = packet.active();
+        
+        int[] oldRolls = com.dndmod.dndmod.client.ClientDeathSaveData.rolls;
+        int oldLen = oldRolls == null ? 0 : oldRolls.length;
+        int newLen = packet.rolls() == null ? 0 : packet.rolls().length;
+        
+        com.dndmod.dndmod.client.ClientDeathSaveData.rolls = packet.rolls();
+        com.dndmod.dndmod.client.ClientDeathSaveData.successes = packet.successes();
+        com.dndmod.dndmod.client.ClientDeathSaveData.failures = packet.failures();
+        
+        if (packet.active() && newLen > oldLen && packet.rolls() != null) {
+            com.dndmod.dndmod.client.ClientDeathSaveData.animationTicks[newLen - 1] = 0;
+        }
+
+        Minecraft mc = Minecraft.getInstance();
+        if (packet.active() && !wasActive) {
+            if (!(mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen)) {
+                mc.setScreen(new com.dndmod.dndmod.client.gui.DeathSaveChatScreen());
+            }
+        } else if (!packet.active() && wasActive) {
+            com.dndmod.dndmod.client.ClientDeathSaveData.lastSentRollCount = 0;
+            if (mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen) {
+                mc.setScreen(null);
+            }
+        }
+    }
+
+    public static void handleSyncLayout0Cache(SyncLayout0CachePacket packet) {
+        for (int i = 0; i < 9; i++) {
+            if (i < packet.items().size()) {
+                com.dndmod.dndmod.client.HotbarAnimationManager.layout0Cache.set(i, packet.items().get(i).copy());
+            }
+        }
+    }
+
+    public static void handleSyncHotbars(com.dndmod.dndmod.network.packet.SyncHotbarsPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.setScreen(new com.dndmod.dndmod.client.gui.SpellbookScreen(packet.layout1Items(), packet.layout2Items()));
+        }
+    }
+
+    public static void handleSyncConcentration(com.dndmod.dndmod.network.packet.SyncConcentrationPacket packet) {
+        ClientCharacterData.activeConcentrationSpell = packet.activeSpell();
+        if ("heat_metal".equals(packet.activeSpell())) {
+            ClientCharacterData.heatMetalTargetUuid = packet.markedUuid();
+        } else {
+            ClientCharacterData.huntersMarkTargetUuid = packet.markedUuid();
+        }
+        ClientCharacterData.huntersMarkCanRecast     = packet.canRecast();
+    }
+
+    public static void handleSyncCrystalHp(com.dndmod.dndmod.network.packet.SyncCrystalHpPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            net.minecraft.world.entity.Entity entity = mc.level.getEntity(packet.entityId());
+            if (entity != null) {
+                entity.getPersistentData().putInt("CrystalHP", packet.currentHp());
+            }
+        }
+    }
+
+    public static void handleSyncNotification(com.dndmod.dndmod.network.packet.SyncNotificationPacket packet) {
+        XpNotificationManager.addNotification(packet.text(), packet.iconId());
+    }
+
+    public static void handleSyncExploredChunks(com.dndmod.dndmod.network.packet.SyncExploredChunksPacket packet) {
+        ClientCharacterData.exploredChunks = packet.exploredChunks();
+        ClientCharacterData.rangerMarkers = packet.markersTag();
+        ClientCharacterData.rangerTrees = packet.treesTag();
+    }
+
+    public static void handleSyncCloneTransition(SyncCloneTransitionPacket packet) {
+        ClientModEvents.transitionStartX = packet.startX();
+        ClientModEvents.transitionStartY = packet.startY() + 1.62;
+        ClientModEvents.transitionStartZ = packet.startZ();
+        ClientModEvents.transitionEndX = packet.endX();
+        ClientModEvents.transitionEndY = packet.endY() + 1.62;
+        ClientModEvents.transitionEndZ = packet.endZ();
+        ClientModEvents.transitionStartTime = System.currentTimeMillis();
+
+        // ФИКС БАГА: При телепортации взгляда игрока (переносе сознания) происходила задержка и сглаживание поворота, ломавшие бесшовность.
+        // ПРИЧИНА СБОЯ: На стороне клиента предыдущие значения углов поворота (yRotO, xRotO и т.д.) интерполировались в течение кадра.
+        // РЕШЕНИЕ: Принудительно устанавливаем текущие и предыдущие углы (yRotO, xRotO, yHeadRotO, yBodyRotO, yBodyRot) в целевые значения yaw и pitch, обходя интерполяцию.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            float yaw = packet.endYaw();
+            float pitch = packet.endPitch();
+            
+            mc.player.setYRot(yaw);
+            mc.player.setXRot(pitch);
+            mc.player.setYHeadRot(yaw);
+            mc.player.yRotO = yaw;
+            mc.player.xRotO = pitch;
+            mc.player.yHeadRotO = yaw;
+            mc.player.yBodyRot = yaw;
+            mc.player.yBodyRotO = yaw;
+        }
+    }
+
+    public static void handleSyncCloneAnimation(com.dndmod.dndmod.network.packet.SyncCloneAnimationPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            net.minecraft.world.entity.Entity entity = mc.level.getEntity(packet.entityId());
+            if (entity instanceof com.dndmod.dndmod.entity.TrickeryCloneEntity clone) {
+                clone.walkAnimation.setSpeed(packet.speed());
+                clone.walkAnimation.position(packet.position());
+            }
+        }
+    }
+
+    public static void handleSyncCloneControl(SyncCloneControlPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.getPersistentData().putBoolean("IsControllingClone", packet.isControlling());
+            mc.player.getPersistentData().putFloat("PhysicalBodyHp", packet.bodyHp());
+            mc.player.getPersistentData().putFloat("PhysicalBodyMaxHp", packet.bodyMaxHp());
+            mc.player.getPersistentData().putFloat("PhysicalBodyAbsorption", packet.bodyAbs());
+        }
+    }
+
+    private static final java.util.Queue<String> toastQueue = new java.util.ArrayDeque<>();
+    private static int toastCooldownTicks = 0;
+
+    public static void tickToastQueue() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) {
+            toastQueue.clear();
+            toastCooldownTicks = 0;
+            return;
+        }
+        if (toastCooldownTicks > 0) {
+            toastCooldownTicks--;
+            return;
+        }
+        if (toastQueue.isEmpty()) {
+            return;
+        }
+        String id = toastQueue.poll();
+        if (id != null && mc.getToasts() != null) {
+            net.minecraft.network.chat.Component title = net.minecraft.network.chat.Component.translatable("tutorial.dndmod." + id + ".title");
+            net.minecraft.network.chat.Component desc = net.minecraft.network.chat.Component.translatable("tutorial.dndmod." + id + ".toast");
+
+            net.minecraft.world.item.Item item;
+            if ("attack".equals(id)) {
+                item = net.minecraft.world.item.Items.DIAMOND_SWORD;
+            } else if ("lockpicking".equals(id)) {
+                item = net.minecraft.world.item.Items.TRIPWIRE_HOOK;
+            } else if ("chest_breaking".equals(id)) {
+                item = net.minecraft.world.item.Items.CHEST;
+            } else {
+                item = net.minecraft.world.item.Items.SHIELD;
+            }
+
+            mc.getToasts().addToast(new com.dndmod.dndmod.client.gui.TutorialToast(title, desc, new net.minecraft.world.item.ItemStack(item)));
+            toastCooldownTicks = 110; // ~5.5 seconds between consecutive tutorial toasts
+        }
+    }
+
+    public static void handleSyncTutorialUnlock(com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket packet) {
+        String id = packet.tutorialId();
+        if (packet.unlocked()) {
+            ClientCharacterData.unlockedTutorials.add(id);
+
+            if (packet.showToast()) {
+                toastQueue.add(id);
+            }
+        } else {
+            ClientCharacterData.unlockedTutorials.remove(id);
+        }
+    }
+
+    public static void handleSyncCustomSpells(com.dndmod.dndmod.network.packet.SyncCustomSpellsPacket packet) {
+        com.dndmod.dndmod.spell.custom.CustomSpellManager.applySyncedFromServer(packet.spellJsons());
+        if (Minecraft.getInstance().screen instanceof com.dndmod.dndmod.client.gui.SpellEditorScreen editor) {
+            editor.onSpellsSynced();
+        }
+    }
+
+    public static void handleSyncEditorAccess(com.dndmod.dndmod.network.packet.SyncEditorAccessPacket packet) {
+        ClientEditorState.setEditorEnabled(packet.enabled());
+    }
+
+    public static void handleSyncCustomSound(com.dndmod.dndmod.network.packet.SyncCustomSoundPacket packet) {
+        String completedId = com.dndmod.dndmod.spell.custom.CustomSoundManager.acceptSyncedChunk(
+                packet.soundId(),
+                packet.ext(),
+                packet.chunkIndex(),
+                packet.totalChunks(),
+                packet.chunkData()
+        );
+        if (completedId != null) {
+            ClientCustomSoundPlayer.invalidate(completedId);
+        }
+    }
+
+    public static void handlePlayCustomSound(com.dndmod.dndmod.network.packet.PlayCustomSoundPacket packet) {
+        ClientCustomSoundPlayer.play(
+                packet.soundId(),
+                packet.x(),
+                packet.y(),
+                packet.z(),
+                packet.volume(),
+                packet.pitch(),
+                packet.relative(),
+                packet.muffle(),
+                packet.distortDrive()
+        );
+    }
+}
