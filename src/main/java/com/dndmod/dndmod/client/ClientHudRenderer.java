@@ -302,7 +302,7 @@ public class ClientHudRenderer {
 
         boolean hasSlots = false;
         for (int i = 1; i <= 5; i++) {
-            if (ClientCharacterData.getMaxSpellSlots(i) > 0) {
+            if (ClientCharacterData.getMaxSpellSlots(i) > 0 || ClientCharacterData.getCurrentSpellSlots(i) > 0) {
                 hasSlots = true;
                 break;
             }
@@ -330,10 +330,14 @@ public class ClientHudRenderer {
 
         for (int level = 1; level <= 5; level++) {
             int maxSlots = ClientCharacterData.getMaxSpellSlots(level);
-            if (maxSlots <= 0) continue;
-
             int activeSlots = ClientCharacterData.getCurrentSpellSlots(level);
-            int cols = Math.max(2, (maxSlots + 1) / 2);
+            // БАГФИКС: При создании дополнительных ячеек (например, через Источник магии чародея)
+            // ячейки сверх 4 штук не отображались.
+            // ПРИЧИНА: Ширина блока и число колонок считались только от maxSlots, игнорируя переполнение activeSlots.
+            int displaySlots = Math.max(maxSlots, activeSlots);
+            if (displaySlots <= 0) continue;
+
+            int cols = Math.max(2, (displaySlots + 1) / 2);
             int blockWidth = cols * 4 + 1;
             boolean isSelected = (level == ClientModEvents.selectedSpellSlotLevel);
 
@@ -350,8 +354,15 @@ public class ClientHudRenderer {
             guiGraphics.fill(currentX, y, currentX + blockWidth, y + 9, isSelected ? 0xFF17193F : 0xFF000000);
             for (int row = 0; row < 2; row++) {
                 for (int col = 0; col < cols; col++) {
-                    int index = row * cols + col;
-                    drawSlot(guiGraphics, currentX + 1 + col * 4, y + 1 + row * 4, index < activeSlots, isDimmed);
+                    if (col < 2) {
+                        int index = row * 2 + col;
+                        drawSlot(guiGraphics, currentX + 1 + col * 4, y + 1 + row * 4, index < activeSlots, isDimmed);
+                    } else {
+                        int index = 4 + (col - 2) * 2 + row;
+                        if (index < displaySlots) {
+                            drawSlot(guiGraphics, currentX + 1 + col * 4, y + 1 + row * 4, index < activeSlots, isDimmed);
+                        }
+                    }
                 }
             }
 
@@ -1115,7 +1126,9 @@ public class ClientHudRenderer {
 
     private static void renderDamageRelationsOverlay(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        // БАГФИКС: Значки уязвимостей, иммунитетов и сопротивлений отображались в режиме Наблюдателя (Spectator).
+        // ПРИЧИНА: renderDamageRelationsOverlay вызывается из RenderGuiEvent.Post без проверки режима игрока.
+        if (mc.player == null || mc.level == null || mc.player.isSpectator()) return;
 
         List<ActiveRelation> relations = new ArrayList<>();
         for (DamageType type : DamageType.values()) {

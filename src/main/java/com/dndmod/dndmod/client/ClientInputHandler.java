@@ -257,7 +257,7 @@ public class ClientInputHandler {
         boolean hasSpellSlots = false;
         if (ClientCharacterData.characterClass != null && ClientCharacterData.characterClass != CharacterClass.WARLOCK) {
             for (int i = 1; i <= 5; i++) {
-                if (ClientCharacterData.getMaxSpellSlots(i) > 0) {
+                if (ClientCharacterData.getMaxSpellSlots(i) > 0 || ClientCharacterData.getCurrentSpellSlots(i) > 0) {
                     hasSpellSlots = true;
                     break;
                 }
@@ -309,7 +309,7 @@ public class ClientInputHandler {
 
         if ("slot_to_sorcery_points".equals(spellId)) {
             for (int s = 1; s <= 5; s++) {
-                if (ClientCharacterData.getMaxSpellSlots(s) > 0 && ClientCharacterData.getCurrentSpellSlots(s) > 0) {
+                if (ClientCharacterData.getCurrentSpellSlots(s) > 0) {
                     list.add(s);
                 }
             }
@@ -354,7 +354,7 @@ public class ClientInputHandler {
 
         int baseLvl = spell.getLevel();
         for (int s = baseLvl; s <= 5; s++) {
-            if (ClientCharacterData.getMaxSpellSlots(s) > 0 && ClientCharacterData.getCurrentSpellSlots(s) > 0) {
+            if (ClientCharacterData.getCurrentSpellSlots(s) > 0) {
                 list.add(s);
             }
         }
