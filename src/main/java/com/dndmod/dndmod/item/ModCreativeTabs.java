@@ -36,6 +36,7 @@ public class ModCreativeTabs {
                         output.accept(ModItems.WOLF_WOOL_NECKPLACE.get());
                         output.accept(ModItems.BEAR_TOOTH_NECKPLACE.get());
                         output.accept(ModItems.MEMBRANE_NECKLESS.get());
+                        output.accept(ModItems.LUTE.get());
                         output.accept(ModItems.IRON_SHORT_SWORD.get());
                         output.accept(ModItems.GOLDEN_SHORT_SWORD.get());
                         output.accept(ModItems.DIAMOND_SHORT_SWORD.get());
@@ -63,12 +64,6 @@ public class ModCreativeTabs {
                         output.accept(ModItems.CLUB.get());
                         output.accept(ModItems.LIGHT_HAMMER.get());
                         output.accept(ModItems.QUARTERSTAFF.get());
-                        output.accept(ModItems.LEATHER_ARMOR.get());
-                        output.accept(ModItems.CHAINMAIL_ARMOR.get());
-                        output.accept(ModItems.IRON_ARMOR.get());
-                        output.accept(ModItems.GOLDEN_ARMOR.get());
-                        output.accept(ModItems.DIAMOND_ARMOR.get());
-                        output.accept(ModItems.NETHERITE_ARMOR.get());
                         output.accept(ModItems.ICE_BARRIER.get());
 
                         // 2. Dynamic Spells/Features (scrolls/class abilities)

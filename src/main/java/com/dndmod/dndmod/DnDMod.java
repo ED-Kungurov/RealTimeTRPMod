@@ -64,6 +64,7 @@ public class DnDMod {
             event.accept(com.dndmod.dndmod.item.ModItems.WOLF_WOOL_NECKPLACE.get());
             event.accept(com.dndmod.dndmod.item.ModItems.BEAR_TOOTH_NECKPLACE.get());
             event.accept(com.dndmod.dndmod.item.ModItems.MEMBRANE_NECKLESS.get());
+            event.accept(com.dndmod.dndmod.item.ModItems.LUTE.get());
         }
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.COMBAT) {
             event.accept(com.dndmod.dndmod.item.ModItems.IRON_SHORT_SWORD.get());
@@ -93,12 +94,6 @@ public class DnDMod {
             event.accept(com.dndmod.dndmod.item.ModItems.CLUB.get());
             event.accept(com.dndmod.dndmod.item.ModItems.LIGHT_HAMMER.get());
             event.accept(com.dndmod.dndmod.item.ModItems.QUARTERSTAFF.get());
-            event.accept(com.dndmod.dndmod.item.ModItems.LEATHER_ARMOR.get());
-            event.accept(com.dndmod.dndmod.item.ModItems.CHAINMAIL_ARMOR.get());
-            event.accept(com.dndmod.dndmod.item.ModItems.IRON_ARMOR.get());
-            event.accept(com.dndmod.dndmod.item.ModItems.GOLDEN_ARMOR.get());
-            event.accept(com.dndmod.dndmod.item.ModItems.DIAMOND_ARMOR.get());
-            event.accept(com.dndmod.dndmod.item.ModItems.NETHERITE_ARMOR.get());
         }
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.BUILDING_BLOCKS) {
             event.accept(com.dndmod.dndmod.item.ModItems.ICE_BARRIER.get());

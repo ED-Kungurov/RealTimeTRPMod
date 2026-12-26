@@ -240,13 +240,6 @@ public class WorldInteractionHandler {
 
     @SubscribeEvent
     public static void onLivingDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
-        event.getDrops().removeIf(itemEntity -> {
-            ItemStack stack = itemEntity.getItem();
-            net.minecraft.world.item.component.CustomData customData = stack
-                    .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-            return customData != null && customData.copyTag().getBoolean("dnd_dummy_legs");
-        });
-
         if (event.getEntity() instanceof net.minecraft.world.entity.animal.PolarBear polarBear) {
             boolean droppedFish = false;
             for (net.minecraft.world.entity.item.ItemEntity itemEntity : event.getDrops()) {
@@ -276,24 +269,6 @@ public class WorldInteractionHandler {
                 event.getDrops().add(woolEntity);
             }
         }
-
-        if (event.getEntity() instanceof Player player) {
-            if (!player.level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) {
-                com.dndmod.dndmod.inventory.AccessoryContainer accessoryContainer = new com.dndmod.dndmod.inventory.AccessoryContainer(
-                        player);
-                for (int i = 0; i < accessoryContainer.getContainerSize(); i++) {
-                    ItemStack stack = accessoryContainer.getItem(i);
-                    if (!stack.isEmpty()) {
-                        net.minecraft.world.entity.item.ItemEntity itemEntity = new net.minecraft.world.entity.item.ItemEntity(
-                                player.level(),
-                                player.getX(), player.getY(), player.getZ(),
-                                stack.copy());
-                        event.getDrops().add(itemEntity);
-                    }
-                }
-                accessoryContainer.clearContent();
-            }
-        }
     }
 
     @SubscribeEvent
@@ -312,19 +287,10 @@ public class WorldInteractionHandler {
                     || stack.is(com.dndmod.dndmod.item.ModItems.MAGIC_MISSILE_SCROLL.get())
                     || stack.is(com.dndmod.dndmod.item.ModItems.MISTY_STEP_SCROLL.get())
                     || stack.is(com.dndmod.dndmod.item.ModItems.SCORCHING_RAY_SCROLL.get());
-            boolean isDummyLegs = false;
-            net.minecraft.world.item.component.CustomData customData = stack
-                    .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-            if (customData != null && customData.copyTag().getBoolean("dnd_dummy_legs")) {
-                isDummyLegs = true;
-            }
-
-            if (isLayoutActive || isScroll || isDummyLegs) {
+            if (isLayoutActive || isScroll) {
                 event.setCanceled(true);
-                if (!isDummyLegs) {
-                    if (!player.getInventory().add(stack)) {
-                        player.drop(stack, false);
-                    }
+                if (!player.getInventory().add(stack)) {
+                    player.drop(stack, false);
                 }
             }
         }

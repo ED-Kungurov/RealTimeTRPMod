@@ -2,7 +2,6 @@ package com.dndmod.dndmod.item;
 
 import com.dndmod.dndmod.DnDMod;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.item.ArmorMaterials;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -10,24 +9,6 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModItems {
     public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, DnDMod.MOD_ID);
-
-    public static final DeferredHolder<Item, UnifiedArmorItem> LEATHER_ARMOR = ITEMS.register("leather_armor",
-            () -> new UnifiedArmorItem(ArmorMaterials.LEATHER, new Item.Properties().durability(80)));
-
-    public static final DeferredHolder<Item, UnifiedArmorItem> CHAINMAIL_ARMOR = ITEMS.register("chainmail_armor",
-            () -> new UnifiedArmorItem(ArmorMaterials.CHAIN, new Item.Properties().durability(240)));
-
-    public static final DeferredHolder<Item, UnifiedArmorItem> IRON_ARMOR = ITEMS.register("iron_armor",
-            () -> new UnifiedArmorItem(ArmorMaterials.IRON, new Item.Properties().durability(240)));
-
-    public static final DeferredHolder<Item, UnifiedArmorItem> GOLDEN_ARMOR = ITEMS.register("golden_armor",
-            () -> new UnifiedArmorItem(ArmorMaterials.GOLD, new Item.Properties().durability(112)));
-
-    public static final DeferredHolder<Item, UnifiedArmorItem> DIAMOND_ARMOR = ITEMS.register("diamond_armor",
-            () -> new UnifiedArmorItem(ArmorMaterials.DIAMOND, new Item.Properties().durability(528)));
-
-    public static final DeferredHolder<Item, UnifiedArmorItem> NETHERITE_ARMOR = ITEMS.register("netherite_armor",
-            () -> new UnifiedArmorItem(ArmorMaterials.NETHERITE, new Item.Properties().durability(592).fireResistant()));
 
     public static final DeferredHolder<Item, SpellScrollItem> SPELL_SCROLL = ITEMS.register("spell_scroll",
             () -> new SpellScrollItem(new Item.Properties().stacksTo(1))
@@ -250,6 +231,10 @@ public class ModItems {
 
     public static final DeferredHolder<Item, Item> MEMBRANE_NECKLESS = ITEMS.register("membrane_neckless",
             () -> new NecklaceItem(new Item.Properties().stacksTo(1))
+    );
+
+    public static final DeferredHolder<Item, LuteItem> LUTE = ITEMS.register("lute",
+            () -> new LuteItem(new Item.Properties().stacksTo(1))
     );
 
     public static void register(IEventBus eventBus) {

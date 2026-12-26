@@ -43,11 +43,6 @@ public class ClientModEvents {
 
     public static float soundMultiplier = 1.0f;
 
-    public static final ResourceLocation CLOAK_ICON = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/empty_slot_cloak.png");
-    public static final ResourceLocation GLOVES_ICON = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/empty_slot_gloves.png");
-    public static final ResourceLocation MEDALLION_ICON = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/empty_slot_medallion.png");
-    public static final ResourceLocation RING_ICON = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/empty_slot_ring.png");
-
     public static void resetSessionState() {
         isSittingClient = false;
         selectedSpellSlotLevel = 1;

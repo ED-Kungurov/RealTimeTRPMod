@@ -5,30 +5,68 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 
+import java.util.Locale;
+
 public class ArmorRegistry {
+
+    private static String getArmorMaterialPath(Item item) {
+        if (!(item instanceof ArmorItem armor)) {
+            return "";
+        }
+        Holder<ArmorMaterial> material = armor.getMaterial();
+        return material.unwrapKey().map(key -> key.location().getPath()).orElse("").toLowerCase(Locale.ROOT);
+    }
 
     public static ArmorType getArmorType(Item item) {
         if (item instanceof net.minecraft.world.item.ShieldItem) {
             return ArmorType.SHIELD;
         }
-        if (item instanceof ArmorItem armor) {
-            Holder<ArmorMaterial> material = armor.getMaterial();
-            String path = material.unwrapKey().map(key -> key.location().getPath()).orElse("").toLowerCase();
-            if (path.contains("leather")) {
-                return ArmorType.LIGHT;
-            } else if (path.contains("chain")) {
-                return ArmorType.MEDIUM;
-            } else if (path.contains("iron")) {
-                return ArmorType.HEAVY;
-            } else if (path.contains("gold")) {
-                return ArmorType.MEDIUM;
-            } else if (path.contains("diamond")) {
-                return ArmorType.MEDIUM;
-            } else if (path.contains("netherite")) {
-                return ArmorType.HEAVY;
-            }
+        String path = getArmorMaterialPath(item);
+        if (path.isEmpty()) {
+            return ArmorType.NONE;
+        }
+        if (path.contains("leather")) {
+            return ArmorType.LIGHT;
+        } else if (path.contains("chain") || path.contains("gold") || path.contains("diamond") || path.contains("turtle")) {
+            return ArmorType.MEDIUM;
+        } else if (path.contains("iron") || path.contains("netherite")) {
+            return ArmorType.HEAVY;
         }
         return ArmorType.NONE;
+    }
+
+    /**
+     * Возвращает true только для надеваемых частей доспеха (шлем/нагрудник/поножи/ботинки),
+     * исключая щиты, элитры, тыквы и ожерелья (NecklaceItem).
+     */
+    public static boolean isWearableArmor(Item item) {
+        if (!(item instanceof ArmorItem)) {
+            return false;
+        }
+        ArmorType type = getArmorType(item);
+        return type == ArmorType.LIGHT || type == ArmorType.MEDIUM || type == ArmorType.HEAVY;
+    }
+
+    /**
+     * Базовый потенциал защиты полного комплекта (B) поверх базовых 10 КД.
+     */
+    public static double getArmorBasePotential(Item item) {
+        String path = getArmorMaterialPath(item);
+        if (path.isEmpty()) return 0.0;
+        if (path.contains("netherite")) return 9.0;
+        if (path.contains("iron")) return 6.0;
+        if (path.contains("diamond")) return 5.0;
+        if (path.contains("chain") || path.contains("turtle")) return 4.0;
+        if (path.contains("gold")) return 3.5;
+        if (path.contains("leather")) return 2.0;
+        return 0.0;
+    }
+
+    /**
+     * Целочисленный базовый КД полного комплекта (4/4) этого материала без учёта Ловкости.
+     */
+    public static int getFullSetBaseAc(Item item) {
+        return 10 + (int) Math.floor(getArmorBasePotential(item) + 1e-4);
     }
 
     public static boolean isArmor(Item item) {
