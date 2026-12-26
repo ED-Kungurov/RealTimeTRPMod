@@ -84,6 +84,36 @@ public class ClientPacketHandler {
         }
     }
 
+    public static void handleSyncCrownOfMadness(SyncCrownOfMadnessPacket packet) {
+        // БАГФИКС: Клиент игрока не получал CrownOfMadnessTicks и CrownOfMadnessCaster,
+        // из-за чего не рендерилась корона и не включалось принудительное поведение игрока.
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.world.entity.Entity entity = mc.level != null ? mc.level.getEntity(packet.entityId()) : null;
+        if (entity == null && mc.player != null && mc.player.getId() == packet.entityId()) {
+            entity = mc.player;
+        }
+        if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            if (packet.ticks() > 0) {
+                living.getPersistentData().putInt("CrownOfMadnessTicks", packet.ticks());
+                if (packet.casterUuid() != null && !packet.casterUuid().isEmpty()) {
+                    try {
+                        living.getPersistentData().putUUID("CrownOfMadnessCaster", java.util.UUID.fromString(packet.casterUuid()));
+                    } catch (IllegalArgumentException ignored) {
+                        living.getPersistentData().remove("CrownOfMadnessCaster");
+                    }
+                } else {
+                    living.getPersistentData().remove("CrownOfMadnessCaster");
+                }
+            } else {
+                living.getPersistentData().remove("CrownOfMadnessTicks");
+                living.getPersistentData().remove("CrownOfMadnessCaster");
+                if (living == mc.player) {
+                    ClientInputHandler.resetCrownOfMadnessState();
+                }
+            }
+        }
+    }
+
     public static void handleSyncAttackRoll(SyncAttackRollPacket packet) {
         com.dndmod.dndmod.client.ClientAttackRollData.setAttackRoll(packet.leftValue(), packet.rightValue(), packet.hit());
     }
@@ -380,6 +410,14 @@ public class ClientPacketHandler {
             if (entity != null) {
                 entity.getPersistentData().putInt("CrystalHP", packet.currentHp());
             }
+        }
+    }
+
+    public static void handleSyncAnalyzedTargetHp(com.dndmod.dndmod.network.packet.SyncAnalyzedTargetHpPacket packet) {
+        ClientHudRenderer.updateLiveTargetHp(packet.entityId(), packet.currentHp(), packet.maxHp(), packet.tempHp());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(packet.entityId()) instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal) {
+            crystal.getPersistentData().putInt("CrystalHP", Math.round(packet.currentHp()));
         }
     }
 

@@ -430,5 +430,19 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.PlayCustomSoundPacket.CODEC,
                 com.dndmod.dndmod.network.packet.PlayCustomSoundPacket::handle
         );
+
+        // Сервер → Клиент: синхронизация эффекта Короны безумия (длительность + заклинатель)
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket::handle
+        );
+
+        // Сервер → Клиент: актуальное ХП (текущее/макс/временное) проанализированной подзорной трубой цели
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncAnalyzedTargetHpPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncAnalyzedTargetHpPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncAnalyzedTargetHpPacket::handle
+        );
     }
 }

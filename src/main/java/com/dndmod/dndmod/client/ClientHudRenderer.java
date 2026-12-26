@@ -602,7 +602,11 @@ public class ClientHudRenderer {
         if (mc.player == null) return;
 
         ItemStack offhand = mc.player.getOffhandItem();
-        if (!WeaponStatsRegistry.isWeapon(offhand.getItem())) return;
+        if (!com.dndmod.dndmod.weapon.WeaponManager.canAttackWithOffhand(
+                mc.player.getMainHandItem(), offhand,
+                ClientCharacterData.hasFeat(com.dndmod.dndmod.weapon.WeaponManager.DUAL_WIELDER_FEAT_ID))) {
+            return;
+        }
 
         int cooldown = mc.player.getPersistentData().getInt("OffhandCooldown");
         int maxCooldown = mc.player.getPersistentData().getInt("OffhandMaxCooldown");
@@ -927,6 +931,17 @@ public class ClientHudRenderer {
         g.drawString(mc.font, hintText, centerX - mc.font.width(hintText) / 2, height - 40, 0x80FFFFFF, true);
     }
 
+    public record LiveTargetHp(float currentHp, float maxHp, float tempHp, long syncedAtMs) {}
+    private static final java.util.Map<Integer, LiveTargetHp> LIVE_ANALYZED_HP = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void updateLiveTargetHp(int entityId, float currentHp, float maxHp, float tempHp) {
+        LIVE_ANALYZED_HP.put(entityId, new LiveTargetHp(currentHp, maxHp, tempHp, System.currentTimeMillis()));
+    }
+
+    public static void clearLiveTargetHp() {
+        LIVE_ANALYZED_HP.clear();
+    }
+
     private static void renderAnalysisTooltip(GuiGraphics guiGraphics, Entity target) {
         Minecraft mc = Minecraft.getInstance();
         UUID uuid = target.getUUID();
@@ -1002,7 +1017,12 @@ public class ClientHudRenderer {
         textY += 10;
 
         int curHp = 0, maxHp = 0, tempHp = 0;
-        if (target instanceof LivingEntity livingTarget) {
+        LiveTargetHp live = LIVE_ANALYZED_HP.get(target.getId());
+        if (live != null && (System.currentTimeMillis() - live.syncedAtMs()) <= 2000L) {
+            curHp = (int) Math.ceil(live.currentHp());
+            maxHp = (int) Math.ceil(live.maxHp());
+            tempHp = (int) Math.ceil(live.tempHp());
+        } else if (target instanceof LivingEntity livingTarget) {
             curHp = (int) Math.ceil(livingTarget.getHealth());
             maxHp = (int) Math.ceil(livingTarget.getMaxHealth());
             tempHp = (int) Math.ceil(livingTarget.getAbsorptionAmount());
@@ -1010,7 +1030,10 @@ public class ClientHudRenderer {
             curHp = target.getPersistentData().contains("CrystalHP") ? target.getPersistentData().getInt("CrystalHP") : 50;
             maxHp = 50;
         }
-        guiGraphics.drawString(mc.font, "Здоровье: " + (curHp + tempHp) + " / " + maxHp, boxX + 6, textY, 0xFFE0E0E0, true);
+        String hpText = tempHp > 0
+                ? "Здоровье: " + curHp + " (+" + tempHp + ") / " + maxHp
+                : "Здоровье: " + curHp + " / " + maxHp;
+        guiGraphics.drawString(mc.font, hpText, boxX + 6, textY, 0xFFE0E0E0, true);
         textY += 10;
 
         CreatureSize size = CreatureSize.get(target);

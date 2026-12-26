@@ -73,6 +73,8 @@ public class ClientStatusEffectHandler {
     static float airOverlayAlpha = 0.0f;
 
     private static final Set<UUID> PENDING_ANALYSES = new HashSet<>();
+    private static int lastSpyglassHpTargetId = -1;
+    private static int spyglassHpSyncCooldown = 0;
 
     private static final String[] STATUS_TICK_KEYS = {
         "ShieldSpellTicks",
@@ -90,7 +92,8 @@ public class ClientStatusEffectHandler {
         "StoneskinTicks",
         "EvasiveFootworkTicks",
         "ElementalAffinityTicks",
-        "GaseousFormActive"
+        "GaseousFormActive",
+        "CrownOfMadnessTicks"
     };
 
     public static void reset() {
@@ -103,6 +106,10 @@ public class ClientStatusEffectHandler {
         renderedAirLevel = 10.0f;
         airOverlayAlpha = 0.0f;
         PENDING_ANALYSES.clear();
+        lastSpyglassHpTargetId = -1;
+        spyglassHpSyncCooldown = 0;
+        ClientHudRenderer.clearLiveTargetHp();
+        ClientInputHandler.resetCrownOfMadnessState();
     }
 
     @SubscribeEvent
@@ -278,6 +285,8 @@ public class ClientStatusEffectHandler {
             boolean usingSpyglass = (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.SPYGLASS)) || ClientModEvents.isPhantomEyesActive;
             if (!usingSpyglass) {
                 PENDING_ANALYSES.clear();
+                lastSpyglassHpTargetId = -1;
+                spyglassHpSyncCooldown = 0;
             } else {
                 Entity target = ClientHudRenderer.getEntityLookTarget(mc, 64.0D);
                 if (target != null) {
@@ -286,11 +295,23 @@ public class ClientStatusEffectHandler {
                             && !ClientCharacterData.failedAnalyses.contains(uuid)
                             && PENDING_ANALYSES.add(uuid)) {
                         PacketDistributor.sendToServer(new AnalyzeMobPacket(target.getId()));
+                    } else if (ClientCharacterData.successfulAnalyses.contains(uuid)) {
+                        // Периодически запрашиваем актуальное ХП у сервера (4 раза в секунду),
+                        // чтобы подзорная труба обновляла ХП и временные хиты в разгар боя.
+                        if (target.getId() != lastSpyglassHpTargetId || spyglassHpSyncCooldown <= 0) {
+                            lastSpyglassHpTargetId = target.getId();
+                            spyglassHpSyncCooldown = 5;
+                            PacketDistributor.sendToServer(new AnalyzeMobPacket(target.getId()));
+                        } else {
+                            spyglassHpSyncCooldown--;
+                        }
                     }
                 }
             }
         } else {
             PENDING_ANALYSES.clear();
+            lastSpyglassHpTargetId = -1;
+            spyglassHpSyncCooldown = 0;
         }
 
         if (mc.options != null) {
@@ -328,8 +349,9 @@ public class ClientStatusEffectHandler {
                 nbt.remove("GaseousFormExpiry");
                 mc.player.refreshDimensions();
             }
-            if (nbt.getInt("WaterWalkTicks") > 0) {
-                ModEvents.handleWaterWalkPhysics(mc.player);
+            if (nbt.getInt("CrownOfMadnessTicks") == 0 && nbt.contains("CrownOfMadnessCaster")) {
+                nbt.remove("CrownOfMadnessCaster");
+                ClientInputHandler.resetCrownOfMadnessState();
             }
 
             boolean hasWitherOrPoison = mc.player.hasEffect(MobEffects.WITHER) || mc.player.hasEffect(MobEffects.POISON);

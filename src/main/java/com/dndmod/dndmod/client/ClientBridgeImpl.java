@@ -46,6 +46,8 @@ public final class ClientBridgeImpl implements ClientBridge.Provider {
         ClientBridge.registerS2CHandler(SyncEditorAccessPacket.TYPE, ClientPacketHandler::handleSyncEditorAccess);
         ClientBridge.registerS2CHandler(SyncCustomSoundPacket.TYPE, ClientPacketHandler::handleSyncCustomSound);
         ClientBridge.registerS2CHandler(PlayCustomSoundPacket.TYPE, ClientPacketHandler::handlePlayCustomSound);
+        ClientBridge.registerS2CHandler(SyncCrownOfMadnessPacket.TYPE, ClientPacketHandler::handleSyncCrownOfMadness);
+        ClientBridge.registerS2CHandler(SyncAnalyzedTargetHpPacket.TYPE, ClientPacketHandler::handleSyncAnalyzedTargetHp);
     }
 
     @Override

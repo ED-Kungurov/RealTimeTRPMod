@@ -43,7 +43,15 @@ public record AnalyzeMobPacket(int entityId) implements CustomPacketPayload {
 
             java.util.UUID targetUuid = target.getUUID();
 
-            if (data.getSuccessfulAnalyses().contains(targetUuid) || data.getFailedAnalyses().contains(targetUuid)) {
+            // БАГФИКС: Подзорная труба показывала устаревшее ХП (на момент первого анализа) для кристаллов
+            // и не отображала временные хиты (absorptionAmount) у мобов в разгар боя.
+            // ПРИЧИНА: При повторном наведении на уже проанализированную цель AnalyzeMobPacket сразу делал return,
+            // а absorptionAmount у обычных LivingEntity (не Player) и CrystalHP у EndCrystal не синхронизируются ванилью.
+            if (data.getSuccessfulAnalyses().contains(targetUuid)) {
+                sendLiveTargetHp(sp, target);
+                return;
+            }
+            if (data.getFailedAnalyses().contains(targetUuid)) {
                 return;
             }
 
@@ -65,10 +73,24 @@ public record AnalyzeMobPacket(int entityId) implements CustomPacketPayload {
 
             PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
 
-            if (success && target instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal) {
-                int hp = crystal.getPersistentData().contains("CrystalHP") ? crystal.getPersistentData().getInt("CrystalHP") : 50;
-                PacketDistributor.sendToPlayer(sp, new SyncCrystalHpPacket(crystal.getId(), hp));
+            if (success) {
+                sendLiveTargetHp(sp, target);
             }
         });
+    }
+
+    private static void sendLiveTargetHp(ServerPlayer sp, net.minecraft.world.entity.Entity target) {
+        if (target instanceof net.minecraft.world.entity.LivingEntity living) {
+            PacketDistributor.sendToPlayer(sp, new SyncAnalyzedTargetHpPacket(
+                    living.getId(),
+                    living.getHealth(),
+                    living.getMaxHealth(),
+                    living.getAbsorptionAmount()
+            ));
+        } else if (target instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal) {
+            int hp = crystal.getPersistentData().contains("CrystalHP") ? crystal.getPersistentData().getInt("CrystalHP") : 50;
+            PacketDistributor.sendToPlayer(sp, new SyncAnalyzedTargetHpPacket(crystal.getId(), hp, 50.0f, 0.0f));
+            PacketDistributor.sendToPlayer(sp, new SyncCrystalHpPacket(crystal.getId(), hp));
+        }
     }
 }
