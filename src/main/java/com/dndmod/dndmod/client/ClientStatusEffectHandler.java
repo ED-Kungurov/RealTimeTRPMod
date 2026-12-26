@@ -58,10 +58,6 @@ import java.util.UUID;
 @EventBusSubscriber(modid = DnDMod.MOD_ID, value = Dist.CLIENT)
 public class ClientStatusEffectHandler {
 
-    private static Double originalGamma = null;
-    private static double currentAdjustedGamma = -1.0;
-    private static final double TARGET_DARKVISION_GAMMA = 3.5;
-
     private static boolean wasSneakingPressedLastTick = false;
     private static int sneakTapTimer = 0;
     private static int tapCount = 0;
@@ -110,6 +106,7 @@ public class ClientStatusEffectHandler {
         spyglassHpSyncCooldown = 0;
         ClientHudRenderer.clearLiveTargetHp();
         ClientInputHandler.resetCrownOfMadnessState();
+        ClientDarkvisionController.reset();
     }
 
     @SubscribeEvent
@@ -490,11 +487,7 @@ public class ClientStatusEffectHandler {
         }
 
         if (mc.level == null || mc.player == null) {
-            if (originalGamma != null) {
-                setGammaValue(originalGamma);
-                originalGamma = null;
-                currentAdjustedGamma = -1.0;
-            }
+            ClientDarkvisionController.reset();
             return;
         }
 
@@ -536,53 +529,7 @@ public class ClientStatusEffectHandler {
             ClientFortuneData.animationTicks = 9999;
         }
 
-        String activeShape = mc.player.getPersistentData().getString("ActiveWildShape");
-        boolean hasWildShapeDarkvision = false;
-        if (!activeShape.isEmpty()) {
-            WildShapeFormRegistry.FormInfo form = WildShapeFormRegistry.getForm(activeShape);
-            if (form != null && form.hasDarkvision()) {
-                hasWildShapeDarkvision = true;
-            }
-        }
-
-        boolean hasDarkvision = ((ClientCharacterData.characterCreated
-                && (ClientCharacterData.characterSubrace.hasDarkvision()
-                    || (ClientCharacterData.characterClass == CharacterClass.WARLOCK && ClientCharacterData.eldritchInvocations.contains("devil_sight"))
-                    || ClientCharacterData.thirdEyeState == 1))
-                || hasWildShapeDarkvision)
-                && mc.level.dimension() != Level.END;
-        boolean inDark = false;
-        if (hasDarkvision) {
-            BlockPos pos = BlockPos.containing(mc.player.getEyePosition(1.0F));
-            int blockLight = mc.level.getBrightness(LightLayer.BLOCK, pos);
-            int skyLight = mc.level.getBrightness(LightLayer.SKY, pos) - mc.level.getSkyDarken();
-            inDark = Math.max(blockLight, skyLight) < 8;
-        }
-
-        if (inDark) {
-            if (originalGamma == null) {
-                originalGamma = mc.options.gamma().get();
-                currentAdjustedGamma = originalGamma;
-            }
-            currentAdjustedGamma += (TARGET_DARKVISION_GAMMA - currentAdjustedGamma) * 0.15;
-            if (Math.abs(TARGET_DARKVISION_GAMMA - currentAdjustedGamma) < 0.02) {
-                currentAdjustedGamma = TARGET_DARKVISION_GAMMA;
-            }
-            setGammaValue(currentAdjustedGamma);
-        } else if (originalGamma != null) {
-            currentAdjustedGamma += (originalGamma - currentAdjustedGamma) * 0.15;
-            if (Math.abs(originalGamma - currentAdjustedGamma) < 0.02) {
-                setGammaValue(originalGamma);
-                originalGamma = null;
-                currentAdjustedGamma = -1.0;
-            } else {
-                setGammaValue(currentAdjustedGamma);
-            }
-        }
-    }
-
-    private static void setGammaValue(double val) {
-        Minecraft.getInstance().options.gamma().value = val;
+        ClientDarkvisionController.tick(mc);
     }
 
     @SubscribeEvent

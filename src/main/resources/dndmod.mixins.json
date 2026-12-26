@@ -51,7 +51,8 @@
     "LightEngineMixin",
     "LivingEntityRendererMixin",
     "CustomHeadLayerMixin",
-    "MouseHandlerMixin"
+    "MouseHandlerMixin",
+    "ShaderInstanceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
