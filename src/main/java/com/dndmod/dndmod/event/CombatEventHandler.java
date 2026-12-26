@@ -748,16 +748,8 @@ public class CombatEventHandler {
 
             }
 
-            if (sp.getPersistentData().getBoolean("IsSitting")) {
-                sp.getPersistentData().putBoolean("IsSitting", false);
-                sp.setForcedPose(null);
-                sp.refreshDimensions();
-                var data = CharacterCapability.getCharacterData(sp);
-                if (data != null) {
-                    data.setSitting(false);
-                    PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
-                }
-                sp.displayClientMessage(net.minecraft.network.chat.Component.literal(""), true);
+            if (sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) {
+                RestSystemHandler.standUp(sp);
             }
         }
 
@@ -1594,6 +1586,7 @@ public class CombatEventHandler {
                 player.getPersistentData().putBoolean("SavageAttackerUsedInCycle", false);
                 player.getPersistentData().putBoolean("ColossusSlayerUsedInCycle", false);
                 player.getPersistentData().putBoolean("HordeBreakerUsedInCycle", false);
+                player.getPersistentData().putBoolean("SneakAttackUsedInCycle", false);
                 player.getPersistentData().putBoolean("DivineStrikeWarUsedThisTurn", false);
                 player.getPersistentData().putBoolean("DivineStrikeLifeUsedThisTurn", false);
                 player.getPersistentData().putBoolean("DivineStrikeTrickeryUsedThisTurn", false);
@@ -3695,7 +3688,14 @@ public class CombatEventHandler {
                 int rawDamage;
                 String damageCalcStr;
 
-                boolean hasSneakAttack = !isOffhandAttack
+                // БАГФИКС: Скрытая атака применялась с любым оружием (даже не фехтовальным/не дальнобойным),
+                // не ограничивалась одним разом за раунд и полностью запрещала атаку левой рукой с фехтовальным оружием.
+                // ПРИЧИНА: Проверялось только !isOffhandAttack && hasFeature(SNEAK_ATTACK) без проверки
+                // WeaponTrait.FINESSE / дальнобойного снаряда и без флага расхода за раунд.
+                boolean sneakWeaponValid = com.dndmod.dndmod.weapon.WeaponManager.canUseSneakAttackWeapon(weapon, isRangedAttack, directSource);
+                boolean sneakAlreadyUsed = player.getPersistentData().getBoolean("SneakAttackUsedInCycle");
+                boolean hasSneakAttack = !sneakAlreadyUsed
+                        && sneakWeaponValid
                         && attackerData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SNEAK_ATTACK);
                 boolean isSneakAttackApplied = false;
                 int sneakDamage = 0;
@@ -3714,6 +3714,7 @@ public class CombatEventHandler {
 
                     if (hasAdvantage || hasAllyNearby) {
                         isSneakAttackApplied = true;
+                        player.getPersistentData().putBoolean("SneakAttackUsedInCycle", true);
                         int sneakDice = 1 + (attackerData.getLevel() - 1) / 2;
                         if (isCritical) {
                             sneakDice *= 2;
@@ -8628,11 +8629,8 @@ public class CombatEventHandler {
 
     public static boolean isWearingAccessory(net.minecraft.world.entity.player.Player player,
             net.minecraft.world.item.Item item) {
-        if (player == null || item == null)
-            return false;
-        com.dndmod.dndmod.inventory.AccessoryContainer container = new com.dndmod.dndmod.inventory.AccessoryContainer(
-                player);
-        return container.getItem(2).is(item);
+        return player != null && item != null
+                && player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(item);
     }
 
     public static boolean isBackAttack(net.minecraft.world.entity.LivingEntity target,

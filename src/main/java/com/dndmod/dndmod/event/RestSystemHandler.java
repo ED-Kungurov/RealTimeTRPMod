@@ -36,10 +36,60 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = DnDMod.MOD_ID)
 public class RestSystemHandler {
 
+    public static final long SHORT_REST_COOLDOWN_TICKS = 600L; // 30 секунд
+
     public static void resetTimer() {
         restTimer = 0;
     }
 
+    public static boolean isOnShortRestCooldown(ServerPlayer player) {
+        if (player == null) return false;
+        return player.getPersistentData().getLong(com.dndmod.dndmod.util.NbtKeys.SHORT_REST_COOLDOWN_UNTIL)
+                > player.level().getGameTime();
+    }
+
+    public static boolean canTriggerShortRestThisSitting(ServerPlayer player) {
+        if (player == null) return false;
+        var rootTag = player.getPersistentData();
+        if (!rootTag.getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) return false;
+        if (rootTag.getBoolean(com.dndmod.dndmod.util.NbtKeys.HAS_RESTED_THIS_SITTING)) return false;
+        if (isOnShortRestCooldown(player)) return false;
+        CharacterData data = CharacterCapability.getCharacterData(player);
+        return data != null && data.isCharacterCreated() && data.getShortRestsTaken() < 2;
+    }
+
+    public static void sitDown(ServerPlayer sp) {
+        if (sp == null) return;
+        var rootTag = sp.getPersistentData();
+        rootTag.putBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING, true);
+        // ФИКС БАГА: Повторная посадка во время кулдауна или долгое сидение не должны активировать короткий отдых.
+        // ПРИЧИНА СБОЯ: Ранее при каждой посадке безусловно ставилось HasRestedThisSitting = false.
+        // РЕШЕНИЕ: Если при посадке идёт кулдаун короткого отдыха, эта посадка сразу помечается как уже отдохнувшая —
+        // отдых сработает только если игрок встанет и сядет заново ПОСЛЕ окончания кулдауна.
+        rootTag.putBoolean(com.dndmod.dndmod.util.NbtKeys.HAS_RESTED_THIS_SITTING, isOnShortRestCooldown(sp));
+        sp.setForcedPose(net.minecraft.world.entity.Pose.SITTING);
+        sp.refreshDimensions();
+        CharacterData data = CharacterCapability.getCharacterData(sp);
+        if (data != null) {
+            data.setSitting(true);
+            PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
+        }
+    }
+
+    public static void standUp(ServerPlayer sp) {
+        if (sp == null) return;
+        var rootTag = sp.getPersistentData();
+        rootTag.putBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING, false);
+        rootTag.putBoolean(com.dndmod.dndmod.util.NbtKeys.HAS_RESTED_THIS_SITTING, false);
+        sp.setForcedPose(null);
+        sp.refreshDimensions();
+        CharacterData data = CharacterCapability.getCharacterData(sp);
+        if (data != null) {
+            data.setSitting(false);
+            PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
+        }
+        sp.displayClientMessage(Component.literal(""), true);
+    }
 
     public static void tickGroupRest(net.minecraft.server.MinecraftServer server) {
         if (server == null) return;
@@ -52,9 +102,9 @@ public class RestSystemHandler {
         int sittingPlayers = 0;
         int restingPlayers = 0;
         for (ServerPlayer sp : players) {
-            if (sp.getPersistentData().getBoolean("IsSitting")) {
+            if (sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) {
                 sittingPlayers++;
-                if (!sp.getPersistentData().getBoolean("HasRestedThisSitting")) {
+                if (canTriggerShortRestThisSitting(sp)) {
                     restingPlayers++;
                 }
             }
@@ -70,18 +120,16 @@ public class RestSystemHandler {
                 if (restTimer >= 60) {
                     restTimer = 0;
                     for (ServerPlayer sp : players) {
-                        CharacterData data = CharacterCapability.getCharacterData(sp);
-                        if (data != null && data.isCharacterCreated()) {
-                            performShortRest(sp, data);
+                        if (canTriggerShortRestThisSitting(sp)) {
+                            CharacterData data = CharacterCapability.getCharacterData(sp);
+                            if (data != null && data.isCharacterCreated()) {
+                                performShortRest(sp, data);
+                            }
                         }
-                        sp.getPersistentData().putBoolean("IsSitting", false);
-                        sp.setForcedPose(null);
-                        sp.refreshDimensions();
+                        // ФИКС БАГА: После завершения короткого отдыха игрок автоматически вставал.
+                        // ПРИЧИНА СБОЯ: Здесь принудительно сбрасывались IsSitting, ForcedPose и data.setSitting(false).
+                        // РЕШЕНИЕ: Оставляем игрока сидеть; флаг HasRestedThisSitting и кулдаун не дают активировать отдых повторно.
                         sp.displayClientMessage(Component.literal(""), true);
-                        if (data != null) {
-                            data.setSitting(false);
-                            PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
-                        }
                     }
                 }
             } else {
@@ -89,7 +137,7 @@ public class RestSystemHandler {
                 if (sittingPlayers > 0) {
                     String text = "Игроков отдыхает: " + sittingPlayers + " из " + totalPlayers;
                     for (ServerPlayer sp : players) {
-                        if (sp.getPersistentData().getBoolean("IsSitting")) {
+                        if (sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) {
                             sp.displayClientMessage(Component.literal(text), true);
                         }
                     }
@@ -122,8 +170,8 @@ public class RestSystemHandler {
 
     public static void performShortRest(ServerPlayer player, com.dndmod.dndmod.character.CharacterData data,
             boolean bypassLimits) {
-        player.getPersistentData().putBoolean("HasRestedThisSitting", true);
-        if (!bypassLimits && data.getShortRestsTaken() >= 2) {
+        player.getPersistentData().putBoolean(com.dndmod.dndmod.util.NbtKeys.HAS_RESTED_THIS_SITTING, true);
+        if (!bypassLimits && (data.getShortRestsTaken() >= 2 || isOnShortRestCooldown(player))) {
             return;
         }
 
@@ -233,6 +281,10 @@ public class RestSystemHandler {
 
         if (!bypassLimits) {
             data.setShortRestsTaken(data.getShortRestsTaken() + 1);
+            player.getPersistentData().putLong(
+                    com.dndmod.dndmod.util.NbtKeys.SHORT_REST_COOLDOWN_UNTIL,
+                    player.level().getGameTime() + SHORT_REST_COOLDOWN_TICKS
+            );
         }
 
         // Sync to client
@@ -274,6 +326,7 @@ public class RestSystemHandler {
         com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.onLongRest(player);
 
         net.minecraft.nbt.CompoundTag rootTag = player.getPersistentData();
+        rootTag.remove(com.dndmod.dndmod.util.NbtKeys.SHORT_REST_COOLDOWN_UNTIL);
         rootTag.putBoolean("TidesOfChaosUsed", false);
         rootTag.remove("TidesOfChaosActive");
         rootTag.remove("WrathOfTheStormSpentCharges");

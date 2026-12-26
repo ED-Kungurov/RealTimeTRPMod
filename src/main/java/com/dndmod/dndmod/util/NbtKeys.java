@@ -22,6 +22,8 @@ public final class NbtKeys {
 
     public static final String EXHAUSTION_LEVEL = "ExhaustionLevel";
     public static final String IS_SITTING = "IsSitting";
+    public static final String HAS_RESTED_THIS_SITTING = "HasRestedThisSitting";
+    public static final String SHORT_REST_COOLDOWN_UNTIL = "ShortRestCooldownUntil";
     public static final String IS_CONTROLLING_CLONE = "IsControllingClone";
     public static final String ACTIVE_TRICKERY_CLONE_UUID = "ActiveTrickeryCloneUuid";
 

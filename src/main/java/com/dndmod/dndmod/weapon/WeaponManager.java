@@ -21,6 +21,86 @@ public class WeaponManager {
     private static final Random RANDOM = new Random();
 
     /**
+     * ID черты «Мастер парного оружия» (Dual Wielder).
+     * При добавлении черты достаточно регистрировать её под этим идентификатором —
+     * проверка атаки левой рукой автоматически разрешит любое одноручное оружие ближнего боя.
+     */
+    public static final String DUAL_WIELDER_FEAT_ID = "dual_wielder";
+
+    private static boolean isOneHandedMeleeWeapon(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        net.minecraft.world.item.Item item = stack.getItem();
+        if (item instanceof net.minecraft.world.item.BowItem
+                || item instanceof net.minecraft.world.item.CrossbowItem) {
+            return false;
+        }
+        WeaponProperties props = WeaponStatsRegistry.getStats(item);
+        return props != null && !props.hasTrait(WeaponTrait.TWO_HANDED);
+    }
+
+    public static boolean isTwoWeaponFightingWeapon(ItemStack stack, boolean hasDualWielder) {
+        if (!isOneHandedMeleeWeapon(stack)) return false;
+        if (hasDualWielder) return true;
+        WeaponProperties props = WeaponStatsRegistry.getStats(stack.getItem());
+        return props != null && props.hasTrait(WeaponTrait.LIGHT);
+    }
+
+    // ФИКС БАГА: Атака левой рукой работала с любым оружием (включая тяжёлое и двуручное).
+    // ПРИЧИНА СБОЯ: В OffhandAttackPacket, ClientInputHandler и ClientHudRenderer проверялось только
+    // WeaponStatsRegistry.isWeapon(offhand) без проверки свойства LIGHT и совместимости с основным оружием.
+    // РЕШЕНИЕ: Единая проверка по правилам D&D 5e с заделом под черту dual_wielder.
+    public static boolean canAttackWithOffhand(ItemStack mainhand, ItemStack offhand, boolean hasDualWielder) {
+        if (!isTwoWeaponFightingWeapon(offhand, hasDualWielder)) {
+            return false;
+        }
+        if (mainhand != null && !mainhand.isEmpty() && WeaponStatsRegistry.isWeapon(mainhand.getItem())) {
+            return isTwoWeaponFightingWeapon(mainhand, hasDualWielder);
+        }
+        return true;
+    }
+
+    public static boolean canAttackWithOffhand(Player player) {
+        if (player == null) return false;
+        CharacterData data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(player);
+        boolean hasDualWielder = data != null && data.hasFeat(DUAL_WIELDER_FEAT_ID);
+        return canAttackWithOffhand(player.getMainHandItem(), player.getOffhandItem(), hasDualWielder);
+    }
+
+    // ФИКС БАГА: Прочность оружия в левой руке не тратилась при атаке левой рукой.
+    // ПРИЧИНА СБОЯ: OffhandAttackPacket вызывал livingTarget.hurt(...) напрямую в обход Player.attack(),
+    // из-за чего ванильные postHurtEnemy/hurtAndBreak никогда не вызывались для слота OFFHAND.
+    public static void damageOffhandWeapon(ServerPlayer player, ItemStack offhand) {
+        if (player == null || offhand == null || offhand.isEmpty() || !offhand.isDamageableItem()) return;
+        int durabilityCost = (offhand.getItem() instanceof net.minecraft.world.item.AxeItem) ? 2 : 1;
+        offhand.hurtAndBreak(durabilityCost, player, net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+    }
+
+    // БАГФИКС: Скрытая атака Плута срабатывала с любым оружием (включая тяжёлые двуручные мечи,
+    // булавы, топоры и голые руки) и даже при ударе луком в ближнем бою.
+    // ПРИЧИНА: В CombatEventHandler не проверялись свойства оружия (FINESSE / дальнобойное).
+    // РЕШЕНИЕ: Единая проверка по правилам D&D 5e — разрешено только фехтовальное оружие (FINESSE)
+    // или дальнобойная атака снарядом из лука/арбалета (исключая метательный трезубец).
+    public static boolean canUseSneakAttackWeapon(ItemStack weapon, boolean isRangedAttack, net.minecraft.world.entity.Entity directSource) {
+        if (isRangedAttack) {
+            if (directSource instanceof net.minecraft.world.entity.projectile.ThrownTrident) {
+                return false;
+            }
+            if (directSource instanceof net.minecraft.world.entity.projectile.AbstractArrow) {
+                return true;
+            }
+        }
+        if (weapon == null || weapon.isEmpty()) {
+            return false;
+        }
+        net.minecraft.world.item.Item item = weapon.getItem();
+        if (item instanceof net.minecraft.world.item.BowItem || item instanceof net.minecraft.world.item.CrossbowItem) {
+            return isRangedAttack;
+        }
+        WeaponProperties props = WeaponStatsRegistry.getStats(item);
+        return props != null && props.hasTrait(WeaponTrait.FINESSE);
+    }
+
+    /**
      * Проверяет условие двуручного оружия: урон наносится только если левая рука пуста.
      */
     public static boolean isTwoHandedValid(Player player, ItemStack weaponStack) {

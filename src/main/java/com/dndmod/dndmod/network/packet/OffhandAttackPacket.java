@@ -36,7 +36,7 @@ public record OffhandAttackPacket(int targetId) implements CustomPacketPayload {
                 }
 
                 ItemStack offhand = player.getOffhandItem();
-                if (!com.dndmod.dndmod.weapon.WeaponStatsRegistry.isWeapon(offhand.getItem())) {
+                if (!com.dndmod.dndmod.weapon.WeaponManager.canAttackWithOffhand(player)) {
                     return;
                 }
 
@@ -46,6 +46,7 @@ public record OffhandAttackPacket(int targetId) implements CustomPacketPayload {
                 }
 
                 int targetId = packet.targetId();
+                boolean hitLanded = false;
                 if (targetId != -1) {
                     Entity target = player.level().getEntity(targetId);
                     if (target instanceof LivingEntity livingTarget && target.isAlive()) {
@@ -54,13 +55,18 @@ public record OffhandAttackPacket(int targetId) implements CustomPacketPayload {
                             player.getPersistentData().putBoolean("IsOffhandAttack", true);
                             player.getPersistentData().putDouble("OffhandAttackScale", 1.0);
                             try {
-                                livingTarget.hurt(player.damageSources().playerAttack(player), 1.0F);
+                                hitLanded = livingTarget.hurt(player.damageSources().playerAttack(player), 1.0F);
                             } finally {
                                 player.getPersistentData().remove("IsOffhandAttack");
                                 player.getPersistentData().remove("OffhandAttackScale");
                             }
                         }
                     }
+                }
+                // ФИКС БАГА: Прочность оружия в левой руке не уменьшалась при попадании.
+                // ПРИЧИНА СБОЯ: Прямой вызов livingTarget.hurt(...) обходит ванильный Player.attack() -> postHurtEnemy().
+                if (hitLanded) {
+                    com.dndmod.dndmod.weapon.WeaponManager.damageOffhandWeapon(player, offhand);
                 }
 
                 // Reset layout 2 and offhand cooldowns to 120 (6 seconds)

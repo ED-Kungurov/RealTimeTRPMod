@@ -26,19 +26,10 @@ public record SitRequestPacket() implements CustomPacketPayload {
             var player = context.player();
             if (!(player instanceof ServerPlayer sp)) return;
 
-            boolean isSitting = sp.getPersistentData().getBoolean("IsSitting");
+            boolean isSitting = sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING);
 
             if (isSitting) {
-                // Stand up
-                sp.getPersistentData().putBoolean("IsSitting", false);
-                sp.setForcedPose(null);
-                sp.refreshDimensions();
-                var data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(sp);
-                if (data != null) {
-                    data.setSitting(false);
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
-                }
-                sp.displayClientMessage(net.minecraft.network.chat.Component.literal(""), true);
+                com.dndmod.dndmod.event.RestSystemHandler.standUp(sp);
                 DnDMod.LOGGER.info("[DnD Sit] Player {} stood up", sp.getName().getString());
             } else {
                 // ФИКС БАГА: Игрок под действием вражеского Полиморфа ("sheep") мог выйти из превращения двойным приседанием (SitRequestPacket).
@@ -62,16 +53,7 @@ public record SitRequestPacket() implements CustomPacketPayload {
                 if (sp.getPose() == Pose.SWIMMING) return;
                 if (sp.containerMenu != sp.inventoryMenu) return; // open container
 
-                // Sit down
-                sp.getPersistentData().putBoolean("IsSitting", true);
-                sp.getPersistentData().putBoolean("HasRestedThisSitting", false);
-                sp.setForcedPose(Pose.SITTING);
-                sp.refreshDimensions();
-                var data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(sp);
-                if (data != null) {
-                    data.setSitting(true);
-                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
-                }
+                com.dndmod.dndmod.event.RestSystemHandler.sitDown(sp);
                 DnDMod.LOGGER.info("[DnD Sit] Player {} sat down", sp.getName().getString());
             }
         });

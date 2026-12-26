@@ -60,6 +60,11 @@ public class ModCommands {
                                     rootTag.remove("DarkOnesOwnLuckUsed");
                                     rootTag.remove("DndStealthActiveRoll");
                                     rootTag.remove("DndStealthCooldowns");
+                                    rootTag.remove(com.dndmod.dndmod.util.NbtKeys.SHORT_REST_COOLDOWN_UNTIL);
+                                    rootTag.remove(com.dndmod.dndmod.util.NbtKeys.HAS_RESTED_THIS_SITTING);
+                                    if (rootTag.getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) {
+                                        com.dndmod.dndmod.event.RestSystemHandler.standUp(player);
+                                    }
                                     // БАГФИКС: Сброс обучения при вызове команды /dnd recreate.
                                     // ПРИЧИНА: Раньше при сбросе персонажа удалялись NBT-теги разблокировки обучения и отправлялись пакеты блокировки,
                                     // из-за чего мета-прогресс игрока терялся, и при игре за нового персонажа снова сыпались уведомления.
