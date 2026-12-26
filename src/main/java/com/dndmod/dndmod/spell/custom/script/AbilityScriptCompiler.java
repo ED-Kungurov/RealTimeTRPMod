@@ -201,6 +201,20 @@ public final class AbilityScriptCompiler {
                     default -> b;
                 };
             }
+            // БАГФИКС: После миграции заклинаний на JSON/редактор перестало работать самонаведение по ПКМ в воздухе.
+            // ПРИЧИНА: Компилятор скрипта синхронизировал includeCaster из TAG_TARGET, но никогда не обновлял
+            // def.targeting.selfTargetableOnAir (по умолчанию false).
+            if ("SELF_AND_ALLIES".equalsIgnoreCase(def.targeting.targetFilter)) {
+                def.targeting.includeCaster = true;
+            }
+            if ("SELF".equals(mode) || "HELD_ITEM".equals(mode)) {
+                def.targeting.selfTargetableOnAir = true;
+            } else if ("SELECTED".equals(mode) || "RAYCAST".equals(mode)) {
+                def.targeting.selfTargetableOnAir = def.targeting.includeCaster
+                        || "SELF_AND_ALLIES".equalsIgnoreCase(def.targeting.targetFilter);
+            } else {
+                def.targeting.selfTargetableOnAir = false;
+            }
         }
 
         if (def.runtime != null) {

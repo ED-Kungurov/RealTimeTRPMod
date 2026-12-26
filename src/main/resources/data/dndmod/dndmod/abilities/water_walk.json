@@ -26,7 +26,9 @@
   "autoKnown": false,
   "targeting": {
     "mode": "SINGLE",
-    "rangeFeet": 45.0
+    "rangeFeet": 45.0,
+    "includeCaster": true,
+    "selfTargetableOnAir": true
   },
   "resolution": {
     "type": "AUTO"

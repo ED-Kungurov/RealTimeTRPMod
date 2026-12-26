@@ -185,12 +185,11 @@
           },
           {
             "uid": "ab693fd0",
-            "type": "EFF_APPLY_STATUS",
+            "type": "EFF_CONTROL_AI",
             "params": {
-              "effectId": "minecraft:glowing",
+              "command": "MADNESS",
               "seconds": "60",
-              "amplifier": "0",
-              "showIcon": "true"
+              "breakOnDamage": "false"
             },
             "slots": {},
             "children": [

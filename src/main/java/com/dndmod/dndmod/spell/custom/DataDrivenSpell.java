@@ -386,10 +386,26 @@ public class DataDrivenSpell extends Spell {
     @Override
     public boolean isSelfTargetableOnAirRightClick() {
         Spell builtin = resolveBuiltin();
-        if (builtin != null && def.effects.isEmpty()) {
+        if (builtin != null && def.effects.isEmpty() && (def.script == null || def.script.isEmpty())) {
             return builtin.isSelfTargetableOnAirRightClick();
         }
-        return def.targeting.selfTargetableOnAir;
+        // БАГФИКС: JSON-заклинания с includeCaster=true или фильтром SELF_AND_ALLIES не могли выбираться
+        // на самого кастера по ПКМ в воздухе, если в корневом targeting не было флага selfTargetableOnAir.
+        // ПРИЧИНА: Старая логика проверяла исключительно def.targeting.selfTargetableOnAir (по умолчанию false).
+        if (def.targeting == null) {
+            return false;
+        }
+        if (def.targeting.selfTargetableOnAir) {
+            return true;
+        }
+        String mode = def.targeting.mode != null ? def.targeting.mode.toUpperCase(Locale.ROOT) : "";
+        if ("SELF".equals(mode)) {
+            return true;
+        }
+        if ("SINGLE".equals(mode) || "MULTI".equals(mode)) {
+            return def.targeting.includeCaster || "SELF_AND_ALLIES".equalsIgnoreCase(def.targeting.targetFilter);
+        }
+        return false;
     }
 
     void castWithFlatBonus(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel, int extraFlatBonus) {
@@ -893,9 +909,20 @@ public class DataDrivenSpell extends Spell {
 
         List<LivingEntity> filtered = new ArrayList<>();
         Set<LivingEntity> seen = new HashSet<>();
+        boolean allowSelf = def.targeting.includeCaster
+                || def.targeting.selfTargetableOnAir
+                || "SELF".equals(mode)
+                || "SELF_AND_ALLIES".equalsIgnoreCase(def.targeting.targetFilter);
         for (LivingEntity target : raw) {
             if (target == null || !target.isAlive() || !seen.add(target)) continue;
-            if (target.getUUID().equals(caster.getUUID()) && !def.targeting.includeCaster && !"SELF".equals(mode)) {
+            boolean isSelf = target.getUUID().equals(caster.getUUID());
+            if (isSelf && !allowSelf) {
+                continue;
+            }
+            // БАГФИКС: Заклинания с фильтром ALLIES и включённым includeCaster/selfTargetableOnAir
+            // отсекали самого кастера, потому что matchesTargetFilter("ALLIES") исключает себя.
+            if (isSelf && allowSelf) {
+                filtered.add(target);
                 continue;
             }
             if (matchesTargetFilter(caster, target, def.targeting.targetFilter)) {

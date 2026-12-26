@@ -306,10 +306,6 @@ public class ModEvents {
         PlayerTickEventHandler.applyRacialModifiers(player, data);
     }
 
-    public static void handleWaterWalkPhysics(net.minecraft.world.entity.LivingEntity entity) {
-        PlayerTickEventHandler.handleWaterWalkPhysics(entity);
-    }
-
     public static boolean isWearingDndHeavyArmor(Player player) {
         return PlayerTickEventHandler.isWearingDndHeavyArmor(player);
     }

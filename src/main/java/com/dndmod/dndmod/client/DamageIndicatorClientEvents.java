@@ -19,7 +19,7 @@ public class DamageIndicatorClientEvents {
         if (mc.level != null && mc.player != null) {
             DamageIndicatorRenderer.tick();
             if (mc.player.getPersistentData().getInt("CrownOfMadnessTicks") > 0) {
-                if (mc.screen != null) {
+                if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen)) {
                     mc.screen.onClose();
                 }
             }

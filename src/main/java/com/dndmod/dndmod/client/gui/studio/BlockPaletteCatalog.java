@@ -160,7 +160,7 @@ public final class BlockPaletteCatalog {
     );
     private static final List<String> AI_COMMANDS = List.of(
             "FLEE", "COMMAND_APPROACH", "COMMAND_HALT", "COMMAND_GROVEL", "COMMAND_DROP",
-            "DOMINATE", "COMPELLED_DUEL"
+            "DOMINATE", "COMPELLED_DUEL", "MADNESS"
     );
     private static final List<String> TRANSFORM_FORMS;
     static {

@@ -341,10 +341,60 @@ public final class CustomWorldMagicManager {
         }
     }
 
+    public static void applyCrownOfMadness(ServerPlayer caster, LivingEntity target, Spell spell, int durationTicks, int dc) {
+        if (caster == null || target == null) return;
+        int ticks = Math.max(20, durationTicks);
+        CompoundTag tNbt = target.getPersistentData();
+        tNbt.putInt("CrownOfMadnessTicks", ticks);
+        tNbt.putInt("CrownOfMadnessSaveTimer", 240);
+        tNbt.putInt("CrownOfMadnessDC", dc);
+        tNbt.putUUID("CrownOfMadnessCaster", caster.getUUID());
+
+        net.minecraft.nbt.ListTag targetList = caster.getPersistentData().getList("CrownOfMadnessTargets", net.minecraft.nbt.Tag.TAG_STRING);
+        String targetUuidStr = target.getUUID().toString();
+        boolean exists = false;
+        for (int i = 0; i < targetList.size(); i++) {
+            if (targetUuidStr.equals(targetList.getString(i))) {
+                exists = true;
+                break;
+            }
+        }
+        if (!exists) {
+            targetList.add(net.minecraft.nbt.StringTag.valueOf(targetUuidStr));
+        }
+        caster.getPersistentData().put("CrownOfMadnessTargets", targetList);
+
+        if (!target.level().isClientSide()) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                    target,
+                    new com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket(
+                            target.getId(), ticks, caster.getUUID().toString()
+                    )
+            );
+        }
+    }
+
+    public static void clearCrownOfMadness(LivingEntity target) {
+        if (target == null) return;
+        CompoundTag tNbt = target.getPersistentData();
+        tNbt.remove("CrownOfMadnessTicks");
+        tNbt.remove("CrownOfMadnessSaveTimer");
+        tNbt.remove("CrownOfMadnessDC");
+        tNbt.remove("CrownOfMadnessCaster");
+        target.removeEffect(ModEffects.CHARMED);
+        if (!target.level().isClientSide()) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(
+                    target,
+                    new com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket(target.getId(), 0, "")
+            );
+        }
+    }
+
     public static void applyAiControl(ServerPlayer caster, LivingEntity target, DataDrivenSpell spell,
                                       String commandRaw, int durationTicks, boolean breakOnDamage) {
-        if (caster == null || target == null || spell == null || target == caster) return;
+        if (caster == null || target == null || spell == null) return;
         String cmd = commandRaw != null ? commandRaw.toUpperCase(Locale.ROOT) : "FLEE";
+        if (target == caster && !"MADNESS".equals(cmd)) return;
         int ticks = Math.max(20, durationTicks);
 
         // Сбрасываем старый контроль той же цели
@@ -370,6 +420,14 @@ public final class CustomWorldMagicManager {
             if (target instanceof Mob mob) {
                 mob.setTarget(caster);
             }
+        } else if ("MADNESS".equals(cmd)) {
+            // БАГФИКС: Корона безумия через JSON-редактор не выставляла CrownOfMadnessTicks/Caster
+            // и не синхронизировала их клиенту игрока.
+            CharacterData cData = CharacterCapability.getCharacterData(caster);
+            int dc = cData != null
+                    ? 8 + cData.getAbilityModifier(spell.resolveCastingAbility(cData)) + cData.getProficiencyBonus()
+                    : 12;
+            applyCrownOfMadness(caster, target, spell, ticks, dc);
         }
 
         ACTIVE_AI_CONTROLS.add(new ActiveAiControl(
@@ -407,6 +465,9 @@ public final class CustomWorldMagicManager {
         if (entity == null) return;
         entity.getPersistentData().remove("DndDominatedBy");
         entity.getPersistentData().remove("DndCompelledDuelCaster");
+        if (entity.getPersistentData().contains("CrownOfMadnessTicks")) {
+            clearCrownOfMadness(entity);
+        }
     }
 
     public static void applyTransform(ServerPlayer caster, LivingEntity target, DataDrivenSpell spell,

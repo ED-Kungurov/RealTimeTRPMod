@@ -234,13 +234,6 @@ public class PlayerTickEventHandler {
             HotbarLayoutManager.setActiveLayout(event.getEntity(), HotbarLayoutManager.getActiveLayout(event.getOriginal()));
         }
 
-        if (!event.isWasDeath() || event.getEntity().level().getGameRules()
-                .getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY)) {
-            if (oldTag.contains("DndAccessories")) {
-                newTag.put("DndAccessories", oldTag.get("DndAccessories").copy());
-            }
-        }
-
         if (!event.isWasDeath()) {
             if (oldRoot.contains("ArcaneWardHp")) {
                 newRoot.putInt("ArcaneWardHp", oldRoot.getInt("ArcaneWardHp"));
@@ -367,58 +360,6 @@ public class PlayerTickEventHandler {
         }
     }
 
-
-    public static void handleWaterWalkPhysics(net.minecraft.world.entity.LivingEntity entity) {
-        net.minecraft.world.level.Level level = entity.level();
-        double x = entity.getX();
-        double y = entity.getY();
-        double z = entity.getZ();
-
-        net.minecraft.core.BlockPos feetPos = net.minecraft.core.BlockPos.containing(x, y - 0.05, z);
-        net.minecraft.core.BlockPos bodyPos = net.minecraft.core.BlockPos.containing(x, y + 0.5, z);
-
-        boolean isFeetLiquid = isLiquidBlock(level, feetPos);
-        boolean isBodyLiquid = isLiquidBlock(level, bodyPos);
-
-        if (isFeetLiquid || isBodyLiquid) {
-            double surfaceY = getLiquidSurfaceY(level, net.minecraft.core.BlockPos.containing(x, y, z));
-
-            if (y < surfaceY - 0.05) {
-                net.minecraft.world.phys.Vec3 motion = entity.getDeltaMovement();
-                entity.setDeltaMovement(motion.x, 0.15, motion.z);
-            } else if (y <= surfaceY + 0.1) {
-                net.minecraft.world.phys.Vec3 motion = entity.getDeltaMovement();
-                if (motion.y < 0) {
-                    float fallDist = entity.fallDistance;
-                    if (fallDist > 3.0F) {
-                        float dmg = fallDist - 3.0F;
-                        entity.hurt(entity.damageSources().fall(), dmg);
-                    }
-                    entity.resetFallDistance();
-                    entity.setDeltaMovement(motion.x, 0.0, motion.z);
-                }
-                entity.setOnGround(true);
-            }
-        }
-    }
-
-    public static boolean isLiquidBlock(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
-        net.minecraft.world.level.material.FluidState fluid = level.getFluidState(pos);
-        net.minecraft.world.level.block.state.BlockState bs = level.getBlockState(pos);
-        return !fluid.isEmpty() || bs.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW);
-    }
-
-    public static double getLiquidSurfaceY(net.minecraft.world.level.Level level,
-            net.minecraft.core.BlockPos startPos) {
-        net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos(
-                startPos.getX(), startPos.getY(), startPos.getZ());
-        while (isLiquidBlock(level, pos)) {
-            pos.move(net.minecraft.core.Direction.UP);
-            if (pos.getY() > level.getMaxBuildHeight())
-                break;
-        }
-        return pos.getY();
-    }
 
     public static void handleSpiritGuardiansActive(ServerPlayer caster) {
         if (caster.tickCount % 5 == 0) {
@@ -1019,13 +960,7 @@ public class PlayerTickEventHandler {
         if (savedTicks > 0) {
             player.getPersistentData().putInt("JustSavedFromDeath", savedTicks - 1);
         }
-        if (player.inventoryMenu != null) {
-            ensureCustomSlots(player.inventoryMenu);
-        }
-        if (player.containerMenu != null) {
-            ensureCustomSlots(player.containerMenu);
-        }
-        syncUnifiedArmor(player);
+        cleanupLegacyDummyLegs(player);
         player.getPersistentData().remove("JustAttackedSlowdown");
 
         var attackSpeedAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED);
@@ -1183,15 +1118,13 @@ public class PlayerTickEventHandler {
                 }
             }
 
-            // БАГФИКС: Постоянный декремент тиков эффекта в эвентах нагружал сервер и выводил лишние сообщения.
-            // ПРИЧИНА: Ранее длительность отслеживалась через ежесекундный декремент в NBT на сервере.
-            // РЕШЕНИЕ: Отслеживание переведено на сравнение времени окончания (Expiry) с getGameTime(), а декремент оставлен на клиенте.
+            // БАГФИКС: Убрано выталкивание handleWaterWalkPhysics по Y — теперь хождение по воде
+            // обрабатывается нативно через LivingEntityMixin.canStandOnFluid().
+            // На сервере отслеживаем только истечение срока действия WaterWalkExpiry и синхронизируем сброс клиенту.
             long wwExpiry = sp.getPersistentData().getLong("WaterWalkExpiry");
-            if (wwExpiry > sp.level().getGameTime()) {
-                handleWaterWalkPhysics(sp);
-            } else if (wwExpiry > 0) {
+            if (wwExpiry > 0 && wwExpiry <= sp.level().getGameTime()) {
                 sp.getPersistentData().remove("WaterWalkExpiry");
-                sp.getPersistentData().remove("WaterWalkTicks");
+                com.dndmod.dndmod.combat.DamageRelations.setStatusTick(sp, "WaterWalkTicks", 0);
             }
 
             long dwExpiry = sp.getPersistentData().getLong("DeathWardExpiry");
@@ -2333,7 +2266,7 @@ public class PlayerTickEventHandler {
     private static void handleEntityTickPost(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             if (living instanceof Player || living instanceof net.minecraft.world.entity.Mob) {
-                syncUnifiedArmor(living);
+                cleanupLegacyDummyLegs(living);
             }
             if (!living.level().isClientSide()) {
                 com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.tickEntityBuffs(living);
@@ -2346,9 +2279,7 @@ public class PlayerTickEventHandler {
                 }
 
                 long wwExpiry = living.getPersistentData().getLong("WaterWalkExpiry");
-                if (wwExpiry > living.level().getGameTime() && !(living instanceof Player)) {
-                    handleWaterWalkPhysics(living);
-                } else if (wwExpiry > 0 && !(living instanceof Player)) {
+                if (wwExpiry > 0 && wwExpiry <= living.level().getGameTime() && !(living instanceof Player)) {
                     living.getPersistentData().remove("WaterWalkExpiry");
                     living.getPersistentData().remove("WaterWalkTicks");
                 }
@@ -2505,95 +2436,16 @@ public class PlayerTickEventHandler {
     }
 
 
-    public static void syncUnifiedArmor(net.minecraft.world.entity.LivingEntity entity) {
-        if (entity == null)
-            return;
-
-        ItemStack chest = entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+    // Очистка старых фантомных поножей, оставшихся в сохранениях от удалённой системы UnifiedArmorItem.
+    public static void cleanupLegacyDummyLegs(net.minecraft.world.entity.LivingEntity entity) {
+        if (entity == null) return;
         ItemStack legs = entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS);
-
-        if (chest.getItem() instanceof com.dndmod.dndmod.item.UnifiedArmorItem) {
-            net.minecraft.world.item.Item leggingsItem = getMatchingLeggings(chest.getItem());
-            if (leggingsItem != null) {
-                boolean needsUpdate = false;
-                if (legs.isEmpty() || legs.getItem() != leggingsItem) {
-                    needsUpdate = true;
-                } else {
-                    net.minecraft.world.item.component.CustomData customData = legs
-                            .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                    if (customData == null || !customData.copyTag().getBoolean("dnd_dummy_legs")) {
-                        needsUpdate = true;
-                    }
-                }
-
-                if (needsUpdate) {
-                    ItemStack dummy = new ItemStack(leggingsItem);
-                    dummy.applyComponents(chest.getComponents());
-                    net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-                    tag.putBoolean("dnd_dummy_legs", true);
-                    dummy.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
-                            net.minecraft.world.item.component.CustomData.of(tag));
-                    entity.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, dummy);
-                }
-            }
-        } else {
-            if (!legs.isEmpty()) {
-                net.minecraft.world.item.component.CustomData customData = legs
-                        .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                if (customData != null && customData.copyTag().getBoolean("dnd_dummy_legs")) {
-                    entity.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY);
-                }
-            }
+        if (legs.isEmpty()) return;
+        net.minecraft.world.item.component.CustomData customData = legs
+                .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (customData != null && customData.copyTag().getBoolean("dnd_dummy_legs")) {
+            entity.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY);
         }
-    }
-
-    public static net.minecraft.world.item.Item getMatchingLeggings(net.minecraft.world.item.Item chest) {
-        if (chest == com.dndmod.dndmod.item.ModItems.LEATHER_ARMOR.get())
-            return net.minecraft.world.item.Items.LEATHER_LEGGINGS;
-        if (chest == com.dndmod.dndmod.item.ModItems.CHAINMAIL_ARMOR.get())
-            return net.minecraft.world.item.Items.CHAINMAIL_LEGGINGS;
-        if (chest == com.dndmod.dndmod.item.ModItems.IRON_ARMOR.get())
-            return net.minecraft.world.item.Items.IRON_LEGGINGS;
-        if (chest == com.dndmod.dndmod.item.ModItems.GOLDEN_ARMOR.get())
-            return net.minecraft.world.item.Items.GOLDEN_LEGGINGS;
-        if (chest == com.dndmod.dndmod.item.ModItems.DIAMOND_ARMOR.get())
-            return net.minecraft.world.item.Items.DIAMOND_LEGGINGS;
-        if (chest == com.dndmod.dndmod.item.ModItems.NETHERITE_ARMOR.get())
-            return net.minecraft.world.item.Items.NETHERITE_LEGGINGS;
-        return null;
-    }
-
-    public static void ensureCustomSlots(net.minecraft.world.inventory.AbstractContainerMenu menu) {
-        if (menu instanceof net.minecraft.world.inventory.InventoryMenu
-                || menu.getClass().getName().equals("net.minecraft.world.inventory.InventoryMenu")) {
-            // Leggings slot (index 7, container index 37) -> move off screen
-            if (menu.slots.size() > 7) {
-                net.minecraft.world.inventory.Slot slot7 = menu.slots.get(7);
-                if (slot7.getContainerSlot() == 37 && slot7.y != -2000) {
-                    setSlotPosition(slot7, -2000, -2000);
-                }
-            }
-            // Boots slot (index 8, container index 36) -> move to old leggings position
-            // y=44
-            if (menu.slots.size() > 8) {
-                net.minecraft.world.inventory.Slot slot8 = menu.slots.get(8);
-                if (slot8.getContainerSlot() == 36 && slot8.y != 44) {
-                    setSlotPosition(slot8, 8, 44);
-                }
-            }
-            // Offhand slot (index 45, container index 40) -> move to x=77, y=62
-            if (menu.slots.size() > 45) {
-                net.minecraft.world.inventory.Slot slot45 = menu.slots.get(45);
-                if (slot45.getContainerSlot() == 40 && (slot45.x != 77 || slot45.y != 62)) {
-                    setSlotPosition(slot45, 77, 62);
-                }
-            }
-        }
-    }
-
-    public static void setSlotPosition(net.minecraft.world.inventory.Slot slot, int x, int y) {
-        slot.x = x;
-        slot.y = y;
     }
 
 
@@ -2926,12 +2778,8 @@ public class PlayerTickEventHandler {
                             logMsg = String.format("Корона безумия: %s преуспел в спасброске Мудрости (Мудрость: %s + %d + %d = %d vs СЛ %d). Эффект заклинания спал.",
                                     entity.getName().getString(), rollFormatted, targetWisMod, targetProfBonus, saveValue, dc);
                             
-                            // Remove tags
-                            nbt.remove("CrownOfMadnessTicks");
-                            nbt.remove("CrownOfMadnessSaveTimer");
-                            nbt.remove("CrownOfMadnessDC");
-                            nbt.remove("CrownOfMadnessCaster");
-                            entity.removeEffect(com.dndmod.dndmod.effect.ModEffects.CHARMED);
+                            // Remove tags and sync removal to clients
+                            com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.clearCrownOfMadness(entity);
                             
                             // Break concentration
                             if (casterUuid != null && entity.level().getServer() != null) {
@@ -2959,11 +2807,7 @@ public class PlayerTickEventHandler {
                         }
                     }
                 } else {
-                    nbt.remove("CrownOfMadnessTicks");
-                    nbt.remove("CrownOfMadnessSaveTimer");
-                    nbt.remove("CrownOfMadnessDC");
-                    nbt.remove("CrownOfMadnessCaster");
-                    entity.removeEffect(com.dndmod.dndmod.effect.ModEffects.CHARMED);
+                    com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.clearCrownOfMadness(entity);
                 }
             }
 

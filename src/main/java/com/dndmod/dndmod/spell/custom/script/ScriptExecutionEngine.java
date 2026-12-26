@@ -613,10 +613,12 @@ public final class ScriptExecutionEngine {
                     return;
                 }
                 if ("dndmod:water_walk".equalsIgnoreCase(effId)) {
+                    // БАГФИКС: При наложении Хождения по воде через скрипт клиент не получал WaterWalkTicks.
+                    // ПРИЧИНА: Использовался прямой putInt вместо DamageRelations.setStatusTick(), из-за чего
+                    // клиентская проверка canStandOnFluid() не видела активный эффект.
                     for (LivingEntity target : targets) {
-                        target.getPersistentData().putInt("WaterWalkTicks", ticks);
+                        com.dndmod.dndmod.combat.DamageRelations.setStatusTick(target, "WaterWalkTicks", ticks);
                         target.getPersistentData().putLong("WaterWalkExpiry", target.level().getGameTime() + ticks);
-                        target.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, ticks, amp, false, false, showIcon));
                     }
                     return;
                 }
@@ -999,9 +1001,10 @@ public final class ScriptExecutionEngine {
                     target.addEffect(new MobEffectInstance(MobEffects.JUMP, ticks, 0, false, false, true));
                 }
                 case "WATER_WALK" -> {
-                    target.getPersistentData().putInt("WaterWalkTicks", ticks);
+                    // БАГФИКС: При активации WATER_WALK через блок спецпередвижения клиент не получал WaterWalkTicks.
+                    // ПРИЧИНА: Использовался прямой putInt вместо DamageRelations.setStatusTick().
+                    com.dndmod.dndmod.combat.DamageRelations.setStatusTick(target, "WaterWalkTicks", ticks);
                     target.getPersistentData().putLong("WaterWalkExpiry", target.level().getGameTime() + ticks);
-                    target.addEffect(new MobEffectInstance(MobEffects.DOLPHINS_GRACE, ticks, 0, false, false, true));
                 }
                 case "GASEOUS_FORM" -> {
                     target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, true, true));
@@ -1642,6 +1645,8 @@ public final class ScriptExecutionEngine {
                 HitResult hit = SpellRaycastHelper.findTarget(ctx.caster, Math.max(2.0, rangeBlocks));
                 if (hit instanceof EntityHitResult ehr && ehr.getEntity() instanceof LivingEntity le) {
                     raw.add(le);
+                } else if (includeCaster) {
+                    raw.add(ctx.caster);
                 }
             }
             case "AOE_SELF" -> {
@@ -1665,6 +1670,9 @@ public final class ScriptExecutionEngine {
                         raw.add(le);
                     }
                 }
+                if (raw.isEmpty() && includeCaster) {
+                    raw.add(ctx.caster);
+                }
             }
         }
 
@@ -1672,10 +1680,16 @@ public final class ScriptExecutionEngine {
         Set<LivingEntity> seen = new HashSet<>();
         for (LivingEntity e : raw) {
             if (e == null || !e.isAlive() || !seen.add(e)) continue;
-            if (e.getUUID().equals(ctx.caster.getUUID()) && !includeCaster && !"SELF".equals(mode) && !"HELD_ITEM".equals(mode)) {
+            // БАГФИКС: Заклинания с includeCaster=true теряли кастера как цель при касте в воздух
+            // или с фильтром поведения ALLY (который исключает самого заклинателя).
+            // ПРИЧИНА: У режимов SELECTED/RAYCAST не было fallback на кастера, а matchesBehavior
+            // отсекал кастера даже когда includeCaster был явно включён.
+            boolean isCaster = e.getUUID().equals(ctx.caster.getUUID());
+            boolean selfAllowed = includeCaster || "SELF".equals(mode) || "HELD_ITEM".equals(mode);
+            if (isCaster && !selfAllowed) {
                 continue;
             }
-            if (!matchesBehavior(ctx.caster, e, behavior)) continue;
+            if (!(isCaster && selfAllowed) && !matchesBehavior(ctx.caster, e, behavior)) continue;
             filtered.add(e);
             if (("SELECTED".equals(mode) || "RAYCAST".equals(mode)) && filtered.size() >= maxTargets) {
                 break;

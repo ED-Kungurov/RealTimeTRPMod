@@ -11,8 +11,6 @@
     "CrossbowItemMixin",
     "PotionItemMixin",
     "LingeringPotionItemMixin",
-    "ArmorSlotMixin",
-    "InventoryMenuMixin",
     "SpellcasterUseSpellGoalMixin",
     "EvokerSummonSpellGoalMixin",
     "EvokerAttackSpellGoalMixin",
@@ -52,7 +50,8 @@
     "SoundEngineMixin",
     "LightEngineMixin",
     "LivingEntityRendererMixin",
-    "InventoryScreenMixin"
+    "CustomHeadLayerMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -600,8 +600,12 @@ public final class ScriptCanvasLayout {
             String mode = b.getStr("mode", "SELECTED").toUpperCase(Locale.ROOT);
             boolean isAoe = "AOE_SELF".equals(mode) || "AOE_POINT".equals(mode);
             boolean hasRange = "SELECTED".equals(mode) || "RAYCAST".equals(mode) || "AOE_POINT".equals(mode);
+            // БАГФИКС: Переключатель includeCaster был скрыт для одиночных/множественных целей (SELECTED/RAYCAST),
+            // из-за чего в редакторе нельзя было разрешить каст баффа/лечения на себя.
+            boolean canToggleSelf = isAoe || "SELECTED".equals(mode) || "RAYCAST".equals(mode);
             return switch (key) {
-                case "aoeShape", "aoeSizeFeet", "includeCaster" -> isAoe;
+                case "aoeShape", "aoeSizeFeet" -> isAoe;
+                case "includeCaster" -> canToggleSelf;
                 case "rangeFeet" -> hasRange;
                 case "maxTargets" -> "SELECTED".equals(mode) || "RAYCAST".equals(mode);
                 default -> true;

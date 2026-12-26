@@ -121,16 +121,8 @@ public class CrownOfMadnessSpell extends Spell {
             // Start concentration on the caster
             SpellRegistry.startConcentration(caster, this);
 
-            // Store target in caster's NBT
-            net.minecraft.nbt.ListTag targetList = new net.minecraft.nbt.ListTag();
-            targetList.add(net.minecraft.nbt.StringTag.valueOf(target.getUUID().toString()));
-            caster.getPersistentData().put("CrownOfMadnessTargets", targetList);
-
-            // Set target NBT tags
-            target.getPersistentData().putInt("CrownOfMadnessTicks", 1200); // 1 minute
-            target.getPersistentData().putInt("CrownOfMadnessSaveTimer", 240); // 12 seconds first timer
-            target.getPersistentData().putInt("CrownOfMadnessDC", dc);
-            target.getPersistentData().putUUID("CrownOfMadnessCaster", caster.getUUID());
+            // Set target NBT tags and sync to clients
+            com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.applyCrownOfMadness(caster, target, this, 1200, dc);
 
             // Apply vanilla CHARMED effect to target
             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(

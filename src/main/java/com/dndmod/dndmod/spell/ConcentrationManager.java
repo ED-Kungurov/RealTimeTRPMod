@@ -175,11 +175,7 @@ public final class ConcentrationManager {
             });
             case "thunderous_smite" -> tag.remove("ThunderousSmiteActive");
             case "crown_of_madness" -> forEachTrackedTarget(player, tag, "CrownOfMadnessTargets", le -> {
-                le.getPersistentData().remove("CrownOfMadnessTicks");
-                le.getPersistentData().remove("CrownOfMadnessSaveTimer");
-                le.getPersistentData().remove("CrownOfMadnessDC");
-                le.getPersistentData().remove("CrownOfMadnessCaster");
-                le.removeEffect(com.dndmod.dndmod.effect.ModEffects.CHARMED);
+                com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.clearCrownOfMadness(le);
                 if (le instanceof Player targetPlayer) {
                     targetPlayer.displayClientMessage(Component.translatable("message.dndmod.crown_of_madness_ended"), true);
                 }

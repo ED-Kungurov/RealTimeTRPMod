@@ -9,9 +9,13 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -38,6 +42,50 @@ public class LivingEntityMixin {
                         cir.setReturnValue(new Vec3(originalVal.x, newY, originalVal.z));
                     }
                 }
+            }
+        }
+    }
+
+    @Unique
+    private static boolean dndmod$hasActiveWaterWalk(LivingEntity entity) {
+        if (entity.level().isClientSide()) {
+            return entity.getPersistentData().getInt("WaterWalkTicks") > 0;
+        }
+        long expiry = entity.getPersistentData().getLong("WaterWalkExpiry");
+        return expiry > 0L
+                ? expiry > entity.level().getGameTime()
+                : entity.getPersistentData().getInt("WaterWalkTicks") > 0;
+    }
+
+    @Inject(method = "canStandOnFluid(Lnet/minecraft/world/level/material/FluidState;)Z", at = @At("HEAD"), cancellable = true)
+    private void dndmod$onCanStandOnFluid(FluidState fluidState, CallbackInfoReturnable<Boolean> cir) {
+        // БАГФИКС: Хождение по воде дёргало персонажа по Y и рассинхронизировалось с клиентом.
+        // ПРИЧИНА: Ранее использовался костыль handleWaterWalkPhysics с ручным подталкиванием по оси Y
+        // каждый тик. Переопределение canStandOnFluid (как у ванильного Strider) нативно работает через
+        // LiquidBlock.getCollisionShape и LivingEntity.travel без сопротивления воды и рывков.
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (fluidState != null && !fluidState.isEmpty() && dndmod$hasActiveWaterWalk(entity)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "tick()V", at = @At("TAIL"))
+    private void dndmod$floatOnFluidWhenWaterWalking(CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (!dndmod$hasActiveWaterWalk(entity)) {
+            return;
+        }
+        if (entity.isInWater() || entity.isInLava()) {
+            CollisionContext ctx = CollisionContext.of(entity);
+            if (ctx.isAbove(LiquidBlock.STABLE_SHAPE, entity.blockPosition(), true)
+                    && entity.level().getFluidState(entity.blockPosition().above()).isEmpty()) {
+                if (entity.getDeltaMovement().y <= 0.0) {
+                    entity.setOnGround(true);
+                }
+            } else {
+                // Плавное всплытие, аналогичное Strider.floatStrider(), если эффект активирован под водой.
+                Vec3 dm = entity.getDeltaMovement();
+                entity.setDeltaMovement(dm.x * 0.8, Math.max(dm.y, 0.12), dm.z * 0.8);
             }
         }
     }

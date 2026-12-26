@@ -97,6 +97,11 @@ public class ClientInputHandler {
             "key.dndmod.ranger_map", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.dndmod");
 
     static boolean rightClickWasDown = false;
+    private static int crownLockedTargetId = -1;
+
+    public static void resetCrownOfMadnessState() {
+        crownLockedTargetId = -1;
+    }
 
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(KEY_HOTBAR_C);
@@ -443,9 +448,10 @@ public class ClientInputHandler {
 
         if (event.isUseItem()) {
             ItemStack offhand = mc.player.getOffhandItem();
-            if (WeaponStatsRegistry.isWeapon(offhand.getItem())) {
+            ItemStack mainhand = mc.player.getMainHandItem();
+            if (WeaponManager.canAttackWithOffhand(mainhand, offhand,
+                    ClientCharacterData.hasFeat(WeaponManager.DUAL_WIELDER_FEAT_ID))) {
                 boolean bypass = false;
-                ItemStack mainhand = mc.player.getMainHandItem();
                 boolean mainHandIsWeapon = WeaponStatsRegistry.isWeapon(mainhand.getItem());
                 if (mc.hitResult instanceof BlockHitResult blockHit) {
                     BlockState state = mc.level.getBlockState(blockHit.getBlockPos());
@@ -522,7 +528,8 @@ public class ClientInputHandler {
 
                         if (event.isUseItem()) {
                             boolean added = false;
-                            if (isSelfTargetableOnAirRightClick(spellId) && ClientSpellTargetingManager.recommendedTargetId == -1) {
+                            if (isSelfTargetableOnAirRightClick(spellId)
+                                    && (ClientSpellTargetingManager.recommendedTargetId == -1 || mc.player.isShiftKeyDown())) {
                                 int selfId = mc.player.getId();
                                 if (ClientSpellTargetingManager.selectedTargets.size() < ClientSpellTargetingManager.maxTargets
                                         && !ClientSpellTargetingManager.selectedTargets.contains(selfId)) {
@@ -574,7 +581,8 @@ public class ClientInputHandler {
                             targetBlockPos = BlockPos.containing(hitResult.getLocation());
                         }
 
-                        if (targetEntityIds.isEmpty() && ((spell != null && spell.getRangeFeet() == 0.0) || "enlarge".equals(spellId) || "reduce".equals(spellId))) {
+                        if (targetEntityIds.isEmpty() && spell != null
+                                && (spell.getRangeFeet() == 0.0 || spell.isSelfTargetableOnAirRightClick())) {
                             targetEntityIds.add(mc.player.getId());
                             targetBlockPos = mc.player.blockPosition();
                         }
@@ -822,49 +830,84 @@ public class ClientInputHandler {
         }
 
         if (player.getPersistentData().getInt("CrownOfMadnessTicks") > 0) {
+            // БАГФИКС: Корона безумия для игрока вызывала сильную тряску экрана и рывки.
+            // ПРИЧИНА: Старая логика жёстко перезаписывала player.yRotO/xRotO (ломая интерполяцию
+            // partialTick между тиками), не удерживала текущую цель (мигание между мобами),
+            // вжималась в хитбокс цели и боролась с вводом мыши (исправлено в MouseHandlerMixin).
             Input input = event.getInput();
             UUID casterUuid = player.getPersistentData().hasUUID("CrownOfMadnessCaster")
                     ? player.getPersistentData().getUUID("CrownOfMadnessCaster") : null;
+            boolean excludeCaster = casterUuid != null && !casterUuid.equals(player.getUUID());
             LivingEntity nearestTarget = null;
+            LivingEntity lockedCandidate = null;
             double nearestDist = Double.MAX_VALUE;
+            double lockedDist = Double.MAX_VALUE;
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null) {
                 List<LivingEntity> entities = mc.level.getEntitiesOfClass(
-                        LivingEntity.class, player.getBoundingBox().inflate(20.0), e -> e != player && e.isAlive());
+                        LivingEntity.class,
+                        player.getBoundingBox().inflate(20.0),
+                        e -> e != player && e.isAlive() && !e.isSpectator()
+                                && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                                && !(e instanceof Player p && p.isCreative())
+                                && (!excludeCaster || !e.getUUID().equals(casterUuid))
+                );
                 for (LivingEntity target : entities) {
-                    if (casterUuid != null && target.getUUID().equals(casterUuid)) continue;
                     double dist = player.distanceTo(target);
+                    if (target.getId() == crownLockedTargetId) {
+                        lockedCandidate = target;
+                        lockedDist = dist;
+                    }
                     if (dist < nearestDist) {
                         nearestDist = dist;
                         nearestTarget = target;
                     }
                 }
             }
+            if (lockedCandidate != null && (nearestTarget == null || lockedDist <= nearestDist + 1.5)) {
+                nearestTarget = lockedCandidate;
+                nearestDist = lockedDist;
+            }
             if (nearestTarget != null) {
+                crownLockedTargetId = nearestTarget.getId();
                 double dx = nearestTarget.getX() - player.getX();
                 double dz = nearestTarget.getZ() - player.getZ();
-                double dy = (nearestTarget.getY() + nearestTarget.getEyeHeight()) - (player.getY() + player.getEyeHeight());
+                double dy = (nearestTarget.getY() + nearestTarget.getBbHeight() * 0.65) - player.getEyeY();
                 float targetYaw = (float) (Math.atan2(-dx, dz) * 180.0 / Math.PI);
-                float targetPitch = (float) (-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180.0 / Math.PI);
-                player.setYRot(targetYaw);
-                player.setXRot(targetPitch);
-                player.yRotO = targetYaw;
-                player.xRotO = targetPitch;
+                float targetPitch = Mth.clamp(
+                        (float) (-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 180.0 / Math.PI),
+                        -80.0f, 80.0f
+                );
+                float yawDiff = Mth.wrapDegrees(targetYaw - player.getYRot());
+                float pitchDiff = targetPitch - player.getXRot();
+                float yawStep = Mth.clamp(yawDiff * 0.22f, -12.0f, 12.0f);
+                float pitchStep = Mth.clamp(pitchDiff * 0.22f, -10.0f, 10.0f);
+                // НЕ трогаем yRotO/xRotO — Entity.baseTick() уже сохранил предыдущий тик для плавного lerp по кадрам.
+                player.setYRot(player.getYRot() + yawStep);
+                player.setXRot(Mth.clamp(player.getXRot() + pitchStep, -80.0f, 80.0f));
 
-                input.up = true;
-                input.forwardImpulse = 1.0f;
+                boolean shouldMove = nearestDist > 1.85;
+                input.up = shouldMove;
+                input.forwardImpulse = shouldMove ? 1.0f : 0.0f;
                 input.left = false;
                 input.right = false;
                 input.down = false;
                 input.leftImpulse = 0.0f;
-                input.jumping = false;
+                input.jumping = shouldMove && (player.horizontalCollision || player.isInWater());
                 input.shiftKeyDown = false;
 
-                if (nearestDist <= 3.5 && player.getAttackStrengthScale(0.0f) >= 1.0f && mc.gameMode != null) {
+                if (nearestDist <= 3.2
+                        && Math.abs(yawDiff) < 35.0f
+                        && player.getAttackStrengthScale(0.0f) >= 1.0f
+                        && player.getPersistentData().getInt("DndLayout1CombatCooldown") <= 0
+                        && mc.gameMode != null) {
                     mc.gameMode.attack(player, nearestTarget);
                     player.swing(InteractionHand.MAIN_HAND);
+                    ModEvents.applyMeleeSlowdown(player);
+                    PacketDistributor.sendToServer(new SyncAttackPacket());
                 }
             } else {
+                crownLockedTargetId = -1;
                 input.up = false;
                 input.down = false;
                 input.left = false;
@@ -872,6 +915,7 @@ public class ClientInputHandler {
                 input.forwardImpulse = 0.0f;
                 input.leftImpulse = 0.0f;
                 input.jumping = false;
+                input.shiftKeyDown = false;
             }
         }
 
