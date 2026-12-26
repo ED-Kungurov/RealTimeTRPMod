@@ -14,6 +14,54 @@ public class ClientModBusEvents {
         modEventBus.addListener(ClientModBusEvents::registerReloadListeners);
         modEventBus.addListener(ClientInputHandler::registerKeyMappings);
         modEventBus.addListener(ClientModBusEvents::clientSetup);
+        modEventBus.addListener(ClientModBusEvents::registerClientExtensions);
+    }
+
+    private static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public boolean applyForgeHandTransform(
+                    com.mojang.blaze3d.vertex.PoseStack poseStack,
+                    net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm,
+                    net.minecraft.world.item.ItemStack itemInHand,
+                    float partialTick,
+                    float equipProcess,
+                    float swingProcess) {
+                if (player.isUsingItem() && player.getUseItem() == itemInHand) {
+                    float side = (arm == net.minecraft.world.entity.HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+                    float ticks = (itemInHand.getUseDuration(player) - player.getUseItemRemainingTicks()) + partialTick;
+
+                    // Плавный вход (ease-out за первые 6 тиков)
+                    float intro = net.minecraft.util.Mth.clamp(ticks / 6.0F, 0.0F, 1.0F);
+                    intro = 1.0F - (1.0F - intro) * (1.0F - intro);
+
+                    // Плавное покачивание + ритмичный щипок каждые 6 тиков (в такт мелодии LuteItem)
+                    float sway = net.minecraft.util.Mth.sin(ticks * 0.35F) * 0.03F * intro;
+                    float strumPhase = (ticks % 6.0F) / 6.0F;
+                    float strumDip = net.minecraft.util.Mth.sin(strumPhase * (float) Math.PI) * (1.0F - strumPhase) * intro;
+
+                    poseStack.translate(
+                            side * (0.48F - 0.58F * intro + strumDip * 0.03F),
+                            -0.46F + 0.16F * intro + sway - strumDip * 0.03F,
+                            -0.68F + 0.06F * intro
+                    );
+                    poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(side * (-28.0F * intro)));
+                    poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(side * (34.0F * intro + strumDip * 8.0F)));
+                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-12.0F * intro + net.minecraft.util.Mth.cos(ticks * 0.35F) * 3.0F * intro));
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(
+                    net.minecraft.world.entity.LivingEntity entityLiving,
+                    net.minecraft.world.InteractionHand hand,
+                    net.minecraft.world.item.ItemStack itemStack) {
+                return net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
+            }
+        }, com.dndmod.dndmod.item.ModItems.LUTE.get());
     }
 
     private static void clientSetup(final net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {

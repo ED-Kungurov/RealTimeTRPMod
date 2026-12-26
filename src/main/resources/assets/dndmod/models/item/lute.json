@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "dndmod:item/lute_3d"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "dndmod:item/lute_2d"
+    },
+    "ground": {
+      "parent": "dndmod:item/lute_2d"
+    },
+    "fixed": {
+      "parent": "dndmod:item/lute_2d"
+    }
+  }
+}
