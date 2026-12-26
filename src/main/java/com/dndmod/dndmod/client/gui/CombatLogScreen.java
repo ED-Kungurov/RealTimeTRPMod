@@ -77,11 +77,20 @@ public class CombatLogScreen extends Screen {
             
             for (String line : entryLines) {
                 int color = 0xCCCCCC;
-                if (line.contains("Hit!") || line.contains("Попадание!")) color = 0x55FF55;
-                else if (line.contains("Miss!") || line.contains("Промах!")) color = 0xFF5555;
-                else if (line.contains("Roll:") || line.contains("Бросок:")) color = 0x55FFFF;
-                else if (line.contains("Success") || line.contains("Успех")) color = 0x55FF55;
-                else if (line.contains("Failed") || line.contains("Провал")) color = 0xFF5555;
+                if (firstLineOfEntry && line.startsWith("[")) {
+                    if (line.startsWith("[Атака]")) color = 0xFFFFFF;
+                    else if (line.startsWith("[Заклинание]")) color = 0xB89CFF;
+                    else if (line.startsWith("[Приём]")) color = 0xFFCC66;
+                    else if (line.startsWith("[Умение]")) color = 0x77DDFF;
+                    else if (line.startsWith("[Дикая магия]")) color = 0xFF77FF;
+                    else if (line.startsWith("[Спасбросок]") || line.startsWith("[Проверка]")) color = 0xDDDDFF;
+                    else color = 0xE6E6E6;
+                }
+                if (line.contains("Критический удар!") || line.contains("крит. успех")) color = 0xFFD966;
+                else if (line.contains("Попадание!") || line.contains("Hit!") || line.contains("Попадание") || line.contains("Успех") || line.contains("Success")) color = 0x55FF55;
+                else if (line.contains("Промах!") || line.contains("Miss!") || line.contains("Провал") || line.contains("Failed")) color = 0xFF5555;
+                else if (line.contains("Бросок атаки:") || line.contains("Бросок урона:") || line.contains("Roll:") || line.contains("Бросок:")) color = 0x55FFFF;
+                else if (line.contains("Итоговый урон:") || line.contains("Нанесённый урон:")) color = 0xFFAA55;
 
                 var wrapped = font.split(Component.literal(line), maxW);
                 for (var formatted : wrapped) {
@@ -120,7 +129,7 @@ public class CombatLogScreen extends Screen {
         int x = cx - PANEL_W / 2;
         int y = cy - 100;
 
-        g.drawCenteredString(font, "Журнал боёв (Combat Log)", cx, y - 15, 0xFFFFFF);
+        g.drawCenteredString(font, Component.translatable("gui.dndmod.combat_log"), cx, y - 15, 0xFFFFFF);
 
         // Render main panel
         g.fill(x, y, x + PANEL_W, y + PANEL_H, 0x90000000);
@@ -147,7 +156,7 @@ public class CombatLogScreen extends Screen {
         int innerBottom = y + PANEL_H - 8;
 
         if (renderLines.isEmpty()) {
-            g.drawCenteredString(font, "Нет записей о боях.", cx, y + 80, 0x808080);
+            g.drawCenteredString(font, Component.translatable("gui.dndmod.combat_log.empty"), cx, y + 80, 0x808080);
         } else {
             // Apply scissor test
             g.enableScissor(x + 8, innerTop, x + PANEL_W - 12, innerBottom);

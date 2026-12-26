@@ -2191,5 +2191,6 @@
   "tooltip.dndmod.armor_slot_head": "  Slot share: 17% (Helmet)",
   "tooltip.dndmod.armor_slot_chest": "  Slot share: 27% (+20% pair synergy with leggings)",
   "tooltip.dndmod.armor_slot_legs": "  Slot share: 23% (+20% pair synergy with chestplate)",
-  "tooltip.dndmod.armor_slot_feet": "  Slot share: 13% (Boots)"
+  "tooltip.dndmod.armor_slot_feet": "  Slot share: 13% (Boots)",
+  "gui.dndmod.combat_log.empty": "No combat log entries."
 }

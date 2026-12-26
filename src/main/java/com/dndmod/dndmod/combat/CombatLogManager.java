@@ -6,9 +6,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CombatLogManager {
     public static void logAndSync(String entry, ServerPlayer... players) {
+        String formatted = CombatLogFormatter.format(entry);
+        if (formatted.isEmpty()) {
+            return;
+        }
         for (ServerPlayer player : players) {
             if (player != null) {
-                PacketDistributor.sendToPlayer(player, new CombatLogPacket(entry));
+                PacketDistributor.sendToPlayer(player, new CombatLogPacket(formatted));
             }
         }
     }

@@ -2191,5 +2191,6 @@
   "tooltip.dndmod.armor_slot_head": "  Вклад слота: 17% (Шлем)",
   "tooltip.dndmod.armor_slot_chest": "  Вклад слота: 27% (+20% синергия в паре с поножами)",
   "tooltip.dndmod.armor_slot_legs": "  Вклад слота: 23% (+20% синергия в паре с нагрудником)",
-  "tooltip.dndmod.armor_slot_feet": "  Вклад слота: 13% (Ботинки)"
+  "tooltip.dndmod.armor_slot_feet": "  Вклад слота: 13% (Ботинки)",
+  "gui.dndmod.combat_log.empty": "Нет записей о боях."
 }
