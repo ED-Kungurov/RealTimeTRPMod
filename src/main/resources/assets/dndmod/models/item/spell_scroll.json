@@ -24,6 +24,16 @@
     { "predicate": { "dndmod:spell_id": 0.21 }, "model": "dndmod:item/shield" },
     { "predicate": { "dndmod:spell_id": 0.22 }, "model": "dndmod:item/spider_climb" },
     { "predicate": { "dndmod:spell_id": 0.23 }, "model": "dndmod:item/stoneskin" },
-    { "predicate": { "dndmod:spell_id": 0.24 }, "model": "dndmod:item/divine_smite" }
+    { "predicate": { "dndmod:spell_id": 0.24 }, "model": "dndmod:item/divine_smite" },
+    { "predicate": { "dndmod:spell_id": 0.25 }, "model": "dndmod:item/poison_spray" },
+    { "predicate": { "dndmod:spell_id": 0.26 }, "model": "dndmod:item/thorn_whip" },
+    { "predicate": { "dndmod:spell_id": 0.27 }, "model": "dndmod:item/vicious_mockery" },
+    { "predicate": { "dndmod:spell_id": 0.28 }, "model": "dndmod:item/burning_hands" },
+    { "predicate": { "dndmod:spell_id": 0.29 }, "model": "dndmod:item/cure_wounds" },
+    { "predicate": { "dndmod:spell_id": 0.30 }, "model": "dndmod:item/feather_fall" },
+    { "predicate": { "dndmod:spell_id": 0.31 }, "model": "dndmod:item/hunters_mark" },
+    { "predicate": { "dndmod:spell_id": 0.32 }, "model": "dndmod:item/ice_knife" },
+    { "predicate": { "dndmod:spell_id": 0.33 }, "model": "dndmod:item/thunderwave" },
+    { "predicate": { "dndmod:spell_id": 0.34 }, "model": "dndmod:item/crown_of_madness" }
   ]
 }

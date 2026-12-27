@@ -145,6 +145,16 @@ public class ClientModBusEvents {
             case "spider_climb": return 0.22F;
             case "stoneskin": return 0.23F;
             case "divine_punishment": return 0.24F;
+            case "poison_spray": return 0.25F;
+            case "thorn_whip": return 0.26F;
+            case "vicious_mockery": return 0.27F;
+            case "burning_hands": return 0.28F;
+            case "cure_wounds": return 0.29F;
+            case "feather_fall": return 0.30F;
+            case "hunters_mark": return 0.31F;
+            case "ice_knife": return 0.32F;
+            case "thunderwave": return 0.33F;
+            case "crown_of_madness": return 0.34F;
             default: {
                 com.dndmod.dndmod.spell.Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                 if (spell != null && !spell.getIconPreset().isEmpty() && !spellId.equals(spell.getIconPreset())) {
