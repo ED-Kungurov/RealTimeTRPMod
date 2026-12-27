@@ -22,6 +22,17 @@ public final class CharacterRules {
 
     public static int calculateMaxHp(boolean characterCreated, CharacterClass characterClass, String characterSubclass,
                                      int level, int conMod, boolean hasDraconicResilience) {
+        return calculateMaxHp(characterCreated, characterClass, characterSubclass, level, conMod, hasDraconicResilience, null);
+    }
+
+    /**
+     * Вычисляет максимальное здоровье с учётом опциональных бросков кости хитов (режим «Кубы»).
+     * На 1-м уровне всегда используется максимум кости хитов + модификатор Телосложения;
+     * на уровнях 2..level берётся бросок из rolledHpRolls (либо фиксированное среднее, если броска нет).
+     */
+    public static int calculateMaxHp(boolean characterCreated, CharacterClass characterClass, String characterSubclass,
+                                     int level, int conMod, boolean hasDraconicResilience,
+                                     java.util.List<Integer> rolledHpRolls) {
         if (!characterCreated) return 20;
 
         int lvl1Base = 8;
@@ -47,7 +58,19 @@ public final class CharacterRules {
             }
         }
 
-        int totalHp = (lvl1Base + conMod) + (level - 1) * (nextLevelBase + conMod);
+        int totalHp;
+        if (rolledHpRolls != null && !rolledHpRolls.isEmpty()) {
+            totalHp = Math.max(1, lvl1Base + conMod);
+            for (int lvl = 2; lvl <= level; lvl++) {
+                int idx = lvl - 2;
+                int dieVal = (idx < rolledHpRolls.size() && rolledHpRolls.get(idx) > 0)
+                        ? rolledHpRolls.get(idx)
+                        : nextLevelBase;
+                totalHp += Math.max(1, dieVal + conMod);
+            }
+        } else {
+            totalHp = (lvl1Base + conMod) + (level - 1) * (nextLevelBase + conMod);
+        }
         if (hasDraconicResilience || SubclassIdentifiers.DRACONIC_BLOODLINE.equals(characterSubclass)) {
             totalHp += level;
         }

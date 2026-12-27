@@ -47,7 +47,8 @@ public record SyncCharacterPacket(
         int thirdEyeState,
         int[] portentRolls,
         java.util.Collection<String> reactionPriorityOrder,
-        java.util.Collection<String> disabledReactions
+        java.util.Collection<String> disabledReactions,
+        int[] rolledHpRolls
 ) implements CustomPacketPayload {
 
     public static final ResourceLocation ID =
@@ -70,6 +71,10 @@ public record SyncCharacterPacket(
         int[] portents = new int[data.getPortentRolls().size()];
         for (int i = 0; i < portents.length; i++) {
             portents[i] = data.getPortentRolls().get(i);
+        }
+        int[] hpRolls = new int[data.getRolledHpRolls().size()];
+        for (int i = 0; i < hpRolls.length; i++) {
+            hpRolls[i] = data.getRolledHpRolls().get(i);
         }
         return new SyncCharacterPacket(
                 data.isCharacterCreated(),
@@ -107,7 +112,8 @@ public record SyncCharacterPacket(
                 data.getThirdEyeState(),
                 portents,
                 new java.util.ArrayList<>(data.getReactionPriorityOrder()),
-                new java.util.ArrayList<>(data.getDisabledReactions())
+                new java.util.ArrayList<>(data.getDisabledReactions()),
+                hpRolls
         );
     }
 
@@ -155,6 +161,10 @@ public record SyncCharacterPacket(
         }
         buf.writeCollection(p.reactionPriorityOrder, (b, s) -> b.writeUtf(s));
         buf.writeCollection(p.disabledReactions, (b, s) -> b.writeUtf(s));
+        buf.writeInt(p.rolledHpRolls.length);
+        for (int r : p.rolledHpRolls) {
+            buf.writeInt(r);
+        }
     }
 
     private static SyncCharacterPacket decode(FriendlyByteBuf buf) {
@@ -204,7 +214,12 @@ public record SyncCharacterPacket(
         }
         java.util.List<String> reactionPriorityOrder = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
         java.util.List<String> disabledReactions = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
-        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions);
+        int hpLen = Math.max(0, Math.min(32, buf.readInt()));
+        int[] rolledHpRolls = new int[hpLen];
+        for (int i = 0; i < hpLen; i++) {
+            rolledHpRolls[i] = buf.readInt();
+        }
+        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions, rolledHpRolls);
     }
 
     @Override

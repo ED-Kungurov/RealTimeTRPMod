@@ -95,6 +95,9 @@ public class CharacterCreationScreen extends Screen {
 
     private final int[] baseScores = new int[AbilityType.COUNT];
     private AbilityType chosenBonusType = null;
+    private int localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA;
+    private final int[] assignedPoolIdx = new int[]{-1, -1, -1, -1, -1, -1};
+    private int selectedPoolIdx = -1;
 
     private String  pendingName = "";
     private String  warningText = "";
@@ -154,6 +157,57 @@ public class CharacterCreationScreen extends Screen {
     public CharacterCreationScreen() {
         super(Component.translatable("gui.dndmod.character_creation_title"));
         for (int i = 0; i < AbilityType.COUNT; i++) baseScores[i] = AbilityScores.MIN_SCORE;
+        java.util.Arrays.fill(assignedPoolIdx, -1);
+        selectedPoolIdx = -1;
+        if (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE) {
+            localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE;
+        }
+    }
+
+    private int getEffectiveGenMode() {
+        if (ClientCharacterData.worldGenMode != com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET) {
+            return ClientCharacterData.worldGenMode;
+        }
+        if (ClientCharacterData.isWorldHost) {
+            return localPreviewGenMode;
+        }
+        return com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET;
+    }
+
+    public void onWorldRulesSynced() {
+        if (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE) {
+            localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE;
+        } else if (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA) {
+            localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA;
+        }
+        if (!ClientCharacterData.hasPendingRolledPool) {
+            java.util.Arrays.fill(assignedPoolIdx, -1);
+            selectedPoolIdx = -1;
+        }
+        if (currentStep == STEP_ABILITIES) {
+            buildWidgets();
+        }
+    }
+
+    private boolean areAllDiceAssigned() {
+        for (int i = 0; i < AbilityType.COUNT; i++) {
+            if (assignedPoolIdx[i] < 0) return false;
+        }
+        return true;
+    }
+
+    private int getAssignedAbilityForPool(int poolIdx) {
+        for (int i = 0; i < AbilityType.COUNT; i++) {
+            if (assignedPoolIdx[i] == poolIdx) return i;
+        }
+        return -1;
+    }
+
+    private int getFirstUnassignedPoolIdx() {
+        for (int p = 0; p < 6; p++) {
+            if (getAssignedAbilityForPool(p) < 0) return p;
+        }
+        return -1;
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
@@ -818,33 +872,145 @@ public class CharacterCreationScreen extends Screen {
     private void buildAbilitiesStep() {
         AbilityType[] types = AbilityType.values();
         int tableX = mainX + 10;
-        int tableY = mainY + 30;
-        int rowH   = 24;
+        int mode = getEffectiveGenMode();
+        boolean hostCanChoose = (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET
+                && ClientCharacterData.isWorldHost);
 
+        if (hostCanChoose) {
+            Button quotaBtn = Button.builder(Component.translatable("gui.dndmod.creation.mode.quota"), btn -> {
+                localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA;
+                warningText = "";
+                buildWidgets();
+            }).pos(mainX + 10, mainY + 20).size(138, 16).build();
+            quotaBtn.active = (localPreviewGenMode != com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA);
+            this.addRenderableWidget(quotaBtn);
+
+            Button diceBtn = Button.builder(Component.translatable("gui.dndmod.creation.mode.dice"), btn -> {
+                localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE;
+                warningText = "";
+                buildWidgets();
+            }).pos(mainX + 158, mainY + 20).size(138, 16).build();
+            diceBtn.active = (localPreviewGenMode != com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE);
+            this.addRenderableWidget(diceBtn);
+        }
+
+        if (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET) {
+            return;
+        }
+
+        if (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA) {
+            int tableY = mainY + 50;
+            int rowH = 22;
+
+            for (int i = 0; i < types.length; i++) {
+                final AbilityType type = types[i];
+                final int idx = i;
+                int ry = tableY + i * rowH;
+
+                this.addRenderableWidget(Button.builder(Component.literal("-"), btn -> {
+                    if (baseScores[idx] > AbilityScores.MIN_SCORE) {
+                        baseScores[idx]--;
+                        warningText = "";
+                        buildWidgets();
+                    }
+                }).pos(tableX + 88, ry).size(18, 16).build());
+
+                this.addRenderableWidget(Button.builder(Component.literal("+"), btn -> {
+                    if (baseScores[idx] < AbilityScores.MAX_SCORE && getRemainingPoints() > 0) {
+                        baseScores[idx]++;
+                        warningText = "";
+                        buildWidgets();
+                    }
+                }).pos(tableX + 128, ry).size(18, 16).build());
+
+                if (selectedSubrace.hasPlayerChoice() && selectedSubrace.canChoose(type)) {
+                    boolean chosen = (chosenBonusType == type);
+                    this.addRenderableWidget(Button.builder(
+                            Component.literal(chosen ? "\u25CF" : "\u25CB"),
+                            btn -> {
+                                chosenBonusType = (chosenBonusType == type) ? null : type;
+                                warningText = "";
+                                buildWidgets();
+                            }
+                    ).pos(tableX + 158, ry).size(16, 16).build());
+                }
+            }
+            return;
+        }
+
+        // MODE_DICE: 4к6 (отбрасывается наименьший) × 6
+        if (!ClientCharacterData.hasPendingRolledPool) {
+            this.addRenderableWidget(Button.builder(Component.translatable("gui.dndmod.creation.roll_dice_btn"), btn -> {
+                PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.WorldRulesActionPacket(
+                        com.dndmod.dndmod.network.packet.WorldRulesActionPacket.ACTION_ROLL_CREATION_DICE,
+                        com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE));
+                warningText = "";
+            }).pos(mainX + (MAIN_W - 150) / 2, mainY + 128).size(150, 22).build());
+            return;
+        }
+
+        // Ряд из 6 выпавших значений
+        int poolY = mainY + 42;
+        int pillW = 34;
+        int pillGap = 4;
+        for (int p = 0; p < 6; p++) {
+            final int poolIdx = p;
+            int val = ClientCharacterData.pendingRolledScores[p];
+            boolean assigned = getAssignedAbilityForPool(p) >= 0;
+            boolean selected = (selectedPoolIdx == p);
+            String label = selected ? ("[" + val + "]") : String.valueOf(val);
+            Button pillBtn = Button.builder(Component.literal(label), btn -> {
+                selectedPoolIdx = (selectedPoolIdx == poolIdx) ? -1 : poolIdx;
+                warningText = "";
+                buildWidgets();
+            }).pos(mainX + 10 + p * (pillW + pillGap), poolY).size(pillW, 16).build();
+            pillBtn.active = !assigned || selected;
+            this.addRenderableWidget(pillBtn);
+        }
+
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.dndmod.creation.reset_dice"), btn -> {
+            java.util.Arrays.fill(assignedPoolIdx, -1);
+            selectedPoolIdx = -1;
+            warningText = "";
+            buildWidgets();
+        }).pos(mainX + MAIN_W - 60, poolY).size(50, 16).build());
+
+        int tableY = mainY + 72;
+        int rowH = 22;
         for (int i = 0; i < types.length; i++) {
             final AbilityType type = types[i];
             final int idx = i;
             int ry = tableY + i * rowH;
+            int assignedP = assignedPoolIdx[idx];
+            String slotLabel = assignedP >= 0
+                    ? String.valueOf(ClientCharacterData.pendingRolledScores[assignedP])
+                    : "—";
 
-            // [-]
-            this.addRenderableWidget(Button.builder(Component.literal("-"), btn -> {
-                if (baseScores[idx] > AbilityScores.MIN_SCORE) {
-                    baseScores[idx]--;
-                    warningText = "";
-                    buildWidgets();
+            this.addRenderableWidget(Button.builder(Component.literal(slotLabel), btn -> {
+                if (selectedPoolIdx >= 0) {
+                    int prevOwner = getAssignedAbilityForPool(selectedPoolIdx);
+                    if (prevOwner >= 0) {
+                        assignedPoolIdx[prevOwner] = -1;
+                    }
+                    assignedPoolIdx[idx] = selectedPoolIdx;
+                    baseScores[idx] = ClientCharacterData.pendingRolledScores[selectedPoolIdx];
+                    selectedPoolIdx = getFirstUnassignedPoolIdx();
+                } else if (assignedPoolIdx[idx] >= 0) {
+                    int freed = assignedPoolIdx[idx];
+                    assignedPoolIdx[idx] = -1;
+                    selectedPoolIdx = freed;
+                } else {
+                    int nextFree = getFirstUnassignedPoolIdx();
+                    if (nextFree >= 0) {
+                        assignedPoolIdx[idx] = nextFree;
+                        baseScores[idx] = ClientCharacterData.pendingRolledScores[nextFree];
+                        selectedPoolIdx = getFirstUnassignedPoolIdx();
+                    }
                 }
-            }).pos(tableX + 88, ry).size(18, 16).build());
+                warningText = "";
+                buildWidgets();
+            }).pos(tableX + 94, ry).size(46, 16).build());
 
-            // [+]
-            this.addRenderableWidget(Button.builder(Component.literal("+"), btn -> {
-                if (baseScores[idx] < AbilityScores.MAX_SCORE && getRemainingPoints() > 0) {
-                    baseScores[idx]++;
-                    warningText = "";
-                    buildWidgets();
-                }
-            }).pos(tableX + 128, ry).size(18, 16).build());
-
-            // Кнопка выбора +1 для Полуэльфа
             if (selectedSubrace.hasPlayerChoice() && selectedSubrace.canChoose(type)) {
                 boolean chosen = (chosenBonusType == type);
                 this.addRenderableWidget(Button.builder(
@@ -857,8 +1023,6 @@ public class CharacterCreationScreen extends Screen {
                 ).pos(tableX + 158, ry).size(16, 16).build());
             }
         }
-
-        // --- Имя (поле убрано по запросу пользователя) ---
     }
 
     private int getRemainingPoints() {
@@ -914,9 +1078,24 @@ public class CharacterCreationScreen extends Screen {
 
         if (idx == visible.size() - 1) {
             // Последний шаг — проверки и создание
-            if (getRemainingPoints() != 0) {
-                warningText = Component.translatable("gui.dndmod.creation.warn.points", AbilityScores.POINTS_TO_DISTRIBUTE).getString();
+            int mode = getEffectiveGenMode();
+            if (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET) {
+                warningText = Component.translatable("gui.dndmod.creation.waiting_host").getString();
                 return;
+            }
+            if (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE) {
+                if (!ClientCharacterData.hasPendingRolledPool || !areAllDiceAssigned()) {
+                    warningText = Component.translatable("gui.dndmod.creation.warn.assign_all_dice").getString();
+                    return;
+                }
+                for (int i = 0; i < AbilityType.COUNT; i++) {
+                    baseScores[i] = ClientCharacterData.pendingRolledScores[assignedPoolIdx[i]];
+                }
+            } else {
+                if (getRemainingPoints() != 0) {
+                    warningText = Component.translatable("gui.dndmod.creation.warn.points", AbilityScores.POINTS_TO_DISTRIBUTE).getString();
+                    return;
+                }
             }
             if (selectedSubrace.hasPlayerChoice() && chosenBonusType == null) {
                 warningText = Component.translatable("gui.dndmod.creation.warn.bonus_ability").getString();
@@ -1056,7 +1235,8 @@ private void confirm() {
                 expertiseIds,
                 ancestryId,
                 creationCantrips,
-                creationSpells
+                creationSpells,
+                getEffectiveGenMode()
         );
         PacketDistributor.sendToServer(packet);
         this.onClose();
@@ -1278,7 +1458,12 @@ private void confirm() {
                 highlightCard(g, indexOf(subs.toArray(), selectedSubrace),
                         2, mainX + 10, mainY + 26, 130, 20, 6, 3);
                 
-                renderRaceDetailsBottom(g, selectedSubrace, cx, mainY + 60, mx, my);
+                // БАГФИКС: При добавлении 3-й подрасы эльфа (Дроу) список подрас занимает 2 строки,
+                // из-за чего фиксированное смещение mainY + 60 перекрывало вторую строку карточек.
+                // РЕШЕНИЕ: Динамически вычисляем Y описания по числу строк подрас.
+                int subRows = (subs.size() + 1) / 2;
+                int detailsY = mainY + 26 + subRows * 23 + 11;
+                renderRaceDetailsBottom(g, selectedSubrace, cx, detailsY, mx, my);
             }
             case STEP_BACKGROUND -> {
                 drawCenter(g, Component.translatable("gui.dndmod.creation.choose.background").getString(), cx, mainY + 8, COL_TITLE);
@@ -1417,10 +1602,7 @@ private void confirm() {
             }
             case STEP_ABILITIES -> {
                 drawCenter(g, Component.translatable("gui.dndmod.creation.abilities_dist").getString(), cx, mainY + 8, COL_TITLE);
-                renderAbilityTable(g);
-
-                // Имя — метка removed as per user request
-                // g.drawString(font, "Имя:", mainX + 10, mainY + TOTAL_H - 46, COL_LABEL, false);
+                renderAbilityTable(g, mx, my);
             }
             case STEP_EXPERTISE -> {
                 drawCenter(g, Component.translatable("gui.dndmod.creation.choose.expertise").getString(), cx, mainY + 8, COL_TITLE);
@@ -1471,47 +1653,117 @@ private void confirm() {
         }
     }
 
-    private void renderAbilityTable(GuiGraphics g) {
+    private void renderAbilityTable(GuiGraphics g, int mx, int my) {
         int tableX = mainX + 10;
-        int tableY = mainY + 30;
-        int rowH   = 24;
+        int mode = getEffectiveGenMode();
+        boolean isLocked = (ClientCharacterData.worldGenMode != com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET);
 
-        // Осталось очков
-        int rem = getRemainingPoints();
-        int remCol = rem == 0 ? COL_GREEN : (rem < 0 ? COL_RED : COL_LABEL);
-        String remText = Component.translatable("gui.dndmod.creation.points", rem, AbilityScores.POINTS_TO_DISTRIBUTE).getString();
-        drawStringShadowed(g, remText, mainX + MAIN_W - font.width(remText) - 10, mainY + 18, remCol);
+        if (isLocked) {
+            String lockKey = (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE)
+                    ? "gui.dndmod.creation.mode_locked_dice"
+                    : "gui.dndmod.creation.mode_locked_quota";
+            drawCenter(g, Component.translatable(lockKey).getString(), mainX + MAIN_W / 2, mainY + 22, COL_GREEN);
+        }
 
+        if (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET) {
+            String wait = Component.translatable("gui.dndmod.creation.waiting_host").getString();
+            int wy = mainY + 95;
+            for (net.minecraft.util.FormattedCharSequence line : font.split(Component.literal(wait), MAIN_W - 28)) {
+                g.drawCenteredString(font, line, mainX + MAIN_W / 2, wy, COL_LABEL);
+                wy += 11;
+            }
+            return;
+        }
+
+        if (mode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA) {
+            int tableY = mainY + 50;
+            int rowH = 22;
+
+            int rem = getRemainingPoints();
+            int remCol = rem == 0 ? COL_GREEN : (rem < 0 ? COL_RED : COL_LABEL);
+            String remText = Component.translatable("gui.dndmod.creation.points", rem, AbilityScores.POINTS_TO_DISTRIBUTE).getString();
+            drawStringShadowed(g, remText, mainX + MAIN_W - font.width(remText) - 10, mainY + 38, remCol);
+
+            for (int i = 0; i < AbilityType.COUNT; i++) {
+                AbilityType type = AbilityType.values()[i];
+                int ry = tableY + i * rowH;
+                int base = baseScores[i];
+                int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusType);
+                int total = base + racialBonus;
+
+                drawStringShadowed(g, type.getDisplayName(), tableX, ry + 4, COL_LABEL);
+                drawCenter(g, String.valueOf(base), tableX + 116, ry + 4, COL_LABEL);
+
+                if (selectedSubrace.hasPlayerChoice()) {
+                    int fixed = selectedSubrace.getFixedBonus(type);
+                    if (fixed > 0) {
+                        drawStringShadowed(g, "+" + fixed, tableX + 152, ry + 4, COL_GREEN);
+                    }
+                } else if (racialBonus > 0) {
+                    drawStringShadowed(g, "+" + racialBonus, tableX + 152, ry + 4, COL_GREEN);
+                }
+
+                String modStr = AbilityType.formatModifier(total);
+                drawStringShadowed(g, total + " (" + modStr + ")", tableX + 195, ry + 4, COL_LABEL);
+            }
+            return;
+        }
+
+        // MODE_DICE
+        if (!ClientCharacterData.hasPendingRolledPool) {
+            String intro = Component.translatable("gui.dndmod.creation.dice_intro").getString();
+            int iy = mainY + 72;
+            for (net.minecraft.util.FormattedCharSequence line : font.split(Component.literal(intro), MAIN_W - 28)) {
+                g.drawCenteredString(font, line, mainX + MAIN_W / 2, iy, COL_LABEL);
+                iy += 11;
+            }
+            return;
+        }
+
+        // Подсказка и тултип с разбивкой 4к6 при наведении на число сверху
+        drawCenter(g, Component.translatable("gui.dndmod.creation.dice_hint").getString(), mainX + MAIN_W / 2, mainY + 60, COL_DARK);
+        int poolY = mainY + 42;
+        int pillW = 34;
+        int pillGap = 4;
+        for (int p = 0; p < 6; p++) {
+            int px = mainX + 10 + p * (pillW + pillGap);
+            if (mx >= px && mx <= px + pillW && my >= poolY && my <= poolY + 16) {
+                int a = ClientCharacterData.pendingRolledDiceFlat[p * 4];
+                int b = ClientCharacterData.pendingRolledDiceFlat[p * 4 + 1];
+                int c = ClientCharacterData.pendingRolledDiceFlat[p * 4 + 2];
+                int dropped = ClientCharacterData.pendingRolledDiceFlat[p * 4 + 3];
+                int sum = ClientCharacterData.pendingRolledScores[p];
+                this.hoveredTooltip = Component.translatable("gui.dndmod.creation.dice_breakdown", a, b, c, dropped, sum).getString();
+            }
+        }
+
+        int tableY = mainY + 72;
+        int rowH = 22;
         for (int i = 0; i < AbilityType.COUNT; i++) {
             AbilityType type = AbilityType.values()[i];
             int ry = tableY + i * rowH;
-            int base = baseScores[i];
+            int assignedP = assignedPoolIdx[i];
             int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusType);
-            int total = base + racialBonus;
 
-            // Название
             drawStringShadowed(g, type.getDisplayName(), tableX, ry + 4, COL_LABEL);
 
-            // Базовое значение (между кнопками [-] и [+])
-            drawCenter(g, String.valueOf(base), tableX + 116, ry + 4, COL_LABEL);
-
-            // Расовый бонус (справа от [+])
             if (selectedSubrace.hasPlayerChoice()) {
-                // Полуэльф: фиксированный бонус + кнопки выбора
                 int fixed = selectedSubrace.getFixedBonus(type);
                 if (fixed > 0) {
                     drawStringShadowed(g, "+" + fixed, tableX + 152, ry + 4, COL_GREEN);
                 }
-                // Кнопки ○/● рендерятся как виджеты
-            } else {
-                if (racialBonus > 0) {
-                    drawStringShadowed(g, "+" + racialBonus, tableX + 152, ry + 4, COL_GREEN);
-                }
+            } else if (racialBonus > 0) {
+                drawStringShadowed(g, "+" + racialBonus, tableX + 152, ry + 4, COL_GREEN);
             }
 
-            // Итог + модификатор
-            String modStr = AbilityType.formatModifier(total);
-            drawStringShadowed(g, total + " (" + modStr + ")", tableX + 195, ry + 4, COL_LABEL);
+            if (assignedP >= 0) {
+                int base = ClientCharacterData.pendingRolledScores[assignedP];
+                int total = base + racialBonus;
+                String modStr = AbilityType.formatModifier(total);
+                drawStringShadowed(g, total + " (" + modStr + ")", tableX + 195, ry + 4, COL_LABEL);
+            } else {
+                drawStringShadowed(g, "—", tableX + 195, ry + 4, COL_DARK);
+            }
         }
     }
 
@@ -1669,6 +1921,10 @@ private void confirm() {
             case "Адское сопротивление" -> "hellish_resistance";
             case "Фокус (будет скоро)" -> "cantrip";
             case "Эльфийское оружие (будет скоро)" -> "elf_weapon_training";
+            case "Превосходное тёмное зрение" -> "superior_darkvision";
+            case "Чувствительность к солнцу (будет скоро)" -> "sunlight_sensitivity";
+            case "Магия дроу (будет скоро)" -> "drow_magic";
+            case "Владение оружием дроу" -> "drow_weapon_training";
             case "Быстроногий (+17% скорости)" -> "fleet_of_foot";
             case "Маскировка в дикой природе (будет скоро)" -> "mask_of_the_wild";
             case "Дополнительных особенностей нет" -> "no_additional_features";

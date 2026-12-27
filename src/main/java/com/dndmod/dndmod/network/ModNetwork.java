@@ -465,5 +465,19 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncConditionVisualPacket.CODEC,
                 com.dndmod.dndmod.network.packet.SyncConditionVisualPacket::handle
         );
+
+        // Сервер → Клиент: мировой режим генерации характеристик/ХП и серверный пул бросков 4к6
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncWorldRulesPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncWorldRulesPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncWorldRulesPacket::handle
+        );
+
+        // Клиент → Сервер: фиксация мирового режима хостом и запрос броска 4к6
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.WorldRulesActionPacket.TYPE,
+                com.dndmod.dndmod.network.packet.WorldRulesActionPacket.CODEC,
+                com.dndmod.dndmod.network.packet.WorldRulesActionPacket::handle
+        );
     }
 }

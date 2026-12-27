@@ -56,7 +56,9 @@ public enum CharacterSubrace {
     HIGH_ELF("high_elf", "Высший эльф", CharacterRace.ELF,
             new int[]{0, 2, 0, 1, 0, 0}, false, Set.of()),
     WOOD_ELF("wood_elf", "Лесной эльф", CharacterRace.ELF,
-            new int[]{0, 2, 0, 0, 1, 0}, false, Set.of());
+            new int[]{0, 2, 0, 0, 1, 0}, false, Set.of()),
+    DROW("drow", "Дроу (Тёмный эльф)", CharacterRace.ELF,
+            new int[]{0, 2, 0, 0, 0, 1}, false, Set.of());
 
     private final String id;
     private final String displayName;
@@ -187,6 +189,14 @@ public enum CharacterSubrace {
                 return java.util.List.of("Тёмное зрение", "Наследие фей (будет скоро)", "Фокус (будет скоро)", "Эльфийское оружие (будет скоро)");
             case WOOD_ELF:
                 return java.util.List.of("Тёмное зрение", "Наследие фей (будет скоро)", "Быстроногий (+17% скорости)", "Маскировка в дикой природе (будет скоро)");
+            case DROW:
+                return java.util.List.of(
+                        "Превосходное тёмное зрение",
+                        "Наследие фей (будет скоро)",
+                        "Чувствительность к солнцу (будет скоро)",
+                        "Магия дроу (будет скоро)",
+                        "Владение оружием дроу"
+                );
             case HUMAN_DEFAULT:
             default:
                 return java.util.List.of("Дополнительных особенностей нет");
@@ -204,10 +214,15 @@ public enum CharacterSubrace {
             case TIEFLING_DEFAULT:
             case HIGH_ELF:
             case WOOD_ELF:
+            case DROW:
                 return true;
             default:
                 return false;
         }
+    }
+
+    public boolean hasSuperiorDarkvision() {
+        return this == DROW;
     }
 
     public static CharacterSubrace fromId(String id) {

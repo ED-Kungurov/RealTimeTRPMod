@@ -166,7 +166,11 @@ public class WeaponRegistry {
                 }
                 
                 com.dndmod.dndmod.character.CharacterRace race = data.getCharacterRace();
-                if (race == com.dndmod.dndmod.character.CharacterRace.ELF) {
+                if (data.getCharacterSubrace() == com.dndmod.dndmod.character.CharacterSubrace.DROW) {
+                    if (isRapier(item) || isShortSword(item) || isCrossbow(item)) {
+                        return true;
+                    }
+                } else if (race == com.dndmod.dndmod.character.CharacterRace.ELF) {
                     if (isSword(item) || isBow(item)) {
                         return true;
                     }

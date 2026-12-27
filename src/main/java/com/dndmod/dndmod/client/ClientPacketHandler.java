@@ -236,6 +236,10 @@ public class ClientPacketHandler {
         for (int r : packet.portentRolls()) {
             ClientCharacterData.portentRolls.add(r);
         }
+        ClientCharacterData.rolledHpRolls.clear();
+        for (int r : packet.rolledHpRolls()) {
+            ClientCharacterData.rolledHpRolls.add(r);
+        }
         ClientCharacterData.reactionPriorityOrder.clear();
         ClientCharacterData.reactionPriorityOrder.addAll(packet.reactionPriorityOrder());
         ClientCharacterData.disabledReactions.clear();
@@ -314,6 +318,10 @@ public class ClientPacketHandler {
                 }
                 clientData.setReactionPriorityOrder(packet.reactionPriorityOrder());
                 clientData.setDisabledReactions(packet.disabledReactions());
+                clientData.getRolledHpRolls().clear();
+                for (int r : packet.rolledHpRolls()) {
+                    clientData.getRolledHpRolls().add(r);
+                }
             }
         }
         if (!packet.characterCreated() && mc.player != null && !(mc.screen instanceof CharacterCreationScreen)) {
@@ -607,6 +615,25 @@ public class ClientPacketHandler {
                     p.refreshDimensions();
                 }
             }
+        }
+    }
+
+    public static void handleSyncWorldRules(com.dndmod.dndmod.network.packet.SyncWorldRulesPacket packet) {
+        ClientCharacterData.worldGenMode = packet.generationMode();
+        ClientCharacterData.isWorldHost = packet.isHost();
+        ClientCharacterData.hasPendingRolledPool = packet.hasRolledPool();
+        java.util.Arrays.fill(ClientCharacterData.pendingRolledScores, 0);
+        java.util.Arrays.fill(ClientCharacterData.pendingRolledDiceFlat, 0);
+        if (packet.hasRolledPool()) {
+            for (int i = 0; i < Math.min(6, packet.rolledScores().length); i++) {
+                ClientCharacterData.pendingRolledScores[i] = packet.rolledScores()[i];
+            }
+            for (int i = 0; i < Math.min(24, packet.rolledDiceFlat().length); i++) {
+                ClientCharacterData.pendingRolledDiceFlat[i] = packet.rolledDiceFlat()[i];
+            }
+        }
+        if (Minecraft.getInstance().screen instanceof com.dndmod.dndmod.client.gui.CharacterCreationScreen ccs) {
+            ccs.onWorldRulesSynced();
         }
     }
 }

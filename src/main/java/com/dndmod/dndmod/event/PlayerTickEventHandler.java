@@ -299,6 +299,9 @@ public class PlayerTickEventHandler {
             PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("subclass", pTag.getBoolean("DndTutorialSubclassUnlocked"), false));
             PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("races", pTag.getBoolean("DndTutorialRacesUnlocked"), false));
             PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("action_types", pTag.getBoolean("DndTutorialAction_typesUnlocked"), false));
+            PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("prone", pTag.getBoolean("DndTutorialProneUnlocked"), false));
+            PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("restrained", pTag.getBoolean("DndTutorialRestrainedUnlocked"), false));
+            com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(serverPlayer);
 
             // Синхронизация Магической защиты (Arcane Ward) при входе
             int arcaneWardHp = serverPlayer.getPersistentData().getInt("ArcaneWardHp");

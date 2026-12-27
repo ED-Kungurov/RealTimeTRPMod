@@ -333,6 +333,7 @@ public final class CombatLogFormatter {
                 .replaceFirst("^\\[Лёд\\]", "[Ice]")
                 .replaceFirst("^\\[Распластан\\]", "[Prone]")
                 .replaceFirst("^\\[Опутан\\]", "[Restrained]")
+                .replaceFirst("^\\[Уровень\\]", "[Level Up]")
                 .replaceFirst("^\\[Бой\\]", "[Combat]");
     }
 
@@ -371,22 +372,8 @@ public final class CombatLogFormatter {
             out = "Иммунитет (×0)";
         }
 
-        out = out.replace("встал из состояния Распластан (скорость снижена вдвое на 6 сек.).",
-                "stood up from Prone (movement speed halved for 6 sec.).");
-        out = out.replace("поскользнулся на льду и стал Распластан",
-                "slipped on ice and fell Prone");
-        out = out.replace("запутался в паутине (Опутан)",
-                "got caught in cobwebs (Restrained)");
-        out = out.replace("разорвал паутину",
-                "tore through the cobwebs");
-        out = out.replace("не смог вырваться из пут",
-                "failed to break free from restraint");
-        out = out.replace("вырвался из пут",
-                "broke free from restraint");
-        out = out.replace("Спасбросок от паутины", "Cobweb Saving Throw");
-        out = out.replace("Спасбросок на льду", "Ice Slip Saving Throw");
-        out = out.replace("Попытка вырваться из пут", "Escape Restraint Check");
-
+        // БАГФИКС: В русском комбат-логе записи состояний Распластан/Опутан/паутина/лёд/повышение уровня переводились на английский.
+        // ПРИЧИНА: Ранее блок RU→EN замен случайно продублировался внутри translateTokensToRu (из-за общего якоря "// Спасброски").
         // Спасброски
         out = out.replace("Dexterity Saving Throw", "Спасбросок Ловкости");
         out = out.replace("Wisdom Saving Throw", "Спасбросок Мудрости");
@@ -551,6 +538,8 @@ public final class CombatLogFormatter {
         out = out.replace("Спасбросок от паутины", "Cobweb Saving Throw");
         out = out.replace("Спасбросок на льду", "Ice Slip Saving Throw");
         out = out.replace("Попытка вырваться из пут", "Escape Restraint Check");
+        out = out.replace("Повышение до ", "Level up to ");
+        out = out.replace("ур.: бросок ХП ", "lvl: HP roll ");
 
         // Спасброски
         out = out.replace("преуспел в спасброске Ловкости (Ловкость:", "succeeded on Dexterity Saving Throw (DEX:");

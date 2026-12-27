@@ -73,6 +73,9 @@ public class ModCommands {
                                     rootTag.putInt("DndLayout2Cooldown", 0);
                                     rootTag.putInt("DndReactionCooldown", 0);
 
+                                    com.dndmod.dndmod.world.WorldCharacterRulesData.get(player.getServer())
+                                            .clearPendingRolls(player.getUUID());
+                                    com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
                                     PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncActiveMetamagicPacket("", 0));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0, 0, 0));

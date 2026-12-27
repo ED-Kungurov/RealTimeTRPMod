@@ -30,7 +30,8 @@ public record CharacterCreationPacket(
         java.util.Collection<String> selectedExpertiseSkills,
         String dragonAncestry,
         java.util.Collection<String> selectedCantrips,
-        java.util.Collection<String> selectedSpells
+        java.util.Collection<String> selectedSpells,
+        int chosenGenMode
 ) implements CustomPacketPayload {
 
     public static final ResourceLocation ID =
@@ -58,6 +59,7 @@ public record CharacterCreationPacket(
         buf.writeUtf(p.dragonAncestry);
         buf.writeCollection(p.selectedCantrips, (b, s) -> b.writeUtf(s));
         buf.writeCollection(p.selectedSpells, (b, s) -> b.writeUtf(s));
+        buf.writeVarInt(p.chosenGenMode);
     }
 
     private static CharacterCreationPacket decode(FriendlyByteBuf buf) {
@@ -78,7 +80,8 @@ public record CharacterCreationPacket(
         String dragonAncestry = buf.readUtf(64);
         java.util.List<String> selectedCantrips = readCappedList(buf, 16, 64);
         java.util.List<String> selectedSpells = readCappedList(buf, 32, 64);
-        return new CharacterCreationPacket(cls, race, subrace, background, name, scores, chosen, selected, subclass, fightingStyle, expertise, dragonAncestry, selectedCantrips, selectedSpells);
+        int chosenGenMode = buf.readVarInt();
+        return new CharacterCreationPacket(cls, race, subrace, background, name, scores, chosen, selected, subclass, fightingStyle, expertise, dragonAncestry, selectedCantrips, selectedSpells, chosenGenMode);
     }
 
     private static java.util.List<String> readCappedList(FriendlyByteBuf buf, int maxCount, int maxLen) {
@@ -114,17 +117,49 @@ public record CharacterCreationPacket(
                 subrace = CharacterSubrace.getDefaultFor(race);
             }
 
-            // Проверяем базовые значения
-            int[] scores = packet.baseScores();
-            int totalSpent = 0;
-            for (int i = 0; i < AbilityType.COUNT; i++) {
-                if (scores[i] < AbilityScores.MIN_SCORE) scores[i] = AbilityScores.MIN_SCORE;
-                if (scores[i] > AbilityScores.MAX_SCORE) scores[i] = AbilityScores.MAX_SCORE;
-                totalSpent += (scores[i] - AbilityScores.MIN_SCORE);
+            // Проверяем мировой режим генерации характеристик (фиксируется хостом на весь мир)
+            com.dndmod.dndmod.world.WorldCharacterRulesData rules = player.getServer() != null
+                    ? com.dndmod.dndmod.world.WorldCharacterRulesData.get(player.getServer())
+                    : null;
+            if (rules != null && !rules.isLocked()) {
+                if (com.dndmod.dndmod.world.WorldCharacterRulesData.isHostOrOp(player)) {
+                    int lockTarget = (packet.chosenGenMode() == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE)
+                            ? com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE
+                            : com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA;
+                    rules.tryLockMode(player, lockTarget);
+                } else {
+                    com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
+                    return;
+                }
             }
-            if (totalSpent > AbilityScores.POINTS_TO_DISTRIBUTE) {
-                // Сбрасываем к дефолту если читерство
-                for (int i = 0; i < AbilityType.COUNT; i++) scores[i] = AbilityScores.MIN_SCORE;
+
+            // Проверяем базовые значения в соответствии с выбранным хостом режимом
+            int[] scores = packet.baseScores();
+            if (rules != null && rules.isDiceMode()) {
+                int[] serverPool = rules.getPendingCreationRolls(player.getUUID());
+                if (serverPool == null || serverPool.length != AbilityType.COUNT) {
+                    com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
+                    return;
+                }
+                int[] sortedSubmitted = java.util.Arrays.copyOf(scores, AbilityType.COUNT);
+                int[] sortedServer = java.util.Arrays.copyOf(serverPool, AbilityType.COUNT);
+                java.util.Arrays.sort(sortedSubmitted);
+                java.util.Arrays.sort(sortedServer);
+                if (!java.util.Arrays.equals(sortedSubmitted, sortedServer)) {
+                    com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
+                    return;
+                }
+            } else {
+                int totalSpent = 0;
+                for (int i = 0; i < AbilityType.COUNT; i++) {
+                    if (scores[i] < AbilityScores.MIN_SCORE) scores[i] = AbilityScores.MIN_SCORE;
+                    if (scores[i] > AbilityScores.MAX_SCORE) scores[i] = AbilityScores.MAX_SCORE;
+                    totalSpent += (scores[i] - AbilityScores.MIN_SCORE);
+                }
+                if (totalSpent > AbilityScores.POINTS_TO_DISTRIBUTE) {
+                    // Сбрасываем к дефолту если читерство
+                    for (int i = 0; i < AbilityType.COUNT; i++) scores[i] = AbilityScores.MIN_SCORE;
+                }
             }
 
             // Проверяем выбор бонуса
@@ -233,7 +268,12 @@ public record CharacterCreationPacket(
             data.setCharacterCreated(true);
             data.setAppliedASICount(0);
             data.getAsiHistory().clear();
+            data.getRolledHpRolls().clear();
             data.restoreAllSpellSlots();
+            if (rules != null) {
+                rules.clearPendingRolls(player.getUUID());
+                com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
+            }
 
             net.minecraft.nbt.CompoundTag pTag = com.dndmod.dndmod.event.ModEvents.getPersistedData(player);
             pTag.putBoolean("SecondWindUsed", false);

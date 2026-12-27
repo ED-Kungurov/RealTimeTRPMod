@@ -92,7 +92,6 @@ public final class ConditionHandler {
             return;
         }
         if (!SpeedManager.hasMovementSpeed(player)) {
-            player.displayClientMessage(Component.translatable("message.dndmod.prone.no_speed"), true);
             return;
         }
 
@@ -101,7 +100,6 @@ public final class ConditionHandler {
         SpeedManager.applyStandUpPenalty(player);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.PLAYERS, 0.8f, 1.0f);
-        player.displayClientMessage(Component.translatable("message.dndmod.prone.stood_up"), true);
         CombatLogManager.logAndSync("[Распластан] " + player.getName().getString()
                 + " встал из состояния Распластан (скорость снижена вдвое на 6 сек.).", player);
     }
@@ -114,7 +112,6 @@ public final class ConditionHandler {
             return;
         }
         if (!player.isCreative() && player.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-            player.displayClientMessage(Component.translatable("message.dndmod.restrained.action_cooldown"), true);
             return;
         }
 
@@ -149,7 +146,6 @@ public final class ConditionHandler {
                         player.getX(), player.getY() + 0.8, player.getZ(),
                         12, 0.35, 0.35, 0.35, 0.08);
             }
-            player.displayClientMessage(Component.translatable("message.dndmod.restrained.escaped"), true);
             CombatLogManager.logAndSync("[Опутан] " + player.getName().getString() + " вырвался из пут.", player);
         } else {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -159,7 +155,6 @@ public final class ConditionHandler {
                         player.getX(), player.getY() + 0.6, player.getZ(),
                         8, 0.3, 0.3, 0.3, 0.04);
             }
-            player.displayClientMessage(Component.translatable("message.dndmod.restrained.escape_failed"), true);
             CombatLogManager.logAndSync("[Опутан] " + player.getName().getString() + " не смог вырваться из пут.", player);
         }
     }
@@ -178,6 +173,21 @@ public final class ConditionHandler {
         tickCobwebRestraint(living);
         if (living instanceof ServerPlayer sp) {
             tickIceSlip(sp);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEffectAdded(MobEffectEvent.Added event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.level().isClientSide()) {
+            return;
+        }
+        if (event.getEffectInstance() == null) {
+            return;
+        }
+        if (event.getEffectInstance().getEffect().is(ModEffects.PRONE)) {
+            ModEvents.unlockTutorial(sp, "prone", true);
+        } else if (event.getEffectInstance().getEffect().is(ModEffects.RESTRAINED)) {
+            ModEvents.unlockTutorial(sp, "restrained", true);
         }
     }
 
@@ -369,7 +379,6 @@ public final class ConditionHandler {
             living.level().playSound(null, living.getX(), living.getY(), living.getZ(),
                     SoundEvents.WOOL_BREAK, SoundSource.BLOCKS, 1.0f, 1.2f);
             if (living instanceof ServerPlayer sp) {
-                sp.displayClientMessage(Component.translatable("message.dndmod.restrained.cobweb_passed"), true);
                 CombatLogManager.logAndSync("[Паутина] Спасбросок от паутины [" + sp.getName().getString() + "]: "
                         + result.formattedRoll + " + " + result.totalBonus + " " + statShort + " = " + result.total
                         + " vs DC " + COBWEB_ESCAPE_DC + " → Success (" + sp.getName().getString()
@@ -401,7 +410,6 @@ public final class ConditionHandler {
             living.level().playSound(null, living.getX(), living.getY(), living.getZ(),
                     SoundEvents.COBWEB_PLACE, SoundSource.BLOCKS, 1.0f, 0.9f);
             if (living instanceof ServerPlayer sp) {
-                sp.displayClientMessage(Component.translatable("message.dndmod.restrained.cobweb_caught"), true);
                 CombatLogManager.logAndSync("[Паутина] Спасбросок от паутины [" + sp.getName().getString() + "]: "
                         + result.formattedRoll + " + " + result.totalBonus + " " + statShort + " = " + result.total
                         + " vs DC " + COBWEB_ESCAPE_DC + " → Failed (" + sp.getName().getString()
@@ -467,7 +475,6 @@ public final class ConditionHandler {
             updatePronePose(sp);
             sp.level().playSound(null, sp.getX(), sp.getY(), sp.getZ(),
                     SoundEvents.PLAYER_SMALL_FALL, SoundSource.PLAYERS, 0.9f, 0.9f);
-            sp.displayClientMessage(Component.translatable("message.dndmod.prone.ice_slipped"), true);
             CombatLogManager.logAndSync("[Лёд] Спасбросок на льду [" + sp.getName().getString() + "]: "
                     + result.formattedRoll + " + " + result.totalBonus + " (DEX) = " + result.total
                     + " vs DC " + ICE_SLIP_DC + " → Failed (" + sp.getName().getString()

@@ -63,6 +63,7 @@ public class CharacterData {
     private int cachedFeatureLevel = -1;
 
     private final java.util.List<Integer> portentRolls = new java.util.ArrayList<>();
+    private final java.util.List<Integer> rolledHpRolls = new java.util.ArrayList<>();
     private int thirdEyeState = 0;
     private final java.util.List<String> reactionPriorityOrder = new java.util.ArrayList<>();
     private final java.util.Set<String> disabledReactions = new java.util.HashSet<>();
@@ -251,12 +252,26 @@ public class CharacterData {
     public void setXp(int v) { this.xp = Math.max(0, v); }
     public void addXp(int amount) { this.xp = Math.max(0, this.xp + amount); }
 
+    public java.util.List<Integer> getRolledHpRolls() { return rolledHpRolls; }
+
+    public void recordRolledHpForLevel(int targetLevel, int rolledDieValue) {
+        if (targetLevel < 2) return;
+        int idx = targetLevel - 2;
+        while (rolledHpRolls.size() <= idx) {
+            rolledHpRolls.add(0);
+        }
+        rolledHpRolls.set(idx, Math.max(1, rolledDieValue));
+    }
+
     public int getLevel() { return level; }
     public void setLevel(int v) {
         int oldLevel = this.level;
         this.level = Math.max(1, Math.min(LevelSystem.MAX_LEVEL, v));
         if (this.level < oldLevel) {
             revertASIToMatchLevel();
+            while (rolledHpRolls.size() > Math.max(0, this.level - 1)) {
+                rolledHpRolls.remove(rolledHpRolls.size() - 1);
+            }
         }
     }
 
@@ -303,7 +318,8 @@ public class CharacterData {
                 characterSubclass,
                 level,
                 getAbilityModifier(AbilityType.CONSTITUTION),
-                hasFeature(ClassFeatureType.DRACONIC_RESILIENCE)
+                hasFeature(ClassFeatureType.DRACONIC_RESILIENCE),
+                rolledHpRolls
         );
     }
 
@@ -621,6 +637,12 @@ public class CharacterData {
         }
         tag.put("disabledReactions", disabledReactionsList);
 
+        int[] hpArr = new int[rolledHpRolls.size()];
+        for (int i = 0; i < hpArr.length; i++) {
+            hpArr[i] = rolledHpRolls.get(i);
+        }
+        tag.putIntArray("rolledHpRolls", hpArr);
+
         return tag;
     }
 
@@ -783,6 +805,13 @@ public class CharacterData {
             combatInspirationDice = 0;
         }
 
+        rolledHpRolls.clear();
+        if (tag.contains("rolledHpRolls", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) {
+            for (int r : tag.getIntArray("rolledHpRolls")) {
+                rolledHpRolls.add(r);
+            }
+        }
+
         portentRolls.clear();
         if (tag.contains("portentRolls", net.minecraft.nbt.Tag.TAG_LIST)) {
             net.minecraft.nbt.ListTag list = tag.getList("portentRolls", net.minecraft.nbt.Tag.TAG_INT);
@@ -883,6 +912,8 @@ public class CharacterData {
         this.fiendishResilienceType = other.fiendishResilienceType;
         this.portentRolls.clear();
         this.portentRolls.addAll(other.portentRolls);
+        this.rolledHpRolls.clear();
+        this.rolledHpRolls.addAll(other.rolledHpRolls);
         this.thirdEyeState = other.thirdEyeState;
         this.reactionPriorityOrder.clear();
         this.reactionPriorityOrder.addAll(other.reactionPriorityOrder);
@@ -920,6 +951,7 @@ public class CharacterData {
         this.knownCantrips.clear();
         this.knownSpells.clear();
         this.portentRolls.clear();
+        this.rolledHpRolls.clear();
         this.thirdEyeState = 0;
         this.reactionPriorityOrder.clear();
         this.disabledReactions.clear();

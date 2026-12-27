@@ -364,7 +364,8 @@ public class LevelUpScreen extends Screen {
         ClientCharacterData.characterSubclass,
         targetLevel,
         AbilityType.modifier(conScore),
-        ClientCharacterData.hasFeature(ClassFeatureType.DRACONIC_RESILIENCE)
+        ClientCharacterData.hasFeature(ClassFeatureType.DRACONIC_RESILIENCE),
+        ClientCharacterData.rolledHpRolls
         );
         if (ClientCharacterData.characterSubrace == CharacterSubrace.HILL_DWARF) {
             baseHp += targetLevel;
@@ -386,7 +387,12 @@ public class LevelUpScreen extends Screen {
         int oldHp = calculateClientMaxHp(oldLevel, oldConScore + racialConBonus);
         int newHp = calculateClientMaxHp(targetLevel, conScore);
 
-        if (newHp > oldHp || !pendingASI) {
+        if (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE
+                && !pendingASI && targetLevel >= 2) {
+            int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
+            list.add(Component.translatable("gui.dndmod.levelup.hp_roll_preview",
+                    oldHp, hitDie, AbilityType.formatModifier(conScore)).getString());
+        } else if (newHp > oldHp || !pendingASI) {
             list.add("Макс. здоровье: " + newHp + " (было " + oldHp + ")");
         }
 

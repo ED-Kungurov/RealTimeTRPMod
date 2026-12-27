@@ -260,6 +260,24 @@ public record LevelUpPacket(
                 }
             }
 
+            // Если в мире выбран режим «Кубы», при повышении на уровень >= 2 бросаем кость хитов класса.
+            if (nextLevel >= 2 && sp.getServer() != null) {
+                com.dndmod.dndmod.world.WorldCharacterRulesData rules = com.dndmod.dndmod.world.WorldCharacterRulesData.get(sp.getServer());
+                if (rules.isDiceMode()) {
+                    int hitDie = CharacterRules.getHitDieSize(data.getCharacterClass());
+                    int rolled = com.dndmod.dndmod.weapon.WeaponManager.roll(hitDie);
+                    data.recordRolledHpForLevel(nextLevel, rolled);
+                    int conMod = data.getAbilityModifier(AbilityType.CONSTITUTION);
+                    int gained = Math.max(1, rolled + conMod);
+                    String modPart = conMod >= 0 ? (" + " + conMod) : (" - " + Math.abs(conMod));
+                    com.dndmod.dndmod.combat.CombatLogManager.logAndSync(
+                            "[Уровень] Повышение до " + nextLevel + " ур.: бросок ХП d" + hitDie
+                                    + " = " + rolled + modPart + " (CON) = +" + gained + " HP",
+                            sp
+                    );
+                }
+            }
+
             data.setLevel(nextLevel);
             data.restoreAllSpellSlots();
 

@@ -66,6 +66,8 @@ public final class ClientDarkvisionController {
         boolean hasDevilSight = ClientCharacterData.characterCreated
                 && ClientCharacterData.characterClass == CharacterClass.WARLOCK
                 && ClientCharacterData.eldritchInvocations.contains("devil_sight");
+        boolean hasSuperiorDarkvision = ClientCharacterData.characterCreated
+                && ClientCharacterData.characterSubrace.hasSuperiorDarkvision();
         boolean hasRacialOrFeature = ClientCharacterData.characterCreated
                 && (ClientCharacterData.characterSubrace.hasDarkvision() || ClientCharacterData.thirdEyeState == 1);
 
@@ -74,6 +76,12 @@ public final class ClientDarkvisionController {
             clearDistance = 20.0f;
             maxDistance = 42.0f;
             floorBrightness = 0.78f;
+        } else if (hasSuperiorDarkvision) {
+            // Превосходное тёмное зрение дроу: дальность в 2 раза больше обычного тёмного зрения (120 футов).
+            mode = 1.0f;
+            clearDistance = 20.0f;
+            maxDistance = 44.0f;
+            floorBrightness = 0.58f;
         } else if (hasRacialOrFeature || hasWildShape) {
             mode = 1.0f;
             clearDistance = 10.0f;

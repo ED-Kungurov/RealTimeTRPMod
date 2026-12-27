@@ -56,7 +56,9 @@ public class TutorialScreen extends Screen {
         new Article("action_types"),
         new Article("class"),
         new Article("subclass"),
-        new Article("races")
+        new Article("races"),
+        new Article("prone"),
+        new Article("restrained")
     );
 
     public TutorialScreen(Screen parent) {
