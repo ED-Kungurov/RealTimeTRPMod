@@ -120,33 +120,60 @@
         "elseChildren": []
       },
       {
-        "uid": "dfc25fcf",
-        "type": "EFF_DAMAGE",
+        "uid": "fb2963e4",
+        "type": "CHECK_SPELL_ATTACK",
         "params": {
-          "dice": "1",
-          "sides": "10",
-          "flat": "0",
-          "damageType": "FIRE",
-          "upcastDice": "0",
-          "addSpellMod": "false",
-          "cantripScale": "true",
-          "lifesteal": "0.0"
+          "stat": "DEFAULT"
         },
-        "slots": {},
-        "children": [
-          {
+        "slots": {
+          "target": {
             "uid": "9d85a8f7",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
               "rangeFeet": "120.0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "false"
             },
             "slots": {},
             "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "dfc25fcf",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "1",
+              "sides": "10",
+              "flat": "0",
+              "damageType": "FIRE",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "true",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "14ebaf58",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

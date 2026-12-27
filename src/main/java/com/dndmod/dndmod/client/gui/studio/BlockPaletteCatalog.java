@@ -94,6 +94,7 @@ public final class BlockPaletteCatalog {
     private static final List<String> SUBCLASSES = SubclassIdentifiers.ALL_SUBCLASSES;
     private static final List<String> RACES;
     private static final List<String> SUBRACES;
+    private static final List<String> DRAGON_ANCESTRIES;
     static {
         List<String> rs = new ArrayList<>();
         for (CharacterRace r : CharacterRace.values()) rs.add(r.getId());
@@ -102,6 +103,12 @@ public final class BlockPaletteCatalog {
         List<String> srs = new ArrayList<>();
         for (CharacterSubrace sr : CharacterSubrace.values()) srs.add(sr.getId());
         SUBRACES = List.copyOf(srs);
+
+        List<String> das = new ArrayList<>();
+        for (com.dndmod.dndmod.character.DragonAncestry da : com.dndmod.dndmod.character.DragonAncestry.values()) {
+            if (da != com.dndmod.dndmod.character.DragonAncestry.NONE) das.add(da.getId());
+        }
+        DRAGON_ANCESTRIES = List.copyOf(das);
     }
     private static final List<String> SUBCLASS_OPTIONS = List.of(
             "totem_bear", "totem_wolf", "totem_phantom",
@@ -197,8 +204,8 @@ public final class BlockPaletteCatalog {
         for (String s : SpellEditorPresets.IMPACT_SOUND_PRESETS) if (!s.isEmpty() && !snd.contains(s)) snd.add(s);
         SOUND_PRESETS = List.copyOf(snd);
     }
-    private static final List<String> TARGET_MODES = List.of("SELECTED", "EVENT_TARGET", "SELF", "RAYCAST", "AOE_SELF", "AOE_POINT", "HELD_ITEM");
-    private static final List<String> AOE_SHAPES = List.of("SPHERE", "CONE", "LINE", "CYLINDER");
+    private static final List<String> TARGET_MODES = List.of("SELECTED", "EVENT_TARGET", "SELF", "RAYCAST", "POINT", "AOE_SELF", "AOE_POINT", "HELD_ITEM");
+    private static final List<String> AOE_SHAPES = List.of("NONE", "SPHERE", "CONE", "LINE", "CYLINDER", "CUBE");
     private static final List<String> BEHAVIORS = List.of("HOSTILE", "ALLY", "SELF_AND_ALLIES", "UNDEAD", "LIVING", "PLAYER", "ALL");
     private static final List<String> COND_KINDS = List.of(
             "TARGET_BEHAVIOR", "HAS_ITEM", "HAS_RESOURCE", "HP_BELOW_PCT", "VAR_COMPARE", "IS_SNEAKING", "IS_NIGHT", "IS_CRIT"
@@ -249,6 +256,7 @@ public final class BlockPaletteCatalog {
             ScriptBlock.TAG_SUBCLASS,
             ScriptBlock.TAG_RACE,
             ScriptBlock.TAG_SUBRACE,
+            ScriptBlock.TAG_DRAGON_ANCESTRY,
             ScriptBlock.TAG_SUBCLASS_OPTION,
             ScriptBlock.TAG_CASTING_STAT,
             ScriptBlock.TAG_CUSTOM_POOL,
@@ -350,6 +358,12 @@ public final class BlockPaletteCatalog {
                 List.of(pEnum("subraceId", "gui.dndmod.studio.p.subrace", SUBRACES)),
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.TAG_SUBRACE).param("subraceId", "high_elf")));
+
+        reg(new BlockMeta(ScriptBlock.TAG_DRAGON_ANCESTRY, PaletteCategory.COMPONENTS, BlockShape.PILL,
+                "gui.dndmod.studio.blk.tag_dragon_ancestry",
+                List.of(pEnum("ancestryId", "gui.dndmod.studio.p.dragon_ancestry", DRAGON_ANCESTRIES)),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.TAG_DRAGON_ANCESTRY).param("ancestryId", "red")));
 
         reg(new BlockMeta(ScriptBlock.TAG_SUBCLASS_OPTION, PaletteCategory.COMPONENTS, BlockShape.PILL,
                 "gui.dndmod.studio.blk.tag_subclass_option",
@@ -1142,6 +1156,9 @@ public final class BlockPaletteCatalog {
                         pExpr("rangeFeet", "gui.dndmod.studio.p.range"),
                         pEnum("aoeShape", "gui.dndmod.studio.p.shape", AOE_SHAPES),
                         pExpr("aoeSizeFeet", "gui.dndmod.studio.p.size"),
+                        pExpr("aoeWidthFeet", "gui.dndmod.studio.p.width"),
+                        pExpr("aoeHeightFeet", "gui.dndmod.studio.p.height"),
+                        pDouble("aoeAngleDeg", "gui.dndmod.studio.p.angle"),
                         pExpr("maxTargets", "gui.dndmod.studio.p.max"),
                         pBool("includeCaster", "gui.dndmod.studio.p.self")
                 ),
@@ -1150,7 +1167,8 @@ public final class BlockPaletteCatalog {
                 false,
                 () -> ScriptBlock.of(ScriptBlock.TAG_TARGET)
                         .param("mode", "SELECTED").param("rangeFeet", "60")
-                        .param("aoeShape", "SPHERE").param("aoeSizeFeet", "15")
+                        .param("aoeShape", "NONE").param("aoeSizeFeet", "0")
+                        .param("aoeWidthFeet", "6").param("aoeHeightFeet", "15").param("aoeAngleDeg", "30")
                         .param("maxTargets", "1").param("includeCaster", "false")));
 
         reg(new BlockMeta(ScriptBlock.TAG_BEHAVIOR, PaletteCategory.TAGS, BlockShape.PILL,
@@ -1227,6 +1245,7 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_SUBCLASS, "gui.dndmod.studio.blk.tag_subclass", "sub");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_RACE, "gui.dndmod.studio.blk.tag_race", "race");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_SUBRACE, "gui.dndmod.studio.blk.tag_subrace", "subR");
+        addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_DRAGON_ANCESTRY, "gui.dndmod.studio.blk.tag_dragon_ancestry", "drgn");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_SUBCLASS_OPTION, "gui.dndmod.studio.blk.tag_subclass_option", "opt");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_CASTING_STAT, "gui.dndmod.studio.blk.tag_casting_stat", "stat");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_CUSTOM_POOL, "gui.dndmod.studio.blk.tag_custom_pool", "pool");
@@ -1256,6 +1275,7 @@ public final class BlockPaletteCatalog {
         addTargetPreset("tgt_event", "EVENT_TARGET", "0", false);
         addTargetPreset("tgt_self", "SELF", "0", true);
         addTargetPreset("tgt_raycast", "RAYCAST", "90", false);
+        addTargetPreset("tgt_point", "POINT", "60", false);
         addTargetPreset("tgt_aoe_self", "AOE_SELF", "0", false);
         addTargetPreset("tgt_aoe_point", "AOE_POINT", "90", false);
         addTargetPreset("tgt_held", "HELD_ITEM", "0", true);
@@ -1365,14 +1385,18 @@ public final class BlockPaletteCatalog {
     }
 
     private static void addTargetPreset(String id, String mode, String rangeFeet, boolean includeCaster) {
+        boolean isAoe = "AOE_SELF".equals(mode) || "AOE_POINT".equals(mode);
         PALETTES.get(PaletteCategory.TARGET).add(new PaletteItem(
                 id, PaletteCategory.TARGET, BlockShape.PILL,
                 "gui.dndmod.studio.blk.tag_target", mode, ScriptBlock.TAG_TARGET,
                 () -> ScriptBlock.of(ScriptBlock.TAG_TARGET)
                         .param("mode", mode)
                         .param("rangeFeet", rangeFeet)
-                        .param("aoeShape", "SPHERE")
-                        .param("aoeSizeFeet", "15")
+                        .param("aoeShape", isAoe ? "SPHERE" : "NONE")
+                        .param("aoeSizeFeet", isAoe ? "15" : "0")
+                        .param("aoeWidthFeet", "6")
+                        .param("aoeHeightFeet", "15")
+                        .param("aoeAngleDeg", "30")
                         .param("maxTargets", "1")
                         .param("includeCaster", String.valueOf(includeCaster))
         ));

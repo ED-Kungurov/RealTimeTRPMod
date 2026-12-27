@@ -25,7 +25,7 @@ public class SpellDefinition {
     private static final Set<String> VALID_RECHARGE_MODES = Set.of(
             "SHORT_REST", "LONG_REST", "PER_DAY", "COOLDOWN_SEC"
     );
-    private static final Set<String> VALID_TARGET_MODES = Set.of("SELF", "SINGLE", "MULTI", "AOE_SELF", "AOE_POINT");
+    private static final Set<String> VALID_TARGET_MODES = Set.of("SELF", "SINGLE", "MULTI", "POINT", "AOE_SELF", "AOE_POINT");
     private static final Set<String> VALID_RESOLUTION_TYPES = Set.of("AUTO", "SPELL_ATTACK", "SAVING_THROW");
     private static final Set<String> VALID_EXECUTION_MODES = Set.of("INSTANT", "ON_WEAPON_HIT", "REACTION_TRIGGER", "AURA", "PERSISTENT_ZONE");
     private static final Set<String> VALID_REACTION_CONDITIONS = Set.of("ON_MELEE_HIT", "ON_ANY_HIT", "ON_ATTACKED");
@@ -101,6 +101,7 @@ public class SpellDefinition {
     public List<String> allowedSubclasses = new ArrayList<>();
     public List<String> allowedRaces = new ArrayList<>();
     public List<String> allowedSubraces = new ArrayList<>();
+    public List<String> allowedDragonAncestries = new ArrayList<>();
     public List<String> allowedSubclassOptions = new ArrayList<>();
     public String castingStat = "AUTO"; // AUTO или имя AbilityType
     public List<CustomResourcePoolSpec> customPools = new ArrayList<>();
@@ -194,11 +195,13 @@ public class SpellDefinition {
     }
 
     public static class TargetingSpec {
-        public String mode = "SINGLE"; // SELF, SINGLE, MULTI, AOE_SELF, AOE_POINT
+        public String mode = "SINGLE"; // SELF, SINGLE, MULTI, POINT, AOE_SELF, AOE_POINT
         public double rangeFeet = 60.0;
-        public String aoeShape = "NONE"; // NONE, SPHERE, CONE, LINE, CYLINDER
+        public String aoeShape = "NONE"; // NONE, SPHERE, CONE, LINE, CYLINDER, CUBE
         public double aoeSizeFeet = 15.0;
+        public double aoeWidthFeet = 6.0;
         public double aoeHeightFeet = 15.0;
+        public double aoeAngleDeg = 30.0;
         public int maxTargets = 1;
         public String maxTargetsExpr = "";
         public int upcastExtraTargets = 0;
@@ -265,6 +268,7 @@ public class SpellDefinition {
         if (allowedSubclasses == null) allowedSubclasses = new ArrayList<>();
         if (allowedRaces == null) allowedRaces = new ArrayList<>();
         if (allowedSubraces == null) allowedSubraces = new ArrayList<>();
+        if (allowedDragonAncestries == null) allowedDragonAncestries = new ArrayList<>();
         if (allowedSubclassOptions == null) allowedSubclassOptions = new ArrayList<>();
         if (castingStat == null || castingStat.isBlank()) castingStat = "AUTO";
         if (customPools == null) customPools = new ArrayList<>();
@@ -301,6 +305,9 @@ public class SpellDefinition {
         if (targeting.mode == null) targeting.mode = "SINGLE";
         if (targeting.maxTargetsExpr == null) targeting.maxTargetsExpr = "";
         if (targeting.aoeShape == null) targeting.aoeShape = "NONE";
+        if (targeting.aoeWidthFeet <= 0.0) targeting.aoeWidthFeet = 6.0;
+        if (targeting.aoeHeightFeet <= 0.0) targeting.aoeHeightFeet = 15.0;
+        if (targeting.aoeAngleDeg <= 0.0) targeting.aoeAngleDeg = 30.0;
         if (targeting.targetFilter == null) targeting.targetFilter = "ALL";
         if (resolution.type == null) resolution.type = "AUTO";
         if (resolution.saveStat == null) resolution.saveStat = "DEXTERITY";
@@ -359,6 +366,19 @@ public class SpellDefinition {
             }
             if (!matched) {
                 errors.add("Unknown subrace in allowedSubraces: " + srId);
+            }
+        }
+        for (String daId : allowedDragonAncestries) {
+            boolean matched = false;
+            for (com.dndmod.dndmod.character.DragonAncestry da : com.dndmod.dndmod.character.DragonAncestry.values()) {
+                if (da != com.dndmod.dndmod.character.DragonAncestry.NONE
+                        && (da.getId().equalsIgnoreCase(daId) || da.name().equalsIgnoreCase(daId))) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                errors.add("Unknown dragon ancestry in allowedDragonAncestries: " + daId);
             }
         }
         for (int i = 0; i < customPools.size(); i++) {

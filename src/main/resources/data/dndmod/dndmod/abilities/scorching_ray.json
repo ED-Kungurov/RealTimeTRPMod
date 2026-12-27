@@ -131,33 +131,71 @@
         "elseChildren": []
       },
       {
-        "uid": "1852059a",
-        "type": "EFF_DAMAGE",
+        "uid": "975405c7",
+        "type": "FLOW_REPEAT",
         "params": {
-          "dice": "2",
-          "sides": "6",
-          "flat": "0",
-          "damageType": "FIRE",
-          "upcastDice": "0",
-          "addSpellMod": "false",
-          "cantripScale": "false",
-          "lifesteal": "0.0"
+          "count": "3"
         },
         "slots": {},
         "children": [
           {
-            "uid": "d1e2207b",
-            "type": "TAG_TARGET",
+            "uid": "5ff5dc83",
+            "type": "CHECK_SPELL_ATTACK",
             "params": {
-              "mode": "SELECTED",
-              "rangeFeet": "120.0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
-              "maxTargets": "3",
-              "includeCaster": "false"
+              "stat": "DEFAULT"
             },
-            "slots": {},
-            "children": [],
+            "slots": {
+              "target": {
+                "uid": "d1e2207b",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "SELECTED",
+                  "rangeFeet": "120.0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "3",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [
+              {
+                "uid": "1852059a",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "2",
+                  "sides": "6",
+                  "flat": "0",
+                  "damageType": "FIRE",
+                  "upcastDice": "0",
+                  "addSpellMod": "false",
+                  "cantripScale": "false",
+                  "lifesteal": "0.0"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "e9469ffe",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "0",
+                      "aoeShape": "NONE",
+                      "aoeSizeFeet": "0",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

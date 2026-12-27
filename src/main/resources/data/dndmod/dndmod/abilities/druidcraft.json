@@ -22,8 +22,10 @@
   "minLevel": 1,
   "autoKnown": false,
   "targeting": {
-    "mode": "SINGLE",
-    "rangeFeet": 45.0
+    "mode": "POINT",
+    "rangeFeet": 45.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0
   },
   "resolution": {
     "type": "AUTO"
@@ -91,10 +93,10 @@
             "uid": "51ec9a18",
             "type": "TAG_TARGET",
             "params": {
-              "mode": "AOE_POINT",
+              "mode": "POINT",
               "rangeFeet": "30",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "false"
             },

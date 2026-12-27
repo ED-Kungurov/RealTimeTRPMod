@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "RACIAL_ABILITY",
+  "id": "dragon_breath_fire_cone",
+  "nameRu": "Огненное дыхание (Конус)",
+  "nameEn": "Fire Breath (Cone)",
+  "descriptionRu": "Вы выдыхаете разрушительный конус пламени.",
+  "descriptionEn": "You exhale a destructive cone of fire.",
+  "iconPreset": "dragon_breath",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [],
+  "allowedRaces": [
+    "dragonborn"
+  ],
+  "allowedDragonAncestries": [
+    "red",
+    "gold"
+  ],
+  "castingStat": "CONSTITUTION",
+  "minLevel": 1,
+  "autoKnown": true,
+  "customPools": [
+    {
+      "poolId": "dragon_breath",
+      "maxExpr": "1",
+      "cost": 1,
+      "recharge": "SHORT_REST",
+      "cooldownSeconds": 0
+    }
+  ],
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "CONE",
+    "aoeSizeFeet": 24.0,
+    "aoeWidthFeet": 6.0,
+    "aoeHeightFeet": 6.0,
+    "aoeAngleDeg": 30.0,
+    "maxTargets": 16,
+    "includeCaster": false,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "CONE",
+    "particleId": "minecraft:flame",
+    "particleCount": 30,
+    "spread": 0.35,
+    "speed": 0.12,
+    "castSound": "minecraft:item.firecharge.use"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "8c24d565",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "b3bd3a02",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "RACIAL_ABILITY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d36a81f2",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "80149636",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "de8fa673",
+            "type": "TAG_CASTING_STAT",
+            "params": {
+              "stat": "CONSTITUTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "6f8c8996",
+            "type": "TAG_AUTO_KNOWN",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "3a3927dc",
+            "type": "TAG_RACE",
+            "params": {
+              "raceId": "dragonborn"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "2a68df41",
+            "type": "TAG_DRAGON_ANCESTRY",
+            "params": {
+              "ancestryId": "red"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "a4bd294a",
+            "type": "TAG_DRAGON_ANCESTRY",
+            "params": {
+              "ancestryId": "gold"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "d518a968",
+            "type": "TAG_CUSTOM_POOL",
+            "params": {
+              "poolId": "dragon_breath",
+              "maxExpr": "1",
+              "cost": "1",
+              "recharge": "SHORT_REST",
+              "cooldownSec": "0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "59f18dba",
+        "type": "CHECK_SAVING_THROW",
+        "params": {
+          "saveStat": "DEXTERITY",
+          "dcStat": "CONSTITUTION",
+          "onSuccess": "HALF_DAMAGE",
+          "disadvUndeadFiend": "false"
+        },
+        "slots": {
+          "target": {
+            "uid": "eaf79ad4",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "CONE",
+              "aoeSizeFeet": "24.0",
+              "aoeWidthFeet": "6.0",
+              "aoeHeightFeet": "6.0",
+              "aoeAngleDeg": "30.0",
+              "maxTargets": "16",
+              "includeCaster": "false"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "41ed2bbb",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "HOSTILE"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "418139cd",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "2 + floor((level - 1) / 5)",
+              "sides": "6",
+              "flat": "0",
+              "damageType": "FIRE",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "f77cf952",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "0ed2ec97",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:item.firecharge.use",
+          "volume": "0.9",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "cb20bcb9",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "CONE",
+          "count": "30",
+          "spread": "0.35",
+          "speed": "0.12",
+          "radius": "8.0",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "5749d08f",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:flame",
+              "dustR": "0.95",
+              "dustG": "0.35",
+              "dustB": "0.1",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        260
+      ]
+    }
+  }
+}

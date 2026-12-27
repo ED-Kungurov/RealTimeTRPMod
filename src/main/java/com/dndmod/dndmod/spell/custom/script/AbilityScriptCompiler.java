@@ -47,6 +47,8 @@ public final class AbilityScriptCompiler {
             boolean hasRaceTag = false;
             List<String> collectedSubraces = new ArrayList<>();
             boolean hasSubraceTag = false;
+            List<String> collectedAncestries = new ArrayList<>();
+            boolean hasAncestryTag = false;
             List<String> collectedOptions = new ArrayList<>();
             boolean hasOptionTag = false;
 
@@ -116,6 +118,13 @@ public final class AbilityScriptCompiler {
                             if (!collectedSubraces.contains(sr)) collectedSubraces.add(sr);
                         }
                     }
+                    case ScriptBlock.TAG_DRAGON_ANCESTRY -> {
+                        String da = child.getStr("ancestryId", "").trim().toLowerCase(Locale.ROOT);
+                        if (!da.isEmpty()) {
+                            hasAncestryTag = true;
+                            if (!collectedAncestries.contains(da)) collectedAncestries.add(da);
+                        }
+                    }
                     case ScriptBlock.TAG_SUBCLASS_OPTION -> {
                         String opt = child.getStr("optionId", "").trim().toLowerCase(Locale.ROOT);
                         if (!opt.isEmpty()) {
@@ -164,6 +173,9 @@ public final class AbilityScriptCompiler {
             if (hasSubraceTag) {
                 def.allowedSubraces = collectedSubraces;
             }
+            if (hasAncestryTag) {
+                def.allowedDragonAncestries = collectedAncestries;
+            }
             if (hasOptionTag) {
                 def.allowedSubclassOptions = collectedOptions;
             }
@@ -173,14 +185,32 @@ public final class AbilityScriptCompiler {
         if (firstTarget != null && def.targeting != null) {
             String mode = firstTarget.getStr("mode", "SELECTED").toUpperCase(Locale.ROOT);
             def.targeting.mode = switch (mode) {
+                case "POINT" -> "POINT";
                 case "SELF", "HELD_ITEM" -> "SELF";
                 case "AOE_SELF" -> "AOE_SELF";
                 case "AOE_POINT" -> "AOE_POINT";
                 default -> "SINGLE";
             };
             def.targeting.rangeFeet = Math.max(0.0, firstTarget.getDouble("rangeFeet", def.targeting.rangeFeet));
-            def.targeting.aoeShape = firstTarget.getStr("aoeShape", def.targeting.aoeShape);
-            def.targeting.aoeSizeFeet = Math.max(0.0, firstTarget.getDouble("aoeSizeFeet", def.targeting.aoeSizeFeet));
+            // БАГФИКС: Одиночные и self-заклинания (Magic Missile, Firebolt и др.) получали ложную зону SPHERE 15 фт.
+            // ПРИЧИНА: TAG_TARGET по умолчанию хранил aoeShape=SPHERE, а компилятор копировал его в def.targeting независимо от mode.
+            boolean isAoeMode = "AOE_SELF".equals(mode) || "AOE_POINT".equals(mode);
+            if (isAoeMode) {
+                String rawShape = firstTarget.getStr("aoeShape", "SPHERE").trim().toUpperCase(Locale.ROOT);
+                def.targeting.aoeShape = rawShape.isEmpty() ? "NONE" : rawShape;
+                def.targeting.aoeSizeFeet = "NONE".equals(def.targeting.aoeShape)
+                        ? 0.0
+                        : Math.max(0.0, firstTarget.getDouble("aoeSizeFeet", def.targeting.aoeSizeFeet));
+                def.targeting.aoeWidthFeet = Math.max(0.0, firstTarget.getDouble(
+                        "aoeWidthFeet", def.targeting.aoeWidthFeet > 0 ? def.targeting.aoeWidthFeet : 6.0));
+                def.targeting.aoeHeightFeet = Math.max(0.0, firstTarget.getDouble(
+                        "aoeHeightFeet", def.targeting.aoeHeightFeet > 0 ? def.targeting.aoeHeightFeet : 15.0));
+                def.targeting.aoeAngleDeg = Math.max(1.0, Math.min(89.0, firstTarget.getDouble(
+                        "aoeAngleDeg", def.targeting.aoeAngleDeg > 0 ? def.targeting.aoeAngleDeg : 30.0)));
+            } else {
+                def.targeting.aoeShape = "NONE";
+                def.targeting.aoeSizeFeet = 0.0;
+            }
             def.targeting.maxTargetsExpr = firstTarget.getStr("maxTargets", "").trim();
             def.targeting.maxTargets = Math.max(1, firstTarget.getInt("maxTargets", def.targeting.maxTargets));
             def.targeting.includeCaster = firstTarget.getBool("includeCaster", def.targeting.includeCaster);
@@ -214,6 +244,28 @@ public final class AbilityScriptCompiler {
                         || "SELF_AND_ALLIES".equalsIgnoreCase(def.targeting.targetFilter);
             } else {
                 def.targeting.selfTargetableOnAir = false;
+            }
+        } else if (def.targeting != null) {
+            ScriptBlock firstZone = findFirstRecursive(mech, ScriptBlock.EFF_CREATE_ZONE);
+            if (firstZone != null) {
+                def.targeting.aoeShape = firstZone.getStr("shape", "CYLINDER").trim().toUpperCase(Locale.ROOT);
+                def.targeting.aoeSizeFeet = Math.max(0.0, firstZone.getDouble("radiusFeet", 10.0));
+                def.targeting.aoeHeightFeet = Math.max(0.0, firstZone.getDouble("heightFeet", 15.0));
+            }
+        }
+
+        // Синхронизация resolution (атака / спасбросок) из реальных блоков скрипта для единого источника правды в тултипах и ядре
+        if (def.resolution != null) {
+            ScriptBlock firstAtk = findFirstRecursive(mech, ScriptBlock.CHECK_SPELL_ATTACK);
+            ScriptBlock firstSave = findFirstRecursive(mech, ScriptBlock.CHECK_SAVING_THROW);
+            if (firstAtk != null) {
+                def.resolution.type = "SPELL_ATTACK";
+            } else if (firstSave != null) {
+                def.resolution.type = "SAVING_THROW";
+                def.resolution.saveStat = firstSave.getStr("saveStat", "DEXTERITY").trim().toUpperCase(Locale.ROOT);
+                def.resolution.onSaveSuccess = firstSave.getStr("onSuccess", "HALF_DAMAGE").trim().toUpperCase(Locale.ROOT);
+            } else if (def.builtinBehavior == null || def.builtinBehavior.isBlank()) {
+                def.resolution.type = "AUTO";
             }
         }
 

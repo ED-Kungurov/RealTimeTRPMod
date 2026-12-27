@@ -102,8 +102,8 @@
             "params": {
               "mode": "SELF",
               "rangeFeet": "0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "true"
             },
@@ -145,8 +145,8 @@
                 "params": {
                   "mode": "EVENT_TARGET",
                   "rangeFeet": "60",
-                  "aoeShape": "SPHERE",
-                  "aoeSizeFeet": "15",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
                   "maxTargets": "1",
                   "includeCaster": "false"
                 },

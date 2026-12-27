@@ -125,33 +125,63 @@
         "elseChildren": []
       },
       {
-        "uid": "beacbe88",
-        "type": "EFF_DAMAGE",
+        "uid": "47e8ed4f",
+        "type": "CHECK_SAVING_THROW",
         "params": {
-          "dice": "8",
-          "sides": "8",
-          "flat": "0",
-          "damageType": "NECROTIC",
-          "upcastDice": "1",
-          "addSpellMod": "false",
-          "cantripScale": "false",
-          "lifesteal": "0.0"
+          "saveStat": "CONSTITUTION",
+          "dcStat": "DEFAULT",
+          "onSuccess": "HALF_DAMAGE",
+          "disadvUndeadFiend": "false"
         },
-        "slots": {},
-        "children": [
-          {
+        "slots": {
+          "target": {
             "uid": "a5df505f",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
               "rangeFeet": "30.0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "false"
             },
             "slots": {},
             "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "beacbe88",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "8",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "NECROTIC",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "cd2babeb",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

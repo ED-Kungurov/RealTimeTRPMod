@@ -190,6 +190,7 @@ public final class CustomSpellRuntimeManager {
         int remainingTicks;
         int checkAccum;
         int stayAccum;
+        boolean debugVisualized = false;
 
         ActiveScriptZone(UUID casterUuid, ResourceKey<Level> dimension, String spellId,
                          int castLevel, int extraFlatBonus, String shape, Vec3 center,
@@ -632,7 +633,7 @@ public final class CustomSpellRuntimeManager {
         return removed;
     }
 
-    private static RollType combineRollType(RollType current, boolean addAdv, boolean addDisadv) {
+    public static RollType combineRollType(RollType current, boolean addAdv, boolean addDisadv) {
         boolean netAdv = (current == RollType.ADVANTAGE) || addAdv;
         boolean netDis = (current == RollType.DISADVANTAGE) || addDisadv;
         if (netAdv && netDis) return RollType.NORMAL;
@@ -1202,8 +1203,19 @@ public final class CustomSpellRuntimeManager {
                     if (z.checkAccum >= 5) {
                         z.checkAccum = 0;
                         java.util.Set<UUID> nowInside = new java.util.HashSet<>();
-                        for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
-                            if (z.contains(e)) {
+                        com.dndmod.dndmod.spell.Spell.AoEShape zShape = switch (z.shape) {
+                            case "SPHERE" -> com.dndmod.dndmod.spell.Spell.AoEShape.SPHERE;
+                            case "CUBE" -> com.dndmod.dndmod.spell.Spell.AoEShape.CUBE;
+                            default -> com.dndmod.dndmod.spell.Spell.AoEShape.CYLINDER;
+                        };
+                        double zSize = (zShape == com.dndmod.dndmod.spell.Spell.AoEShape.CUBE) ? (z.radiusBlocks * 2.0) : z.radiusBlocks;
+                        boolean doDebug = !z.debugVisualized;
+                        z.debugVisualized = true;
+                        java.util.Set<net.minecraft.core.BlockPos> zoneBlocks = com.dndmod.dndmod.spell.AoEGeometryHelper.calculateArea(
+                                lvl, zShape, z.center, Vec3.ZERO, zSize, 2.0, z.heightBlocks, 30.0, doDebug);
+                        java.util.List<LivingEntity> insideList = com.dndmod.dndmod.spell.AoEGeometryHelper.findAffectedEntities(lvl, zoneBlocks, null);
+                        for (LivingEntity e : insideList) {
+                            if (e != null && e.isAlive()) {
                                 nowInside.add(e.getUUID());
                                 if (z.insideEntities.add(e.getUUID()) && z.onEnterBlocks != null && !z.onEnterBlocks.isEmpty()) {
                                     com.dndmod.dndmod.spell.custom.script.ScriptExecutionEngine.executeZoneEvent(

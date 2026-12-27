@@ -72,7 +72,7 @@ public class SpellRegistry {
         register(new TurnTheFaithlessSpell());
         register(new AbjureEnemySpell());
         register(new VowOfEnmitySpell());
-        register(new DragonBreathSpell());
+        // Заменено на 6 раздельных data-driven умений dragon_breath_* по цветам драконьего наследия.
         register(new DruidRecoverySpell());
         register(new LightSpell());
         register(new RadianceOfTheDawnSpell());

@@ -32,6 +32,43 @@ import java.util.*;
  */
 public class AoEGeometryHelper {
 
+    public static boolean DEBUG_PLACE_GLASS = false;
+
+    private static void placeDebugGlass(Level level, Set<BlockPos> blocks) {
+        if (!DEBUG_PLACE_GLASS || level == null || level.isClientSide() || blocks == null || blocks.isEmpty()) {
+            return;
+        }
+        BlockState glass = net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState();
+        for (BlockPos pos : blocks) {
+            if (level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, glass, 3);
+            }
+        }
+    }
+
+    /**
+     * Единый диспетчер расчёта области эффекта по {@link Spell.AoEShape} через BFS.
+     */
+    public static Set<BlockPos> calculateArea(Level level, Spell.AoEShape shape, Vec3 origin, Vec3 direction,
+                                              double sizeBlocks, double widthBlocks, double heightBlocks,
+                                              double halfAngleDeg, boolean debugVisualize) {
+        if (level == null || shape == null || shape == Spell.AoEShape.NONE || origin == null || sizeBlocks <= 0.0) {
+            return Set.of();
+        }
+        Vec3 safeDir = (direction != null && direction.lengthSqr() > 1e-6) ? direction : new Vec3(0, 0, 1);
+        return switch (shape) {
+            case SPHERE -> calculateSphere(level, origin, sizeBlocks, debugVisualize);
+            case CONE -> calculateCone(level, origin, safeDir, sizeBlocks, halfAngleDeg > 0.0 ? halfAngleDeg : 30.0, debugVisualize);
+            case LINE -> calculateLine(level, origin, safeDir, sizeBlocks,
+                    widthBlocks > 0.0 ? widthBlocks : 2.0,
+                    heightBlocks > 0.0 ? heightBlocks : 2.0, debugVisualize);
+            case CYLINDER -> calculateCylinder(level, origin, sizeBlocks,
+                    heightBlocks > 0.0 ? heightBlocks : 5.0, debugVisualize);
+            case CUBE -> calculateCube(level, origin, Math.max(0.5, sizeBlocks / 2.0), debugVisualize);
+            default -> Set.of();
+        };
+    }
+
     // ==========================================
     //       ОБЩИЕ УТИЛИТНЫЕ МЕТОДЫ
     // ==========================================
@@ -124,6 +161,10 @@ public class AoEGeometryHelper {
      * @return Набор задетых блоков
      */
     public static Set<BlockPos> calculateSphere(Level level, Vec3 origin, double radiusBlocks) {
+        return calculateSphere(level, origin, radiusBlocks, true);
+    }
+
+    public static Set<BlockPos> calculateSphere(Level level, Vec3 origin, double radiusBlocks, boolean debugVisualize) {
         Set<BlockPos> reachable = new HashSet<>();
         Queue<BlockPos> queue = new LinkedList<>();
         Map<BlockPos, Integer> distMap = new HashMap<>();
@@ -134,8 +175,9 @@ public class AoEGeometryHelper {
         queue.add(start);
         distMap.put(start, 0);
 
-        // Максимальное количество шагов BFS — округлённый вверх радиус
-        int maxSteps = (int) Math.ceil(radiusBlocks);
+        // БАГФИКС: Ранее maxSteps = ceil(radiusBlocks) обрезал диагонали сферы в октаэдр, т.к. манхэттенская дистанция по 6 соседям до диагонали сферы достигает sqrt(3)*R.
+        // ПРИЧИНА: Ограничение шагов BFS по манхэттенскому расстоянию было меньше манхэттенской длины диагонального пути внутри радиуса.
+        int maxSteps = (int) Math.ceil(radiusBlocks * 2.0) + 2;
 
         while (!queue.isEmpty()) {
             BlockPos curr = queue.poll();
@@ -162,6 +204,7 @@ public class AoEGeometryHelper {
                 }
             }
         }
+        if (debugVisualize) placeDebugGlass(level, reachable);
         return reachable;
     }
 
@@ -200,6 +243,13 @@ public class AoEGeometryHelper {
     public static Set<BlockPos> calculateLine(Level level, Vec3 origin,
                                                Vec3 direction, double lengthBlocks,
                                                double widthBlocks, double heightBlocks) {
+        return calculateLine(level, origin, direction, lengthBlocks, widthBlocks, heightBlocks, true);
+    }
+
+    public static Set<BlockPos> calculateLine(Level level, Vec3 origin,
+                                               Vec3 direction, double lengthBlocks,
+                                               double widthBlocks, double heightBlocks,
+                                               boolean debugVisualize) {
         Set<BlockPos> reachable = new HashSet<>();
 
         // Нормализуем вектор направления (делаем длину = 1)
@@ -274,6 +324,7 @@ public class AoEGeometryHelper {
             }
         }
 
+        if (debugVisualize) placeDebugGlass(level, reachable);
         return reachable;
     }
 
@@ -309,6 +360,10 @@ public class AoEGeometryHelper {
      * @return Набор задетых блоков
      */
     public static Set<BlockPos> calculateCube(Level level, Vec3 origin, double halfSize) {
+        return calculateCube(level, origin, halfSize, true);
+    }
+
+    public static Set<BlockPos> calculateCube(Level level, Vec3 origin, double halfSize, boolean debugVisualize) {
         Set<BlockPos> reachable = new HashSet<>();
         Queue<BlockPos> queue = new LinkedList<>();
 
@@ -339,6 +394,7 @@ public class AoEGeometryHelper {
             }
         }
 
+        if (debugVisualize) placeDebugGlass(level, reachable);
         return reachable;
     }
 
@@ -380,6 +436,12 @@ public class AoEGeometryHelper {
      */
     public static Set<BlockPos> calculateCylinder(Level level, Vec3 origin,
                                                    double radiusBlocks, double heightBlocks) {
+        return calculateCylinder(level, origin, radiusBlocks, heightBlocks, true);
+    }
+
+    public static Set<BlockPos> calculateCylinder(Level level, Vec3 origin,
+                                                   double radiusBlocks, double heightBlocks,
+                                                   boolean debugVisualize) {
         Set<BlockPos> reachable = new HashSet<>();
         Queue<BlockPos> queue = new LinkedList<>();
 
@@ -418,6 +480,7 @@ public class AoEGeometryHelper {
             }
         }
 
+        if (debugVisualize) placeDebugGlass(level, reachable);
         return reachable;
     }
 
@@ -465,6 +528,12 @@ public class AoEGeometryHelper {
     public static Set<BlockPos> calculateCone(Level level, Vec3 origin,
                                                Vec3 direction, double rangeBlocks,
                                                double halfAngleDeg) {
+        return calculateCone(level, origin, direction, rangeBlocks, halfAngleDeg, true);
+    }
+
+    public static Set<BlockPos> calculateCone(Level level, Vec3 origin,
+                                               Vec3 direction, double rangeBlocks,
+                                               double halfAngleDeg, boolean debugVisualize) {
         Set<BlockPos> reachable = new HashSet<>();
         Queue<BlockPos> queue = new LinkedList<>();
 
@@ -539,6 +608,7 @@ public class AoEGeometryHelper {
             }
         }
 
+        if (debugVisualize) placeDebugGlass(level, reachable);
         return reachable;
     }
 
@@ -660,6 +730,12 @@ public class AoEGeometryHelper {
      */
     public static Set<BlockPos> calculateWall(Level level, Vec3 point1, Vec3 point2,
                                                double maxLength, double widthBlocks, double heightBlocks) {
+        return calculateWall(level, point1, point2, maxLength, widthBlocks, heightBlocks, true);
+    }
+
+    public static Set<BlockPos> calculateWall(Level level, Vec3 point1, Vec3 point2,
+                                               double maxLength, double widthBlocks, double heightBlocks,
+                                               boolean debugVisualize) {
         Set<BlockPos> affectedBlocks = new HashSet<>();
         if (heightBlocks <= 0) return affectedBlocks;
 
@@ -721,6 +797,7 @@ public class AoEGeometryHelper {
             }
         }
 
+        if (debugVisualize) placeDebugGlass(level, affectedBlocks);
         return affectedBlocks;
     }
 }

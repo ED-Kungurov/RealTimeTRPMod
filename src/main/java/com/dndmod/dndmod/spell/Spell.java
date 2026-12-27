@@ -45,7 +45,8 @@ public abstract class Spell {
         SPHERE,
         CONE,
         LINE,
-        CYLINDER
+        CYLINDER,
+        CUBE
     }
 
     public enum TargetingMode {
@@ -235,6 +236,8 @@ public abstract class Spell {
     public abstract AoEShape getAoEShape();
     public abstract double getAoESizeFeet(); // Radius for Sphere, Length for Cone/Line
     public double getAoEHeightFeet() { return 0; }
+    public double getAoEWidthFeet() { return 6.0; }
+    public double getAoEAngleDeg() { return 30.0; }
 
     public abstract void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel);
 
@@ -549,27 +552,18 @@ public abstract class Spell {
     // --- AoE Shape Target Scanning ---
 
     public List<LivingEntity> getAoETargets(ServerPlayer caster, Vec3 origin, Vec3 direction) {
-        double rangeBlocks = feetToBlocks(getAoESizeFeet());
-        java.util.Set<BlockPos> affectedBlocks = new java.util.HashSet<>();
+        return getAoETargets(caster, origin, direction, true);
+    }
 
-        switch (getAoEShape()) {
-            case SPHERE:
-                affectedBlocks = AoEGeometryHelper.calculateSphere(caster.level(), origin, rangeBlocks);
-                break;
-            case CONE:
-                // Cone semi-angle: 30 degrees (60 degrees total spread)
-                affectedBlocks = AoEGeometryHelper.calculateCone(caster.level(), origin, direction, rangeBlocks, 30.0);
-                break;
-            case LINE:
-                // Line thickness: 2 blocks (width = 2.0, height = 2.0)
-                affectedBlocks = AoEGeometryHelper.calculateLine(caster.level(), origin, direction, rangeBlocks, 2.0, 2.0);
-                break;
-            case CYLINDER:
-                affectedBlocks = AoEGeometryHelper.calculateCylinder(caster.level(), origin, rangeBlocks, feetToBlocks(getAoEHeightFeet()));
-                break;
-            default:
-                break;
-        }
+    public List<LivingEntity> getAoETargets(ServerPlayer caster, Vec3 origin, Vec3 direction, boolean debugVisualize) {
+        double sizeBlocks = feetToBlocks(getAoESizeFeet());
+        double widthBlocks = feetToBlocks(getAoEWidthFeet());
+        double heightBlocks = feetToBlocks(getAoEHeightFeet());
+        double halfAngleDeg = getAoEAngleDeg();
+
+        java.util.Set<BlockPos> affectedBlocks = AoEGeometryHelper.calculateArea(
+                caster.level(), getAoEShape(), origin, direction,
+                sizeBlocks, widthBlocks, heightBlocks, halfAngleDeg, debugVisualize);
 
         if (affectedBlocks.isEmpty()) {
             return new ArrayList<>();

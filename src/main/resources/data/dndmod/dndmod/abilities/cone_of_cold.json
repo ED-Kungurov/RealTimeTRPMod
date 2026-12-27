@@ -28,7 +28,8 @@
     "aoeShape": "CONE",
     "aoeSizeFeet": 60.0,
     "maxTargets": 16,
-    "targetFilter": "ENEMIES"
+    "targetFilter": "ENEMIES",
+    "aoeAngleDeg": 30.0
   },
   "resolution": {
     "type": "SAVING_THROW",
@@ -118,21 +119,16 @@
         "elseChildren": []
       },
       {
-        "uid": "792857aa",
-        "type": "EFF_DAMAGE",
+        "uid": "97da079c",
+        "type": "CHECK_SAVING_THROW",
         "params": {
-          "dice": "8",
-          "sides": "8",
-          "flat": "0",
-          "damageType": "COLD",
-          "upcastDice": "1",
-          "addSpellMod": "false",
-          "cantripScale": "false",
-          "lifesteal": "0.0"
+          "saveStat": "CONSTITUTION",
+          "dcStat": "DEFAULT",
+          "onSuccess": "HALF_DAMAGE",
+          "disadvUndeadFiend": "false"
         },
-        "slots": {},
-        "children": [
-          {
+        "slots": {
+          "target": {
             "uid": "f1a8fe79",
             "type": "TAG_TARGET",
             "params": {
@@ -141,10 +137,57 @@
               "aoeShape": "CONE",
               "aoeSizeFeet": "60.0",
               "maxTargets": "16",
-              "includeCaster": "false"
+              "includeCaster": "false",
+              "aoeAngleDeg": "30.0"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "d28dbf6b",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "HOSTILE"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "792857aa",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "8",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "COLD",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
             },
             "slots": {},
-            "children": [],
+            "children": [
+              {
+                "uid": "ff7320a3",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

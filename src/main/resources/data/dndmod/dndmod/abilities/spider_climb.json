@@ -136,8 +136,8 @@
             "params": {
               "mode": "SELECTED",
               "rangeFeet": "10",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "true"
             },

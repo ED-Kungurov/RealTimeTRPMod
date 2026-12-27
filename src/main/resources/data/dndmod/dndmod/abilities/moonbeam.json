@@ -23,7 +23,8 @@
   "autoKnown": false,
   "targeting": {
     "mode": "SINGLE",
-    "rangeFeet": 180.0
+    "rangeFeet": 180.0,
+    "aoeHeightFeet": 40.0
   },
   "resolution": {
     "type": "AUTO"
@@ -133,7 +134,8 @@
                   "aoeShape": "CYLINDER",
                   "aoeSizeFeet": "10",
                   "maxTargets": "1",
-                  "includeCaster": "false"
+                  "includeCaster": "false",
+                  "aoeHeightFeet": "40.0"
                 },
                 "slots": {},
                 "children": [],
@@ -162,8 +164,8 @@
                     "params": {
                       "mode": "EVENT_TARGET",
                       "rangeFeet": "60",
-                      "aoeShape": "SPHERE",
-                      "aoeSizeFeet": "15",
+                      "aoeShape": "NONE",
+                      "aoeSizeFeet": "0",
                       "maxTargets": "1",
                       "includeCaster": "false"
                     },

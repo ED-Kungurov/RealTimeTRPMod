@@ -77,11 +77,23 @@ public class DataDrivenSpell extends Spell {
     private final Set<String> allowedSubclasses;
     private final Set<String> allowedRaces;
     private final Set<String> allowedSubraces;
+    private final Set<String> allowedDragonAncestries;
     private final Set<String> allowedSubclassOptions;
     private final boolean healingSpell;
     private final boolean harmfulSpell;
 
+    private static SpellDefinition prepareDefinition(SpellDefinition def) {
+        // БАГФИКС: Ранее super(...) в DataDrivenSpell читал def.level/components/range/saveStat ДО вызова def.normalizeDefaults() (который компилирует script).
+        // ПРИЧИНА: Порядок инициализации в конструкторе Java не позволял нормализовать def до вызова super(...).
+        def.normalizeDefaults();
+        return def;
+    }
+
     public DataDrivenSpell(SpellDefinition def) {
+        this(prepareDefinition(def), true);
+    }
+
+    private DataDrivenSpell(SpellDefinition def, boolean prepared) {
         super(
                 def.id,
                 nonEmpty(def.nameRu, def.nameEn, def.id),
@@ -100,11 +112,11 @@ public class DataDrivenSpell extends Spell {
                 findPrimaryDamageType(def),
                 parseAllowedClasses(def.allowedClasses)
         );
-        def.normalizeDefaults();
         this.def = def;
         this.allowedSubclasses = toLowerSet(def.allowedSubclasses);
         this.allowedRaces = toLowerSet(def.allowedRaces);
         this.allowedSubraces = toLowerSet(def.allowedSubraces);
+        this.allowedDragonAncestries = toLowerSet(def.allowedDragonAncestries);
         this.allowedSubclassOptions = toLowerSet(def.allowedSubclassOptions);
         this.healingSpell = def.effects.stream().anyMatch(e -> "HEAL".equalsIgnoreCase(e.type));
         this.harmfulSpell = !"AUTO".equalsIgnoreCase(def.resolution.type)
@@ -166,6 +178,10 @@ public class DataDrivenSpell extends Spell {
         return allowedSubraces;
     }
 
+    public Set<String> getAllowedDragonAncestries() {
+        return allowedDragonAncestries;
+    }
+
     public Set<String> getAllowedSubclassOptions() {
         return allowedSubclassOptions;
     }
@@ -217,6 +233,11 @@ public class DataDrivenSpell extends Spell {
         }
         if (!allowedSubraces.isEmpty()) {
             if (subrace == null || !allowedSubraces.contains(subrace.getId().toLowerCase(Locale.ROOT))) {
+                return false;
+            }
+        }
+        if (!allowedDragonAncestries.isEmpty()) {
+            if (dragonAncestry == null || !allowedDragonAncestries.contains(dragonAncestry.trim().toLowerCase(Locale.ROOT))) {
                 return false;
             }
         }
@@ -320,8 +341,12 @@ public class DataDrivenSpell extends Spell {
     @Override
     public AoEShape getAoEShape() {
         Spell builtin = resolveBuiltin();
-        if (builtin != null && def.effects.isEmpty()) {
+        if (builtin != null && def.effects.isEmpty() && (def.script == null || def.script.isEmpty())) {
             return builtin.getAoEShape();
+        }
+        if (def.targeting == null
+                || (!"AOE_SELF".equalsIgnoreCase(def.targeting.mode) && !"AOE_POINT".equalsIgnoreCase(def.targeting.mode))) {
+            return AoEShape.NONE;
         }
         try {
             return AoEShape.valueOf(def.targeting.aoeShape.toUpperCase(Locale.ROOT));
@@ -333,8 +358,12 @@ public class DataDrivenSpell extends Spell {
     @Override
     public double getAoESizeFeet() {
         Spell builtin = resolveBuiltin();
-        if (builtin != null && def.effects.isEmpty()) {
+        if (builtin != null && def.effects.isEmpty() && (def.script == null || def.script.isEmpty())) {
             return builtin.getAoESizeFeet();
+        }
+        if (def.targeting == null
+                || (!"AOE_SELF".equalsIgnoreCase(def.targeting.mode) && !"AOE_POINT".equalsIgnoreCase(def.targeting.mode))) {
+            return 0.0;
         }
         return Math.max(0.0, def.targeting.aoeSizeFeet + CAST_BONUS_AOE_FEET.get());
     }
@@ -342,10 +371,28 @@ public class DataDrivenSpell extends Spell {
     @Override
     public double getAoEHeightFeet() {
         Spell builtin = resolveBuiltin();
-        if (builtin != null && def.effects.isEmpty()) {
+        if (builtin != null && def.effects.isEmpty() && (def.script == null || def.script.isEmpty())) {
             return builtin.getAoEHeightFeet();
         }
-        return Math.max(0.0, def.targeting.aoeHeightFeet);
+        return Math.max(0.0, def.targeting != null ? def.targeting.aoeHeightFeet : 0.0);
+    }
+
+    @Override
+    public double getAoEWidthFeet() {
+        Spell builtin = resolveBuiltin();
+        if (builtin != null && def.effects.isEmpty() && (def.script == null || def.script.isEmpty())) {
+            return builtin.getAoEWidthFeet();
+        }
+        return Math.max(0.0, def.targeting != null && def.targeting.aoeWidthFeet > 0 ? def.targeting.aoeWidthFeet : 6.0);
+    }
+
+    @Override
+    public double getAoEAngleDeg() {
+        Spell builtin = resolveBuiltin();
+        if (builtin != null && def.effects.isEmpty() && (def.script == null || def.script.isEmpty())) {
+            return builtin.getAoEAngleDeg();
+        }
+        return Math.max(1.0, Math.min(89.0, def.targeting != null && def.targeting.aoeAngleDeg > 0 ? def.targeting.aoeAngleDeg : 30.0));
     }
 
     @Override

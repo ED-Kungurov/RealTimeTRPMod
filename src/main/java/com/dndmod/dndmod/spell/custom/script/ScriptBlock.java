@@ -32,6 +32,7 @@ public class ScriptBlock {
     public static final String TAG_SUBCLASS = "TAG_SUBCLASS";
     public static final String TAG_RACE = "TAG_RACE";
     public static final String TAG_SUBRACE = "TAG_SUBRACE";
+    public static final String TAG_DRAGON_ANCESTRY = "TAG_DRAGON_ANCESTRY";
     public static final String TAG_SUBCLASS_OPTION = "TAG_SUBCLASS_OPTION";
     public static final String TAG_CASTING_STAT = "TAG_CASTING_STAT";
     public static final String TAG_CUSTOM_POOL = "TAG_CUSTOM_POOL";

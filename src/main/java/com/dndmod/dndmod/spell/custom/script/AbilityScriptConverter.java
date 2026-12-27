@@ -83,6 +83,13 @@ public final class AbilityScriptConverter {
                 }
             }
         }
+        if (def.allowedDragonAncestries != null) {
+            for (String da : def.allowedDragonAncestries) {
+                if (da != null && !da.isBlank()) {
+                    components.addChild(ScriptBlock.of(ScriptBlock.TAG_DRAGON_ANCESTRY).param("ancestryId", da.toLowerCase(Locale.ROOT)));
+                }
+            }
+        }
         if (def.allowedSubclassOptions != null) {
             for (String opt : def.allowedSubclassOptions) {
                 if (opt != null && !opt.isBlank()) {
@@ -320,16 +327,21 @@ public final class AbilityScriptConverter {
         if (t != null && t.mode != null) {
             mode = switch (t.mode.toUpperCase(Locale.ROOT)) {
                 case "SELF" -> "SELF";
+                case "POINT" -> "POINT";
                 case "AOE_SELF" -> "AOE_SELF";
                 case "AOE_POINT" -> "AOE_POINT";
                 default -> "SELECTED";
             };
         }
+        boolean isAoe = "AOE_SELF".equals(mode) || "AOE_POINT".equals(mode);
         ScriptBlock target = ScriptBlock.of(ScriptBlock.TAG_TARGET)
                 .param("mode", mode)
                 .param("rangeFeet", String.valueOf(t != null ? t.rangeFeet : 60.0))
-                .param("aoeShape", t != null && t.aoeShape != null ? t.aoeShape : "SPHERE")
-                .param("aoeSizeFeet", String.valueOf(t != null ? t.aoeSizeFeet : 15.0))
+                .param("aoeShape", isAoe && t != null && t.aoeShape != null ? t.aoeShape : "NONE")
+                .param("aoeSizeFeet", String.valueOf(isAoe && t != null ? t.aoeSizeFeet : 0.0))
+                .param("aoeWidthFeet", String.valueOf(t != null && t.aoeWidthFeet > 0 ? t.aoeWidthFeet : 6.0))
+                .param("aoeHeightFeet", String.valueOf(t != null && t.aoeHeightFeet > 0 ? t.aoeHeightFeet : 15.0))
+                .param("aoeAngleDeg", String.valueOf(t != null && t.aoeAngleDeg > 0 ? t.aoeAngleDeg : 30.0))
                 .param("maxTargets", String.valueOf(t != null ? t.maxTargets : 1))
                 .param("includeCaster", String.valueOf(t != null && t.includeCaster));
 

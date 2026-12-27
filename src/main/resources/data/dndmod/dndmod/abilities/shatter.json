@@ -95,21 +95,16 @@
         "elseChildren": []
       },
       {
-        "uid": "0a4e654b",
-        "type": "EFF_DAMAGE",
+        "uid": "3ea24ee6",
+        "type": "CHECK_SAVING_THROW",
         "params": {
-          "dice": "3",
-          "sides": "8",
-          "flat": "0",
-          "damageType": "THUNDER",
-          "upcastDice": "1",
-          "addSpellMod": "false",
-          "cantripScale": "false",
-          "lifesteal": "0.0"
+          "saveStat": "CONSTITUTION",
+          "dcStat": "DEFAULT",
+          "onSuccess": "HALF_DAMAGE",
+          "disadvUndeadFiend": "false"
         },
-        "slots": {},
-        "children": [
-          {
+        "slots": {
+          "target": {
             "uid": "4e223a1f",
             "type": "TAG_TARGET",
             "params": {
@@ -122,6 +117,41 @@
             },
             "slots": {},
             "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "0a4e654b",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "3",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "THUNDER",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "9ee37c8c",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

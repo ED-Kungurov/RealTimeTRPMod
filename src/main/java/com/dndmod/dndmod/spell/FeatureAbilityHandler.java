@@ -56,7 +56,7 @@ public final class FeatureAbilityHandler {
 
         if (player.getPersistentData().getInt("RageTicks") > 0
                 && !"rage".equals(id) && !"frenzy".equals(id) && !"frenzy_attack".equals(id)
-                && !"dash".equals(id) && !"phantom_eyes".equals(id) && !"dragon_breath".equals(id)) {
+                && !"dash".equals(id) && !"phantom_eyes".equals(id) && !id.startsWith("dragon_breath")) {
             return true;
         }
 

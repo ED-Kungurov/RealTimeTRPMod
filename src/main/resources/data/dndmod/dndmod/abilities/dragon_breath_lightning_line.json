@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "RACIAL_ABILITY",
+  "id": "dragon_breath_lightning_line",
+  "nameRu": "Дыхание молнии (Линия)",
+  "nameEn": "Lightning Breath (Line)",
+  "descriptionRu": "Вы выпускаете линию потрескивающей молнии.",
+  "descriptionEn": "You exhale a crackling line of lightning.",
+  "iconPreset": "dragon_breath",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [],
+  "allowedRaces": [
+    "dragonborn"
+  ],
+  "allowedDragonAncestries": [
+    "blue",
+    "bronze"
+  ],
+  "castingStat": "CONSTITUTION",
+  "minLevel": 1,
+  "autoKnown": true,
+  "customPools": [
+    {
+      "poolId": "dragon_breath",
+      "maxExpr": "1",
+      "cost": 1,
+      "recharge": "SHORT_REST",
+      "cooldownSeconds": 0
+    }
+  ],
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "LINE",
+    "aoeSizeFeet": 45.0,
+    "aoeWidthFeet": 6.0,
+    "aoeHeightFeet": 6.0,
+    "aoeAngleDeg": 30.0,
+    "maxTargets": 16,
+    "includeCaster": false,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:electric_spark",
+    "particleCount": 30,
+    "spread": 0.35,
+    "speed": 0.12,
+    "castSound": "minecraft:entity.lightning_bolt.thunder"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "a411d92d",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "efc13c4a",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "RACIAL_ABILITY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "fbe8fe4d",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "3512fb21",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "401ad255",
+            "type": "TAG_CASTING_STAT",
+            "params": {
+              "stat": "CONSTITUTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1415bbcc",
+            "type": "TAG_AUTO_KNOWN",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "469ba7f5",
+            "type": "TAG_RACE",
+            "params": {
+              "raceId": "dragonborn"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "543bc30a",
+            "type": "TAG_DRAGON_ANCESTRY",
+            "params": {
+              "ancestryId": "blue"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ae8d26f1",
+            "type": "TAG_DRAGON_ANCESTRY",
+            "params": {
+              "ancestryId": "bronze"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "72d75ee4",
+            "type": "TAG_CUSTOM_POOL",
+            "params": {
+              "poolId": "dragon_breath",
+              "maxExpr": "1",
+              "cost": "1",
+              "recharge": "SHORT_REST",
+              "cooldownSec": "0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "6ebbdc2b",
+        "type": "CHECK_SAVING_THROW",
+        "params": {
+          "saveStat": "DEXTERITY",
+          "dcStat": "CONSTITUTION",
+          "onSuccess": "HALF_DAMAGE",
+          "disadvUndeadFiend": "false"
+        },
+        "slots": {
+          "target": {
+            "uid": "8fcd55a1",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "LINE",
+              "aoeSizeFeet": "45.0",
+              "aoeWidthFeet": "6.0",
+              "aoeHeightFeet": "6.0",
+              "aoeAngleDeg": "30.0",
+              "maxTargets": "16",
+              "includeCaster": "false"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "c0c95195",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "HOSTILE"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "e78089ec",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "2 + floor((level - 1) / 5)",
+              "sides": "6",
+              "flat": "0",
+              "damageType": "LIGHTNING",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "fa9076ae",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "546bc5f8",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.lightning_bolt.thunder",
+          "volume": "0.9",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "5e4e65dc",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BEAM",
+          "count": "30",
+          "spread": "0.35",
+          "speed": "0.12",
+          "radius": "15.0",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "f11928d4",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:electric_spark",
+              "dustR": "0.25",
+              "dustG": "0.55",
+              "dustB": "1.0",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        260
+      ]
+    }
+  }
+}

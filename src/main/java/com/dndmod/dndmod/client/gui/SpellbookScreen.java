@@ -249,7 +249,7 @@ public class SpellbookScreen extends Screen {
 
                 boolean isAbilityGroup = spell instanceof com.dndmod.dndmod.spell.FeatureSpell 
                         || (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddF && ddF.isFeatureLike())
-                        || "dragon_breath".equals(spell.getId())
+                        || spell.getId().startsWith("dragon_breath")
                         || "bardic_inspiration".equals(spell.getId()) 
                         || "combat_inspiration".equals(spell.getId())
                         || "lay_on_hands".equals(spell.getId())

@@ -94,33 +94,63 @@
         "elseChildren": []
       },
       {
-        "uid": "efe5eb6b",
-        "type": "EFF_DAMAGE",
+        "uid": "3960968e",
+        "type": "CHECK_SAVING_THROW",
         "params": {
-          "dice": "1",
-          "sides": "8",
-          "flat": "0",
-          "damageType": "RADIANT",
-          "upcastDice": "0",
-          "addSpellMod": "false",
-          "cantripScale": "true",
-          "lifesteal": "0.0"
+          "saveStat": "DEXTERITY",
+          "dcStat": "DEFAULT",
+          "onSuccess": "NONE",
+          "disadvUndeadFiend": "false"
         },
-        "slots": {},
-        "children": [
-          {
+        "slots": {
+          "target": {
             "uid": "ae249eca",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
               "rangeFeet": "60.0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "false"
             },
             "slots": {},
             "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "efe5eb6b",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "1",
+              "sides": "8",
+              "flat": "0",
+              "damageType": "RADIANT",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "true",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "1fb73c51",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

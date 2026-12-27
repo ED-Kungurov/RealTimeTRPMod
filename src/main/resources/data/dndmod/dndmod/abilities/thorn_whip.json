@@ -98,28 +98,20 @@
         "elseChildren": []
       },
       {
-        "uid": "030b413b",
-        "type": "EFF_DAMAGE",
+        "uid": "03970a44",
+        "type": "CHECK_SPELL_ATTACK",
         "params": {
-          "dice": "1",
-          "sides": "6",
-          "flat": "0",
-          "damageType": "PIERCING",
-          "upcastDice": "0",
-          "addSpellMod": "false",
-          "cantripScale": "true",
-          "lifesteal": "0.0"
+          "stat": "DEFAULT"
         },
-        "slots": {},
-        "children": [
-          {
+        "slots": {
+          "target": {
             "uid": "e7d1ec56",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
               "rangeFeet": "30.0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "false"
             },
@@ -127,32 +119,67 @@
             "children": [],
             "elseChildren": []
           }
-        ],
-        "elseChildren": []
-      },
-      {
-        "uid": "150352b4",
-        "type": "EFF_MOVE",
-        "params": {
-          "moveType": "PULL",
-          "strength": "0.9",
-          "vertical": "0.15"
         },
-        "slots": {},
         "children": [
           {
-            "uid": "e7d1ec56",
-            "type": "TAG_TARGET",
+            "uid": "030b413b",
+            "type": "EFF_DAMAGE",
             "params": {
-              "mode": "SELECTED",
-              "rangeFeet": "30.0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "15",
-              "maxTargets": "1",
-              "includeCaster": "false"
+              "dice": "1",
+              "sides": "6",
+              "flat": "0",
+              "damageType": "PIERCING",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "true",
+              "lifesteal": "0.0"
             },
             "slots": {},
-            "children": [],
+            "children": [
+              {
+                "uid": "53770f9e",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "150352b4",
+            "type": "EFF_MOVE",
+            "params": {
+              "moveType": "PULL",
+              "strength": "0.9",
+              "vertical": "0.15"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "54d8c7cd",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

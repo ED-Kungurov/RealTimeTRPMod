@@ -515,10 +515,15 @@ public record CastSpellPacket(
                         }
                         
                         if (!targetsFriend && spell.getAoEShape() != com.dndmod.dndmod.spell.Spell.AoEShape.NONE) {
-                            net.minecraft.world.phys.Vec3 origin = (resolvedBlockPos != null) ?
-                                    net.minecraft.world.phys.Vec3.atCenterOf(resolvedBlockPos) : player.position();
+                            com.dndmod.dndmod.spell.Spell.AoEShape shape = spell.getAoEShape();
+                            net.minecraft.world.phys.Vec3 origin = (shape == com.dndmod.dndmod.spell.Spell.AoEShape.CONE
+                                    || shape == com.dndmod.dndmod.spell.Spell.AoEShape.LINE)
+                                    ? player.getEyePosition()
+                                    : ((resolvedBlockPos != null)
+                                            ? net.minecraft.world.phys.Vec3.atCenterOf(resolvedBlockPos)
+                                            : player.position());
                             net.minecraft.world.phys.Vec3 direction = player.getLookAngle();
-                            java.util.List<LivingEntity> aoeTargets = spell.getAoETargets(player, origin, direction);
+                            java.util.List<LivingEntity> aoeTargets = spell.getAoETargets(player, origin, direction, false);
                             for (LivingEntity target : aoeTargets) {
                                 if (target.getUUID().equals(charmedSourceUuid)) {
                                     targetsFriend = true;

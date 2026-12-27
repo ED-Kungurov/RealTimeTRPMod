@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "RACIAL_ABILITY",
+  "id": "dragon_breath_acid_line",
+  "nameRu": "Кислотное дыхание (Линия)",
+  "nameEn": "Acid Breath (Line)",
+  "descriptionRu": "Вы выдыхаете линию разъедающей кислоты.",
+  "descriptionEn": "You exhale a line of corrosive acid.",
+  "iconPreset": "dragon_breath",
+  "school": "EVOCATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [],
+  "allowedRaces": [
+    "dragonborn"
+  ],
+  "allowedDragonAncestries": [
+    "black",
+    "copper"
+  ],
+  "castingStat": "CONSTITUTION",
+  "minLevel": 1,
+  "autoKnown": true,
+  "customPools": [
+    {
+      "poolId": "dragon_breath",
+      "maxExpr": "1",
+      "cost": 1,
+      "recharge": "SHORT_REST",
+      "cooldownSeconds": 0
+    }
+  ],
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "LINE",
+    "aoeSizeFeet": 45.0,
+    "aoeWidthFeet": 6.0,
+    "aoeHeightFeet": 6.0,
+    "aoeAngleDeg": 30.0,
+    "maxTargets": 16,
+    "includeCaster": false,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:sneeze",
+    "particleCount": 30,
+    "spread": 0.35,
+    "speed": 0.12,
+    "castSound": "minecraft:block.lava.extinguish"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "200b0f5b",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "8514c4c3",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "RACIAL_ABILITY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "272a9095",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "9e9f2c8c",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "e7f73028",
+            "type": "TAG_CASTING_STAT",
+            "params": {
+              "stat": "CONSTITUTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "61db5ef0",
+            "type": "TAG_AUTO_KNOWN",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bf7124b4",
+            "type": "TAG_RACE",
+            "params": {
+              "raceId": "dragonborn"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "1b87ff13",
+            "type": "TAG_DRAGON_ANCESTRY",
+            "params": {
+              "ancestryId": "black"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "5b34c281",
+            "type": "TAG_DRAGON_ANCESTRY",
+            "params": {
+              "ancestryId": "copper"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ce9d63ac",
+            "type": "TAG_CUSTOM_POOL",
+            "params": {
+              "poolId": "dragon_breath",
+              "maxExpr": "1",
+              "cost": "1",
+              "recharge": "SHORT_REST",
+              "cooldownSec": "0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "01b8ca8e",
+        "type": "CHECK_SAVING_THROW",
+        "params": {
+          "saveStat": "DEXTERITY",
+          "dcStat": "CONSTITUTION",
+          "onSuccess": "HALF_DAMAGE",
+          "disadvUndeadFiend": "false"
+        },
+        "slots": {
+          "target": {
+            "uid": "370ed409",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "0",
+              "aoeShape": "LINE",
+              "aoeSizeFeet": "45.0",
+              "aoeWidthFeet": "6.0",
+              "aoeHeightFeet": "6.0",
+              "aoeAngleDeg": "30.0",
+              "maxTargets": "16",
+              "includeCaster": "false"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "60d3709c",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "HOSTILE"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "024cd188",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "2 + floor((level - 1) / 5)",
+              "sides": "6",
+              "flat": "0",
+              "damageType": "ACID",
+              "upcastDice": "0",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "lifesteal": "0.0"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "cfbd7fa1",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "4309229e",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:block.lava.extinguish",
+          "volume": "0.9",
+          "pitch": "1.0",
+          "pitchEnd": "1.0",
+          "echoCount": "0",
+          "echoDelay": "0.2",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "035e4d5a",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BEAM",
+          "count": "30",
+          "spread": "0.35",
+          "speed": "0.12",
+          "radius": "15.0",
+          "anchor": "CASTER"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "a1b94562",
+            "type": "TAG_PARTICLE",
+            "params": {
+              "particleId": "minecraft:sneeze",
+              "dustR": "0.45",
+              "dustG": "0.85",
+              "dustB": "0.25",
+              "dustScale": "1.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "trackPositions": {
+      "mechanics": [
+        40,
+        40
+      ],
+      "sound": [
+        660,
+        40
+      ],
+      "vfx": [
+        660,
+        260
+      ]
+    }
+  }
+}

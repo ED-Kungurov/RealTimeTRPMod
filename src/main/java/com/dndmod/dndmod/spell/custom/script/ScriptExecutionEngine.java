@@ -11,6 +11,7 @@ import com.dndmod.dndmod.network.packet.DeathSavePacket;
 import com.dndmod.dndmod.network.packet.PlayCustomSoundPacket;
 import com.dndmod.dndmod.network.packet.SyncCharacterPacket;
 import com.dndmod.dndmod.spell.AbjureEnemySpell;
+import com.dndmod.dndmod.spell.AoEGeometryHelper;
 import com.dndmod.dndmod.spell.ConcentrationManager;
 import com.dndmod.dndmod.spell.Spell;
 import com.dndmod.dndmod.spell.SpellRegistry;
@@ -451,8 +452,13 @@ public final class ScriptExecutionEngine {
             return;
         }
         AbilityType atkStat = resolveStatOverride(block.getStr("stat", "DEFAULT"), ctx.spell, data);
+        String spId = ctx.spell.getId();
+        boolean isRangedSpell = ctx.spell.getRangeFeet() > 5.0
+                && !"thorn_whip".equals(spId)
+                && !"vampiric_touch".equals(spId)
+                && !"shocking_grasp".equals(spId);
         SpellCombatHelper.SpellAttackOutcome outcome = SpellCombatHelper.performSpellAttack(
-                ctx.caster, data, target, ctx.spell.getName(), RollType.NORMAL, atkStat
+                ctx.caster, data, target, ctx.spell.getName(), RollType.NORMAL, atkStat, isRangedSpell
         );
         ctx.eventTarget = target;
         ctx.eventCritical = outcome.critical();
@@ -1659,15 +1665,44 @@ public final class ScriptExecutionEngine {
                     raw.add(ctx.caster);
                 }
             }
-            case "AOE_SELF" -> {
-                AABB box = ctx.caster.getBoundingBox().inflate(aoeRadius);
-                raw.addAll(ctx.caster.level().getEntitiesOfClass(LivingEntity.class, box));
+            case "POINT" -> {
+                if (includeCaster) {
+                    raw.add(ctx.caster);
+                }
             }
-            case "AOE_POINT" -> {
-                Vec3 pt = ctx.castPoint != null ? ctx.castPoint : ctx.caster.position();
-                AABB box = new AABB(pt.x - aoeRadius, pt.y - aoeRadius, pt.z - aoeRadius,
-                        pt.x + aoeRadius, pt.y + aoeRadius, pt.z + aoeRadius);
-                raw.addAll(ctx.caster.level().getEntitiesOfClass(LivingEntity.class, box));
+            case "AOE_SELF", "AOE_POINT" -> {
+                // БАГФИКС: Заклинания конструктора (Конус холода, Огненный шар, Молния и др.) били кубом вокруг игрока сквозь стены вместо формы зоны.
+                // ПРИЧИНА: ScriptExecutionEngine.resolveTargets для AOE_SELF и AOE_POINT использовал AABB.inflate без AoEGeometryHelper и игнорировал aoeShape.
+                String shapeStr = targetTag.getStr("aoeShape", "SPHERE").trim().toUpperCase(Locale.ROOT);
+                Spell.AoEShape shape;
+                try {
+                    shape = Spell.AoEShape.valueOf(shapeStr);
+                } catch (IllegalArgumentException ex) {
+                    shape = Spell.AoEShape.SPHERE;
+                }
+                double upcastSteps = Math.max(0, ctx.castLevel - ctx.spell.getLevel());
+                double bonusAoeFeet = ctx.spell.getDefinition().scaling != null
+                        ? upcastSteps * Math.max(0.0, ctx.spell.getDefinition().scaling.upcastBonusAoeFeet)
+                        : 0.0;
+                double sizeBlocks = Math.max(0.5, Spell.feetToBlocks(evalDouble(ctx, targetTag, "aoeSizeFeet", 15.0) + bonusAoeFeet));
+                double widthBlocks = Math.max(0.5, Spell.feetToBlocks(evalDouble(ctx, targetTag, "aoeWidthFeet", 6.0)));
+                double defaultHeightFeet = (shape == Spell.AoEShape.LINE) ? 6.0 : 15.0;
+                double heightBlocks = Math.max(0.5, Spell.feetToBlocks(evalDouble(ctx, targetTag, "aoeHeightFeet", defaultHeightFeet)));
+                double angleDeg = Math.max(1.0, Math.min(89.0, evalDouble(ctx, targetTag, "aoeAngleDeg", 30.0)));
+
+                Vec3 origin;
+                if ("AOE_SELF".equals(mode)) {
+                    origin = (shape == Spell.AoEShape.CONE || shape == Spell.AoEShape.LINE)
+                            ? ctx.caster.getEyePosition()
+                            : ctx.caster.position();
+                } else {
+                    origin = ctx.castPoint != null ? ctx.castPoint : ctx.caster.position();
+                }
+                Vec3 dir = ctx.caster.getLookAngle();
+                Set<BlockPos> affectedBlocks = AoEGeometryHelper.calculateArea(
+                        ctx.caster.level(), shape, origin, dir,
+                        sizeBlocks, widthBlocks, heightBlocks, angleDeg, true);
+                raw.addAll(AoEGeometryHelper.findAffectedEntities(ctx.caster.level(), affectedBlocks, null));
             }
             default -> {
                 if (!ctx.selectedTargets.isEmpty()) {

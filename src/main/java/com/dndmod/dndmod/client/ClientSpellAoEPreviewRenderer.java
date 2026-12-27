@@ -1,5 +1,6 @@
 package com.dndmod.dndmod.client;
 
+import com.dndmod.dndmod.spell.AoEGeometryHelper;
 import com.dndmod.dndmod.spell.Spell;
 import com.dndmod.dndmod.spell.SpellRegistry;
 import com.dndmod.dndmod.spell.custom.DataDrivenSpell;
@@ -44,8 +45,6 @@ public final class ClientSpellAoEPreviewRenderer {
             ResourceLocation.fromNamespaceAndPath("dndmod", "textures/misc/aoe_perimeter_bar.png");
 
     private static final float HALF = 1.0f / 16.0f; // половина толщины балки 2×2 px (центрирована строго на ребре)
-    private static final double CONE_COS_30 = 0.8660254;
-    private static final double LINE_HALF_WIDTH = 1.25;
     private static final int VERTICAL_SCAN_RANGE = 6;
     private static final int MAX_STEP_CONNECT = 4;
 
@@ -62,7 +61,8 @@ public final class ClientSpellAoEPreviewRenderer {
                           int variant, byte axis) {}
 
     private record AoESpec(String spellId, Spell.AoEShape shape, double sizeBlocks,
-                           Vec3 center, double dirX, double dirZ) {}
+                           double widthBlocks, double heightBlocks, double halfAngleDeg,
+                           Vec3 origin, Vec3 direction) {}
 
     private static List<BarBox> cachedBars = List.of();
     private static long lastUpdateTick = Long.MIN_VALUE;
@@ -70,7 +70,8 @@ public final class ClientSpellAoEPreviewRenderer {
     private static int lastCenterBx = Integer.MIN_VALUE;
     private static int lastCenterBy = Integer.MIN_VALUE;
     private static int lastCenterBz = Integer.MIN_VALUE;
-    private static int lastLookBucket = Integer.MIN_VALUE;
+    private static int lastYawBucket = Integer.MIN_VALUE;
+    private static int lastPitchBucket = Integer.MIN_VALUE;
 
     private ClientSpellAoEPreviewRenderer() {
     }
@@ -82,7 +83,8 @@ public final class ClientSpellAoEPreviewRenderer {
         lastCenterBx = Integer.MIN_VALUE;
         lastCenterBy = Integer.MIN_VALUE;
         lastCenterBz = Integer.MIN_VALUE;
-        lastLookBucket = Integer.MIN_VALUE;
+        lastYawBucket = Integer.MIN_VALUE;
+        lastPitchBucket = Integer.MIN_VALUE;
     }
 
     public static void render(RenderLevelStageEvent event) {
@@ -97,11 +99,15 @@ public final class ClientSpellAoEPreviewRenderer {
         }
 
         long tick = mc.level.getGameTime();
-        int cbx = Mth.floor(spec.center.x);
-        int cby = Mth.floor(spec.center.y);
-        int cbz = Mth.floor(spec.center.z);
-        int lookBucket = (spec.shape == Spell.AoEShape.CONE || spec.shape == Spell.AoEShape.LINE)
-                ? (int) Math.round(Math.toDegrees(Math.atan2(spec.dirZ, spec.dirX)) / 5.0)
+        int cbx = Mth.floor(spec.origin.x);
+        int cby = Mth.floor(spec.origin.y);
+        int cbz = Mth.floor(spec.origin.z);
+        boolean directional = (spec.shape == Spell.AoEShape.CONE || spec.shape == Spell.AoEShape.LINE);
+        int yawBucket = directional
+                ? (int) Math.round(Math.toDegrees(Math.atan2(spec.direction.z, spec.direction.x)) / 5.0)
+                : 0;
+        int pitchBucket = directional
+                ? (int) Math.round(Math.toDegrees(Math.asin(Mth.clamp(spec.direction.y, -1.0, 1.0))) / 5.0)
                 : 0;
 
         if (tick != lastUpdateTick
@@ -109,13 +115,15 @@ public final class ClientSpellAoEPreviewRenderer {
                 || cbx != lastCenterBx
                 || cby != lastCenterBy
                 || cbz != lastCenterBz
-                || lookBucket != lastLookBucket) {
+                || yawBucket != lastYawBucket
+                || pitchBucket != lastPitchBucket) {
             lastUpdateTick = tick;
             lastSpellId = spec.spellId;
             lastCenterBx = cbx;
             lastCenterBy = cby;
             lastCenterBz = cbz;
-            lastLookBucket = lookBucket;
+            lastYawBucket = yawBucket;
+            lastPitchBucket = pitchBucket;
             cachedBars = rebuildBars(mc.level, spec);
         }
 
@@ -183,7 +191,11 @@ public final class ClientSpellAoEPreviewRenderer {
 
         boolean isSelfCentered;
         if (spell instanceof DataDrivenSpell dd && dd.getDefinition().targeting != null) {
-            isSelfCentered = "AOE_SELF".equalsIgnoreCase(dd.getDefinition().targeting.mode)
+            String tMode = dd.getDefinition().targeting.mode != null ? dd.getDefinition().targeting.mode.toUpperCase() : "";
+            if (!"AOE_SELF".equals(tMode) && !"AOE_POINT".equals(tMode)) {
+                return null;
+            }
+            isSelfCentered = "AOE_SELF".equals(tMode)
                     || shape == Spell.AoEShape.CONE
                     || shape == Spell.AoEShape.LINE;
         } else {
@@ -192,60 +204,58 @@ public final class ClientSpellAoEPreviewRenderer {
                     || spell.getRangeFeet() <= 0.0;
         }
 
-        Vec3 center;
+        Vec3 direction = mc.player.getLookAngle();
+        Vec3 origin;
         if (isSelfCentered) {
-            center = mc.player.position();
+            origin = (shape == Spell.AoEShape.CONE || shape == Spell.AoEShape.LINE)
+                    ? mc.player.getEyePosition()
+                    : mc.player.position();
         } else {
             double rangeBlocks = Math.max(2.0, Spell.getSpellRange(mc.player, spell));
             HitResult hit = SpellRaycastHelper.findTarget(mc.player, rangeBlocks);
             if (hit instanceof BlockHitResult bhr) {
-                center = Vec3.atCenterOf(bhr.getBlockPos());
+                origin = Vec3.atCenterOf(bhr.getBlockPos());
             } else if (hit != null) {
-                center = hit.getLocation();
+                origin = hit.getLocation();
             } else {
-                center = mc.player.getEyePosition().add(mc.player.getLookAngle().scale(rangeBlocks));
+                origin = mc.player.getEyePosition().add(direction.scale(rangeBlocks));
             }
         }
 
-        Vec3 look = mc.player.getLookAngle();
-        double hLen = Math.sqrt(look.x * look.x + look.z * look.z);
-        double dirX;
-        double dirZ;
-        if (hLen > 1e-4) {
-            dirX = look.x / hLen;
-            dirZ = look.z / hLen;
-        } else {
-            float yawRad = (float) Math.toRadians(mc.player.getYRot());
-            dirX = -Math.sin(yawRad);
-            dirZ = Math.cos(yawRad);
-        }
-
         double sizeBlocks = Math.min(36.0, Math.max(1.0, Spell.feetToBlocks(sizeFeet)));
-        return new AoESpec(spellId, shape, sizeBlocks, center, dirX, dirZ);
+        double widthBlocks = Math.max(0.5, Spell.feetToBlocks(spell.getAoEWidthFeet()));
+        double defaultHeightFeet = (shape == Spell.AoEShape.LINE) ? 6.0 : 15.0;
+        double heightBlocks = Math.max(1.0, Spell.feetToBlocks(spell.getAoEHeightFeet() > 0 ? spell.getAoEHeightFeet() : defaultHeightFeet));
+        double halfAngleDeg = spell.getAoEAngleDeg();
+        return new AoESpec(spellId, shape, sizeBlocks, widthBlocks, heightBlocks, halfAngleDeg, origin, direction);
     }
 
     private static List<BarBox> rebuildBars(ClientLevel level, AoESpec spec) {
-        double cx = spec.center.x;
-        double cz = spec.center.z;
-        int refY = Mth.floor(spec.center.y);
-        int rad = Mth.ceil(spec.sizeBlocks) + 1;
+        // Единый источник правды: строим клиентское превью по тем же BFS-блокам из AoEGeometryHelper (без отладочного стекла),
+        // чтобы контур точно учитывал стены, куб, ширину линии и угол конуса.
+        Set<BlockPos> blocks = AoEGeometryHelper.calculateArea(
+                level, spec.shape, spec.origin, spec.direction,
+                spec.sizeBlocks, spec.widthBlocks, spec.heightBlocks, spec.halfAngleDeg, false);
+        if (blocks.isEmpty()) {
+            return List.of();
+        }
 
-        int minX = Mth.floor(cx) - rad;
-        int maxX = Mth.floor(cx) + rad;
-        int minZ = Mth.floor(cz) - rad;
-        int maxZ = Mth.floor(cz) + rad;
+        Map<Long, Integer> minYByColumn = new HashMap<>();
+        for (BlockPos bp : blocks) {
+            long key = pack(bp.getX(), bp.getZ());
+            minYByColumn.merge(key, bp.getY(), Math::min);
+        }
 
         Map<Long, Integer> surfaceMap = new HashMap<>();
         BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
-        for (int bx = minX; bx <= maxX; bx++) {
-            for (int bz = minZ; bz <= maxZ; bz++) {
-                if (!isInside(spec, bx + 0.5, bz + 0.5)) {
-                    continue;
-                }
-                int sy = findSurfaceY(level, bx, refY, bz, mpos);
-                if (sy != Integer.MIN_VALUE) {
-                    surfaceMap.put(pack(bx, bz), sy);
-                }
+        for (Map.Entry<Long, Integer> entry : minYByColumn.entrySet()) {
+            long key = entry.getKey();
+            int bx = unpackX(key);
+            int bz = unpackZ(key);
+            int refY = entry.getValue();
+            int sy = findSurfaceY(level, bx, refY, bz, mpos);
+            if (sy != Integer.MIN_VALUE) {
+                surfaceMap.put(key, sy);
             }
         }
 
@@ -361,25 +371,6 @@ public final class ClientSpellAoEPreviewRenderer {
                         e.x + HALF, e.y + HALF, e.z + 1.0f + extPos,
                         variant, e.axis);
             }
-        };
-    }
-
-    private static boolean isInside(AoESpec spec, double x, double z) {
-        double dx = x - spec.center.x;
-        double dz = z - spec.center.z;
-        return switch (spec.shape) {
-            case SPHERE, CYLINDER -> dx * dx + dz * dz <= spec.sizeBlocks * spec.sizeBlocks;
-            case CONE -> {
-                double d = Math.sqrt(dx * dx + dz * dz);
-                if (d < 0.4 || d > spec.sizeBlocks) yield false;
-                yield ((dx * spec.dirX + dz * spec.dirZ) / d) >= CONE_COS_30;
-            }
-            case LINE -> {
-                double along = dx * spec.dirX + dz * spec.dirZ;
-                double perp = Math.abs(dx * (-spec.dirZ) + dz * spec.dirX);
-                yield along >= 0.4 && along <= spec.sizeBlocks && perp <= LINE_HALF_WIDTH;
-            }
-            default -> false;
         };
     }
 
