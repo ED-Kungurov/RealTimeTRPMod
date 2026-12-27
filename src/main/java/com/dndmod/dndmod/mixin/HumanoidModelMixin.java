@@ -25,10 +25,12 @@ public class HumanoidModelMixin<T extends LivingEntity> {
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void onSetupAnimTail(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
+        HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+        applyDwarfProportions(entity, model);
+
         if (!entity.isUsingItem() || !entity.getUseItem().is(ModItems.LUTE.get())) {
             return;
         }
-        HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
         float useTicks = entity.getTicksUsingItem() + (ageInTicks - entity.tickCount);
         float intro = Mth.clamp(useTicks / 6.0F, 0.0F, 1.0F);
         intro = 1.0F - (1.0F - intro) * (1.0F - intro);
@@ -54,5 +56,85 @@ public class HumanoidModelMixin<T extends LivingEntity> {
 
         model.head.xRot += Mth.sin(ageInTicks * 0.35F) * 0.05F * intro;
         model.head.zRot += Mth.cos(ageInTicks * 0.175F) * 0.04F * intro;
+    }
+
+    // БАГФИКС: У дварфа вытягивалась голова при взгляде вверх/вниз.
+    // ПРИЧИНА: Ранее в PlayerRendererMixin применялся неравномерный poseStack.scale(1.38, 1.0, 1.30) ко всей модели, что искажало повернутую по X голову (shear).
+    // РЕШЕНИЕ: Масштабируем части модели локально через ModelPart.xScale/yScale/zScale: голова масштабируется строго равномерно (куб), а торс/руки/ноги — шире; предварительно сбрасываем scale в 1.0 для всех остальных сущностей, т.к. HumanoidModel переиспользуется.
+    private static void applyDwarfProportions(LivingEntity entity, HumanoidModel<?> model) {
+        resetPartScale(model.head);
+        resetPartScale(model.hat);
+        resetPartScale(model.body);
+        resetPartScale(model.leftArm);
+        resetPartScale(model.rightArm);
+        resetPartScale(model.leftLeg);
+        resetPartScale(model.rightLeg);
+        if (model instanceof net.minecraft.client.model.PlayerModel<?> pmReset) {
+            resetPartScale(pmReset.jacket);
+            resetPartScale(pmReset.leftSleeve);
+            resetPartScale(pmReset.rightSleeve);
+            resetPartScale(pmReset.leftPants);
+            resetPartScale(pmReset.rightPants);
+        }
+
+        if (!(entity instanceof net.minecraft.world.entity.player.Player player)) {
+            return;
+        }
+        var scaleAttr = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        var racialMod = scaleAttr != null ? scaleAttr.getModifier(com.dndmod.dndmod.event.ModEvents.RACIAL_SCALE_MOD_ID) : null;
+        boolean isDwarf = racialMod != null && Math.abs(racialMod.amount() - (-0.18)) < 0.01;
+        if (!isDwarf && player.isLocalPlayer()
+                && com.dndmod.dndmod.client.ClientCharacterData.characterCreated
+                && com.dndmod.dndmod.client.ClientCharacterData.characterRace == com.dndmod.dndmod.character.CharacterRace.DWARF) {
+            isDwarf = true;
+        }
+        if (!isDwarf) {
+            return;
+        }
+
+        // Голова и шляпа — строго равномерный масштаб (куб не деформируется при наклоне камеры)
+        model.head.xScale = model.head.yScale = model.head.zScale = 1.12F;
+        model.hat.xScale = model.hat.yScale = model.hat.zScale = 1.12F;
+
+        // Торс шире и плотнее в локальных координатах
+        model.body.xScale = 1.30F;
+        model.body.yScale = 1.0F;
+        model.body.zScale = 1.24F;
+
+        // Руки шире и раздвинуты по плечам, чтобы не врезались в широкий торс
+        model.leftArm.xScale = 1.20F;
+        model.leftArm.yScale = 1.0F;
+        model.leftArm.zScale = 1.20F;
+        model.leftArm.x += 1.55F;
+
+        model.rightArm.xScale = 1.20F;
+        model.rightArm.yScale = 1.0F;
+        model.rightArm.zScale = 1.20F;
+        model.rightArm.x -= 1.55F;
+
+        // Ноги плотнее и слегка разнесены
+        model.leftLeg.xScale = 1.24F;
+        model.leftLeg.yScale = 1.0F;
+        model.leftLeg.zScale = 1.22F;
+        model.leftLeg.x += 0.45F;
+
+        model.rightLeg.xScale = 1.24F;
+        model.rightLeg.yScale = 1.0F;
+        model.rightLeg.zScale = 1.22F;
+        model.rightLeg.x -= 0.45F;
+
+        if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
+            pm.jacket.copyFrom(pm.body);
+            pm.leftSleeve.copyFrom(pm.leftArm);
+            pm.rightSleeve.copyFrom(pm.rightArm);
+            pm.leftPants.copyFrom(pm.leftLeg);
+            pm.rightPants.copyFrom(pm.rightLeg);
+        }
+    }
+
+    private static void resetPartScale(ModelPart part) {
+        part.xScale = 1.0F;
+        part.yScale = 1.0F;
+        part.zScale = 1.0F;
     }
 }

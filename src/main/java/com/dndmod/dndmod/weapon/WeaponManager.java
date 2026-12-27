@@ -180,6 +180,49 @@ public class WeaponManager {
     }
 
     /**
+     * Правило D&D 5e (PHB): дальнобойный бросок атаки (оружием или заклинанием) совершается с помехой,
+     * если рядом с атакующим (в пределах 3 блоков) находится враждебное дееспособное существо, видящее атакующего.
+     */
+    public static boolean hasCloseRangeRangedDisadvantage(net.minecraft.world.entity.LivingEntity attacker,
+                                                          net.minecraft.world.entity.LivingEntity target) {
+        if (attacker == null || attacker.level() == null || attacker.isInvisible()) {
+            return false;
+        }
+        net.minecraft.world.phys.AABB area = attacker.getBoundingBox().inflate(3.0);
+        for (net.minecraft.world.entity.LivingEntity nearby : attacker.level().getEntitiesOfClass(
+                net.minecraft.world.entity.LivingEntity.class, area, net.minecraft.world.entity.LivingEntity::isAlive)) {
+            if (nearby == attacker) continue;
+            if (attacker.distanceTo(nearby) > 3.0f) continue;
+            if (nearby.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)
+                    || nearby.hasEffect(com.dndmod.dndmod.effect.ModEffects.STUNNED)
+                    || nearby.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
+                    || nearby.hasEffect(com.dndmod.dndmod.effect.ModEffects.PETRIFIED)
+                    || nearby.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
+                continue;
+            }
+            if (nearby instanceof Player nearbyPlayer && (nearbyPlayer.isCreative() || nearbyPlayer.isSpectator()
+                    || nearbyPlayer.getPersistentData().getBoolean("IsInDeathSaves"))) {
+                continue;
+            }
+            if (nearby == target) {
+                return true;
+            }
+            if (attacker instanceof Player) {
+                boolean isHostile = nearby instanceof net.minecraft.world.entity.monster.Enemy
+                        || (nearby instanceof net.minecraft.world.entity.Mob m && m.getTarget() == attacker);
+                if (isHostile && !attacker.isAlliedTo(nearby)) {
+                    return true;
+                }
+            } else if (attacker instanceof net.minecraft.world.entity.Mob mob) {
+                if (nearby instanceof Player || nearby == mob.getTarget()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Стандартная функция броска кости.
      */
     public static int roll(int sides) {

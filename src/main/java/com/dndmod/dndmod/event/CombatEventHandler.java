@@ -1743,8 +1743,12 @@ public class CombatEventHandler {
                 }
             }
 
+            boolean isRangedProjectileAttack = event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile;
+            if (isRangedProjectileAttack && WeaponManager.hasCloseRangeRangedDisadvantage(player, target)) {
+                hasDisadvantage = true;
+            }
             var preAttackRes = com.dndmod.dndmod.combat.ReactionManager.resolvePreAttackReactions(
-                    player, target, !(event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile), hasDisadvantage);
+                    player, target, !isRangedProjectileAttack, hasDisadvantage);
             if (preAttackRes.imposedDisadvantage()) {
                 hasDisadvantage = true;
             }
@@ -5121,8 +5125,14 @@ public class CombatEventHandler {
                 }
             }
 
+            boolean isMobRanged = event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile;
+            if (isMobRanged && WeaponManager.hasCloseRangeRangedDisadvantage(attacker, target)) {
+                rollType = (rollType == com.dndmod.dndmod.weapon.RollType.ADVANTAGE)
+                        ? com.dndmod.dndmod.weapon.RollType.NORMAL
+                        : com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
+            }
             var preAttackRes = com.dndmod.dndmod.combat.ReactionManager.resolvePreAttackReactions(
-                    attacker, target, event.getSource().getDirectEntity() == attacker,
+                    attacker, target, !isMobRanged,
                     rollType == com.dndmod.dndmod.weapon.RollType.DISADVANTAGE);
             if (preAttackRes.imposedDisadvantage()) {
                 if ("protection".equals(preAttackRes.reactionId())) {

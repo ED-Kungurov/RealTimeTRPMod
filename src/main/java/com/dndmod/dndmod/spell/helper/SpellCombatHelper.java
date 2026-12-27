@@ -57,6 +57,12 @@ public final class SpellCombatHelper {
 
     public static SpellAttackOutcome performSpellAttack(ServerPlayer caster, CharacterData data, LivingEntity target,
                                                       String attackLabel, RollType baseRollType, AbilityType overrideStat) {
+        return performSpellAttack(caster, data, target, attackLabel, baseRollType, overrideStat, true);
+    }
+
+    public static SpellAttackOutcome performSpellAttack(ServerPlayer caster, CharacterData data, LivingEntity target,
+                                                      String attackLabel, RollType baseRollType, AbilityType overrideStat,
+                                                      boolean isRangedSpellAttack) {
         AbilityType spellcastingStat = overrideStat != null
                 ? overrideStat
                 : SpellRegistry.getSpellcastingAbility(data.getCharacterClass());
@@ -68,6 +74,9 @@ public final class SpellCombatHelper {
         if (rollType == RollType.NORMAL && caster.getPersistentData().getInt(NbtKeys.VICIOUS_MOCKERY_TICKS) > 0) {
             rollType = RollType.DISADVANTAGE;
             DamageRelations.setStatusTick(caster, NbtKeys.VICIOUS_MOCKERY_TICKS, 0);
+        }
+        if (isRangedSpellAttack && WeaponManager.hasCloseRangeRangedDisadvantage(caster, target)) {
+            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.combineRollType(rollType, false, true);
         }
         rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType);
 
