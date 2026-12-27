@@ -64,6 +64,43 @@ public class CharacterData {
 
     private final java.util.List<Integer> portentRolls = new java.util.ArrayList<>();
     private int thirdEyeState = 0;
+    private final java.util.List<String> reactionPriorityOrder = new java.util.ArrayList<>();
+    private final java.util.Set<String> disabledReactions = new java.util.HashSet<>();
+
+    public java.util.List<String> getReactionPriorityOrder() {
+        return reactionPriorityOrder;
+    }
+
+    public void setReactionPriorityOrder(java.util.Collection<String> order) {
+        this.reactionPriorityOrder.clear();
+        if (order != null) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String id : order) {
+                if (id != null && !id.isEmpty() && seen.add(id)) {
+                    this.reactionPriorityOrder.add(id);
+                }
+            }
+        }
+    }
+
+    public java.util.Set<String> getDisabledReactions() {
+        return disabledReactions;
+    }
+
+    public void setDisabledReactions(java.util.Collection<String> disabled) {
+        this.disabledReactions.clear();
+        if (disabled != null) {
+            for (String id : disabled) {
+                if (id != null && !id.isEmpty()) {
+                    this.disabledReactions.add(id);
+                }
+            }
+        }
+    }
+
+    public boolean isReactionEnabled(String reactionId) {
+        return reactionId != null && !disabledReactions.contains(reactionId);
+    }
 
     public java.util.List<Integer> getPortentRolls() {
         return portentRolls;
@@ -330,21 +367,29 @@ public class CharacterData {
     }
 
     public boolean rollSkillCheck(Skill skill, int dc, net.minecraft.server.level.ServerPlayer player, com.dndmod.dndmod.weapon.RollType customRollType) {
-        com.dndmod.dndmod.weapon.RollType rollType = customRollType;
-        if (rollType == com.dndmod.dndmod.weapon.RollType.NORMAL &&
-            com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, getCharacterClass()) &&
+        // БАГФИКС: Ранее помеха от невладения броней применялась только при rollType == NORMAL (не компенсируя преимущество),
+        // и отсутствовали помеха на Скрытность от тяжелой брони и помеха на проверки характеристик от Отравления.
+        // ПРИЧИНА: Проверки rollType выполнялись последовательно через if (rollType == NORMAL) без раздельного учета преимуществ и помех.
+        boolean hasAdv = (customRollType == com.dndmod.dndmod.weapon.RollType.ADVANTAGE);
+        boolean hasDisadv = (customRollType == com.dndmod.dndmod.weapon.RollType.DISADVANTAGE);
+
+        if (com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, getCharacterClass()) &&
             (skill.getAbilityType() == AbilityType.STRENGTH || skill.getAbilityType() == AbilityType.DEXTERITY)) {
-            rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
+            hasDisadv = true;
+        }
+
+        if (skill == Skill.STEALTH && com.dndmod.dndmod.item.ArmorRegistry.isWearingHeavyArmor(player)) {
+            hasDisadv = true;
+        }
+
+        if (player.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) {
+            hasDisadv = true;
         }
 
         if (skill == Skill.STEALTH && player.getPersistentData().getBoolean("HasBlessingOfTheTrickster")) {
             long expiry = player.getPersistentData().getLong("BlessingOfTheTricksterExpiry");
             if (player.level().getGameTime() <= expiry) {
-                if (rollType == com.dndmod.dndmod.weapon.RollType.NORMAL) {
-                    rollType = com.dndmod.dndmod.weapon.RollType.ADVANTAGE;
-                } else if (rollType == com.dndmod.dndmod.weapon.RollType.DISADVANTAGE) {
-                    rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
-                }
+                hasAdv = true;
             } else {
                 player.getPersistentData().remove("HasBlessingOfTheTrickster");
                 player.getPersistentData().remove("BlessingOfTheTricksterExpiry");
@@ -353,12 +398,14 @@ public class CharacterData {
         }
 
         if (player.getPersistentData().getInt("ExhaustionLevel") >= 1) {
-            if (rollType == com.dndmod.dndmod.weapon.RollType.ADVANTAGE) {
-                rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
-            } else {
-                rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
-            }
+            hasDisadv = true;
         }
+
+        com.dndmod.dndmod.weapon.RollType rollType = (hasAdv && hasDisadv)
+                ? com.dndmod.dndmod.weapon.RollType.NORMAL
+                : (hasAdv ? com.dndmod.dndmod.weapon.RollType.ADVANTAGE
+                : (hasDisadv ? com.dndmod.dndmod.weapon.RollType.DISADVANTAGE
+                : com.dndmod.dndmod.weapon.RollType.NORMAL));
 
         rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomSkillModifiers(player, skill, rollType);
 
@@ -562,6 +609,18 @@ public class CharacterData {
         tag.put("portentRolls", portentList);
         tag.putInt("thirdEyeState", thirdEyeState);
 
+        net.minecraft.nbt.ListTag reactionOrderList = new net.minecraft.nbt.ListTag();
+        for (String id : reactionPriorityOrder) {
+            reactionOrderList.add(net.minecraft.nbt.StringTag.valueOf(id));
+        }
+        tag.put("reactionPriorityOrder", reactionOrderList);
+
+        net.minecraft.nbt.ListTag disabledReactionsList = new net.minecraft.nbt.ListTag();
+        for (String id : disabledReactions) {
+            disabledReactionsList.add(net.minecraft.nbt.StringTag.valueOf(id));
+        }
+        tag.put("disabledReactions", disabledReactionsList);
+
         return tag;
     }
 
@@ -732,6 +791,28 @@ public class CharacterData {
             }
         }
         thirdEyeState = tag.getInt("thirdEyeState");
+
+        reactionPriorityOrder.clear();
+        if (tag.contains("reactionPriorityOrder", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag list = tag.getList("reactionPriorityOrder", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < list.size(); i++) {
+                String id = list.getString(i);
+                if (!id.isEmpty() && !reactionPriorityOrder.contains(id)) {
+                    reactionPriorityOrder.add(id);
+                }
+            }
+        }
+
+        disabledReactions.clear();
+        if (tag.contains("disabledReactions", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag list = tag.getList("disabledReactions", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < list.size(); i++) {
+                String id = list.getString(i);
+                if (!id.isEmpty()) {
+                    disabledReactions.add(id);
+                }
+            }
+        }
     }
 
     public void setSitting(boolean val) {
@@ -803,6 +884,10 @@ public class CharacterData {
         this.portentRolls.clear();
         this.portentRolls.addAll(other.portentRolls);
         this.thirdEyeState = other.thirdEyeState;
+        this.reactionPriorityOrder.clear();
+        this.reactionPriorityOrder.addAll(other.reactionPriorityOrder);
+        this.disabledReactions.clear();
+        this.disabledReactions.addAll(other.disabledReactions);
     }
 
     /**
@@ -836,6 +921,8 @@ public class CharacterData {
         this.knownSpells.clear();
         this.portentRolls.clear();
         this.thirdEyeState = 0;
+        this.reactionPriorityOrder.clear();
+        this.disabledReactions.clear();
         this.classResourceCharges = 0;
         this.bardicInspirationDice = 0;
         this.combatInspirationDice = 0;

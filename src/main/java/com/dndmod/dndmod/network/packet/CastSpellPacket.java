@@ -212,13 +212,21 @@ public record CastSpellPacket(
                     return;
                 }
 
-                if (activeLayout == 1 && !isCreative && player.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-                    player.displayClientMessage(Component.translatable("message.dndmod.action_recharging"), true);
-                    return;
-                }
-                if (activeLayout == 2 && !isCreative && player.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
-                    player.displayClientMessage(Component.translatable("message.dndmod.bonus_recharging"), true);
-                    return;
+                boolean isReactionSpell = com.dndmod.dndmod.combat.ReactionManager.isReactionAbility(spell.getId());
+                if (isReactionSpell) {
+                    if (!isCreative && !com.dndmod.dndmod.combat.ReactionManager.canTakeReaction(player)) {
+                        player.displayClientMessage(Component.translatable("message.dndmod.reaction_recharging"), true);
+                        return;
+                    }
+                } else {
+                    if (activeLayout == 1 && !isCreative && player.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
+                        player.displayClientMessage(Component.translatable("message.dndmod.action_recharging"), true);
+                        return;
+                    }
+                    if (activeLayout == 2 && !isCreative && player.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
+                        player.displayClientMessage(Component.translatable("message.dndmod.bonus_recharging"), true);
+                        return;
+                    }
                 }
 
                 boolean isManeuverSpell = "rally".equals(spell.getId()) || "feinting_attack".equals(spell.getId());
@@ -697,7 +705,9 @@ public record CastSpellPacket(
                         player.getPersistentData().putInt("dndmod_dancing_lights_cast_layout", activeLayout);
                     }
                 } else if (!isCreative) {
-                    if (isQuickenedCast || activeLayout == 2) {
+                    if (isReactionSpell) {
+                        com.dndmod.dndmod.combat.ReactionManager.consumeReaction(player, spell.getId());
+                    } else if (isQuickenedCast || activeLayout == 2) {
                         com.dndmod.dndmod.event.ModEvents.triggerLayout2Cooldown(player);
                     } else if (activeLayout == 1) {
                         com.dndmod.dndmod.event.ModEvents.triggerLayout1Cooldown(player, isCombatAction);

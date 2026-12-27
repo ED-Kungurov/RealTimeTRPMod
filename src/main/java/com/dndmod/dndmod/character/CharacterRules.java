@@ -10,6 +10,16 @@ public final class CharacterRules {
 
     private CharacterRules() {}
 
+    public static int getHitDieSize(CharacterClass characterClass) {
+        if (characterClass == null) return 8;
+        return switch (characterClass) {
+            case SORCERER, WIZARD -> 6;
+            case BARD, DRUID, CLERIC, WARLOCK, ROGUE -> 8;
+            case WARRIOR, PALADIN, RANGER -> 10;
+            case BARBARIAN -> 12;
+        };
+    }
+
     public static int calculateMaxHp(boolean characterCreated, CharacterClass characterClass, String characterSubclass,
                                      int level, int conMod, boolean hasDraconicResilience) {
         if (!characterCreated) return 20;

@@ -18,6 +18,7 @@ public class DnDMod {
         com.dndmod.dndmod.entity.ModEntities.register(modEventBus);
         com.dndmod.dndmod.item.ModItems.register(modEventBus);
         com.dndmod.dndmod.item.ModCreativeTabs.register(modEventBus);
+        com.dndmod.dndmod.loot.ModLootModifiers.register(modEventBus);
         com.dndmod.dndmod.potion.ModPotions.register(modEventBus);
         com.dndmod.dndmod.effect.ModEffects.register(modEventBus);
         CharacterCapability.register(modEventBus);

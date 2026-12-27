@@ -45,7 +45,9 @@ public record SyncCharacterPacket(
         int combatInspirationDice,
         String fiendishResilienceType,
         int thirdEyeState,
-        int[] portentRolls
+        int[] portentRolls,
+        java.util.Collection<String> reactionPriorityOrder,
+        java.util.Collection<String> disabledReactions
 ) implements CustomPacketPayload {
 
     public static final ResourceLocation ID =
@@ -103,7 +105,9 @@ public record SyncCharacterPacket(
                 data.getCombatInspirationDice(),
                 data.getFiendishResilienceType(),
                 data.getThirdEyeState(),
-                portents
+                portents,
+                new java.util.ArrayList<>(data.getReactionPriorityOrder()),
+                new java.util.ArrayList<>(data.getDisabledReactions())
         );
     }
 
@@ -149,6 +153,8 @@ public record SyncCharacterPacket(
         for (int r : p.portentRolls) {
             buf.writeInt(r);
         }
+        buf.writeCollection(p.reactionPriorityOrder, (b, s) -> b.writeUtf(s));
+        buf.writeCollection(p.disabledReactions, (b, s) -> b.writeUtf(s));
     }
 
     private static SyncCharacterPacket decode(FriendlyByteBuf buf) {
@@ -196,7 +202,9 @@ public record SyncCharacterPacket(
         for (int i = 0; i < len; i++) {
             portentRolls[i] = buf.readInt();
         }
-        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls);
+        java.util.List<String> reactionPriorityOrder = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
+        java.util.List<String> disabledReactions = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
+        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions);
     }
 
     @Override

@@ -78,6 +78,13 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.CastSpellPacket::handle
         );
 
+        // Клиент → Сервер: сохранение порядка и включения реакций
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.UpdateReactionSettingsPacket.TYPE,
+                com.dndmod.dndmod.network.packet.UpdateReactionSettingsPacket.CODEC,
+                com.dndmod.dndmod.network.packet.UpdateReactionSettingsPacket::handle
+        );
+
         // Клиент → Сервер: обновление ячейки раскладки хотбара
         registrar.playToServer(
                 com.dndmod.dndmod.network.packet.UpdateLayoutSlotPacket.TYPE,

@@ -518,6 +518,12 @@ public class DataDrivenSpell extends Spell {
                         return false;
                     }
                 }
+                case "HUNGER", "FOOD" -> {
+                    if (player.getFoodData().getFoodLevel() < amt) {
+                        player.displayClientMessage(Component.translatable("message.dndmod.not_enough_hunger", amt), true);
+                        return false;
+                    }
+                }
                 case "LAY_ON_HANDS" -> {
                     if (com.dndmod.dndmod.event.ModEvents.getPersistedData(player).getBoolean("LayOnHandsUsed")) {
                         player.displayClientMessage(Component.translatable("message.dndmod.lay_on_hands_used"), true);
@@ -544,6 +550,7 @@ public class DataDrivenSpell extends Spell {
             int amt = Math.max(1, rc.amount);
             switch (rt) {
                 case "HP" -> player.setHealth(Math.max(1.0f, player.getHealth() - amt));
+                case "HUNGER", "FOOD" -> player.getFoodData().setFoodLevel(Math.max(0, player.getFoodData().getFoodLevel() - amt));
                 case "LAY_ON_HANDS" -> com.dndmod.dndmod.event.ModEvents.getPersistedData(player).putBoolean("LayOnHandsUsed", true);
                 default -> data.setClassResourceCharges(data.getClassResourceCharges() - amt);
             }

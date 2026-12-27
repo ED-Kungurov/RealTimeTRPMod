@@ -47,6 +47,7 @@ public class ScriptBlock {
     public static final String RES_BARDIC_INSPIRATION = "RES_BARDIC_INSPIRATION";
     public static final String RES_LAY_ON_HANDS = "RES_LAY_ON_HANDS";
     public static final String RES_HP = "RES_HP";
+    public static final String RES_HUNGER = "RES_HUNGER";
     public static final String RES_CLASS_GENERIC = "RES_CLASS_GENERIC";
 
     // --- Функционал и поток выполнения ---
@@ -162,7 +163,7 @@ public class ScriptBlock {
         return switch (type.toUpperCase(java.util.Locale.ROOT)) {
             case TAG_RESOURCE, TAG_CUSTOM_POOL, RES_CHANNEL_DIVINITY, RES_SUPERIORITY_DIE, RES_RAGE,
                  RES_WILD_SHAPE, RES_SORCERY_POINTS, RES_BARDIC_INSPIRATION,
-                 RES_LAY_ON_HANDS, RES_HP, RES_CLASS_GENERIC -> true;
+                 RES_LAY_ON_HANDS, RES_HP, RES_HUNGER, RES_CLASS_GENERIC -> true;
             default -> false;
         };
     }
@@ -179,6 +180,7 @@ public class ScriptBlock {
             case RES_BARDIC_INSPIRATION -> "BARDIC_INSPIRATION";
             case RES_LAY_ON_HANDS -> "LAY_ON_HANDS";
             case RES_HP -> "HP";
+            case RES_HUNGER -> "HUNGER";
             case RES_CLASS_GENERIC -> "CLASS_RESOURCE";
             default -> b.getStr("resource", "CLASS_RESOURCE").toUpperCase(java.util.Locale.ROOT);
         };
@@ -195,6 +197,7 @@ public class ScriptBlock {
             case "BARDIC_INSPIRATION" -> RES_BARDIC_INSPIRATION;
             case "LAY_ON_HANDS" -> RES_LAY_ON_HANDS;
             case "HP" -> RES_HP;
+            case "HUNGER", "FOOD" -> RES_HUNGER;
             default -> RES_CLASS_GENERIC;
         };
     }

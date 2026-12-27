@@ -128,6 +128,10 @@ public class PlayerTickEventHandler {
         if (race == com.dndmod.dndmod.character.CharacterRace.GNOME
                 || race == com.dndmod.dndmod.character.CharacterRace.HALFLING) {
             scaleModifierVal = -0.35;
+        } else if (race == com.dndmod.dndmod.character.CharacterRace.DWARF) {
+            // Высота стоя: 1.8 * 0.82 = 1.476 (ниже человека, выше гнома/полурослика 1.17);
+            // в приседе: 1.5 * 0.82 = 1.23 > 1.0 (не проходит в туннель 1 блок высотой), камера опускается через SCALE.
+            scaleModifierVal = -0.18;
         }
 
         if (scaleAttr != null && scaleModifierVal != 0.0) {
@@ -220,6 +224,11 @@ public class PlayerTickEventHandler {
         }
         if (oldRoot.contains("DndLayout2Cooldown")) {
             newRoot.putInt("DndLayout2Cooldown", oldRoot.getInt("DndLayout2Cooldown"));
+        }
+        if (oldRoot.contains("DndReactionCooldown") && !event.isWasDeath()) {
+            newRoot.putInt("DndReactionCooldown", oldRoot.getInt("DndReactionCooldown"));
+        } else {
+            newRoot.putInt("DndReactionCooldown", 0);
         }
         if (oldTag.contains("DndMobKills")) {
             newTag.put("DndMobKills", oldTag.get("DndMobKills").copy());
@@ -1714,15 +1723,14 @@ public class PlayerTickEventHandler {
                         }
                     }
 
-                    // Dash speed modifier (doubles speed, i.e. Operation.ADD_MULTIPLIED_TOTAL by
-                    // 1.0)
+                    // Dash speed modifier (+50%, i.e. Operation.ADD_MULTIPLIED_TOTAL by 0.5)
                     boolean needsDashSpeed = sp.getPersistentData().getInt("DashTicks") > 0 && exhaustion < 5;
                     boolean hasDashSpeedMod = speedAttr.getModifier(ModEvents.DASH_SPEED_MOD_ID) != null;
                     if (needsDashSpeed != hasDashSpeedMod) {
                         if (needsDashSpeed) {
                             speedAttr.addOrUpdateTransientModifier(
                                     new net.minecraft.world.entity.ai.attributes.AttributeModifier(
-                                            ModEvents.DASH_SPEED_MOD_ID, 1.0,
+                                            ModEvents.DASH_SPEED_MOD_ID, 0.5,
                                             net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                         } else {
                             speedAttr.removeModifier(ModEvents.DASH_SPEED_MOD_ID);
@@ -1852,6 +1860,13 @@ public class PlayerTickEventHandler {
             int cd2 = tag.getInt("DndLayout2Cooldown");
             if (cd2 > 0) {
                 tag.putInt("DndLayout2Cooldown", cd2 - 1);
+            }
+            int reactionCd = tag.getInt("DndReactionCooldown");
+            if (reactionCd > 0) {
+                tag.putInt("DndReactionCooldown", reactionCd - 1);
+            }
+            if (player instanceof ServerPlayer serverPlayer) {
+                com.dndmod.dndmod.combat.ReactionManager.tryTriggerFeatherFallOnTick(serverPlayer);
             }
 
             boolean inDeathSaves = player.getPersistentData().getBoolean("IsInDeathSaves");

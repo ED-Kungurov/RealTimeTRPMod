@@ -248,6 +248,14 @@ public final class FeatureAbilityHandler {
             player.displayClientMessage(Component.translatable("message.dndmod.dash_bonus_conditions"), true);
             return;
         }
+        if (!isCreative) {
+            int currentFood = player.getFoodData().getFoodLevel();
+            if (currentFood < 1) {
+                player.displayClientMessage(Component.translatable("message.dndmod.not_enough_hunger", 1), true);
+                return;
+            }
+            player.getFoodData().setFoodLevel(currentFood - 1);
+        }
         applyCooldown(player, activeLayout, isCreative);
         DamageRelations.setStatusTick(player, "DashTicks", 120);
         if (canBonusDash && activeLayout == 2) {

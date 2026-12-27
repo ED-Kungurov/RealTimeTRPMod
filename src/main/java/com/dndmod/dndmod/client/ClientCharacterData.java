@@ -44,6 +44,8 @@ public class ClientCharacterData {
     
     public static int thirdEyeState = 0;
     public static final java.util.List<Integer> portentRolls = new java.util.ArrayList<>();
+    public static final java.util.List<String> reactionPriorityOrder = new java.util.ArrayList<>();
+    public static final java.util.Set<String> disabledReactions = new java.util.HashSet<>();
     
     // Разблокированные статьи обучения (D&D)
     public static final java.util.Set<String> unlockedTutorials = new java.util.HashSet<>();
@@ -226,6 +228,8 @@ public class ClientCharacterData {
         fiendishResilienceType = "";
         thirdEyeState = 0;
         portentRolls.clear();
+        reactionPriorityOrder.clear();
+        disabledReactions.clear();
         unlockedTutorials.clear();
         exploredChunks = new long[0];
         rangerMarkers = new net.minecraft.nbt.CompoundTag();

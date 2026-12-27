@@ -91,102 +91,8 @@ public class CombatEventHandler {
         }
     }
 
-    public static void tryTriggerWrathOfTheStorm(ServerPlayer targetPlayer, net.minecraft.world.entity.LivingEntity attacker, net.minecraft.world.damagesource.DamageSource source) {
-        if (source.getDirectEntity() != attacker) {
-            return; // Must be direct melee attack
-        }
-        CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-        if (targetData == null || !targetData.isCharacterCreated()) return;
-        if (targetData.getCharacterClass() != com.dndmod.dndmod.character.CharacterClass.CLERIC) return;
-        if (!com.dndmod.dndmod.character.SubclassIdentifiers.TEMPEST_DOMAIN.equals(targetData.getCharacterSubclass())) return;
-        if (targetData.getLevel() < 1) return;
-        
-        if (!com.dndmod.dndmod.effect.ModEffects.canSee(targetPlayer)) {
-            return; // Player cannot see / is blind
-        }
-        
-        int lastWrathTick = targetPlayer.getPersistentData().getInt("LastWrathOfTheStormTick");
-        int currentTick = targetPlayer.tickCount;
-        if (lastWrathTick != 0 && (currentTick - lastWrathTick) < 120) {
-            return; // Cooldown 6 seconds
-        }
-        
-        int wisMod = targetData.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
-        int maxCharges = Math.max(1, wisMod);
-        int spentCharges = targetPlayer.getPersistentData().getInt("WrathOfTheStormSpentCharges");
-        if (spentCharges >= maxCharges) {
-            return; // Out of charges
-        }
-        
-        // Consume charge and update cooldown
-        targetPlayer.getPersistentData().putInt("WrathOfTheStormSpentCharges", spentCharges + 1);
-        targetPlayer.getPersistentData().putInt("LastWrathOfTheStormTick", currentTick);
-        
-        int dc = 8 + wisMod + targetData.getProficiencyBonus();
-        boolean saveSucceeded = false;
-        String rollFormatted = "";
-        int saveValue = 0;
-        int attackerDexMod = 0;
-        
-        if (attacker instanceof ServerPlayer attackerPlayer) {
-            CharacterData attackerData = CharacterCapability.getCharacterData(attackerPlayer);
-            if (attackerData != null) {
-                com.dndmod.dndmod.weapon.D20RollResult saveRollResult = WeaponManager
-                        .rollSavingThrow(attackerPlayer, com.dndmod.dndmod.character.AbilityType.DEXTERITY, DamageType.THUNDER, false, dc);
-                int saveRoll = saveRollResult.getFinalRoll();
-                rollFormatted = saveRollResult.getFormattedRolls();
-                attackerDexMod = attackerData.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.DEXTERITY);
-                int attackerProfBonus = attackerData.hasProficiency(com.dndmod.dndmod.character.Skill.DEXTERITY_SAVE)
-                        ? attackerData.getProficiencyBonus() : 0;
-                saveValue = saveRoll + attackerDexMod + attackerProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess()
-                        || (!saveRollResult.isCritFailure() && saveValue >= dc);
-                WeaponManager.syncSavingThrow(attackerPlayer, saveRollResult, saveValue, saveSucceeded);
-            }
-        } else {
-            int saveRoll = WeaponManager.roll(20);
-            rollFormatted = String.valueOf(saveRoll);
-            if (saveRoll == 20) rollFormatted += " (Критический успех!)";
-            else if (saveRoll == 1) rollFormatted += " (Критический провал!)";
-
-            var mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(attacker);
-            if (mobScores != null) {
-                attackerDexMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.DEXTERITY);
-            }
-            saveValue = saveRoll + attackerDexMod;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
-        }
-        
-        int r1 = WeaponManager.roll(8);
-        int r2 = WeaponManager.roll(8);
-        int baseDmg = r1 + r2;
-        int finalDmg = saveSucceeded ? (baseDmg / 2) : baseDmg;
-        
-        com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations.calculate(attacker, DamageType.THUNDER, finalDmg);
-        float finalDealtDmg = relResult.finalDamage;
-        
-        attacker.hurt(targetPlayer.damageSources().magic(), finalDealtDmg);
-        
-        targetPlayer.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
-                
-        if (targetPlayer.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
-                    attacker.getX(), attacker.getY() + 1.0, attacker.getZ(),
-                    15, 0.2, 0.2, 0.2, 0.1);
-        }
-        
-        String logMsg = String.format("Гнев бури: %s промахнулся по %s. %s совершает спасбросок Ловкости: %s + %d (Лов) = %d vs DC %d (%s). " +
-                "Нанесено %d урона звуком (исходно: %d). Зарядов осталось: %d/%d.",
-                attacker.getName().getString(), targetPlayer.getName().getString(), attacker.getName().getString(),
-                rollFormatted, attackerDexMod, saveValue, dc, saveSucceeded ? "Успех" : "Провал",
-                (int) finalDealtDmg, baseDmg, maxCharges - (spentCharges + 1), maxCharges);
-                
-        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, targetPlayer);
-        if (attacker instanceof ServerPlayer attackerPlayer) {
-            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, attackerPlayer);
-        }
-    }
+    // БАГФИКС: Старая tryTriggerWrathOfTheStorm удалена отсюда и перенесена в ReactionManager
+    // с общим 6-секундным кулдауном реакции и корректным триггером на ПОПАДАНИЕ (вместо промаха).
 
     public static boolean isDefaultWeaponMob(net.minecraft.world.entity.Entity entity) {
         return entity instanceof net.minecraft.world.entity.monster.Bogged ||
@@ -302,109 +208,7 @@ public class CombatEventHandler {
         return false;
     }
 
-    public static boolean tryApplyWardingFlare(net.minecraft.world.entity.LivingEntity target, net.minecraft.world.entity.LivingEntity attacker, boolean isMobRoll) {
-        if (target == null || attacker == null || target.level().isClientSide()) {
-            return false;
-        }
-
-        if (attacker instanceof net.minecraft.world.entity.monster.AbstractSkeleton
-                || attacker instanceof net.minecraft.world.entity.monster.warden.Warden
-                || attacker instanceof net.minecraft.world.entity.monster.Blaze) {
-            return false;
-        }
-
-        long gameTime = target.level().getGameTime();
-
-        java.util.List<ServerPlayer> nearbyPlayers = target.level().getEntitiesOfClass(
-                ServerPlayer.class,
-                target.getBoundingBox().inflate(15.0)
-        );
-
-        for (ServerPlayer cleric : nearbyPlayers) {
-            if (cleric == attacker) {
-                continue;
-            }
-
-            CharacterData clericData = CharacterCapability.getCharacterData(cleric);
-            if (clericData == null || !clericData.isCharacterCreated()) {
-                continue;
-            }
-
-            if (!clericData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.WARDING_FLARE)) {
-                continue;
-            }
-
-            if (cleric != target) {
-                if (clericData.getLevel() < 6) {
-                    continue;
-                }
-                boolean isTargetPlayerOrPet = (target instanceof Player);
-                if (!isTargetPlayerOrPet) {
-                    if (target instanceof net.minecraft.world.entity.TamableAnimal tamed && tamed.isTame()) {
-                        isTargetPlayerOrPet = true;
-                    } else if (target.getPersistentData().getBoolean("IsRangerCompanion")) {
-                        isTargetPlayerOrPet = true;
-                    }
-                }
-                if (!isTargetPlayerOrPet) {
-                    continue;
-                }
-            }
-
-            if (!com.dndmod.dndmod.effect.ModEffects.canSee(cleric)) {
-                continue;
-            }
-
-            if (cleric.distanceTo(attacker) > 15.0) {
-                continue;
-            }
-
-            long lastUse = cleric.getPersistentData().getLong("WardingFlareLastUseTick");
-            if (gameTime - lastUse < 120 && lastUse != 0) {
-                continue;
-            }
-
-            int wisMod = clericData.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
-            int maxCharges = Math.max(1, wisMod);
-            if (!cleric.getPersistentData().contains("WardingFlareCharges")) {
-                cleric.getPersistentData().putInt("WardingFlareCharges", maxCharges);
-            }
-            int charges = cleric.getPersistentData().getInt("WardingFlareCharges");
-            if (charges <= 0) {
-                continue;
-            }
-
-            cleric.getPersistentData().putInt("WardingFlareCharges", charges - 1);
-            cleric.getPersistentData().putLong("WardingFlareLastUseTick", gameTime);
-
-            if (cleric.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.FLASH,
-                        attacker.getX(), attacker.getY() + attacker.getEyeHeight(), attacker.getZ(),
-                        1, 0, 0, 0, 0.0);
-                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.GLOW,
-                        attacker.getX(), attacker.getY() + attacker.getEyeHeight(), attacker.getZ(),
-                        20, 0.5, 0.5, 0.5, 0.1);
-            }
-            cleric.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                    net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.PLAYERS,
-                    1.0f, 1.8f);
-
-            String msg = cleric == target 
-                    ? String.format("Защищающая вспышка: %s вызывает вспышку света перед %s, давая помеху на атаку (осталось зарядов: %d/%d).", 
-                            cleric.getName().getString(), attacker.getName().getString(), charges - 1, maxCharges)
-                    : String.format("Улучшенная защищающая вспышка: %s защищает %s, вызывая вспышку перед %s (помеха на атаку, осталось зарядов: %d/%d).", 
-                            cleric.getName().getString(), target.getName().getString(), attacker.getName().getString(), charges - 1, maxCharges);
-            
-            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(msg, cleric);
-            if (target instanceof ServerPlayer sp && sp != cleric) {
-                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(msg, sp);
-            }
-
-            return true;
-        }
-
-        return false;
-    }
+    // Старая tryApplyWardingFlare перенесена в ReactionManager (единый приоритет и КД реакции 6с).
 
     public static void handleArcaneWardAbsorption(net.minecraft.world.entity.LivingEntity target, LivingIncomingDamageEvent event) {
         if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.FELL_OUT_OF_WORLD)
@@ -605,53 +409,7 @@ public class CombatEventHandler {
         }
 
         if (!target.level().isClientSide() && event.getAmount() > 0.0f) {
-            // Dampen Elements (Сдерживание стихий) Level 6 Nature Domain Cleric feature
-            com.dndmod.dndmod.weapon.DamageType dampDmgType = com.dndmod.dndmod.combat.DamageRelations.resolveDamageType(event);
-            if (dampDmgType == com.dndmod.dndmod.weapon.DamageType.ACID
-                || dampDmgType == com.dndmod.dndmod.weapon.DamageType.COLD
-                || dampDmgType == com.dndmod.dndmod.weapon.DamageType.FIRE
-                || dampDmgType == com.dndmod.dndmod.weapon.DamageType.LIGHTNING
-                || dampDmgType == com.dndmod.dndmod.weapon.DamageType.THUNDER) {
-                
-                if (target.getPersistentData().getInt("DampenElements_" + dampDmgType.name() + "_Ticks") == 0) {
-                    double radius = 15.0;
-                    java.util.List<Player> nearbyClerics = target.level().getEntitiesOfClass(
-                            Player.class,
-                            target.getBoundingBox().inflate(radius),
-                            p -> {
-                                CharacterData data = CharacterCapability.getCharacterData(p);
-                                return data != null && data.isCharacterCreated()
-                                        && data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.CLERIC
-                                        && com.dndmod.dndmod.character.SubclassIdentifiers.NATURE_DOMAIN.equals(data.getCharacterSubclass())
-                                        && data.getLevel() >= 6
-                                        && p.getPersistentData().getInt("DampenElementsCooldownTicks") == 0;
-                            }
-                    );
-                    
-                    if (!nearbyClerics.isEmpty()) {
-                        Player cleric = null;
-                        for (Player c : nearbyClerics) {
-                            if (isFriendlyTo(target, c)) {
-                                cleric = c;
-                                break;
-                            }
-                        }
-                        
-                        if (cleric != null) {
-                            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(target, "DampenElements_" + dampDmgType.name() + "_Ticks", 120);
-                            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(cleric, "DampenElementsCooldownTicks", 120);
-                            
-                            String msg = String.format("Сдерживание стихий: предоставлено сопротивление урону %s для %s.",
-                                    dampDmgType.getDisplayNameRu(), target.getName().getString());
-                            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(msg, (ServerPlayer) cleric);
-                            if (target instanceof ServerPlayer sp && sp != cleric) {
-                                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(msg, sp);
-                            }
-                        }
-                    }
-                }
-            }
-
+            // Dampen Elements перенесён в ReactionManager.resolveIncomingDamageReactions (общий КД реакции 6с).
             if (event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker && 
                 (attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED) || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PETRIFIED))) {
                 event.setCanceled(true);
@@ -1631,9 +1389,6 @@ public class CombatEventHandler {
             int attackMod = WeaponManager.getAttackModifier(player, weapon, attackerData);
 
             boolean hasDisadvantage = WeaponManager.hasDisadvantage(player, weapon, attackerData);
-            if (!hasDisadvantage && tryApplyWardingFlare(target, player, false)) {
-                hasDisadvantage = true;
-            }
             if (player.getPersistentData().getInt("ViciousMockeryTicks") > 0) {
                 hasDisadvantage = true;
                 com.dndmod.dndmod.combat.DamageRelations.setStatusTick(player, "ViciousMockeryTicks", 0);
@@ -1940,32 +1695,7 @@ public class CombatEventHandler {
                 hasDisadvantage = true;
             }
 
-            // Entropic Ward: attacker gets disadvantage
-            if (target instanceof ServerPlayer targetPlayer) {
-                CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                if (targetData != null && targetData.isCharacterCreated() &&
-                        targetData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK &&
-                        com.dndmod.dndmod.character.SubclassIdentifiers.GREAT_OLD_ONE_PATRON.equals(targetData.getCharacterSubclass()) &&
-                        targetData.getLevel() >= 6) {
-
-                    net.minecraft.nbt.CompoundTag targetNbt = targetPlayer.getPersistentData();
-                    if (!targetNbt.getBoolean("EntropicWardUsed")) {
-                        int ticks = targetPlayer.tickCount;
-                        int lastTrigger = targetNbt.getInt("EntropicWardLastDisadvantageTick");
-                        if (lastTrigger == 0 || (ticks - lastTrigger) >= 120) {
-                            hasDisadvantage = true;
-                            targetNbt.putInt("EntropicWardLastDisadvantageTick", ticks);
-                            targetNbt.putUUID("EntropicWardAttackerUuid", player.getUUID());
-                            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(
-                                    "Энтропическая опека: Нападающий получает помеху на атаку.", targetPlayer);
-                        }
-                    }
-                }
-            }
-            // Warding Flare
-            if (tryApplyWardingFlare(target, player, false)) {
-                hasDisadvantage = true;
-            }
+            // Реакции на атаку (Warding Flare, Entropic Ward, Protection, ON_ATTACKED) перенесены в ReactionManager.resolvePreAttackReactions.
 
             // Entropic Ward: warlock gets advantage on attacker
             if (player.getPersistentData().getBoolean("EntropicWardAdvantageActive")
@@ -2013,9 +1743,10 @@ public class CombatEventHandler {
                 }
             }
 
-            if (target instanceof ServerPlayer targetSp) {
-                com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.onPlayerAttacked(
-                        targetSp, player, !(event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile));
+            var preAttackRes = com.dndmod.dndmod.combat.ReactionManager.resolvePreAttackReactions(
+                    player, target, !(event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile), hasDisadvantage);
+            if (preAttackRes.imposedDisadvantage()) {
+                hasDisadvantage = true;
             }
             var customRollMod = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.consumeAttackRollModifiers(player, target);
             if (customRollMod.hasAdvantage()) hasAdvantage = true;
@@ -2367,6 +2098,20 @@ public class CombatEventHandler {
                 }
             }
 
+            // Реакция «Благословение бога войны» союзного жреца Войны при промахе игрока.
+            if (!usedWarGodsBlessingLog && attackValue < targetAC) {
+                int wgbBonus = com.dndmod.dndmod.combat.ReactionManager.resolveAllyMissBoost(
+                        player, attackValue, targetAC, rollResult.isCritSuccess(), rollResult.isCritFailure());
+                if (wgbBonus > 0) {
+                    attackValue += wgbBonus;
+                    leftValue += wgbBonus;
+                    if (rightValue != -1) {
+                        rightValue += wgbBonus;
+                    }
+                    usedWarGodsBlessingLog = true;
+                }
+            }
+
             int finalDamage = (int) event.getAmount();
             boolean hit;
             if (rollResult.isCritSuccess()) {
@@ -2374,64 +2119,10 @@ public class CombatEventHandler {
             } else if (rollResult.isCritFailure()) {
                 hit = false;
             } else {
-                if (attackValue >= targetAC) {
-                    attackValue = applyCuttingWords(player, target, attackValue, targetAC, false);
-                }
-                if (attackValue >= targetAC && target.getPersistentData().contains("CombatInspirationDice")) {
-                    long expiry = target.getPersistentData().getLong("CombatInspirationExpiry");
-                    if (target.level().getGameTime() <= expiry) {
-                        int combatInspDice = target.getPersistentData().getInt("CombatInspirationDice");
-                        int rolledInsp = com.dndmod.dndmod.weapon.WeaponManager.roll(combatInspDice);
-                        int oldAC = targetAC;
-                        targetAC += rolledInsp;
-
-                        // Spent log
-                        String logMsg = target.getName().getString() + " потратил Боевое вдохновение и добавил "
-                                + rolledInsp + " (1d" + combatInspDice + ") к КД (КД: " + oldAC + " -> " + targetAC
-                                + ").";
-                        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, player);
-                        if (target instanceof ServerPlayer spTarget) {
-                            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, spTarget);
-                        }
-
-                        // Clean NBT and sync
-                        target.getPersistentData().remove("CombatInspirationDice");
-                        target.getPersistentData().remove("CombatInspirationCaster");
-                        target.getPersistentData().remove("CombatInspirationExpiry");
-
-                        if (target instanceof ServerPlayer spTarget) {
-                            var targetData = CharacterCapability.getCharacterData(spTarget);
-                            if (targetData != null) {
-                                targetData.setCombatInspirationDice(0);
-                                PacketDistributor.sendToPlayer(spTarget,
-                                        com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-                            }
-                        }
-
-                        // Clear active target on caster
-                        java.util.UUID casterUuid = target.getPersistentData().getUUID("CombatInspirationCaster");
-                        if (casterUuid != null) {
-                            ServerPlayer casterPlayer = target.level().getServer().getPlayerList()
-                                    .getPlayer(casterUuid);
-                            if (casterPlayer != null) {
-                                casterPlayer.getPersistentData().remove("ActiveInspirationTarget");
-                            }
-                        }
-                    } else {
-                        // Expired, clear silently
-                        target.getPersistentData().remove("CombatInspirationDice");
-                        target.getPersistentData().remove("CombatInspirationCaster");
-                        target.getPersistentData().remove("CombatInspirationExpiry");
-                        if (target instanceof ServerPlayer spTarget) {
-                            var targetData = CharacterCapability.getCharacterData(spTarget);
-                            if (targetData != null) {
-                                targetData.setCombatInspirationDice(0);
-                                PacketDistributor.sendToPlayer(spTarget,
-                                        com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-                            }
-                        }
-                    }
-                }
+                var postRoll = com.dndmod.dndmod.combat.ReactionManager.resolvePostRollHitReactions(
+                        player, target, attackValue, targetAC, false);
+                attackValue = postRoll.attackValue();
+                targetAC = postRoll.targetAC();
                 hit = (attackValue >= targetAC);
             }
 
@@ -2451,7 +2142,8 @@ public class CombatEventHandler {
             }
 
             if (!hit && target instanceof ServerPlayer targetPlayer) {
-                tryTriggerWrathOfTheStorm(targetPlayer, player, event.getSource());
+                // БАГФИКС: Ранее Гнев бури (Wrath of the Storm) ошибочно вызывался здесь при промахе (if (!hit)).
+                // По правилам D&D 5e он срабатывает при попадании и теперь обрабатывается в ReactionManager.resolveIncomingDamageReactions.
                 net.minecraft.nbt.CompoundTag targetNbt = targetPlayer.getPersistentData();
                 if (targetNbt.getInt("EntropicWardLastDisadvantageTick") == targetPlayer.tickCount &&
                         player.getUUID().equals(targetNbt.getUUID("EntropicWardAttackerUuid"))) {
@@ -3442,213 +3134,9 @@ public class CombatEventHandler {
                 com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logEntry, player);
                 if (target instanceof ServerPlayer targetPlayer) {
                     com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logEntry, targetPlayer);
-
-                    ItemStack targetHeldItem = targetPlayer.getInventory().getSelected();
-                    String targetManeuverId = "";
-                    if (targetHeldItem.is(com.dndmod.dndmod.item.ModItems.BATTLE_MANEUVER.get())) {
-                        net.minecraft.world.item.component.CustomData customData = targetHeldItem
-                                .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                        targetManeuverId = (customData != null) ? customData.copyTag().getString("ManeuverId") : "";
-                    }
-
-                    if ("riposte".equals(targetManeuverId) && event.getSource().getDirectEntity() == player
-                            && player != null) {
-                        CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                        if (targetData != null && targetData.isCharacterCreated()
-                                && targetData.getClassResourceCharges() > 0) {
-                            int targetActiveLayout = HotbarLayoutManager.getActiveLayout(targetPlayer);
-                            boolean isRiposteLayoutOnCooldown = false;
-                            if (targetActiveLayout == 1
-                                    && targetPlayer.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-                                isRiposteLayoutOnCooldown = true;
-                            } else if (targetActiveLayout == 2
-                                    && targetPlayer.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
-                                isRiposteLayoutOnCooldown = true;
-                            }
-
-                            if (!isRiposteLayoutOnCooldown) {
-                                if (targetActiveLayout == 1) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                                    int cd2 = targetPlayer.getPersistentData().getInt("DndLayout2Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-                                } else if (targetActiveLayout == 2) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                                    int cd1 = targetPlayer.getPersistentData().getInt("DndLayout1Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
-                                }
-
-                                ItemStack rightHandWeapon = getActualCombatWeapon(targetPlayer, targetHeldItem);
-                                boolean riposteUsesStrength = true;
-                                if (!rightHandWeapon.isEmpty()) {
-                                    com.dndmod.dndmod.weapon.WeaponProperties riposteProps = com.dndmod.dndmod.weapon.WeaponStatsRegistry
-                                            .getStats(rightHandWeapon.getItem());
-                                    if (riposteProps != null
-                                            && riposteProps.hasTrait(com.dndmod.dndmod.weapon.WeaponTrait.FINESSE)) {
-                                        riposteUsesStrength = false;
-                                    }
-                                }
-
-                                boolean hasAdv = false;
-                                boolean hasDis = false;
-                                if (targetPlayer.getPersistentData().getBoolean("EnlargedBySpell")) {
-                                    hasAdv = true;
-                                } else if (targetPlayer.getPersistentData().getBoolean("ReducedBySpell")) {
-                                    hasDis = true;
-                                }
-                                com.dndmod.dndmod.weapon.D20RollResult riposteRollResult = WeaponManager.rollD20(
-                                        targetPlayer,
-                                        hasDis ? com.dndmod.dndmod.weapon.RollType.DISADVANTAGE
-                                                : (hasAdv ? com.dndmod.dndmod.weapon.RollType.ADVANTAGE
-                                                        : com.dndmod.dndmod.weapon.RollType.NORMAL),
-                                        targetData
-                                                .getCharacterRace() == com.dndmod.dndmod.character.CharacterRace.HALFLING);
-
-                                int riposteImpalingLevel = 0;
-                                int ripostePowerLevel = 0;
-                                ItemEnchantments riposteEnchants = rightHandWeapon.getEnchantments();
-                                if (riposteEnchants != null) {
-                                    for (Holder<Enchantment> holder : riposteEnchants.keySet()) {
-                                        if (holder.is(Enchantments.IMPALING)) {
-                                            riposteImpalingLevel = riposteEnchants.getLevel(holder);
-                                        }
-                                        if (holder.is(Enchantments.POWER)) {
-                                            ripostePowerLevel = riposteEnchants.getLevel(holder);
-                                        }
-                                    }
-                                }
-                                int riposteImpalingReduction = 0;
-                                if (riposteImpalingLevel == 1 || riposteImpalingLevel == 2) {
-                                    riposteImpalingReduction = 1;
-                                } else if (riposteImpalingLevel == 3 || riposteImpalingLevel == 4) {
-                                    riposteImpalingReduction = 2;
-                                } else if (riposteImpalingLevel >= 5) {
-                                    riposteImpalingReduction = 3;
-                                }
-
-                                int ripostePowerReduction = 0;
-                                if (ripostePowerLevel == 1 || ripostePowerLevel == 2) {
-                                    ripostePowerReduction = 1;
-                                } else if (ripostePowerLevel == 3 || ripostePowerLevel == 4) {
-                                    ripostePowerReduction = 2;
-                                } else if (ripostePowerLevel >= 5) {
-                                    ripostePowerReduction = 3;
-                                }
-
-                                boolean riposteHasChampionFeature = targetData.hasFeature(
-                                        com.dndmod.dndmod.character.ClassFeatureType.IMPROVED_CRITICAL_HITS);
-                                int riposteTotalReduction = (riposteHasChampionFeature ? 1 : 0)
-                                        + riposteImpalingReduction + ripostePowerReduction;
-
-                                if (riposteTotalReduction > 0
-                                        && riposteRollResult.checkImprovedCritical(riposteTotalReduction)) {
-                                    riposteRollResult = riposteRollResult.withCritSuccess(true);
-                                }
-
-                                int riposteRoll = riposteRollResult.getFinalRoll();
-                                int profBonusLocal = 0;
-                                if (com.dndmod.dndmod.item.WeaponRegistry.isProficient(targetPlayer, targetData.getCharacterClass(), rightHandWeapon.getItem())) {
-                                    profBonusLocal = com.dndmod.dndmod.character.AbilityScores.getProficiencyBonus(targetData.getLevel());
-                                }
-                                int attackModLocal = com.dndmod.dndmod.weapon.WeaponManager
-                                        .getAttackModifier(targetPlayer, rightHandWeapon, targetData);
-                                int riposteAttackValue = riposteRoll + profBonusLocal + attackModLocal;
-
-                                int attackerAC = 10;
-                                if (player instanceof Player attackerPlayer) {
-                                    CharacterData attackerDataLocal = CharacterCapability
-                                            .getCharacterData(attackerPlayer);
-                                    int attackerDexMod = attackerDataLocal != null
-                                            ? attackerDataLocal.getAbilityModifier(AbilityType.DEXTERITY)
-                                            : 0;
-                                    attackerAC = CombatSystem.calculateAC(attackerPlayer, attackerDexMod);
-                                } else {
-                                    com.dndmod.dndmod.character.MobAbilityScores riposteMobScores = com.dndmod.dndmod.character.MobStats
-                                            .getMobScores(player);
-                                    if (riposteMobScores != null) {
-                                        attackerAC = riposteMobScores.getArmorClass();
-                                    } else {
-                                        attackerAC = 10 + player.getArmorValue();
-                                    }
-                                }
-
-                                boolean riposteHit = false;
-                                if (riposteRollResult.isCritSuccess()) {
-                                    riposteHit = true;
-                                } else if (riposteRollResult.isCritFailure()) {
-                                    riposteHit = false;
-                                } else {
-                                    riposteHit = (riposteAttackValue >= attackerAC);
-                                }
-
-                                String riposteLogMsg = "";
-                                if (riposteHit) {
-                                    int charges = targetData.getClassResourceCharges();
-                                    targetData.setClassResourceCharges(charges - 1);
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-
-                                    int dieSize = targetData.getNextSuperiorityDieSize();
-                                    if (dieSize <= 0)
-                                        dieSize = 8;
-                                    int extraDmg = WeaponManager.roll(dieSize);
-                                    if (riposteRollResult.isCritSuccess()) {
-                                        extraDmg += WeaponManager.roll(dieSize);
-                                    }
-
-                                    int baseDmg = 1;
-                                    com.dndmod.dndmod.weapon.WeaponProperties riposteProps = com.dndmod.dndmod.weapon.WeaponStatsRegistry
-                                            .getStats(rightHandWeapon.getItem());
-                                    if (riposteProps != null) {
-                                        com.dndmod.dndmod.weapon.DamageFormula riposteFormula = riposteProps
-                                                .getPrimaryDamage();
-                                        if (riposteFormula != null) {
-                                            int count = riposteFormula.getDiceCount();
-                                            int sides = riposteFormula.getDiceSides();
-                                            int rolledWeaponVal = 0;
-                                            for (int i = 0; i < count; i++) {
-                                                rolledWeaponVal += WeaponManager.roll(sides);
-                                            }
-                                            if (riposteRollResult.isCritSuccess()) {
-                                                for (int i = 0; i < count; i++) {
-                                                    rolledWeaponVal += WeaponManager.roll(sides);
-                                                }
-                                            }
-                                            baseDmg = rolledWeaponVal;
-                                        }
-                                    }
-                                    int strOrDexMod = riposteUsesStrength
-                                            ? targetData.getAbilityModifier(AbilityType.STRENGTH)
-                                            : targetData.getAbilityModifier(AbilityType.DEXTERITY);
-                                    int rawDmg = Math.max(1, baseDmg + strOrDexMod + extraDmg);
-
-                                    com.dndmod.dndmod.weapon.DamageType riposteDmgType = com.dndmod.dndmod.weapon.DamageType
-                                            .getItemDamageType(rightHandWeapon);
-                                    com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
-                                            .calculate(player, riposteDmgType, rawDmg);
-                                    float finalDmg = relResult.finalDamage;
-
-                                    player.hurt(targetPlayer.damageSources().playerAttack(targetPlayer), finalDmg);
-
-                                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                                            net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT,
-                                            net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
-
-                                    riposteLogMsg = "Ответный удар: Вы попали по " + player.getName().getString()
-                                            + " (исходный бросок атаки: " + riposteAttackValue + " vs КД " + attackerAC
-                                            + " -> попадание). Потрачена кость превосходства. Нанесено " + rawDmg + " ("
-                                            + riposteDmgType.getDisplayNameRu() + ") урона (включая " + extraDmg
-                                            + " от кости превосходства).";
-                                } else {
-                                    riposteLogMsg = "Ответный удар: Вы промахнулись по " + player.getName().getString()
-                                            + " (исходный бросок атаки: " + riposteAttackValue + " vs КД " + attackerAC
-                                            + " -> промах). Кость превосходства не потрачена.";
-                                }
-                                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(riposteLogMsg, targetPlayer);
-                            }
-                        }
-                    }
+                    com.dndmod.dndmod.combat.ReactionManager.resolveOnMissReactions(
+                            targetPlayer, player, event.getSource().getDirectEntity() == player,
+                            targetPlayer.getInventory().getSelected());
                 }
             } else {
                 target.getPersistentData().putBoolean("LastAttackWasCritical", isCritical);
@@ -4182,71 +3670,7 @@ public class CombatEventHandler {
                     }
                 }
 
-                if (target instanceof ServerPlayer targetPlayer && player != targetPlayer) {
-                    ItemStack targetHeldItem = targetPlayer.getInventory().getSelected();
-                    String targetManeuverId = "";
-                    if (targetHeldItem.is(com.dndmod.dndmod.item.ModItems.BATTLE_MANEUVER.get())) {
-                        net.minecraft.world.item.component.CustomData customData = targetHeldItem
-                                .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                        targetManeuverId = (customData != null) ? customData.copyTag().getString("ManeuverId") : "";
-                    }
-
-                    if ("parry".equals(targetManeuverId) && event.getSource().getDirectEntity() == player) {
-                        CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                        if (targetData != null && targetData.isCharacterCreated()
-                                && targetData.getClassResourceCharges() > 0) {
-                            int targetActiveLayout = HotbarLayoutManager.getActiveLayout(targetPlayer);
-                            boolean isParryLayoutOnCooldown = false;
-                            if (targetActiveLayout == 1
-                                    && targetPlayer.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-                                isParryLayoutOnCooldown = true;
-                            } else if (targetActiveLayout == 2
-                                    && targetPlayer.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
-                                isParryLayoutOnCooldown = true;
-                            }
-
-                            if (!isParryLayoutOnCooldown) {
-                                if (targetActiveLayout == 1) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                                    int cd2 = targetPlayer.getPersistentData().getInt("DndLayout2Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-                                } else if (targetActiveLayout == 2) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                                    int cd1 = targetPlayer.getPersistentData().getInt("DndLayout1Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
-                                }
-
-                                int charges = targetData.getClassResourceCharges();
-                                targetData.setClassResourceCharges(charges - 1);
-                                PacketDistributor.sendToPlayer(targetPlayer,
-                                        com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-
-                                int dieSize = targetData.getNextSuperiorityDieSize();
-                                if (dieSize <= 0)
-                                    dieSize = 8;
-                                int dexMod = targetData.getAbilityModifier(AbilityType.DEXTERITY);
-                                int parryRoll = WeaponManager.roll(dieSize);
-                                int reduction = parryRoll + dexMod;
-
-                                int originalDamage = appliedDamage;
-                                appliedDamage = Math.max(0, appliedDamage - reduction);
-
-                                String parryLogMsg = "Парирование: Потрачена кость превосходства. Урон уменьшен на "
-                                        + reduction + " (1d" + dieSize + ": " + parryRoll + " + Ловкость: " + dexMod
-                                        + "). Исходный урон: " + originalDamage + " -> Получено: " + appliedDamage
-                                        + ".";
-                                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(parryLogMsg, targetPlayer);
-
-                                targetPlayer.level().playSound(null, targetPlayer.getX(), targetPlayer.getY(),
-                                        targetPlayer.getZ(),
-                                        net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
-                                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
-                            }
-                        }
-                    }
-                }
+                // Реакция «Парирование» (parry) перенесена в ReactionManager.resolveIncomingDamageReactions.
 
                 event.setAmount((float) appliedDamage);
                 relationsApplied = true;
@@ -5597,35 +5021,7 @@ public class CombatEventHandler {
                 }
             }
 
-            boolean isValidTarget = (target instanceof ServerPlayer) || isPet;
-            if (isValidTarget) {
-                double radius = 5.0;
-                net.minecraft.world.phys.AABB aabb = target.getBoundingBox().inflate(radius);
-                java.util.List<ServerPlayer> nearbyPlayers = target.level().getEntitiesOfClass(ServerPlayer.class,
-                        aabb);
-
-                long currentTime = target.level().getGameTime();
-                for (ServerPlayer protector : nearbyPlayers) {
-                    if (protector == target)
-                        continue; // Cannot protect yourself
-
-                    CharacterData protData = CharacterCapability.getCharacterData(protector);
-                    if (protData.isCharacterCreated()
-                            && protData.hasFightingStyle(com.dndmod.dndmod.character.FightingStyle.PROTECTION)) {
-                        boolean hasShield = protector
-                                .isHolding(stack -> stack.is(net.minecraft.world.item.Items.SHIELD));
-                        if (hasShield) {
-                            long lastUse = protector.getPersistentData().getLong("LastProtectionTime");
-                            if (currentTime - lastUse >= 120) { // 6 seconds = 120 ticks
-                                activeProtector = protector;
-                                isProtectionApplied = true;
-                                protector.getPersistentData().putLong("LastProtectionTime", currentTime);
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
+            // Реакции Protection / Warding Flare / Entropic Ward обрабатываются в ReactionManager.resolvePreAttackReactions ниже.
 
             com.dndmod.dndmod.weapon.RollType rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
             long distractedExpiry = target.getPersistentData().getLong("DistractingStrikeExpiry");
@@ -5699,33 +5095,11 @@ public class CombatEventHandler {
                         rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
                     } else if (hasDisadvThisMobRoll) {
                         rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
-                    } else if (tryApplyWardingFlare(target, attacker, true)) {
-                        rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
                     } else if (attacker.getPersistentData().getInt("ChillTouchDisadv_" + target.getUUID().toString()) > 0) {
                         // ФИКС БАГА: Эффект Леденящего прикосновения должен накладывать помеху на атаки нежити по кастеру.
                         // ПРИЧИНА БАГА: Старая логика расчета броска атаки мобов не знала об эффекте ChillTouchDisadv_.
                         // РЕШЕНИЕ: Если у атакующего моба есть тег ChillTouchDisadv_[UUID_защитника] > 0, устанавливаем помеху (DISADVANTAGE).
                         rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
-                    } else if (target instanceof ServerPlayer targetPlayer) {
-                        CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                        if (targetData != null && targetData.isCharacterCreated() &&
-                                targetData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK &&
-                                com.dndmod.dndmod.character.SubclassIdentifiers.GREAT_OLD_ONE_PATRON.equals(targetData.getCharacterSubclass()) &&
-                                targetData.getLevel() >= 6) {
-
-                            net.minecraft.nbt.CompoundTag targetNbt = targetPlayer.getPersistentData();
-                            if (!targetNbt.getBoolean("EntropicWardUsed")) {
-                                int ticks = targetPlayer.tickCount;
-                                int lastTrigger = targetNbt.getInt("EntropicWardLastDisadvantageTick");
-                                if (lastTrigger == 0 || (ticks - lastTrigger) >= 120) {
-                                    rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
-                                    targetNbt.putInt("EntropicWardLastDisadvantageTick", ticks);
-                                    targetNbt.putUUID("EntropicWardAttackerUuid", attacker.getUUID());
-                                    com.dndmod.dndmod.combat.CombatLogManager.logAndSync(
-                                            "Энтропическая опека: Нападающий получает помеху на атаку.", targetPlayer);
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -5747,9 +5121,19 @@ public class CombatEventHandler {
                 }
             }
 
-            if (target instanceof ServerPlayer targetSp) {
-                com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.onPlayerAttacked(
-                        targetSp, attacker, event.getSource().getDirectEntity() == attacker);
+            var preAttackRes = com.dndmod.dndmod.combat.ReactionManager.resolvePreAttackReactions(
+                    attacker, target, event.getSource().getDirectEntity() == attacker,
+                    rollType == com.dndmod.dndmod.weapon.RollType.DISADVANTAGE);
+            if (preAttackRes.imposedDisadvantage()) {
+                if ("protection".equals(preAttackRes.reactionId())) {
+                    isProtectionApplied = true;
+                    activeProtector = preAttackRes.protector();
+                }
+                if (rollType == com.dndmod.dndmod.weapon.RollType.ADVANTAGE) {
+                    rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
+                } else {
+                    rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
+                }
             }
             rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(attacker, target, rollType);
 
@@ -5791,63 +5175,10 @@ public class CombatEventHandler {
             } else if (rollResult.isCritFailure()) {
                 hit = false;
             } else {
-                if (attackValue >= targetAC) {
-                    attackValue = applyCuttingWords(attacker, target, attackValue, targetAC, false);
-                }
-                if (attackValue >= targetAC && target.getPersistentData().contains("CombatInspirationDice")) {
-                    long expiry = target.getPersistentData().getLong("CombatInspirationExpiry");
-                    if (target.level().getGameTime() <= expiry) {
-                        int combatInspDice = target.getPersistentData().getInt("CombatInspirationDice");
-                        int rolledInsp = com.dndmod.dndmod.weapon.WeaponManager.roll(combatInspDice);
-                        int oldAC = targetAC;
-                        targetAC += rolledInsp;
-
-                        // Spent log
-                        String logMsg = target.getName().getString() + " потратил Боевое вдохновение и добавил "
-                                + rolledInsp + " (1d" + combatInspDice + ") к КД (КД: " + oldAC + " -> " + targetAC
-                                + ").";
-                        if (target instanceof ServerPlayer spTarget) {
-                            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, spTarget);
-                        }
-
-                        // Clean NBT and sync
-                        target.getPersistentData().remove("CombatInspirationDice");
-                        target.getPersistentData().remove("CombatInspirationCaster");
-                        target.getPersistentData().remove("CombatInspirationExpiry");
-
-                        if (target instanceof ServerPlayer spTarget) {
-                            var targetData = CharacterCapability.getCharacterData(spTarget);
-                            if (targetData != null) {
-                                targetData.setCombatInspirationDice(0);
-                                PacketDistributor.sendToPlayer(spTarget,
-                                        com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-                            }
-                        }
-
-                        // Clear active target on caster
-                        java.util.UUID casterUuid = target.getPersistentData().getUUID("CombatInspirationCaster");
-                        if (casterUuid != null) {
-                            ServerPlayer casterPlayer = target.level().getServer().getPlayerList()
-                                    .getPlayer(casterUuid);
-                            if (casterPlayer != null) {
-                                casterPlayer.getPersistentData().remove("ActiveInspirationTarget");
-                            }
-                        }
-                    } else {
-                        // Expired, clear silently
-                        target.getPersistentData().remove("CombatInspirationDice");
-                        target.getPersistentData().remove("CombatInspirationCaster");
-                        target.getPersistentData().remove("CombatInspirationExpiry");
-                        if (target instanceof ServerPlayer spTarget) {
-                            var targetData = CharacterCapability.getCharacterData(spTarget);
-                            if (targetData != null) {
-                                targetData.setCombatInspirationDice(0);
-                                PacketDistributor.sendToPlayer(spTarget,
-                                        com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-                            }
-                        }
-                    }
-                }
+                var postRoll = com.dndmod.dndmod.combat.ReactionManager.resolvePostRollHitReactions(
+                        attacker, target, attackValue, targetAC, false);
+                attackValue = postRoll.attackValue();
+                targetAC = postRoll.targetAC();
                 hit = (attackValue >= targetAC);
             }
 
@@ -5869,32 +5200,7 @@ public class CombatEventHandler {
             String attackerName = attacker.getName().getString();
             String targetName = target.getName().getString();
 
-            if (target instanceof ServerPlayer targetPlayer) {
-                CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                if (targetData.isCharacterCreated() && targetData.hasSubclassOption("giant_slayer") && com.dndmod.dndmod.effect.ModEffects.canSee(targetPlayer)) {
-                    com.dndmod.dndmod.character.CreatureSize size = com.dndmod.dndmod.character.CreatureSize
-                            .get(attacker);
-                    if (size == com.dndmod.dndmod.character.CreatureSize.LARGE ||
-                            size == com.dndmod.dndmod.character.CreatureSize.HUGE ||
-                            size == com.dndmod.dndmod.character.CreatureSize.GARGANTUAN) {
-
-                        double dist = targetPlayer.distanceTo(attacker);
-                        if (dist <= 4.0) {
-                            long currTime = targetPlayer.level().getGameTime();
-                            long lastUse = targetPlayer.getPersistentData().getLong("LastGiantSlayerTime");
-                            if (currTime - lastUse >= 120) { // 6 seconds cooldown
-                                targetPlayer.getPersistentData().putLong("LastGiantSlayerTime", currTime);
-                                String logMsg = "Реакция: Убийца великанов активирован против "
-                                        + attacker.getName().getString();
-                                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, targetPlayer);
-                                targetPlayer.getPersistentData().putBoolean("IsBonusAttack", true);
-                                attacker.hurt(targetPlayer.damageSources().playerAttack(targetPlayer), 1.0F);
-                                targetPlayer.getPersistentData().remove("IsBonusAttack");
-                            }
-                        }
-                    }
-                }
-            }
+            // Реакция «Убийца великанов» перенесена в ReactionManager (resolveOnMissReactions / resolveIncomingDamageReactions).
 
             int damage = 1;
             String damageFormulaStr = "1d1";
@@ -6435,218 +5741,11 @@ public class CombatEventHandler {
                 }
 
                 if (target instanceof ServerPlayer targetPlayer) {
-                    tryTriggerWrathOfTheStorm(targetPlayer, attacker, event.getSource());
+                    // БАГФИКС: Гнев бури убран из ветки промаха (теперь срабатывает при попадании в ReactionManager.resolveIncomingDamageReactions).
                     com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logEntry, targetPlayer);
-
-                    ItemStack targetHeldItem = targetPlayer.getInventory().getSelected();
-                    String targetManeuverId = "";
-                    if (targetHeldItem.is(com.dndmod.dndmod.item.ModItems.BATTLE_MANEUVER.get())) {
-                        net.minecraft.world.item.component.CustomData customData = targetHeldItem
-                                .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                        targetManeuverId = (customData != null) ? customData.copyTag().getString("ManeuverId") : "";
-                    }
-
-                    if ("riposte".equals(targetManeuverId) && event.getSource().getDirectEntity() == attacker
-                            && attacker != null) {
-                        CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                        if (targetData != null && targetData.isCharacterCreated()
-                                && targetData.getClassResourceCharges() > 0) {
-                            int targetActiveLayout = HotbarLayoutManager.getActiveLayout(targetPlayer);
-                            boolean isRiposteLayoutOnCooldown = false;
-                            if (targetActiveLayout == 1
-                                    && targetPlayer.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-                                isRiposteLayoutOnCooldown = true;
-                            } else if (targetActiveLayout == 2
-                                    && targetPlayer.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
-                                isRiposteLayoutOnCooldown = true;
-                            }
-
-                            if (!isRiposteLayoutOnCooldown) {
-                                if (targetActiveLayout == 1) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                                    int cd2 = targetPlayer.getPersistentData().getInt("DndLayout2Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-                                } else if (targetActiveLayout == 2) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                                    int cd1 = targetPlayer.getPersistentData().getInt("DndLayout1Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
-                                }
-
-                                ItemStack rightHandWeapon = getActualCombatWeapon(targetPlayer, targetHeldItem);
-                                boolean riposteUsesStrength = true;
-                                if (!rightHandWeapon.isEmpty()) {
-                                    com.dndmod.dndmod.weapon.WeaponProperties riposteProps = com.dndmod.dndmod.weapon.WeaponStatsRegistry
-                                            .getStats(rightHandWeapon.getItem());
-                                    if (riposteProps != null
-                                            && riposteProps.hasTrait(com.dndmod.dndmod.weapon.WeaponTrait.FINESSE)) {
-                                        riposteUsesStrength = false;
-                                    }
-                                }
-
-                                boolean hasAdv = false;
-                                boolean hasDis = false;
-                                if (targetPlayer.getPersistentData().getBoolean("EnlargedBySpell")) {
-                                    hasAdv = true;
-                                } else if (targetPlayer.getPersistentData().getBoolean("ReducedBySpell")) {
-                                    hasDis = true;
-                                }
-                                com.dndmod.dndmod.weapon.D20RollResult riposteRollResult = WeaponManager.rollD20(
-                                        hasDis ? com.dndmod.dndmod.weapon.RollType.DISADVANTAGE
-                                                : (hasAdv ? com.dndmod.dndmod.weapon.RollType.ADVANTAGE
-                                                        : com.dndmod.dndmod.weapon.RollType.NORMAL),
-                                        targetData
-                                                .getCharacterRace() == com.dndmod.dndmod.character.CharacterRace.HALFLING);
-
-                                int riposteImpalingLevel = 0;
-                                int ripostePowerLevel = 0;
-                                int riposteSharpnessLevel = 0;
-                                ItemEnchantments riposteEnchants = rightHandWeapon.getEnchantments();
-                                if (riposteEnchants != null) {
-                                    for (Holder<Enchantment> holder : riposteEnchants.keySet()) {
-                                        if (holder.is(Enchantments.IMPALING)) {
-                                            riposteImpalingLevel = riposteEnchants.getLevel(holder);
-                                        }
-                                        if (holder.is(Enchantments.POWER)) {
-                                            ripostePowerLevel = riposteEnchants.getLevel(holder);
-                                        }
-                                        if (holder.is(Enchantments.SHARPNESS)) {
-                                            riposteSharpnessLevel = riposteEnchants.getLevel(holder);
-                                        }
-                                    }
-                                }
-                                int riposteImpalingReduction = 0;
-                                if (riposteImpalingLevel == 1 || riposteImpalingLevel == 2) {
-                                    riposteImpalingReduction = 1;
-                                } else if (riposteImpalingLevel == 3 || riposteImpalingLevel == 4) {
-                                    riposteImpalingReduction = 2;
-                                } else if (riposteImpalingLevel >= 5) {
-                                    riposteImpalingReduction = 3;
-                                }
-
-                                int ripostePowerReduction = 0;
-                                if (ripostePowerLevel == 1 || ripostePowerLevel == 2) {
-                                    ripostePowerReduction = 1;
-                                } else if (ripostePowerLevel == 3 || ripostePowerLevel == 4) {
-                                    ripostePowerReduction = 2;
-                                } else if (ripostePowerLevel >= 5) {
-                                    ripostePowerReduction = 3;
-                                }
-
-                                int riposteSharpnessReduction = 0;
-                                if (riposteSharpnessLevel == 1 || riposteSharpnessLevel == 2) {
-                                    riposteSharpnessReduction = 1;
-                                } else if (riposteSharpnessLevel == 3 || riposteSharpnessLevel == 4) {
-                                    riposteSharpnessReduction = 2;
-                                } else if (riposteSharpnessLevel >= 5) {
-                                    riposteSharpnessReduction = 3;
-                                }
-
-                                boolean riposteHasChampionFeature = targetData.hasFeature(
-                                        com.dndmod.dndmod.character.ClassFeatureType.IMPROVED_CRITICAL_HITS);
-                                int riposteTotalReduction = (riposteHasChampionFeature ? 1 : 0)
-                                        + riposteImpalingReduction + ripostePowerReduction + riposteSharpnessReduction;
-
-                                if (riposteTotalReduction > 0
-                                        && riposteRollResult.checkImprovedCritical(riposteTotalReduction)) {
-                                    riposteRollResult = riposteRollResult.withCritSuccess(true);
-                                }
-
-                                int riposteRoll = riposteRollResult.getFinalRoll();
-                                int profBonusLocal = 0;
-                                if (com.dndmod.dndmod.item.WeaponRegistry.isProficient(targetPlayer, targetData.getCharacterClass(), rightHandWeapon.getItem())) {
-                                    profBonusLocal = com.dndmod.dndmod.character.AbilityScores.getProficiencyBonus(targetData.getLevel());
-                                }
-                                int attackModLocal = com.dndmod.dndmod.weapon.WeaponManager
-                                        .getAttackModifier(targetPlayer, rightHandWeapon, targetData);
-                                int riposteAttackValue = riposteRoll + profBonusLocal + attackModLocal;
-
-                                int attackerAC = 10;
-                                com.dndmod.dndmod.character.MobAbilityScores riposteMobScores = com.dndmod.dndmod.character.MobStats
-                                        .getMobScores(attacker);
-                                if (riposteMobScores != null) {
-                                    attackerAC = riposteMobScores.getArmorClass();
-                                } else {
-                                    attackerAC = 10 + attacker.getArmorValue();
-                                }
-
-                                boolean riposteHit = false;
-                                if (riposteRollResult.isCritSuccess()) {
-                                    riposteHit = true;
-                                } else if (riposteRollResult.isCritFailure()) {
-                                    riposteHit = false;
-                                } else {
-                                    riposteHit = (riposteAttackValue >= attackerAC);
-                                }
-
-                                String riposteLogMsg = "";
-                                if (riposteHit) {
-                                    int charges = targetData.getClassResourceCharges();
-                                    targetData.setClassResourceCharges(charges - 1);
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-
-                                    int dieSize = targetData.getNextSuperiorityDieSize();
-                                    if (dieSize <= 0)
-                                        dieSize = 8;
-                                    int extraDmg = WeaponManager.roll(dieSize);
-                                    if (riposteRollResult.isCritSuccess()) {
-                                        extraDmg += WeaponManager.roll(dieSize);
-                                    }
-
-                                    int baseDmg = 1;
-                                    com.dndmod.dndmod.weapon.WeaponProperties riposteProps = com.dndmod.dndmod.weapon.WeaponStatsRegistry
-                                            .getStats(rightHandWeapon.getItem());
-                                    if (riposteProps != null) {
-                                        com.dndmod.dndmod.weapon.DamageFormula riposteFormula = riposteProps
-                                                .getPrimaryDamage();
-                                        if (riposteFormula != null) {
-                                            int count = riposteFormula.getDiceCount();
-                                            int sides = riposteFormula.getDiceSides();
-                                            int rolledWeaponVal = 0;
-                                            for (int i = 0; i < count; i++) {
-                                                rolledWeaponVal += WeaponManager.roll(sides);
-                                            }
-                                            if (riposteRollResult.isCritSuccess()) {
-                                                for (int i = 0; i < count; i++) {
-                                                    rolledWeaponVal += WeaponManager.roll(sides);
-                                                }
-                                            }
-                                            baseDmg = rolledWeaponVal;
-                                        }
-                                    }
-                                    int strOrDexMod = riposteUsesStrength
-                                            ? targetData.getAbilityModifier(AbilityType.STRENGTH)
-                                            : targetData.getAbilityModifier(AbilityType.DEXTERITY);
-                                    int rawDmg = Math.max(1, baseDmg + strOrDexMod + extraDmg);
-
-                                    com.dndmod.dndmod.weapon.DamageType riposteDmgType = com.dndmod.dndmod.weapon.DamageType
-                                            .getItemDamageType(rightHandWeapon);
-                                    com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
-                                            .calculate(attacker, riposteDmgType, rawDmg);
-                                    float finalDmg = relResult.finalDamage;
-
-                                    attacker.hurt(targetPlayer.damageSources().playerAttack(targetPlayer), finalDmg);
-
-                                    attacker.level().playSound(null, attacker.getX(), attacker.getY(), attacker.getZ(),
-                                            net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT,
-                                            net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
-
-                                    riposteLogMsg = "Ответный удар: Вы попали по " + attackerName
-                                            + " (исходный бросок атаки: " + riposteAttackValue + " vs КД " + attackerAC
-                                            + " -> попадание). Потрачена кость превосходства. Нанесено " + rawDmg + " ("
-                                            + riposteDmgType.getDisplayNameRu() + ") урона (включая " + extraDmg
-                                            + " от кости превосходства).";
-                                } else {
-                                    riposteLogMsg = "Ответный удар: Вы промахнулись по " + attackerName
-                                            + " (исходный бросок атаки: " + riposteAttackValue + " vs КД " + attackerAC
-                                            + " -> промах). Кость превосходства не потрачена.";
-                                }
-                                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(riposteLogMsg, targetPlayer);
-                            }
-                        }
-                    }
+                    com.dndmod.dndmod.combat.ReactionManager.resolveOnMissReactions(
+                            targetPlayer, attacker, event.getSource().getDirectEntity() == attacker,
+                            targetPlayer.getInventory().getSelected());
                 } else if (isPet && petOwner != null) {
                     com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logEntry, petOwner);
                 }
@@ -6715,71 +5814,7 @@ public class CombatEventHandler {
                         .calculate(target, dmgType, damage, event);
                 int finalDamage = relResult.finalDamage;
 
-                if (target instanceof ServerPlayer targetPlayer) {
-                    ItemStack targetHeldItem = targetPlayer.getInventory().getSelected();
-                    String targetManeuverId = "";
-                    if (targetHeldItem.is(com.dndmod.dndmod.item.ModItems.BATTLE_MANEUVER.get())) {
-                        net.minecraft.world.item.component.CustomData customData = targetHeldItem
-                                .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                        targetManeuverId = (customData != null) ? customData.copyTag().getString("ManeuverId") : "";
-                    }
-
-                    if ("parry".equals(targetManeuverId) && event.getSource().getDirectEntity() == attacker
-                            && attacker != null) {
-                        CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
-                        if (targetData != null && targetData.isCharacterCreated()
-                                && targetData.getClassResourceCharges() > 0) {
-                            int targetActiveLayout = HotbarLayoutManager.getActiveLayout(targetPlayer);
-                            boolean isLayoutOnCooldown = false;
-                            if (targetActiveLayout == 1
-                                    && targetPlayer.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-                                isLayoutOnCooldown = true;
-                            } else if (targetActiveLayout == 2
-                                    && targetPlayer.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
-                                isLayoutOnCooldown = true;
-                            }
-
-                            if (!isLayoutOnCooldown) {
-                                if (targetActiveLayout == 1) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                                    int cd2 = targetPlayer.getPersistentData().getInt("DndLayout2Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-                                } else if (targetActiveLayout == 2) {
-                                    targetPlayer.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                                    int cd1 = targetPlayer.getPersistentData().getInt("DndLayout1Cooldown");
-                                    PacketDistributor.sendToPlayer(targetPlayer,
-                                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
-                                }
-
-                                int charges = targetData.getClassResourceCharges();
-                                targetData.setClassResourceCharges(charges - 1);
-                                PacketDistributor.sendToPlayer(targetPlayer,
-                                        com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(targetData));
-
-                                int dieSize = targetData.getNextSuperiorityDieSize();
-                                if (dieSize <= 0)
-                                    dieSize = 8;
-                                int dexMod = targetData.getAbilityModifier(AbilityType.DEXTERITY);
-                                int parryRoll = WeaponManager.roll(dieSize);
-                                int reduction = parryRoll + dexMod;
-
-                                int originalDamage = finalDamage;
-                                finalDamage = Math.max(0, finalDamage - reduction);
-
-                                String parryLogMsg = "Парирование: Потрачена кость превосходства. Урон уменьшен на "
-                                        + reduction + " (1d" + dieSize + ": " + parryRoll + " + Ловкость: " + dexMod
-                                        + "). Исходный урон: " + originalDamage + " -> Получено: " + finalDamage + ".";
-                                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(parryLogMsg, targetPlayer);
-
-                                targetPlayer.level().playSound(null, targetPlayer.getX(), targetPlayer.getY(),
-                                        targetPlayer.getZ(),
-                                        net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
-                                        net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
-                            }
-                        }
-                    }
-                }
+                // Реакция «Парирование» (parry) перенесена в ReactionManager.resolveIncomingDamageReactions.
 
                 event.setAmount((float) finalDamage);
                 relationsApplied = true;
@@ -7147,13 +6182,20 @@ public class CombatEventHandler {
             event.setAmount((float) relResult.finalDamage);
         }
 
+        if (!target.level().isClientSide() && !event.isCanceled()) {
+            int finalDmgBeforeReact = (int) event.getAmount();
+            net.minecraft.world.entity.LivingEntity reactAttacker = (event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity le && le != target) ? le : null;
+            boolean isDirectMelee = reactAttacker != null && event.getSource().getDirectEntity() == reactAttacker;
+            DamageType reactedDmgType = com.dndmod.dndmod.combat.DamageRelations.resolveDamageType(event);
+            int reactedDmg = com.dndmod.dndmod.combat.ReactionManager.resolveIncomingDamageReactions(
+                    target, reactAttacker, event.getSource(), reactedDmgType, finalDmgBeforeReact, isDirectMelee);
+            if (reactedDmg != finalDmgBeforeReact) {
+                event.setAmount((float) reactedDmg);
+            }
+        }
+
         if (target instanceof ServerPlayer targetPlayer && !event.isCanceled()) {
             int finalDmg = (int) event.getAmount();
-            int dodgedDmg = applyUncannyDodgeIfNeeded(targetPlayer, finalDmg, event.getSource().getEntity());
-            if (dodgedDmg != finalDmg) {
-                event.setAmount((float) dodgedDmg);
-                finalDmg = dodgedDmg;
-            }
 
             if (finalDmg > 0) {
                 String activeSpell = targetPlayer.getPersistentData().getString("ActiveConcentrationSpell");
@@ -7205,10 +6247,6 @@ public class CombatEventHandler {
             com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.onEntityDamaged(target);
             net.minecraft.world.entity.Entity directSource = event.getSource().getDirectEntity();
             net.minecraft.world.entity.Entity trueSource = event.getSource().getEntity();
-            if (target instanceof ServerPlayer customReactDefender && trueSource instanceof net.minecraft.world.entity.LivingEntity customReactAttacker && customReactAttacker != customReactDefender) {
-                com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.onPlayerDamaged(
-                        customReactDefender, customReactAttacker, directSource != null && directSource == trueSource);
-            }
             if (directSource != null && directSource == trueSource && trueSource instanceof net.minecraft.world.entity.LivingEntity shieldAttacker) {
                 // Проверяем наличие активного Огненного щита
                 if (target.getPersistentData().contains("FireShieldExpiry")) {
@@ -7280,50 +6318,7 @@ public class CombatEventHandler {
     }
 
 
-    public static int applyUncannyDodgeIfNeeded(ServerPlayer player, int damage,
-            net.minecraft.world.entity.Entity attacker) {
-        if (damage <= 0)
-            return damage;
-        if (attacker instanceof net.minecraft.world.entity.LivingEntity) {
-            CharacterData data = CharacterCapability.getCharacterData(player);
-            if (data.isCharacterCreated()
-                    && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.UNCANNY_DODGE)
-                    && com.dndmod.dndmod.effect.ModEffects.canSee(player)) {
-                // Calculate if the attacker is not behind using 2D horizontal dot product
-                double yawRad = player.getYRot() * Math.PI / 180.0;
-                double lookX = -Math.sin(yawRad);
-                double lookZ = Math.cos(yawRad);
-
-                double dx = attacker.getX() - player.getX();
-                double dz = attacker.getZ() - player.getZ();
-                double dist2d = Math.sqrt(dx * dx + dz * dz);
-                if (dist2d > 0) {
-                    dx /= dist2d;
-                    dz /= dist2d;
-                } else {
-                    dx = lookX;
-                    dz = lookZ;
-                }
-
-                double dot = lookX * dx + lookZ * dz;
-                if (dot >= 0) { // Not behind (front or sides)
-                    long lastDodgeTime = player.getPersistentData().getLong("LastUncannyDodgeTime");
-                    long currentTime = player.level().getGameTime();
-                    if (currentTime - lastDodgeTime >= 120) { // 120 ticks = 6 seconds
-                        player.getPersistentData().putLong("LastUncannyDodgeTime", currentTime);
-                        int halved = (int) Math.max(1, damage / 2);
-                        String logMsg = "Невероятное уклонение: урон от " + attacker.getName().getString()
-                                + " уменьшен в два раза (с " + damage + " до " + halved + ")!";
-                        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, player);
-                        ModEvents.sendNotification(player, "spell.dndmod.uncanny_dodge", "uncanny_dodge");
-                        return halved;
-                    }
-                }
-            }
-        }
-        return damage;
-    }
-
+    // Старая applyUncannyDodgeIfNeeded перенесена в ReactionManager.resolveIncomingDamageReactions.
 
     private static void handleLivingIncomingDamageDeathSaves(LivingIncomingDamageEvent event) {
         if (event.isCanceled()) {
@@ -8506,126 +7501,7 @@ public class CombatEventHandler {
     }
 
 
-    public static boolean hasCuttingWordsEquipped(ServerPlayer player) {
-        for (int i = 0; i < 9; i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(com.dndmod.dndmod.item.ModItems.CLASS_ABILITY.get())) {
-                net.minecraft.world.item.component.CustomData cd = stack
-                        .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                if (cd != null) {
-                    String abilityId = cd.copyTag().getString("AbilityId");
-                    if ("cutting_words".equals(abilityId)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    public static int applyCuttingWords(net.minecraft.world.entity.LivingEntity attacker,
-            net.minecraft.world.entity.LivingEntity target, int attackValue, int targetAC, boolean isCritical) {
-        if (isCritical) {
-            return attackValue;
-        }
-
-        if (attacker.level().isClientSide()) {
-            return attackValue;
-        }
-
-        net.minecraft.server.level.ServerLevel serverLevel = (net.minecraft.server.level.ServerLevel) attacker.level();
-        ServerPlayer bestBard = null;
-        double bestDist = 30.0;
-
-        for (ServerPlayer other : serverLevel.players()) {
-            com.dndmod.dndmod.character.CharacterData otherData = CharacterCapability.getCharacterData(other);
-            if (otherData != null && otherData.isCharacterCreated()
-                    && otherData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.BARD
-                    && com.dndmod.dndmod.character.SubclassIdentifiers.COLLEGE_OF_LORE.equals(otherData.getCharacterSubclass()) && otherData.getLevel() >= 3) {
-                // Check layout cooldown
-                int otherLayout = HotbarLayoutManager.getActiveLayout(other);
-                boolean isLayoutOnCd = false;
-                if (otherLayout == 1 && other.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
-                    isLayoutOnCd = true;
-                } else if (otherLayout == 2 && other.getPersistentData().getInt("DndLayout2Cooldown") > 0) {
-                    isLayoutOnCd = true;
-                }
-
-                if (!isLayoutOnCd && otherData.getClassResourceCharges() > 0 && hasCuttingWordsEquipped(other)
-                        && com.dndmod.dndmod.effect.ModEffects.canSee(other)
-                        && com.dndmod.dndmod.effect.ModEffects.canHear(attacker)) {
-                    double dist = other.distanceTo(attacker);
-                    if (dist <= 30.0) {
-                        boolean validTrigger = false;
-                        if (target == other) {
-                            validTrigger = true;
-                        } else if (attacker instanceof net.minecraft.world.entity.NeutralMob) {
-                            if (target instanceof Player || target instanceof net.minecraft.world.entity.animal.Animal
-                                    || target instanceof net.minecraft.world.entity.npc.Villager) {
-                                validTrigger = true;
-                            }
-                        } else if (attacker instanceof net.minecraft.world.entity.monster.Monster) {
-                            if (!(target instanceof net.minecraft.world.entity.monster.Monster)) {
-                                validTrigger = true;
-                            }
-                        }
-
-                        if (validTrigger && dist < bestDist) {
-                            bestDist = dist;
-                            bestBard = other;
-                        }
-                    }
-                }
-            }
-        }
-
-        if (bestBard != null) {
-            com.dndmod.dndmod.character.CharacterData bardData = CharacterCapability.getCharacterData(bestBard);
-            int bardLevel = bardData.getLevel();
-            int dieSize = 6;
-            if (bardLevel >= 10) {
-                dieSize = 10;
-            } else if (bardLevel >= 5) {
-                dieSize = 8;
-            }
-
-            int rolledVal = com.dndmod.dndmod.weapon.WeaponManager.roll(dieSize);
-            int newAttackValue = attackValue - rolledVal;
-
-            bardData.setClassResourceCharges(bardData.getClassResourceCharges() - 1);
-            PacketDistributor.sendToPlayer(bestBard,
-                    com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(bardData));
-
-            // Apply layout cooldown
-            int activeLayout = HotbarLayoutManager.getActiveLayout(bestBard);
-            if (activeLayout == 1) {
-                bestBard.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                int cd2 = bestBard.getPersistentData().getInt("DndLayout2Cooldown");
-                PacketDistributor.sendToPlayer(bestBard,
-                        new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-            } else if (activeLayout == 2) {
-                bestBard.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                int cd1 = bestBard.getPersistentData().getInt("DndLayout1Cooldown");
-                PacketDistributor.sendToPlayer(bestBard,
-                        new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
-            }
-
-            String logMsg = bestBard.getName().getString() + " применил Острое словцо. Бросок атаки "
-                    + attacker.getName().getString() + " уменьшен на " + rolledVal + " (1d" + dieSize + "). Бросок: "
-                    + attackValue + " -> " + newAttackValue + " vs КД " + targetAC + ".";
-            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, bestBard);
-            if (target instanceof ServerPlayer spTarget) {
-                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, spTarget);
-            }
-            if (attacker instanceof ServerPlayer spAttacker) {
-                com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, spAttacker);
-            }
-
-            return newAttackValue;
-        }
-
-        return attackValue;
-    }
+    // Старые hasCuttingWordsEquipped / applyCuttingWords перенесены в ReactionManager.resolvePostRollHitReactions.
 
     public static boolean isWearingAccessory(net.minecraft.world.entity.player.Player player,
             net.minecraft.world.item.Item item) {
@@ -8736,24 +7612,7 @@ public class CombatEventHandler {
             if (data != null && data.isCharacterCreated()) {
                 float amt = event.getAmount();
                 if (amt > 0) {
-                    // 1. Misty Escape (Туманное исчезновение)
-                    if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK
-                            && com.dndmod.dndmod.character.SubclassIdentifiers.ARCHFEY_PATRON.equals(data.getCharacterSubclass()) && data.getLevel() >= 6) {
-                        if (!sp.getPersistentData().getBoolean("MistyEscapeUsed")) {
-                            sp.getPersistentData().putBoolean("MistyEscapeUsed", true);
-                            sp.getPersistentData().putBoolean("InvisibleBySpell", true);
-                            sp.getPersistentData().putBoolean("MistyEscapeInvisActive", true);
-                            sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                                    net.minecraft.world.effect.MobEffects.INVISIBILITY,
-                                    240, // 12 seconds
-                                    0,
-                                    false,
-                                    false,
-                                    true));
-                            com.dndmod.dndmod.combat.CombatLogManager
-                                    .logAndSync("Туманное исчезновение: Вы стали невидимым на 12 секунд.", sp);
-                        }
-                    }
+                    // 1. Misty Escape перенесено в ReactionManager.resolveIncomingDamageReactions (общий КД реакции 6с).
 
                     // 2. Fiendish Resilience (Устойчивость исчадия) - active resistance selection
                     if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK

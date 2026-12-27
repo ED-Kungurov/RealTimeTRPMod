@@ -15,8 +15,10 @@ public class ClientPacketHandler {
     public static int layout1CombatCooldown = 0;
     public static int layout1CombatMaxCooldown = 0;
     public static int layout2Cooldown = 0;
+    public static int reactionCooldown = 0;
     public static final int layout1MaxCooldown = 120;
     public static final int layout2MaxCooldown = 120;
+    public static final int reactionMaxCooldown = 120;
 
     public static void resetSessionState() {
         layout1Cooldown = 0;
@@ -24,6 +26,7 @@ public class ClientPacketHandler {
         layout1CombatCooldown = 0;
         layout1CombatMaxCooldown = 0;
         layout2Cooldown = 0;
+        reactionCooldown = 0;
         toastQueue.clear();
         toastCooldownTicks = 0;
     }
@@ -39,12 +42,18 @@ public class ClientPacketHandler {
         layout1Cooldown = packet.cd1();
         layout2Cooldown = packet.cd2();
         layout1CombatCooldown = packet.cd1Combat();
+        if (packet.reactionCd() >= 0) {
+            reactionCooldown = packet.reactionCd();
+        }
         updateLayout1DynamicMaxes(packet.cd1(), packet.cd1Combat());
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
             mc.player.getPersistentData().putInt("DndLayout1Cooldown", packet.cd1());
             mc.player.getPersistentData().putInt("DndLayout2Cooldown", packet.cd2());
             mc.player.getPersistentData().putInt("DndLayout1CombatCooldown", packet.cd1Combat());
+            if (packet.reactionCd() >= 0) {
+                mc.player.getPersistentData().putInt(com.dndmod.dndmod.combat.ReactionManager.NBT_REACTION_COOLDOWN, packet.reactionCd());
+            }
         }
     }
 
@@ -227,6 +236,10 @@ public class ClientPacketHandler {
         for (int r : packet.portentRolls()) {
             ClientCharacterData.portentRolls.add(r);
         }
+        ClientCharacterData.reactionPriorityOrder.clear();
+        ClientCharacterData.reactionPriorityOrder.addAll(packet.reactionPriorityOrder());
+        ClientCharacterData.disabledReactions.clear();
+        ClientCharacterData.disabledReactions.addAll(packet.disabledReactions());
  
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
@@ -299,6 +312,8 @@ public class ClientPacketHandler {
                 for (int r : packet.portentRolls()) {
                     clientData.getPortentRolls().add(r);
                 }
+                clientData.setReactionPriorityOrder(packet.reactionPriorityOrder());
+                clientData.setDisabledReactions(packet.disabledReactions());
             }
         }
         if (!packet.characterCreated() && mc.player != null && !(mc.screen instanceof CharacterCreationScreen)) {

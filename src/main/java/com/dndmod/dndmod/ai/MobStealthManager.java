@@ -299,27 +299,36 @@ public class MobStealthManager {
 
     /** Выполняет бросок d20 на Скрытность игрока со всеми применимыми модификаторами D&D. */
     public static int getStealthRollValue(ServerPlayer player, com.dndmod.dndmod.character.CharacterData data) {
-        com.dndmod.dndmod.weapon.RollType rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
+        // БАГФИКС: Учтены помеха на Скрытность от тяжелой брони и помеха от эффекта Отравлен с корректной отменой преимуществ.
+        // ПРИЧИНА: Ранее проверялось только невладение броней, без тяжелой брони и яда.
+        boolean hasAdv = false;
+        boolean hasDisadv = false;
         if (com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, data.getCharacterClass())) {
-            rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
+            hasDisadv = true;
+        }
+        if (com.dndmod.dndmod.item.ArmorRegistry.isWearingHeavyArmor(player)) {
+            hasDisadv = true;
+        }
+        if (player.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) {
+            hasDisadv = true;
         }
         if (player.getPersistentData().getBoolean("HasBlessingOfTheTrickster")) {
             long expiry = player.getPersistentData().getLong("BlessingOfTheTricksterExpiry");
             if (player.level().getGameTime() <= expiry) {
-                if (rollType == com.dndmod.dndmod.weapon.RollType.NORMAL) {
-                    rollType = com.dndmod.dndmod.weapon.RollType.ADVANTAGE;
-                } else if (rollType == com.dndmod.dndmod.weapon.RollType.DISADVANTAGE) {
-                    rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
-                }
+                hasAdv = true;
             }
         }
         if (player.getPersistentData().getInt("ExhaustionLevel") >= 1) {
-            if (rollType == com.dndmod.dndmod.weapon.RollType.ADVANTAGE) {
-                rollType = com.dndmod.dndmod.weapon.RollType.NORMAL;
-            } else {
-                rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
-            }
+            hasDisadv = true;
         }
+
+        com.dndmod.dndmod.weapon.RollType rollType = (hasAdv && hasDisadv)
+                ? com.dndmod.dndmod.weapon.RollType.NORMAL
+                : (hasAdv ? com.dndmod.dndmod.weapon.RollType.ADVANTAGE
+                : (hasDisadv ? com.dndmod.dndmod.weapon.RollType.DISADVANTAGE
+                : com.dndmod.dndmod.weapon.RollType.NORMAL));
+        rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomSkillModifiers(
+                player, com.dndmod.dndmod.character.Skill.STEALTH, rollType);
 
         com.dndmod.dndmod.weapon.D20RollResult rollResult = com.dndmod.dndmod.weapon.WeaponManager.rollD20(
                 player,

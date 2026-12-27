@@ -97,6 +97,63 @@ public class SpellTooltipHandler {
             }
         }
 
+        if (stack.getItem() instanceof com.dndmod.dndmod.item.WrittenSpellScrollItem) {
+            List<Component> tooltip = event.getToolTip();
+            Spell spell = com.dndmod.dndmod.item.WrittenSpellScrollItem.getStoredSpell(stack);
+            if (spell == null) {
+                tooltip.add(Component.translatable("message.dndmod.scroll_empty").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            tooltip.add(Component.empty());
+            tooltip.add(Component.translatable("tooltip.dndmod.spell_header").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            Component displayName = (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell)
+                    ? Component.literal(spell.getName())
+                    : Component.translatable("spell.dndmod." + spell.getId());
+            tooltip.add(Component.translatable("tooltip.dndmod.name_prefix").withStyle(ChatFormatting.GRAY)
+                    .append(displayName.copy().withStyle(ChatFormatting.WHITE)));
+            tooltip.add(Component.translatable("tooltip.dndmod.school_prefix").withStyle(ChatFormatting.GRAY)
+                    .append(spell.getSchool().getDisplayComponent().withStyle(ChatFormatting.WHITE)));
+            tooltip.add(Component.translatable("tooltip.dndmod.level_prefix").withStyle(ChatFormatting.GRAY)
+                    .append((spell.getLevel() == 0
+                            ? Component.translatable("tooltip.dndmod.cantrip")
+                            : Component.literal(String.valueOf(spell.getLevel()))).withStyle(ChatFormatting.WHITE)));
+            tooltip.add(Component.translatable("tooltip.dndmod.casting_time_prefix").withStyle(ChatFormatting.GRAY)
+                    .append(Component.translatable(spell.isBonusAction() ? "tooltip.dndmod.bonus_action" : "tooltip.dndmod.action").withStyle(ChatFormatting.WHITE)));
+            double rangeFeet = spell.getRangeFeet();
+            tooltip.add(Component.translatable("tooltip.dndmod.range_prefix").withStyle(ChatFormatting.GRAY)
+                    .append((rangeFeet == 0.0
+                            ? Component.translatable("tooltip.dndmod.range_self")
+                            : Component.translatable("tooltip.dndmod.range_feet_blocks", (int) rangeFeet, (int) (rangeFeet / 3)))
+                            .withStyle(ChatFormatting.WHITE)));
+            String desc = spell.getDescription();
+            if (desc != null && !desc.isEmpty()) {
+                tooltip.add(Component.translatable("tooltip.dndmod.description_prefix").withStyle(ChatFormatting.GRAY)
+                        .append(Component.literal(desc).withStyle(ChatFormatting.WHITE)));
+            }
+            tooltip.add(Component.empty());
+            net.minecraft.client.Minecraft mcScroll = net.minecraft.client.Minecraft.getInstance();
+            boolean isCreativeScroll = mcScroll.player != null && mcScroll.player.isCreative();
+            boolean alreadyKnownScroll = spell.getLevel() == 0
+                    ? com.dndmod.dndmod.client.ClientCharacterData.knownCantrips.contains(spell.getId())
+                    : com.dndmod.dndmod.client.ClientCharacterData.knownSpells.contains(spell.getId());
+            if (alreadyKnownScroll) {
+                tooltip.add(Component.translatable("tooltip.dndmod.scroll_already_known").withStyle(ChatFormatting.GREEN));
+            } else if (isCreativeScroll) {
+                tooltip.add(Component.translatable("tooltip.dndmod.scroll_can_scribe_creative").withStyle(ChatFormatting.AQUA));
+            } else if (!com.dndmod.dndmod.client.ClientCharacterData.characterCreated
+                    || com.dndmod.dndmod.client.ClientCharacterData.characterClass != com.dndmod.dndmod.character.CharacterClass.WIZARD) {
+                tooltip.add(Component.translatable("tooltip.dndmod.scroll_wizard_only").withStyle(ChatFormatting.GRAY));
+            } else if (com.dndmod.dndmod.item.WrittenSpellScrollItem.isFeatureSpell(spell)
+                    || !spell.getAllowedClasses().contains(com.dndmod.dndmod.character.CharacterClass.WIZARD)) {
+                tooltip.add(Component.translatable("tooltip.dndmod.scroll_not_wizard_spell").withStyle(ChatFormatting.RED));
+            } else if (spell.getLevel() > 0 && com.dndmod.dndmod.client.ClientCharacterData.getMaxSpellSlots(spell.getLevel()) <= 0) {
+                tooltip.add(Component.translatable("tooltip.dndmod.scroll_need_slot_level", spell.getLevel()).withStyle(ChatFormatting.RED));
+            } else {
+                tooltip.add(Component.translatable("tooltip.dndmod.scroll_can_scribe").withStyle(ChatFormatting.AQUA));
+            }
+            return;
+        }
+
         if (stack.is(ModItems.SPELL_SCROLL.get()) || stack.is(ModItems.FIREBALL_SCROLL.get()) || stack.is(ModItems.FIREBOLT_SCROLL.get()) || stack.is(ModItems.MAGIC_MISSILE_SCROLL.get()) || stack.is(ModItems.MISTY_STEP_SCROLL.get()) || stack.is(ModItems.SCORCHING_RAY_SCROLL.get())) {
             List<Component> tooltip = event.getToolTip();
             String spellId = "";

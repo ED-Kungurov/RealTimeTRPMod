@@ -175,41 +175,75 @@ public class RestSystemHandler {
             return;
         }
 
-        // Heal half of max HP, rounded up
-        float maxHp = player.getMaxHealth();
-        float healAmount = (float) Math.ceil(maxHp / 2.0f);
+        // Короткий отдых: бросаем половину Костей Хитов (1-й отдых — округление вверх, 2-й — вниз)
+        int level = Math.max(1, data.getLevel());
+        int shortRestsTaken = data.getShortRestsTaken();
+        int diceToRoll = (shortRestsTaken % 2 == 0) ? (level + 1) / 2 : level / 2;
+        int hitDie = com.dndmod.dndmod.character.CharacterRules.getHitDieSize(data.getCharacterClass());
+        int conMod = data.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.CONSTITUTION);
 
-        // Song of Rest (Песнь отдыха): Bard level 2+ within 20 blocks
-        net.minecraft.server.level.ServerLevel serverLevel = player.serverLevel();
-        ServerPlayer bestBard = null;
-        int highestBardLevel = 0;
-        if (com.dndmod.dndmod.effect.ModEffects.canHear(player)) {
-            for (ServerPlayer other : serverLevel.players()) {
-                com.dndmod.dndmod.character.CharacterData otherData = CharacterCapability.getCharacterData(other);
-                if (otherData != null && otherData.isCharacterCreated()
-                        && otherData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.BARD
-                        && otherData.getLevel() >= 2) {
-                    if (player.distanceTo(other) <= 20.0) {
-                        if (otherData.getLevel() > highestBardLevel) {
-                            highestBardLevel = otherData.getLevel();
-                            bestBard = other;
+        int hitDiceHeal = 0;
+        java.util.List<String> rollParts = new java.util.ArrayList<>();
+        for (int i = 0; i < diceToRoll; i++) {
+            int r = com.dndmod.dndmod.weapon.WeaponManager.roll(hitDie);
+            int singleHeal = Math.max(1, r + conMod);
+            hitDiceHeal += singleHeal;
+            rollParts.add(String.valueOf(r));
+        }
+
+        // Song of Rest (Песнь отдыха): Bard level 2+ within 20 blocks (срабатывает при трате Костей Хитов)
+        int songBonus = 0;
+        int songDieSize = 0;
+        if (diceToRoll > 0) {
+            net.minecraft.server.level.ServerLevel serverLevel = player.serverLevel();
+            ServerPlayer bestBard = null;
+            int highestBardLevel = 0;
+            if (com.dndmod.dndmod.effect.ModEffects.canHear(player)) {
+                for (ServerPlayer other : serverLevel.players()) {
+                    com.dndmod.dndmod.character.CharacterData otherData = CharacterCapability.getCharacterData(other);
+                    if (otherData != null && otherData.isCharacterCreated()
+                            && otherData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.BARD
+                            && otherData.getLevel() >= 2) {
+                        if (player.distanceTo(other) <= 20.0) {
+                            if (otherData.getLevel() > highestBardLevel) {
+                                highestBardLevel = otherData.getLevel();
+                                bestBard = other;
+                            }
                         }
                     }
                 }
             }
-        }
-        if (bestBard != null) {
-            int dieSize = 6;
-            if (highestBardLevel >= 10) {
-                dieSize = 10;
-            } else if (highestBardLevel >= 5) {
-                dieSize = 8;
+            if (bestBard != null) {
+                songDieSize = 6;
+                if (highestBardLevel >= 10) {
+                    songDieSize = 10;
+                } else if (highestBardLevel >= 5) {
+                    songDieSize = 8;
+                }
+                songBonus = com.dndmod.dndmod.weapon.WeaponManager.roll(songDieSize);
             }
-            int songBonus = com.dndmod.dndmod.weapon.WeaponManager.roll(dieSize);
-            healAmount += songBonus;
         }
 
-        player.heal(healAmount);
+        int totalHeal = hitDiceHeal + songBonus;
+        if (totalHeal > 0) {
+            player.heal((float) totalHeal);
+        }
+
+        if (diceToRoll > 0) {
+            String conStr = (conMod >= 0 ? "+" : "") + conMod;
+            String restLog = "Короткий отдых [" + player.getName().getString() + "]: "
+                    + diceToRoll + "d" + hitDie + " [" + String.join(", ", rollParts) + "] (ТЕЛ " + conStr + " за кость) = +"
+                    + hitDiceHeal + " ОЗ";
+            if (songBonus > 0) {
+                restLog += ", Песнь отдыха (1d" + songDieSize + "): +" + songBonus + " ОЗ";
+            }
+            restLog += ". Итого: +" + totalHeal + " ОЗ.";
+            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(restLog, player);
+        } else {
+            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(
+                    "Короткий отдых [" + player.getName().getString() + "]: Костей Хитов на этот отдых не осталось (0 ОЗ).",
+                    player);
+        }
 
         HotbarLayoutManager.getPersistedData(player).putBoolean("SecondWindUsed", false);
         HotbarLayoutManager.getPersistedData(player).putBoolean("ActionSurgeUsed", false);

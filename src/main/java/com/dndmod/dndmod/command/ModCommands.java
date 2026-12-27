@@ -71,10 +71,11 @@ public class ModCommands {
                                     // РЕШЕНИЕ: Обучение больше не сбрасывается при recreate, сохраняясь между персонажами.
                                     rootTag.putInt("DndLayout1Cooldown", 0);
                                     rootTag.putInt("DndLayout2Cooldown", 0);
+                                    rootTag.putInt("DndReactionCooldown", 0);
 
                                     PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncActiveMetamagicPacket("", 0));
-                                    PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0));
+                                    PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0, 0, 0));
                                     context.getSource().sendSuccess(() ->
                                             Component.literal("Персонаж сброшен. Создайте нового!"), false);
                                     return 1;

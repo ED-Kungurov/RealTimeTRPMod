@@ -61,6 +61,7 @@ public class ClientModEvents {
         soundMultiplier = 1.0f;
         ClientStatusEffectHandler.reset();
         ClientWildShapeRenderer.resetEntityCache();
+        ClientSpellAoEPreviewRenderer.reset();
     }
 
     public static void drawRoman(GuiGraphics guiGraphics, int level, int x, int y, int color) {

@@ -909,7 +909,11 @@ public final class ScriptExecutionEngine {
             CharacterData data = CharacterCapability.getCharacterData(sp);
             if ("INITIATIVE".equals(skillKey)) {
                 int mod = data != null ? data.getAbilityModifier(AbilityType.DEXTERITY) : 0;
-                var rr = WeaponManager.rollD20(sp, RollType.NORMAL,
+                boolean hasDisadv = sp.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                        || sp.getPersistentData().getInt("ExhaustionLevel") >= 1
+                        || (data != null && com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(sp, data.getCharacterClass()));
+                RollType rt = CustomSpellRuntimeManager.applyCustomSkillModifiers(sp, null, hasDisadv ? RollType.DISADVANTAGE : RollType.NORMAL);
+                var rr = WeaponManager.rollD20(sp, rt,
                         data != null && data.getCharacterRace() == com.dndmod.dndmod.character.CharacterRace.HALFLING,
                         0, WeaponManager.RollContext.INITIATIVE, false, AbilityType.DEXTERITY, null);
                 int total = rr.getFinalRoll() + mod;
@@ -920,7 +924,12 @@ public final class ScriptExecutionEngine {
                 AbilityType at = ScriptFormulaEvaluator.parseAbilityShort(skillKey.substring("ABILITY_".length()));
                 if (at == null) at = AbilityType.STRENGTH;
                 int mod = data != null ? data.getAbilityModifier(at) : 0;
-                var rr = WeaponManager.rollD20(sp, RollType.NORMAL,
+                boolean hasDisadv = sp.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
+                        || sp.getPersistentData().getInt("ExhaustionLevel") >= 1
+                        || (data != null && com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(sp, data.getCharacterClass())
+                        && (at == AbilityType.STRENGTH || at == AbilityType.DEXTERITY));
+                RollType rt = CustomSpellRuntimeManager.applyCustomSkillModifiers(sp, null, hasDisadv ? RollType.DISADVANTAGE : RollType.NORMAL);
+                var rr = WeaponManager.rollD20(sp, rt,
                         data != null && data.getCharacterRace() == com.dndmod.dndmod.character.CharacterRace.HALFLING,
                         0, WeaponManager.RollContext.SKILL_CHECK, false, at, null);
                 int total = rr.getFinalRoll() + mod;
@@ -1286,6 +1295,7 @@ public final class ScriptExecutionEngine {
                 int amount = Math.max(1, evalInt(ctx, resTag, "amount", 1));
                 switch (res) {
                     case "HP" -> sp.heal((float) amount);
+                    case "HUNGER", "FOOD" -> sp.getFoodData().setFoodLevel(Math.min(20, sp.getFoodData().getFoodLevel() + amount));
                     case "LAY_ON_HANDS" -> ModEvents.getPersistedData(sp).putBoolean("LayOnHandsUsed", false);
                     default -> {
                         data.setClassResourceCharges(data.getClassResourceCharges() + amount);
@@ -1741,7 +1751,13 @@ public final class ScriptExecutionEngine {
                     yield data.getCurrentSpellSlots(lvl) > 0;
                 }
                 int amt = Math.max(1, resTag.getInt("amount", 1));
-                yield data.getClassResourceCharges() >= amt;
+                String resKey = ScriptBlock.resourceKeyFromBlockType(resTag);
+                yield switch (resKey) {
+                    case "HUNGER", "FOOD" -> ctx.caster.getFoodData().getFoodLevel() >= amt;
+                    case "HP" -> ctx.caster.getHealth() > amt;
+                    case "LAY_ON_HANDS" -> !ModEvents.getPersistedData(ctx.caster).getBoolean("LayOnHandsUsed");
+                    default -> data.getClassResourceCharges() >= amt;
+                };
             }
             case "HP_BELOW_PCT" -> {
                 LivingEntity t = ctx.eventTarget != null ? ctx.eventTarget : ctx.caster;

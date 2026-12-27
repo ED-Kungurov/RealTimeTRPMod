@@ -256,13 +256,14 @@ public record CharacterCreationPacket(
             rootTag.remove("ActiveMetamagicExpiryTick");
             rootTag.putInt("DndLayout1Cooldown", 0);
             rootTag.putInt("DndLayout2Cooldown", 0);
+            rootTag.putInt("DndReactionCooldown", 0);
 
             if (player instanceof ServerPlayer serverPlayer) {
                 com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.clearAll(serverPlayer);
                 com.dndmod.dndmod.event.ModEvents.applyRacialModifiers(serverPlayer, data);
                 PacketDistributor.sendToPlayer(serverPlayer, SyncCharacterPacket.from(data));
                 PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncActiveMetamagicPacket("", 0));
-                PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0));
+                PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0, 0, 0));
                 if (data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.NATURAL_EXPLORER)) {
                     com.dndmod.dndmod.event.ModEvents.updateExploredChunk(serverPlayer, serverPlayer.chunkPosition().x, serverPlayer.chunkPosition().z);
                 }

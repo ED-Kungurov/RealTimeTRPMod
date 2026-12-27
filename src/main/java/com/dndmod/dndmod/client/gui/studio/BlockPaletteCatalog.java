@@ -127,7 +127,7 @@ public final class BlockPaletteCatalog {
     );
     private static final List<String> RESOURCES_LEGACY = List.of(
             "CLASS_RESOURCE", "CHANNEL_DIVINITY", "SUPERIORITY_DIE", "RAGE_CHARGE",
-            "WILD_SHAPE", "SORCERY_POINTS", "BARDIC_INSPIRATION", "LAY_ON_HANDS", "HP"
+            "WILD_SHAPE", "SORCERY_POINTS", "BARDIC_INSPIRATION", "LAY_ON_HANDS", "HP", "HUNGER"
     );
     private static final List<String> EVENTS = List.of(
             "WEAPON_HIT", "MELEE_HIT", "RANGED_HIT", "DAMAGE_TAKEN", "ATTACKED", "KILL"
@@ -229,6 +229,7 @@ public final class BlockPaletteCatalog {
             ScriptBlock.RES_BARDIC_INSPIRATION,
             ScriptBlock.RES_LAY_ON_HANDS,
             ScriptBlock.RES_HP,
+            ScriptBlock.RES_HUNGER,
             ScriptBlock.RES_CLASS_GENERIC
     );
 
@@ -262,6 +263,7 @@ public final class BlockPaletteCatalog {
             ScriptBlock.RES_BARDIC_INSPIRATION,
             ScriptBlock.RES_LAY_ON_HANDS,
             ScriptBlock.RES_HP,
+            ScriptBlock.RES_HUNGER,
             ScriptBlock.RES_CLASS_GENERIC
     );
 
@@ -425,6 +427,7 @@ public final class BlockPaletteCatalog {
         regResource(ScriptBlock.RES_BARDIC_INSPIRATION, "gui.dndmod.studio.blk.res_bardic_inspiration");
         regResource(ScriptBlock.RES_LAY_ON_HANDS, "gui.dndmod.studio.blk.res_lay_on_hands");
         regResource(ScriptBlock.RES_HP, "gui.dndmod.studio.blk.res_hp");
+        regResource(ScriptBlock.RES_HUNGER, "gui.dndmod.studio.blk.res_hunger");
         regResource(ScriptBlock.RES_CLASS_GENERIC, "gui.dndmod.studio.blk.res_class_generic");
 
         // Legacy fallback
@@ -1245,6 +1248,7 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.RES_BARDIC_INSPIRATION, "gui.dndmod.studio.blk.res_bardic_inspiration", "BI");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.RES_LAY_ON_HANDS, "gui.dndmod.studio.blk.res_lay_on_hands", "LoH");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.RES_HP, "gui.dndmod.studio.blk.res_hp", "HP");
+        addItem(PaletteCategory.COMPONENTS, ScriptBlock.RES_HUNGER, "gui.dndmod.studio.blk.res_hunger", "food");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.RES_CLASS_GENERIC, "gui.dndmod.studio.blk.res_class_generic", "res");
 
         // TARGET
@@ -1346,6 +1350,7 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.TAGS, ScriptBlock.RES_BARDIC_INSPIRATION, "gui.dndmod.studio.blk.res_bardic_inspiration", "BI");
         addItem(PaletteCategory.TAGS, ScriptBlock.RES_LAY_ON_HANDS, "gui.dndmod.studio.blk.res_lay_on_hands", "LoH");
         addItem(PaletteCategory.TAGS, ScriptBlock.RES_HP, "gui.dndmod.studio.blk.res_hp", "HP");
+        addItem(PaletteCategory.TAGS, ScriptBlock.RES_HUNGER, "gui.dndmod.studio.blk.res_hunger", "food");
     }
 
     private static void addItem(PaletteCategory cat, String type, String titleKey, String subtitle) {

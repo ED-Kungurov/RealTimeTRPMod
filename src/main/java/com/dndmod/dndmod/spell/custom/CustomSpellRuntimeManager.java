@@ -441,12 +441,13 @@ public final class CustomSpellRuntimeManager {
         if (attacker != null) {
             if (checkAndConsumeAdvFlag(attacker, "ATTACK_ADV")) adv = true;
             if (checkAndConsumeAdvFlag(attacker, "ATTACK_DISADV")) disadv = true;
-            // D&D-состояния атакующего
+            // D&D-состояния атакующего (включая Отравлен — помеха на броски атаки по PHB)
             if (attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED)
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.STUNNED)
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
-                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)) {
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)
+                    || attacker.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) {
                 disadv = true;
             }
             // Compelled Duel: помеха при атаке любых существ, кроме дуэлянта.
@@ -899,12 +900,74 @@ public final class CustomSpellRuntimeManager {
         processReactionEvent(defender, attacker, isMelee, false);
     }
 
+    /**
+     * Запускает конкретную кастомную реакцию (REACTION_TRIGGER) из ReactionManager,
+     * соблюдая приоритет и общий 6-секундный кулдаун ресурса реакции.
+     */
+    public static boolean tryTriggerCustomReaction(ServerPlayer defender, LivingEntity attacker,
+                                                   String spellId, boolean isMelee, boolean preAttack) {
+        if (defender == null || attacker == null || spellId == null || !defender.isAlive() || IN_CUSTOM_EFFECT.get()) {
+            return false;
+        }
+        IN_CUSTOM_EFFECT.set(Boolean.TRUE);
+        try {
+            List<ActiveReactionTrigger> triggers = ACTIVE_REACTION_TRIGGERS.get(defender.getUUID());
+            if (triggers != null && !triggers.isEmpty()) {
+                for (ActiveReactionTrigger trigger : new ArrayList<>(triggers)) {
+                    if (!spellId.equals(trigger.spellId) || trigger.currentCooldown > 0) continue;
+                    boolean matches = preAttack
+                            ? "ON_ATTACKED".equals(trigger.condition)
+                            : ("ON_ANY_HIT".equals(trigger.condition) || ("ON_MELEE_HIT".equals(trigger.condition) && isMelee));
+                    if (!matches) continue;
+                    DataDrivenSpell customSpell = resolveCustomSpell(trigger.spellId);
+                    if (customSpell != null) {
+                        customSpell.executeTriggeredReaction(defender, attacker, trigger.castLevel);
+                    }
+                    trigger.currentCooldown = trigger.cooldownTicks;
+                    if (trigger.consumeOnTrigger) {
+                        triggers.remove(trigger);
+                        terminateConcentrationIfMatching(defender, trigger.concentration, trigger.spellId);
+                    }
+                    return true;
+                }
+            }
+
+            DataDrivenSpell customSpell = resolveCustomSpell(spellId);
+            if (customSpell != null && customSpell.getDefinition() != null
+                    && customSpell.getDefinition().runtime != null
+                    && "REACTION_TRIGGER".equalsIgnoreCase(customSpell.getDefinition().runtime.executionMode)) {
+                SpellDefinition.RuntimeSpec rt = customSpell.getDefinition().runtime;
+                String cond = rt != null && rt.reactionCondition != null
+                        ? rt.reactionCondition.toUpperCase(Locale.ROOT) : "ON_MELEE_HIT";
+                boolean matches = preAttack
+                        ? "ON_ATTACKED".equals(cond)
+                        : ("ON_ANY_HIT".equals(cond) || ("ON_MELEE_HIT".equals(cond) && isMelee));
+                if (!matches) return false;
+
+                CharacterData data = CharacterCapability.getCharacterData(defender);
+                if (data == null || !data.isCharacterCreated()) return false;
+                int castLevel = Math.max(0, customSpell.getLevel());
+                if (castLevel > 0) {
+                    int spentLevel = com.dndmod.dndmod.combat.ReactionManager.consumeLowestSpellSlot(defender, data, castLevel);
+                    if (spentLevel <= 0) return false;
+                    castLevel = spentLevel;
+                }
+                customSpell.executeTriggeredReaction(defender, attacker, castLevel);
+                return true;
+            }
+            return false;
+        } finally {
+            IN_CUSTOM_EFFECT.set(Boolean.FALSE);
+        }
+    }
+
     private static void processReactionEvent(ServerPlayer defender, LivingEntity attacker, boolean isMelee, boolean preAttack) {
         if (defender == null || attacker == null || !defender.isAlive() || IN_CUSTOM_EFFECT.get()) return;
         IN_CUSTOM_EFFECT.set(Boolean.TRUE);
         try {
             List<ActiveReactionTrigger> triggers = ACTIVE_REACTION_TRIGGERS.get(defender.getUUID());
-            if (triggers != null && !triggers.isEmpty()) {
+            if (triggers != null && !triggers.isEmpty()
+                    && com.dndmod.dndmod.combat.ReactionManager.canTakeReaction(defender)) {
                 for (ActiveReactionTrigger trigger : new ArrayList<>(triggers)) {
                     if (trigger.currentCooldown > 0) continue;
                     boolean matches = preAttack
@@ -917,10 +980,12 @@ public final class CustomSpellRuntimeManager {
                         customSpell.executeTriggeredReaction(defender, attacker, trigger.castLevel);
                     }
                     trigger.currentCooldown = trigger.cooldownTicks;
+                    com.dndmod.dndmod.combat.ReactionManager.consumeReaction(defender, trigger.spellId);
                     if (trigger.consumeOnTrigger) {
                         triggers.remove(trigger);
                         terminateConcentrationIfMatching(defender, trigger.concentration, trigger.spellId);
                     }
+                    break;
                 }
                 if (triggers.isEmpty()) {
                     ACTIVE_REACTION_TRIGGERS.remove(defender.getUUID(), triggers);
