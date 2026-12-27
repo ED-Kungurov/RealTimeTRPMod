@@ -39,6 +39,10 @@ public class ClientWorldRenderHandler {
     // а саму модель скрываем в миксине, оставляя видимым только луч лазера.
     @SubscribeEvent
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+            ClientSpellAoEPreviewRenderer.render(event);
+            return;
+        }
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
 
         Minecraft mc = Minecraft.getInstance();

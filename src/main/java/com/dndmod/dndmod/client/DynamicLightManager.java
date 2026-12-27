@@ -5,8 +5,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.GlowSquid;
+import net.minecraft.world.entity.animal.allay.Allay;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Blaze;
+import net.minecraft.world.entity.monster.MagmaCube;
+import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Fireball;
 import net.minecraft.world.entity.projectile.SpectralArrow;
@@ -52,6 +57,13 @@ public class DynamicLightManager {
             this.lightLevel = lightLevel;
         }
     }
+
+    private static final double MAX_ENTITY_LIGHT_DIST_SQR = 80.0 * 80.0;
+    private static final int BLAZE_LIGHT_LEVEL = 14;
+    private static final int GLOW_SQUID_LIGHT_LEVEL = 14;
+    private static final int ALLAY_LIGHT_LEVEL = 9;
+    private static final int VEX_LIGHT_LEVEL = 8;
+    private static final int VEX_CHARGING_LIGHT_LEVEL = 10;
 
     private static long lastCacheTime = -1;
     private static volatile List<LightSource> activeSources = List.of();
@@ -131,10 +143,17 @@ public class DynamicLightManager {
             }
         }
 
-        if (entity.getPersistentData() != null && entity.getPersistentData().contains("dndmod_emits_light")) {
-            return entity.getPersistentData().getBoolean("dndmod_emits_light") 
-                ? entity.getPersistentData().getInt("dndmod_light_level") : 0;
+        // Объединяем кастомный NBT-свет (например, заклинание Light / Огненный щит) и собственное
+        // свечение сущности через Math.max, чтобы наложение или снятие заклинания не гасило естественный
+        // свет мобов или факела в руке.
+        int customLight = 0;
+        if (entity.getPersistentData() != null && entity.getPersistentData().getBoolean("dndmod_emits_light")) {
+            customLight = entity.getPersistentData().getInt("dndmod_light_level");
         }
+        return Math.max(customLight, getIntrinsicEntityLightLevel(entity));
+    }
+
+    private static int getIntrinsicEntityLightLevel(Entity entity) {
         if (entity instanceof Player player) {
             int mainLight = getLightLevel(player.getMainHandItem());
             int offLight = getLightLevel(player.getOffhandItem());
@@ -142,6 +161,26 @@ public class DynamicLightManager {
         }
         if (entity instanceof ItemEntity itemEntity) {
             return getLightLevel(itemEntity.getItem());
+        }
+        if (entity instanceof Blaze) {
+            return BLAZE_LIGHT_LEVEL;
+        }
+        if (entity instanceof GlowSquid glowSquid) {
+            int darkTicks = glowSquid.getDarkTicksRemaining();
+            if (darkTicks > 0) {
+                return (int) Math.round(GLOW_SQUID_LIGHT_LEVEL * Math.max(0.0, 1.0 - darkTicks / 10.0));
+            }
+            return GLOW_SQUID_LIGHT_LEVEL;
+        }
+        if (entity instanceof MagmaCube magmaCube) {
+            int size = magmaCube.getSize();
+            return size <= 1 ? 8 : (size == 2 ? 9 : 10);
+        }
+        if (entity instanceof Allay allay) {
+            return Math.max(ALLAY_LIGHT_LEVEL, getLightLevel(allay.getMainHandItem()));
+        }
+        if (entity instanceof Vex vex) {
+            return vex.isCharging() ? VEX_CHARGING_LIGHT_LEVEL : VEX_LIGHT_LEVEL;
         }
         if (entity instanceof SpectralArrow) {
             return 8;
@@ -168,40 +207,18 @@ public class DynamicLightManager {
         List<LightSource> newSources = new ArrayList<>();
         Set<UUID> currentEntities = new HashSet<>();
 
-        List<Entity> allEntities = new ArrayList<>();
-        level.entitiesForRendering().forEach(allEntities::add);
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && !allEntities.contains(mc.player)) {
-            allEntities.add(mc.player);
-        }
+        Player player = mc.player;
+        boolean seenPlayer = false;
 
-        for (Entity entity : allEntities) {
-            if (entity == null || !entity.isAlive()) continue;
-
-            int light = getEntityLightLevel(entity);
-            if (light > 0) {
-                double x = entity.getX();
-                double y = entity.getY() + entity.getEyeHeight() * 0.5;
-                double z = entity.getZ();
-                newSources.add(new LightSource(x, y, z, light));
-
-                UUID uuid = entity.getUUID();
-                currentEntities.add(uuid);
-
-                BlockPos currentPos = entity.blockPosition();
-                BlockPos lastPos = lastPositions.get(uuid);
-                Integer lastLight = lastLightLevels.get(uuid);
-
-                if (lastPos == null || !lastPos.equals(currentPos) || lastLight == null || lastLight != light) {
-                    if (lastPos != null && lastLight != null) {
-                        markChunksDirty(level, lastPos, lastLight);
-                    }
-                    markChunksDirty(level, currentPos, light);
-
-                    lastPositions.put(uuid, currentPos);
-                    lastLightLevels.put(uuid, light);
-                }
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity == player) {
+                seenPlayer = true;
             }
+            collectEntityLight(level, entity, player, newSources, currentEntities);
+        }
+        if (player != null && !seenPlayer) {
+            collectEntityLight(level, player, player, newSources, currentEntities);
         }
 
         Iterator<Map.Entry<UUID, BlockPos>> itPos = lastPositions.entrySet().iterator();
@@ -221,6 +238,39 @@ public class DynamicLightManager {
 
         // Атомарный своп ссылки
         activeSources = newSources;
+    }
+
+    private static void collectEntityLight(ClientLevel level, Entity entity, Player player,
+                                           List<LightSource> newSources, Set<UUID> currentEntities) {
+        if (entity == null || !entity.isAlive()) return;
+        if (player != null && entity != player && entity.distanceToSqr(player) > MAX_ENTITY_LIGHT_DIST_SQR) {
+            return;
+        }
+
+        int light = getEntityLightLevel(entity);
+        if (light <= 0) return;
+
+        double x = entity.getX();
+        double y = entity.getY() + entity.getEyeHeight() * 0.5;
+        double z = entity.getZ();
+        newSources.add(new LightSource(x, y, z, light));
+
+        UUID uuid = entity.getUUID();
+        currentEntities.add(uuid);
+
+        BlockPos currentPos = entity.blockPosition();
+        BlockPos lastPos = lastPositions.get(uuid);
+        Integer lastLight = lastLightLevels.get(uuid);
+
+        if (lastPos == null || !lastPos.equals(currentPos) || lastLight == null || lastLight != light) {
+            if (lastPos != null && lastLight != null) {
+                markChunksDirty(level, lastPos, lastLight);
+            }
+            markChunksDirty(level, currentPos, light);
+
+            lastPositions.put(uuid, currentPos);
+            lastLightLevels.put(uuid, light);
+        }
     }
 
     private static void markChunksDirty(ClientLevel level, BlockPos pos, int radius) {
@@ -268,12 +318,28 @@ public class DynamicLightManager {
         double pz = pos.getZ() + 0.5;
 
         for (LightSource source : sources) {
+            int lvl = source.lightLevel;
+            if (lvl <= maxLight) {
+                continue;
+            }
             double dx = source.x - px;
+            if (Math.abs(dx) >= lvl) {
+                continue;
+            }
             double dy = source.y - py;
+            if (Math.abs(dy) >= lvl) {
+                continue;
+            }
             double dz = source.z - pz;
-            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (Math.abs(dz) >= lvl) {
+                continue;
+            }
+            double distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq >= lvl * lvl) {
+                continue;
+            }
 
-            int lightAtBlock = (int) (source.lightLevel - dist);
+            int lightAtBlock = (int) (lvl - Math.sqrt(distSq));
             // БАГФИКС: Ограничение значения снизу нулем.
             // ПРИЧИНА СБОЯ: Без ограничения отрицательные значения (например, -2 на больших расстояниях) 
             // передавались в расчет Ambient Occlusion при рендере, что искажало среднее значение света 

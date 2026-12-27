@@ -387,10 +387,14 @@ public class ClientStatusEffectHandler {
         if (ClientPacketHandler.layout2Cooldown > 0) {
             ClientPacketHandler.layout2Cooldown--;
         }
+        if (ClientPacketHandler.reactionCooldown > 0) {
+            ClientPacketHandler.reactionCooldown--;
+        }
         if (mc.player != null) {
             mc.player.getPersistentData().putInt("DndLayout1Cooldown", ClientPacketHandler.layout1Cooldown);
             mc.player.getPersistentData().putInt("DndLayout1CombatCooldown", ClientPacketHandler.layout1CombatCooldown);
             mc.player.getPersistentData().putInt("DndLayout2Cooldown", ClientPacketHandler.layout2Cooldown);
+            mc.player.getPersistentData().putInt(com.dndmod.dndmod.combat.ReactionManager.NBT_REACTION_COOLDOWN, ClientPacketHandler.reactionCooldown);
         }
 
         if (mc.player == null || !mc.player.isAlive()) {

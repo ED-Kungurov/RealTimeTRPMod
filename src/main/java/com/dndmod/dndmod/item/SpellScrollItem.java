@@ -28,7 +28,11 @@ public class SpellScrollItem extends Item {
         if (!spellId.isEmpty()) {
             Spell spell = SpellRegistry.getSpell(spellId);
             if (spell != null) {
-                return Component.translatable("item.dndmod.spell_scroll.format", Component.translatable("spell.dndmod." + spellId));
+                // Убрано слово «Свиток» / «Scroll of» из названий предметов заклинаний на хотбаре.
+                if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell) {
+                    return Component.literal(spell.getName());
+                }
+                return Component.translatable("spell.dndmod." + spellId);
             }
         }
         return super.getName(stack);

@@ -14,6 +14,30 @@ public class ModItems {
             () -> new SpellScrollItem(new Item.Properties().stacksTo(1))
     );
 
+    public static final DeferredHolder<Item, WrittenSpellScrollItem> WRITTEN_SPELL_SCROLL_0 = ITEMS.register("written_spell_scroll_0",
+            () -> new WrittenSpellScrollItem(0, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.COMMON))
+    );
+
+    public static final DeferredHolder<Item, WrittenSpellScrollItem> WRITTEN_SPELL_SCROLL_1 = ITEMS.register("written_spell_scroll_1",
+            () -> new WrittenSpellScrollItem(1, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.COMMON))
+    );
+
+    public static final DeferredHolder<Item, WrittenSpellScrollItem> WRITTEN_SPELL_SCROLL_2 = ITEMS.register("written_spell_scroll_2",
+            () -> new WrittenSpellScrollItem(2, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON))
+    );
+
+    public static final DeferredHolder<Item, WrittenSpellScrollItem> WRITTEN_SPELL_SCROLL_3 = ITEMS.register("written_spell_scroll_3",
+            () -> new WrittenSpellScrollItem(3, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON))
+    );
+
+    public static final DeferredHolder<Item, WrittenSpellScrollItem> WRITTEN_SPELL_SCROLL_4 = ITEMS.register("written_spell_scroll_4",
+            () -> new WrittenSpellScrollItem(4, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE))
+    );
+
+    public static final DeferredHolder<Item, WrittenSpellScrollItem> WRITTEN_SPELL_SCROLL_5 = ITEMS.register("written_spell_scroll_5",
+            () -> new WrittenSpellScrollItem(5, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE))
+    );
+
     public static final DeferredHolder<Item, Item> FIREBALL_SCROLL = ITEMS.register("fireball_scroll",
             () -> new Item(new Item.Properties().stacksTo(1))
     );

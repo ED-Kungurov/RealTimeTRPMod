@@ -241,6 +241,23 @@ public class MagicMissileProjectile extends AbstractArrow {
         hitDealt = true;
         if (!(getOwner() instanceof ServerPlayer caster)) return;
 
+        // Реакция «Щит» полностью блокирует Волшебные стрелы (D&D 5e).
+        if (target instanceof ServerPlayer targetPlayer
+                && com.dndmod.dndmod.combat.ReactionManager.tryTriggerShieldForMagicMissile(targetPlayer)) {
+            targetPlayer.level().playSound(null, targetPlayer.getX(), targetPlayer.getY(), targetPlayer.getZ(),
+                    net.minecraft.sounds.SoundEvents.SHIELD_BLOCK,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.2f);
+            CombatLogManager.logAndSync(
+                    "Щит: Волшебная стрела полностью отражена!",
+                    targetPlayer
+            );
+            CombatLogManager.logAndSync(
+                    "Волшебная стрела отражена заклинанием Щит цели " + targetPlayer.getName().getString() + ".",
+                    caster
+            );
+            return;
+        }
+
         // ── Reset Minecraft's invincibility timer so this missile deals full
         //    damage even if another missile hit the same target recently. ──
         target.invulnerableTime = 0;

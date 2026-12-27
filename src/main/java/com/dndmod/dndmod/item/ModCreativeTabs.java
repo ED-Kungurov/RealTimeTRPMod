@@ -89,6 +89,21 @@ public class ModCreativeTabs {
                                 output.accept(stack);
                             }
                         }
+
+                        // 5. Collectible Spell Scrolls (tiers 0..5, sorted by level then id)
+                        java.util.List<Spell> collectibleSpells = new java.util.ArrayList<>();
+                        for (Spell spell : SpellRegistry.getRegisteredSpells().values()) {
+                            if (!WrittenSpellScrollItem.isFeatureSpell(spell) && spell.getLevel() >= 0 && spell.getLevel() <= 5) {
+                                collectibleSpells.add(spell);
+                            }
+                        }
+                        collectibleSpells.sort(java.util.Comparator.comparingInt(Spell::getLevel).thenComparing(Spell::getId));
+                        for (Spell spell : collectibleSpells) {
+                            ItemStack scroll = WrittenSpellScrollItem.createForSpell(spell);
+                            if (!scroll.isEmpty()) {
+                                output.accept(scroll);
+                            }
+                        }
                     })
                     .build()
     );
