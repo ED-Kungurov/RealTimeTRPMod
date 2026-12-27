@@ -29,12 +29,12 @@ public class CharacterSheetScreen extends Screen {
     private final XPBar xpBar;
 
     private enum Tab {
-        SKILLS("Навыки"),
-        SAVES("Спасброски"),
-        FEATURES("Особенности");
+        SKILLS("gui.dndmod.sheet.tab.skills"),
+        SAVES("gui.dndmod.sheet.tab.saves"),
+        FEATURES("gui.dndmod.sheet.tab.features");
 
-        final String displayName;
-        Tab(String displayName) { this.displayName = displayName; }
+        final String translationKey;
+        Tab(String translationKey) { this.translationKey = translationKey; }
     }
 
     private Tab activeTab = Tab.SKILLS;
@@ -44,7 +44,7 @@ public class CharacterSheetScreen extends Screen {
     private Button tabFeatures;
 
     public CharacterSheetScreen(Screen parent) {
-        super(Component.literal("Лист персонажа"));
+        super(Component.translatable("gui.dndmod.sheet.title"));
         this.parent = parent;
         this.xpBar = new XPBar();
     }
@@ -67,11 +67,11 @@ public class CharacterSheetScreen extends Screen {
         boolean canLevelUp = LevelSystem.canLevelUp(ClientCharacterData.level, ClientCharacterData.xp) && !inWildShape;
 
         int btnY = y + 36;
-        tabSkills = Button.builder(Component.literal("Навыки"), btn -> { activeTab = Tab.SKILLS; updateTabButtons(); })
+        tabSkills = Button.builder(Component.translatable("gui.dndmod.sheet.tab.skills"), btn -> { activeTab = Tab.SKILLS; updateTabButtons(); })
                 .pos(x + 175, btnY).size(85, 14).build();
-        tabSaves = Button.builder(Component.literal("Спасброски"), btn -> { activeTab = Tab.SAVES; updateTabButtons(); })
+        tabSaves = Button.builder(Component.translatable("gui.dndmod.sheet.tab.saves"), btn -> { activeTab = Tab.SAVES; updateTabButtons(); })
                 .pos(x + 265, btnY).size(85, 14).build();
-        tabFeatures = Button.builder(Component.literal("Особенности"), btn -> { activeTab = Tab.FEATURES; updateTabButtons(); })
+        tabFeatures = Button.builder(Component.translatable("gui.dndmod.sheet.tab.features"), btn -> { activeTab = Tab.FEATURES; updateTabButtons(); })
                 .pos(x + 355, btnY).size(90, 14).build();
 
         this.addRenderableWidget(tabSkills);
@@ -87,12 +87,12 @@ public class CharacterSheetScreen extends Screen {
 
         if (canLevelUp) {
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Повысить уровень"),
+                    Component.translatable("gui.dndmod.sheet.level_up"),
                     btn -> Minecraft.getInstance().setScreen(new LevelUpScreen(this))
             ).pos(x + 45, y + SHEET_H - 25).size(110, 20).build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Закрыть"),
+                    Component.translatable("gui.dndmod.close"),
                     btn -> this.onClose()
             ).pos(x + 165, y + SHEET_H - 25).size(110, 20).build());
 
@@ -102,7 +102,7 @@ public class CharacterSheetScreen extends Screen {
             ).pos(x + 285, y + SHEET_H - 25).size(110, 20).build());
         } else {
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Закрыть"),
+                    Component.translatable("gui.dndmod.close"),
                     btn -> this.onClose()
             ).pos(x + 105, y + SHEET_H - 25).size(110, 20).build());
 
@@ -124,15 +124,11 @@ public class CharacterSheetScreen extends Screen {
         // Пустой
     }
 
+    // БАГФИКС: В английской локализации в листе персонажа отображались русские сокращения характеристик (СИЛ/ЛОВ/ТЕЛ/ИНТ/МУД/ХАР).
+    // ПРИЧИНА: Метод getAbilityShorthand возвращал захардкоженные русские строки вместо ключей локализации.
+    // РЕШЕНИЕ: Используем единый источник AbilityType.getShortName(), читающий ability.dndmod.<id>.short из lang JSON.
     private String getAbilityShorthand(AbilityType type) {
-        return switch (type) {
-            case STRENGTH -> "СИЛ";
-            case DEXTERITY -> "ЛОВ";
-            case CONSTITUTION -> "ТЕЛ";
-            case INTELLIGENCE -> "ИНТ";
-            case WISDOM -> "МУД";
-            case CHARISMA -> "ХАР";
-        };
+        return type.getShortName();
     }
 
     @Override

@@ -58,23 +58,25 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         model.head.zRot += Mth.cos(ageInTicks * 0.175F) * 0.04F * intro;
     }
 
-    // БАГФИКС: У дварфа вытягивалась голова при взгляде вверх/вниз.
+    // БАГФИКС 1: У дварфа вытягивалась голова при взгляде вверх/вниз.
     // ПРИЧИНА: Ранее в PlayerRendererMixin применялся неравномерный poseStack.scale(1.38, 1.0, 1.30) ко всей модели, что искажало повернутую по X голову (shear).
-    // РЕШЕНИЕ: Масштабируем части модели локально через ModelPart.xScale/yScale/zScale: голова масштабируется строго равномерно (куб), а торс/руки/ноги — шире; предварительно сбрасываем scale в 1.0 для всех остальных сущностей, т.к. HumanoidModel переиспользуется.
+    // БАГФИКС 2: У дварфа полностью пропадали ноги (модель парили над тенью).
+    // ПРИЧИНА: HumanoidModel.setupAnim не сбрасывает leftLeg.x/rightLeg.x (в отличие от рук), поэтому относительный сдвиг `+= 0.45F` / `-= 0.45F` накапливался каждый кадр (60+ раз в сек.) и уводил ноги далеко за экран.
+    // РЕШЕНИЕ: Перед применением пропорций всегда сбрасываем xScale/yScale/zScale в 1.0 и восстанавливаем X из getInitialPose().x (корректно для Steve ±5.0, Alex ±4.5, ног ±1.9 и мобов), а для дварфа задаём абсолютное смещение от initialPose.x.
     private static void applyDwarfProportions(LivingEntity entity, HumanoidModel<?> model) {
         resetPartScale(model.head);
         resetPartScale(model.hat);
         resetPartScale(model.body);
-        resetPartScale(model.leftArm);
-        resetPartScale(model.rightArm);
-        resetPartScale(model.leftLeg);
-        resetPartScale(model.rightLeg);
+        resetPartScaleAndX(model.leftArm);
+        resetPartScaleAndX(model.rightArm);
+        resetPartScaleAndX(model.leftLeg);
+        resetPartScaleAndX(model.rightLeg);
         if (model instanceof net.minecraft.client.model.PlayerModel<?> pmReset) {
             resetPartScale(pmReset.jacket);
-            resetPartScale(pmReset.leftSleeve);
-            resetPartScale(pmReset.rightSleeve);
-            resetPartScale(pmReset.leftPants);
-            resetPartScale(pmReset.rightPants);
+            resetPartScaleAndX(pmReset.leftSleeve);
+            resetPartScaleAndX(pmReset.rightSleeve);
+            resetPartScaleAndX(pmReset.leftPants);
+            resetPartScaleAndX(pmReset.rightPants);
         }
 
         if (!(entity instanceof net.minecraft.world.entity.player.Player player)) {
@@ -101,29 +103,30 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         model.body.yScale = 1.0F;
         model.body.zScale = 1.24F;
 
-        // Руки шире и раздвинуты по плечам, чтобы не врезались в широкий торс
+        // Руки шире и раздвинуты по плечам абсолютно от initialPose.x, чтобы не врезались в широкий торс
         model.leftArm.xScale = 1.20F;
         model.leftArm.yScale = 1.0F;
         model.leftArm.zScale = 1.20F;
-        model.leftArm.x += 1.55F;
+        model.leftArm.x = model.leftArm.getInitialPose().x + 1.55F;
 
         model.rightArm.xScale = 1.20F;
         model.rightArm.yScale = 1.0F;
         model.rightArm.zScale = 1.20F;
-        model.rightArm.x -= 1.55F;
+        model.rightArm.x = model.rightArm.getInitialPose().x - 1.55F;
 
-        // Ноги плотнее и слегка разнесены
+        // Ноги плотнее и слегка разнесены абсолютно от initialPose.x (без накопления между кадрами)
         model.leftLeg.xScale = 1.24F;
         model.leftLeg.yScale = 1.0F;
         model.leftLeg.zScale = 1.22F;
-        model.leftLeg.x += 0.45F;
+        model.leftLeg.x = model.leftLeg.getInitialPose().x + 0.45F;
 
         model.rightLeg.xScale = 1.24F;
         model.rightLeg.yScale = 1.0F;
         model.rightLeg.zScale = 1.22F;
-        model.rightLeg.x -= 0.45F;
+        model.rightLeg.x = model.rightLeg.getInitialPose().x - 0.45F;
 
         if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
+            pm.hat.copyFrom(pm.head);
             pm.jacket.copyFrom(pm.body);
             pm.leftSleeve.copyFrom(pm.leftArm);
             pm.rightSleeve.copyFrom(pm.rightArm);
@@ -136,5 +139,10 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         part.xScale = 1.0F;
         part.yScale = 1.0F;
         part.zScale = 1.0F;
+    }
+
+    private static void resetPartScaleAndX(ModelPart part) {
+        resetPartScale(part);
+        part.x = part.getInitialPose().x;
     }
 }

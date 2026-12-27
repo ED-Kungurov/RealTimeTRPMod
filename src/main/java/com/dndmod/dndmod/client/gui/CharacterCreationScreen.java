@@ -262,7 +262,7 @@ public class CharacterCreationScreen extends Screen {
             case STEP_SPELLS       -> {
                 int cCount = creationCantripWidget != null ? creationCantripWidget.getSelectedIds().size() : 0;
                 int sCount = creationSpellWidget != null ? creationSpellWidget.getSelectedIds().size() : 0;
-                yield (cCount + sCount) + " выбр.";
+                yield Component.translatable("gui.dndmod.creation.selected_count", cCount + sCount).getString();
             }
             default -> "";
         };

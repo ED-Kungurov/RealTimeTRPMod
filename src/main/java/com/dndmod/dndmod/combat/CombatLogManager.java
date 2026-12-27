@@ -6,13 +6,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public class CombatLogManager {
     public static void logAndSync(String entry, ServerPlayer... players) {
-        String formatted = CombatLogFormatter.format(entry);
-        if (formatted.isEmpty()) {
+        // БАГФИКС: Журнал боя всегда отображался на русском языке даже в английской локализации клиента.
+        // ПРИЧИНА: Ранее сервер вызывал CombatLogFormatter.format(entry) и жёстко запекал русские префиксы и термины в сетевой пакет до отправки игроку.
+        // РЕШЕНИЕ: На сервере выполняем только санитизацию (убираем пустые/устаревшие отладочные строки), а локализацию и форматирование делает клиент в CombatLogScreen по текущей локали.
+        String sanitized = CombatLogFormatter.sanitizeRaw(entry);
+        if (sanitized.isEmpty()) {
             return;
         }
         for (ServerPlayer player : players) {
             if (player != null) {
-                PacketDistributor.sendToPlayer(player, new CombatLogPacket(formatted));
+                PacketDistributor.sendToPlayer(player, new CombatLogPacket(sanitized));
             }
         }
     }

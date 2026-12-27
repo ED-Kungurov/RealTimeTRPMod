@@ -32,6 +32,12 @@ public enum AbilityType {
     public Component getDisplayComponent() {
         return Component.translatable("ability.dndmod." + id);
     }
+    public String getShortName() {
+        return Component.translatable("ability.dndmod." + id + ".short").getString();
+    }
+    public Component getShortComponent() {
+        return Component.translatable("ability.dndmod." + id + ".short");
+    }
 
     /**
      * Вычисляет модификатор D&D: (score - 10) / 2 (округление вниз).

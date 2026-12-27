@@ -3,7 +3,6 @@ package com.dndmod.dndmod.client.gui;
 import com.dndmod.dndmod.DnDMod;
 import com.dndmod.dndmod.item.ModItems;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,34 +22,17 @@ public class ValueTooltipHandler {
 
         ItemStack stack = event.getItemStack();
         List<Component> tooltip = event.getToolTip();
-        
-        String code = Minecraft.getInstance().getLanguageManager().getSelected();
-        boolean isRussian = code.equals("ru_ru");
 
+        // БАГФИКС: Тултипы стоимости использовали ручную ветку if (isRussian) с Component.literal.
+        // ПРИЧИНА: Отсутствовали ключи в lang JSON. РЕШЕНИЕ: Перевод через Component.translatable.
         if (stack.is(ModItems.BRILLIANT_DUST.get())) {
-            if (isRussian) {
-                tooltip.add(Component.literal("Стоимость: 100 и.").withStyle(ChatFormatting.GOLD));
-            } else {
-                tooltip.add(Component.literal("Cost: 100 e").withStyle(ChatFormatting.GOLD));
-            }
+            tooltip.add(Component.translatable("tooltip.dndmod.value.brilliant_dust").withStyle(ChatFormatting.GOLD));
         } else if (stack.is(Items.EMERALD)) {
-            if (isRussian) {
-                tooltip.add(Component.literal("Стоимость: 1 и.").withStyle(ChatFormatting.GOLD));
-            } else {
-                tooltip.add(Component.literal("Cost: 1 e").withStyle(ChatFormatting.GOLD));
-            }
+            tooltip.add(Component.translatable("tooltip.dndmod.value.emerald").withStyle(ChatFormatting.GOLD));
         } else if (stack.is(Items.DIAMOND)) {
-            if (isRussian) {
-                tooltip.add(Component.literal("Стоимость: 10 и.").withStyle(ChatFormatting.GOLD));
-            } else {
-                tooltip.add(Component.literal("Cost: 10 e").withStyle(ChatFormatting.GOLD));
-            }
+            tooltip.add(Component.translatable("tooltip.dndmod.value.diamond").withStyle(ChatFormatting.GOLD));
         } else if (stack.is(Items.AMETHYST_SHARD)) {
-            if (isRussian) {
-                tooltip.add(Component.literal("Стоимость: 1 ик.").withStyle(ChatFormatting.GOLD));
-            } else {
-                tooltip.add(Component.literal("Cost: 1 en").withStyle(ChatFormatting.GOLD));
-            }
+            tooltip.add(Component.translatable("tooltip.dndmod.value.amethyst").withStyle(ChatFormatting.GOLD));
         }
     }
 }

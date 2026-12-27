@@ -136,9 +136,9 @@ public class SpellSlotSelectionWidget {
                     Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                     if (spell != null && outHoveredTooltip != null) {
                         String name = spell.getName();
-                        if (isReplaced) name += " (Будет заменено)";
-                        else if (isReplacement) name += " (Новое)";
-                        else name += " (Клик — удалить)";
+                        if (isReplaced) name += Component.translatable("gui.dndmod.spell_slot.will_replace").getString();
+                        else if (isReplacement) name += Component.translatable("gui.dndmod.spell_slot.new").getString();
+                        else name += Component.translatable("gui.dndmod.spell_slot.click_remove").getString();
                         outHoveredTooltip[0] = name;
                     }
                 }

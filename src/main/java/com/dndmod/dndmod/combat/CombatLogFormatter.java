@@ -24,6 +24,7 @@ public final class CombatLogFormatter {
     private static final Pattern BULLET_PREFIX = Pattern.compile("^[•\\-*]\\s+");
 
     private static final Map<String, String> SPELL_NAME_RU = new LinkedHashMap<>();
+    private static final Map<String, String> SPELL_NAME_EN = new LinkedHashMap<>();
     static {
         SPELL_NAME_RU.put("beacon of hope", "Маяк надежды");
         SPELL_NAME_RU.put("bless", "Благословение");
@@ -69,12 +70,20 @@ public final class CombatLogFormatter {
         SPELL_NAME_RU.put("vicious mockery", "Злая насмешка");
         SPELL_NAME_RU.put("water breathing", "Подводное дыхание");
         SPELL_NAME_RU.put("water walk", "Хождение по воде");
+
+        for (Map.Entry<String, String> e : SPELL_NAME_RU.entrySet()) {
+            SPELL_NAME_EN.put(e.getValue().toLowerCase(Locale.ROOT), toTitleCase(e.getKey()));
+        }
     }
 
     private CombatLogFormatter() {
     }
 
-    public static String format(String raw) {
+    /**
+     * Серверная санитизация записи без привязки к языку игрока:
+     * нормализует переносы строк и убирает пустые/устаревшие отладочные строки.
+     */
+    public static String sanitizeRaw(String raw) {
         if (raw == null) {
             return "";
         }
@@ -82,11 +91,6 @@ public final class CombatLogFormatter {
         if (normalizedNewlines.isEmpty()) {
             return "";
         }
-
-        // БАГФИКС: Записи журнала боя имели десятки несовместимых форматов (смесь русского и английского,
-        // отладочные строки Weapon Traits/Race Size, пустые строки и оторванные заголовки "Damage Roll:\n...").
-        // ПРИЧИНА: Более 400 вызовов CombatLogManager.logAndSync собирали строки вручную в каждом файле.
-        // РЕШЕНИЕ: Единый конвейер нормализации прямо внутри CombatLogManager.logAndSync.
         String[] rawLines = normalizedNewlines.split("\n");
         List<String> lines = new ArrayList<>(rawLines.length);
         for (String line : rawLines) {
@@ -94,6 +98,32 @@ public final class CombatLogFormatter {
             if (trimmed.isEmpty()) continue;
             if (isLegacyDebugLine(trimmed)) continue;
             lines.add(trimmed);
+        }
+        return String.join("\n", lines);
+    }
+
+    public static String format(String raw) {
+        return format(raw, com.dndmod.dndmod.util.ClientBridge.isRussianLocale());
+    }
+
+    // БАГФИКС: Комбат-лог принудительно форматировался на русский язык на сервере и не поддерживал английскую локаль,
+    // а в русском варианте проскакивало непереведённое "Using ".
+    // ПРИЧИНА: В CombatLogFormatter существовал только русскоязычный конвейер без параметра isRussian,
+    // и отсутствовал обратный перевод русских записей в английский.
+    // РЕШЕНИЕ: Двунаправленный форматтер format(raw, isRussian), вызываемый на клиенте с учётом текущей локали.
+    public static String format(String raw, boolean isRussian) {
+        String sanitized = sanitizeRaw(raw);
+        if (sanitized.isEmpty()) {
+            return "";
+        }
+
+        String[] rawLines = sanitized.split("\n");
+        List<String> lines = new ArrayList<>(rawLines.length);
+        for (String line : rawLines) {
+            String trimmed = line.trim();
+            if (!trimmed.isEmpty()) {
+                lines.add(trimmed);
+            }
         }
         if (lines.isEmpty()) {
             return "";
@@ -116,37 +146,43 @@ public final class CombatLogFormatter {
         //   Player attacked <target>
         //   + ... vs AC ...
         //   Hit!/Miss!/Critical Hit!
-        merged = reassemblePlayerAttackBlock(merged);
+        merged = reassemblePlayerAttackBlock(merged, isRussian);
 
         // Определяем категорию до/после нормализации префиксов.
         String forcedCategory = null;
         String first = merged.get(0);
         Matcher mBracket = SPELL_BRACKET_PREFIX.matcher(first);
         if (mBracket.matches()) {
-            String ruName = translateSpellName(mBracket.group(1));
-            merged.set(0, ruName + ": " + mBracket.group(2).trim());
-            forcedCategory = "Заклинание";
+            String spellName = isRussian
+                    ? translateSpellNameToRu(mBracket.group(1))
+                    : translateSpellNameToEn(mBracket.group(1));
+            merged.set(0, spellName + ": " + mBracket.group(2).trim());
+            forcedCategory = isRussian ? "Заклинание" : "Spell";
         } else {
             Matcher mPlain = SPELL_PLAIN_PREFIX.matcher(first);
             if (mPlain.matches()) {
-                String ruName = translateSpellName(mPlain.group(1));
-                merged.set(0, ruName + ": " + mPlain.group(2).trim());
-                forcedCategory = "Заклинание";
+                String spellName = isRussian
+                        ? translateSpellNameToRu(mPlain.group(1))
+                        : translateSpellNameToEn(mPlain.group(1));
+                merged.set(0, spellName + ": " + mPlain.group(2).trim());
+                forcedCategory = isRussian ? "Заклинание" : "Spell";
             }
         }
 
-        // Переводим англоязычные метки, модификаторы, исходы и перечисления типов урона.
+        // Переводим метки, модификаторы, исходы и перечисления типов урона под локаль клиента.
         List<String> translated = new ArrayList<>(merged.size());
         for (String line : merged) {
-            translated.add(translateTokens(line));
+            translated.add(isRussian ? translateTokensToRu(line) : translateTokensToEn(line));
         }
 
-        // Склеиваем смежные "Бросок урона: ..." + "Тип урона: <type>" в одну компактную строку.
+        // Склеиваем смежные "Бросок урона: ..." + "Тип урона: <type>" (или EN аналог) в одну компактную строку.
+        String dmgRollPrefix = isRussian ? "Бросок урона:" : "Damage Roll:";
+        String dmgTypePrefix = isRussian ? "Тип урона:" : "Damage Type:";
         List<String> compacted = new ArrayList<>(translated.size());
         for (int i = 0; i < translated.size(); i++) {
             String cur = translated.get(i);
-            if (cur.startsWith("Бросок урона:") && i + 1 < translated.size() && translated.get(i + 1).startsWith("Тип урона:")) {
-                String typePart = translated.get(i + 1).substring("Тип урона:".length()).trim();
+            if (cur.startsWith(dmgRollPrefix) && i + 1 < translated.size() && translated.get(i + 1).startsWith(dmgTypePrefix)) {
+                String typePart = translated.get(i + 1).substring(dmgTypePrefix.length()).trim();
                 if (!typePart.isEmpty() && !cur.toLowerCase(Locale.ROOT).contains(typePart.toLowerCase(Locale.ROOT))) {
                     cur = cur + " (" + typePart + ")";
                 }
@@ -159,8 +195,10 @@ public final class CombatLogFormatter {
 
         String header = compacted.get(0);
         if (!header.startsWith("[")) {
-            String category = forcedCategory != null ? forcedCategory : detectCategory(header, compacted);
+            String category = forcedCategory != null ? forcedCategory : detectCategory(header, compacted, isRussian);
             header = "[" + category + "] " + header;
+        } else if (!isRussian) {
+            header = translateBracketedCategoryToEn(header);
         }
 
         StringBuilder out = new StringBuilder(header);
@@ -179,7 +217,7 @@ public final class CombatLogFormatter {
                 || line.startsWith("Heavy Penalty Applied:");
     }
 
-    private static List<String> reassemblePlayerAttackBlock(List<String> lines) {
+    private static List<String> reassemblePlayerAttackBlock(List<String> lines, boolean isRussian) {
         if (lines.size() < 2) {
             return lines;
         }
@@ -190,15 +228,19 @@ public final class CombatLogFormatter {
         }
 
         String rollPart = first.substring("Attack Roll:".length()).trim();
-        String targetHeader = second.startsWith("Player attacked ")
-                ? "Атака по " + second.substring("Player attacked ".length()).trim()
-                : second;
+        String targetHeader;
+        if (second.startsWith("Player attacked ")) {
+            String target = second.substring("Player attacked ".length()).trim();
+            targetHeader = (isRussian ? "Атака по " : "Attack on ") + target;
+        } else {
+            targetHeader = second;
+        }
 
         List<String> result = new ArrayList<>();
         result.add(targetHeader); // индекс 0 — позже может дополниться исходом
 
         int idx = 2;
-        String attackLine = "Бросок атаки: " + rollPart;
+        String attackLine = (isRussian ? "Бросок атаки: " : "Attack Roll: ") + rollPart;
         if (idx < lines.size()) {
             String maybeMods = lines.get(idx);
             if (maybeMods.startsWith("+") || maybeMods.startsWith("-") || maybeMods.startsWith("=") || maybeMods.contains("vs AC")) {
@@ -211,7 +253,7 @@ public final class CombatLogFormatter {
         if (idx < lines.size()) {
             String maybeOutcome = lines.get(idx);
             if (isOutcomeLine(maybeOutcome)) {
-                result.set(0, targetHeader + " — " + translateOutcome(maybeOutcome));
+                result.set(0, targetHeader + " — " + translateOutcome(maybeOutcome, isRussian));
                 idx++;
             }
         }
@@ -231,20 +273,66 @@ public final class CombatLogFormatter {
                 || line.startsWith("Промах!");
     }
 
-    private static String translateOutcome(String line) {
+    private static String translateOutcome(String line, boolean isRussian) {
+        if (isRussian) {
+            return line
+                    .replace("Critical Hit!", "Критический удар!")
+                    .replace("Critical Miss!", "Критический промах!")
+                    .replace("Hit!", "Попадание!")
+                    .replace("Miss!", "Промах!");
+        }
         return line
-                .replace("Critical Hit!", "Критический удар!")
-                .replace("Critical Miss!", "Критический промах!")
-                .replace("Hit!", "Попадание!")
-                .replace("Miss!", "Промах!");
+                .replace("Критический удар!", "Critical Hit!")
+                .replace("Критический промах!", "Critical Miss!")
+                .replace("Попадание!", "Hit!")
+                .replace("Промах!", "Miss!");
     }
 
-    private static String translateSpellName(String rawName) {
+    private static String translateSpellNameToRu(String rawName) {
         String key = rawName.trim().toLowerCase(Locale.ROOT);
         return SPELL_NAME_RU.getOrDefault(key, rawName.trim());
     }
 
-    private static String translateTokens(String s) {
+    private static String translateSpellNameToEn(String rawName) {
+        String trimmed = rawName.trim();
+        String key = trimmed.toLowerCase(Locale.ROOT);
+        if (SPELL_NAME_RU.containsKey(key)) {
+            return toTitleCase(key);
+        }
+        return SPELL_NAME_EN.getOrDefault(key, trimmed);
+    }
+
+    private static String toTitleCase(String input) {
+        StringBuilder sb = new StringBuilder(input.length());
+        boolean capNext = true;
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c == ' ' || c == '-') {
+                sb.append(c);
+                capNext = true;
+            } else if (capNext) {
+                sb.append(Character.toUpperCase(c));
+                capNext = false;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String translateBracketedCategoryToEn(String header) {
+        return header
+                .replaceFirst("^\\[Атака\\]", "[Attack]")
+                .replaceFirst("^\\[Заклинание\\]", "[Spell]")
+                .replaceFirst("^\\[Приём\\]", "[Maneuver]")
+                .replaceFirst("^\\[Умение\\]", "[Ability]")
+                .replaceFirst("^\\[Дикая магия\\]", "[Wild Magic]")
+                .replaceFirst("^\\[Спасбросок\\]", "[Save]")
+                .replaceFirst("^\\[Проверка\\]", "[Check]")
+                .replaceFirst("^\\[Бой\\]", "[Combat]");
+    }
+
+    private static String translateTokensToRu(String s) {
         String out = s;
 
         // Заголовки
@@ -255,6 +343,8 @@ public final class CombatLogFormatter {
         out = out.replace("hit End Crystal", "бьёт по Кристаллу Края");
         if (out.startsWith("Player attacked ")) {
             out = "Атака по " + out.substring("Player attacked ".length());
+        } else if (out.startsWith("Attack on ")) {
+            out = "Атака по " + out.substring("Attack on ".length());
         }
 
         // Исходы
@@ -266,6 +356,8 @@ public final class CombatLogFormatter {
         out = out.replace("Critical Miss!", "Критический промах!");
         out = out.replace("Hit!", "Попадание!");
         out = out.replace("Miss!", "Промах!");
+        out = out.replace("Disadvantage", "Помеха");
+        out = out.replace("Advantage", "Преимущество");
 
         // Отношения к урону
         out = out.replace("Resistance and Vulnerability Cancelled", "Сопротивление и уязвимость взаимно погашены");
@@ -297,7 +389,10 @@ public final class CombatLogFormatter {
         out = out.replace("Bow Tension:", "Натяжение лука:");
         out = out.replace("Halved by Save:", "Половина после спасброска:");
         out = out.replace("Result:", "Итог:");
+        out = out.replace("Total:", "Итого:");
+        out = out.replace("Roll:", "Бросок:");
         out = out.replace("Crystal HP:", "ХП кристалла:");
+        out = out.replace("Using ", "Выбрано ");
         if (out.startsWith("Damage:")) {
             out = "Урон:" + out.substring("Damage:".length());
         }
@@ -310,6 +405,12 @@ public final class CombatLogFormatter {
         out = out.replace("->", "→");
 
         // Модификаторы
+        out = out.replace("(STR)", "(СИЛ)");
+        out = out.replace("(DEX)", "(ЛОВ)");
+        out = out.replace("(CON)", "(ТЕЛ)");
+        out = out.replace("(INT)", "(ИНТ)");
+        out = out.replace("(WIS)", "(МУД)");
+        out = out.replace("(CHA)", "(ХАР)");
         out = out.replace("(Str)", "(СИЛ)");
         out = out.replace("(Dex)", "(ЛОВ)");
         out = out.replace("(Con)", "(ТЕЛ)");
@@ -355,40 +456,305 @@ public final class CombatLogFormatter {
         return out;
     }
 
-    private static String detectCategory(String header, List<String> allLines) {
+    private static String translateTokensToEn(String s) {
+        String out = s;
+
+        // Заголовки и распространённые русские фразы (длинные — первыми)
+        if (out.startsWith("Player attacked ")) {
+            out = "Attack on " + out.substring("Player attacked ".length());
+        } else if (out.startsWith("Атака по ")) {
+            out = "Attack on " + out.substring("Атака по ".length());
+        }
+        out = out.replace("Атака в диком облике", "Wild Shape Attack");
+        out = out.replace("Энтропическая опека: Атака промахнулась! Вы получаете преимущество на следующую атаку по ",
+                "Entropic Ward: Attack missed! You gain advantage on your next attack against ");
+        out = out.replace("Энтропическая опека: Нападающий получает помеху на атаку.",
+                "Entropic Ward: Attacker has disadvantage on the attack.");
+        out = out.replace("Энтропическая опека: Преимущество использовано, опека израсходована до следующего отдыха.",
+                "Entropic Ward: Advantage spent; ward expended until your next rest.");
+        out = out.replace("Энтропическая опека:", "Entropic Ward:");
+        out = out.replace("Реакция [Щит]: КД увеличен на +5 на 6 секунд (отражён удар ",
+                "Reaction [Shield]: AC increased by +5 for 6 sec (blocked attack from ");
+        out = out.replace(" применил реакцию [Щит] (+5 КД).",
+                " used Reaction [Shield] (+5 AC).");
+        out = out.replace("Реакция: Убийца великанов активирован против ",
+                "Reaction: Giant Killer triggered against ");
+        out = out.replace("Реакция:", "Reaction:");
+        out = out.replace("Невероятное уклонение: урон от ", "Uncanny Dodge: damage from ");
+        out = out.replace(" уменьшен в два раза (с ", " halved (from ");
+        out = out.replace("Туманное исчезновение: Вы стали невидимым на 12 секунд.",
+                "Misty Escape: You became invisible for 12 sec.");
+        out = out.replace("Парирование: Потрачена кость превосходства. Урон уменьшен на ",
+                "Parry: Spent Superiority Die. Damage reduced by ");
+        out = out.replace("Щит: Волшебная стрела полностью отражена!",
+                "Shield: Magic Missile completely blocked!");
+        out = out.replace("Волшебная стрела отражена заклинанием Щит цели ",
+                "Magic Missile was blocked by Shield on ");
+        out = out.replace("Снаряд Волшебных стрел нанёс ", "Magic Missile dart dealt ");
+        out = out.replace("Разрушительный гнев: Автоматически потрачен заряд Божественного канала. Урон заклинания максимизирован до ",
+                "Destructive Wrath: Spent Channel Divinity charge. Spell damage maximized to ");
+        out = out.replace("Разрушительный гнев: Автоматически потрачен заряд Божественного канала. Урон максимизирован.",
+                "Destructive Wrath: Spent Channel Divinity charge. Damage maximized.");
+        out = out.replace("Разрушительный гнев:", "Destructive Wrath:");
+        out = out.replace("Направленный удар: критический успех, автоматическое попадание. Заряд Божественного канала сохранен.",
+                "Guided Strike: Critical success, automatic hit. Channel Divinity charge kept.");
+        out = out.replace("Направленный удар: потрачен 1 заряд Божественного канала (критический провал).",
+                "Guided Strike: Spent 1 Channel Divinity charge (critical failure).");
+        out = out.replace("Направленный удар: атака попала бы и без бонуса. Заряд Божественного канала сохранен.",
+                "Guided Strike: Attack would hit without the bonus. Channel Divinity charge kept.");
+        out = out.replace("Направленный удар: потрачен 1 заряд Божественного канала. Получено +10 к попаданию!",
+                "Guided Strike: Spent 1 Channel Divinity charge. Gained +10 to hit!");
+        out = out.replace("Направленный удар: нет зарядов Божественного канала!",
+                "Guided Strike: No Channel Divinity charges!");
+        out = out.replace("Направленный удар:", "Guided Strike:");
+        out = out.replace("Благословение бога войны: критический провал у ",
+                "War God's Blessing: Critical failure for ");
+        out = out.replace("Благословение бога войны:", "War God's Blessing:");
+        out = out.replace("Варвар совершает атаку бешенства!", "Barbarian makes a Frenzy attack!");
+        out = out.replace("Воин совершает удар боевой магии!", "Fighter makes a War Magic strike!");
+        out = out.replace("Варвар совершает безрассудную атаку!", "Barbarian makes a Reckless Attack!");
+        out = out.replace("Проверка Волны дикой магии от Потока хаоса: d20 = ",
+                "Wild Magic Surge check from Tides of Chaos: d20 = ");
+
+        // Спасброски
+        out = out.replace("преуспел в спасброске Ловкости (Ловкость:", "succeeded on Dexterity Saving Throw (DEX:");
+        out = out.replace("преуспел в спасброске Телосложения (Телосложение:", "succeeded on Constitution Saving Throw (CON:");
+        out = out.replace("преуспел в спасброске Мудрости (Мудрость:", "succeeded on Wisdom Saving Throw (WIS:");
+        out = out.replace("преуспел в спасброске Силы (Сила:", "succeeded on Strength Saving Throw (STR:");
+        out = out.replace("преуспел в спасброске Интеллекта (Интеллект:", "succeeded on Intelligence Saving Throw (INT:");
+        out = out.replace("преуспел в спасброске Харизмы (Харизма:", "succeeded on Charisma Saving Throw (CHA:");
+        out = out.replace("(Спасбросок Ловкости СЛ ", "(Dexterity Saving Throw DC ");
+        out = out.replace("(Спасбросок Телосложения СЛ ", "(Constitution Saving Throw DC ");
+        out = out.replace("(Спасбросок Мудрости СЛ ", "(Wisdom Saving Throw DC ");
+        out = out.replace("(Спасбросок Силы СЛ ", "(Strength Saving Throw DC ");
+        out = out.replace("(Спасбросок Интеллекта СЛ ", "(Intelligence Saving Throw DC ");
+        out = out.replace("(Спасбросок Харизмы СЛ ", "(Charisma Saving Throw DC ");
+        out = out.replace("Спасбросок Ловкости", "Dexterity Saving Throw");
+        out = out.replace("Спасбросок Телосложения", "Constitution Saving Throw");
+        out = out.replace("Спасбросок Мудрости", "Wisdom Saving Throw");
+        out = out.replace("Спасбросок Силы", "Strength Saving Throw");
+        out = out.replace("Спасбросок Интеллекта", "Intelligence Saving Throw");
+        out = out.replace("Спасбросок Харизмы", "Charisma Saving Throw");
+        out = out.replace("Спасбросок ЛОВ:", "Dex Save:");
+        out = out.replace("Спасбросок МУД:", "Wis Save:");
+        out = out.replace("Спасбросок ТЕЛ:", "Con Save:");
+        out = out.replace("Спасбросок СИЛ:", "Str Save:");
+        out = out.replace("Спасбросок", "Saving Throw");
+        out = out.replace("(Ловкость:", "(DEX:");
+        out = out.replace("(Телосложение:", "(CON:");
+        out = out.replace("(Мудрость:", "(WIS:");
+        out = out.replace("(Сила:", "(STR:");
+        out = out.replace("(Интеллект:", "(INT:");
+        out = out.replace("(Харизма:", "(CHA:");
+        out = out.replace(" + Ловкость: ", " + DEX: ");
+
+        // Скрытность и общие термины
+        out = out.replace("(Скрытность:", "(Stealth:");
+        out = out.replace("vs Внимательность:", "vs Perception:");
+        out = out.replace("теряет из виду", "loses sight of");
+        out = out.replace("замечает", "spots");
+        out = out.replace("Короткий отдых", "Short Rest");
+        out = out.replace("Долгий отдых", "Long Rest");
+        out = out.replace("Песнь отдыха", "Song of Rest");
+        out = out.replace("Второе дыхание", "Second Wind");
+        out = out.replace("Кости хитов", "Hit Dice");
+        out = out.replace("кость хитов", "Hit Die");
+        out = out.replace("Ярость:", "Rage:");
+        out = out.replace("Скрытая атака", "Sneak Attack");
+        out = out.replace("Божественная кара", "Divine Smite");
+        out = out.replace("Волна дикой магии", "Wild Magic Surge");
+        out = out.replace("Поток хаоса", "Tides of Chaos");
+        out = out.replace("Оружие дыхания", "Breath Weapon");
+        out = out.replace("Божественный канал", "Channel Divinity");
+        out = out.replace("кость превосходства", "Superiority Die");
+        out = out.replace("Убийца великанов", "Giant Killer");
+        out = out.replace("Волшебная стрела", "Magic Missile");
+        out = out.replace("Щит:", "Shield:");
+
+        // Исходы
+        out = out.replace("Успех (половинный урон, крит. успех)", "Success (Halved) [Critical Success]");
+        out = out.replace("Провал (полный урон, крит. провал)", "Failed (Full) [Critical Failure]");
+        out = out.replace("Успех (половинный урон)", "Success (Halved)");
+        out = out.replace("Провал (полный урон)", "Failed (Full)");
+        out = out.replace("Успех! (Получено половину:", "Success! (Half damage taken:");
+        out = out.replace("Провал! (Получено:", "Failed! (Damage taken:");
+        out = out.replace("Критический удар!", "Critical Hit!");
+        out = out.replace("Критический промах!", "Critical Miss!");
+        out = out.replace("Попадание!", "Hit!");
+        out = out.replace("Промах!", "Miss!");
+        out = out.replace("Успех", "Success");
+        out = out.replace("Провал", "Failed");
+        out = out.replace("Помеха", "Disadvantage");
+        out = out.replace("Преимущество", "Advantage");
+
+        // Метки
+        out = out.replace("Бросок атаки:", "Attack Roll:");
+        out = out.replace("Бросок урона:", "Damage Roll:");
+        out = out.replace("Итоговый урон:", "Final Damage:");
+        out = out.replace("Нанесённый урон:", "Applied Damage:");
+        out = out.replace("Тип урона:", "Damage Type:");
+        out = out.replace("Натяжение лука:", "Bow Tension:");
+        out = out.replace("Половина после спасброска:", "Halved by Save:");
+        out = out.replace("ХП кристалла:", "Crystal HP:");
+        out = out.replace("Исходный урон:", "Original Damage:");
+        out = out.replace("Получено:", "Taken:");
+        out = out.replace("Итог:", "Result:");
+        out = out.replace("Итого:", "Total:");
+        out = out.replace("Бросок:", "Roll:");
+        out = out.replace("Выбрано ", "Using ");
+        out = out.replace(", Урон ", ", Damage ");
+        if (out.startsWith("Урон:")) {
+            out = "Damage:" + out.substring("Урон:".length());
+        }
+
+        // Сравнения и стрелки
+        out = out.replace(" против КД ", " vs AC ");
+        out = out.replace(" vs КД ", " vs AC ");
+        out = out.replace(" против СЛ ", " vs DC ");
+        out = out.replace(" vs СЛ ", " vs DC ");
+        out = out.replace(" против ", " vs ");
+        out = out.replace(" -> ", " → ");
+        out = out.replace("->", "→");
+
+        // Модификаторы
+        out = out.replace("(Str)", "(STR)");
+        out = out.replace("(Dex)", "(DEX)");
+        out = out.replace("(Con)", "(CON)");
+        out = out.replace("(Int)", "(INT)");
+        out = out.replace("(Wis)", "(WIS)");
+        out = out.replace("(Cha)", "(CHA)");
+        out = out.replace("(СИЛ)", "(STR)");
+        out = out.replace("(ЛОВ)", "(DEX)");
+        out = out.replace("(ТЕЛ)", "(CON)");
+        out = out.replace("(ИНТ)", "(INT)");
+        out = out.replace("(МУД)", "(WIS)");
+        out = out.replace("(ХАР)", "(CHA)");
+        out = out.replace("(Маст.)", "(Prof)");
+        out = out.replace("(Мод.)", "(Mod)");
+        out = out.replace("(Оружие)", "(Weapon Mod)");
+        out = out.replace("(Слабость)", "(Weakness)");
+        out = out.replace("(Дуэлянт)", "(Duelist)");
+        out = out.replace("(Стрельба)", "(Archery)");
+        out = out.replace("(Плотность)", "(Density)");
+        out = out.replace("(Пронзание)", "(Piercing)");
+        out = out.replace("(Двуручное)", "(GWF)");
+        out = out.replace("(Свирепая атака)", "(Savage Attack)");
+        out = out.replace("(Жестокий крит)", "(Brutal Critical)");
+        out = out.replace("(Зелье силы:", "(Strength Potion:");
+        out = out.replace("(Метка охотника:", "(Hunter's Mark:");
+        out = out.replace("(Убийца колоссов:", "(Colossus Slayer:");
+        out = out.replace("(Скрытая атака:", "(Sneak Attack:");
+        out = out.replace("(Увеличение:", "(Enlarge:");
+        out = out.replace("(Уменьшение:", "(Reduce:");
+        out = out.replace("(Зелье лечения)", "(Heal Potion)");
+
+        // Названия типов урона из enum DamageType и русские названия
+        out = out.replaceAll("\\bBLUDGEONING\\b", "bludgeoning");
+        out = out.replaceAll("\\bSLASHING\\b", "slashing");
+        out = out.replaceAll("\\bPIERCING\\b", "piercing");
+        out = out.replaceAll("\\bFIRE\\b", "fire");
+        out = out.replaceAll("\\bPOISON\\b", "poison");
+        out = out.replaceAll("\\bLIGHTNING\\b", "lightning");
+        out = out.replaceAll("\\bCOLD\\b", "cold");
+        out = out.replaceAll("\\bNECROTIC\\b", "necrotic");
+        out = out.replaceAll("\\bFORCE\\b", "force");
+        out = out.replaceAll("\\bRADIANT\\b", "radiant");
+        out = out.replaceAll("\\bPSYCHIC\\b", "psychic");
+        out = out.replaceAll("\\bTHUNDER\\b", "thunder");
+        out = out.replaceAll("\\bACID\\b", "acid");
+        out = out.replace("дробящий", "bludgeoning");
+        out = out.replace("режущий", "slashing");
+        out = out.replace("колющий", "piercing");
+        out = out.replace("некротического", "necrotic");
+        out = out.replace("некротический", "necrotic");
+        out = out.replace("электричества", "lightning");
+        out = out.replace("электричество", "lightning");
+        out = out.replace("психического", "psychic");
+        out = out.replace("психический", "psychic");
+        out = out.replace("излучением", "radiant");
+        out = out.replace("излучение", "radiant");
+        out = out.replace("кислоты", "acid");
+        out = out.replace("кислота", "acid");
+        out = out.replace("холода", "cold");
+        out = out.replace("холод", "cold");
+        out = out.replace("звука", "thunder");
+        out = out.replace("звук", "thunder");
+        out = out.replace("огня", "fire");
+        out = out.replace("огонь", "fire");
+        out = out.replace("яда", "poison");
+        out = out.replace("яд", "poison");
+        out = out.replace("Силой", "force");
+        out = out.replace("силовой", "force");
+
+        // Частые единицы и окончания
+        out = out.replace(" временных ОЗ", " temp HP");
+        out = out.replace(" ОЗ", " HP");
+        out = out.replace(": исцелено ", ": healed ");
+        out = out.replace(": предмет починен (+", ": item repaired (+");
+        out = out.replace(" прочн.)", " dur.)");
+        out = out.replace(" получил ", " took ");
+        out = out.replace(" к урону.", " to damage.");
+        out = out.replace(" урона)", " damage)");
+        out = out.replace(" урона.", " damage.");
+        out = out.replace(" урона ", " damage ");
+        out = out.replace(" на 1 час.", " for 1 hour.");
+        out = out.replace(" на 1 минуту.", " for 1 minute.");
+        out = out.replace(" на 12 секунд.", " for 12 sec.");
+        out = out.replace(" на 6 секунд", " for 6 sec");
+        out = out.replace(" сек)", " sec)");
+        out = out.replace(" сек.", " sec.");
+        out = out.replace(" блоков.", " blocks.");
+        out = out.replace("-го уровня!", " level!");
+        out = out.replace(") для ", ") for ");
+        out = out.replace(") по ", ") on ");
+        out = out.replace(" до ", " to ");
+
+        out = WHO_NUMBER_DECIMAL.matcher(out).replaceAll("$1");
+        return out;
+    }
+
+    private static String detectCategory(String header, List<String> allLines, boolean isRussian) {
         String h = header.toLowerCase(Locale.ROOT);
-        if (h.contains("дик") && h.contains("маг") || h.contains("волна дикой магии")) {
-            return "Дикая магия";
+        if ((h.contains("дик") && h.contains("маг")) || h.contains("волна дикой магии") || h.contains("wild magic")) {
+            return isRussian ? "Дикая магия" : "Wild Magic";
         }
         if (h.contains("парирован") || h.contains("ответный удар") || h.contains("провоцирующ")
                 || h.contains("обезоруживающ") || h.contains("толкающ") || h.contains("атака с выпадом")
                 || h.contains("атака с финтом") || h.contains("отвлекающ") || h.contains("сметающ")
-                || h.contains("боевой приём") || h.contains("боевой прием") || h.contains("кость превосходства")) {
-            return "Приём";
+                || h.contains("боевой приём") || h.contains("боевой прием") || h.contains("кость превосходства")
+                || h.contains("parry") || h.contains("superiority die") || h.contains("maneuver")) {
+            return isRussian ? "Приём" : "Maneuver";
         }
         if (h.contains("божественный канал") || h.contains("разрушительный гнев") || h.contains("эксперт прорицания")
                 || h.contains("естественное восстановление") || h.contains("знамение")
                 || h.contains("создание ячеек") || h.contains("энтропическ") || h.contains("мистический удар")
-                || h.contains("благословение обманщика") || h.contains("воззвание")) {
-            return "Умение";
+                || h.contains("благословение обманщика") || h.contains("воззвание")
+                || h.contains("channel divinity") || h.contains("destructive wrath") || h.contains("entropic ward")
+                || h.contains("guided strike") || h.contains("second wind") || h.contains("song of rest")
+                || h.contains("uncanny dodge") || h.contains("misty escape")) {
+            return isRussian ? "Умение" : "Ability";
         }
-        if (h.contains("ритуал") || h.contains("концентрац") || h.contains("заклинан") || h.contains("снаряд волшебных стрел")) {
-            return "Заклинание";
+        if (h.contains("ритуал") || h.contains("концентрац") || h.contains("заклинан") || h.contains("снаряд волшебных стрел")
+                || h.contains("ritual") || h.contains("concentration") || h.contains("magic missile") || h.contains("spell")) {
+            return isRussian ? "Заклинание" : "Spell";
         }
-        if (h.startsWith("атака ") || h.contains("попадает под") || h.contains("попадает снарядом")
-                || h.contains("бьёт по кристаллу") || h.contains("бросок атаки") || h.contains("попадание!")
-                || h.contains("промах!") || h.contains("критический удар!")) {
-            return "Атака";
+        if (h.startsWith("атака ") || h.startsWith("attack ") || h.contains("попадает под") || h.contains("попадает снарядом")
+                || h.contains("бьёт по кристаллу") || h.contains("бросок атаки") || h.contains("attack roll")
+                || h.contains("попадание!") || h.contains("промах!") || h.contains("критический удар!")
+                || h.contains("hit!") || h.contains("miss!") || h.contains("critical hit!")
+                || h.contains("was hit by") || h.contains("hit end crystal")) {
+            return isRussian ? "Атака" : "Attack";
         }
-        if (h.startsWith("спасбросок") || h.contains("спасбросок ")) {
-            return "Спасбросок";
+        if (h.startsWith("спасбросок") || h.contains("спасбросок ") || h.contains("saving throw") || h.contains(" save:")) {
+            return isRussian ? "Спасбросок" : "Save";
         }
-        if (h.startsWith("проверка ") || h.contains("скрытност") || h.contains("замечает") || h.contains("теряет из виду")) {
-            return "Проверка";
+        if (h.startsWith("проверка ") || h.contains("скрытност") || h.contains("замечает") || h.contains("теряет из виду")
+                || h.contains("stealth") || h.contains("spots") || h.contains("loses sight of") || h.contains("check")) {
+            return isRussian ? "Проверка" : "Check";
         }
-        if (allLines.size() > 1 && allLines.get(1).startsWith("Бросок атаки:")) {
-            return "Атака";
+        if (allLines.size() > 1 && (allLines.get(1).startsWith("Бросок атаки:") || allLines.get(1).startsWith("Attack Roll:"))) {
+            return isRussian ? "Атака" : "Attack";
         }
-        return "Бой";
+        return isRussian ? "Бой" : "Combat";
     }
 }

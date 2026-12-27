@@ -1,6 +1,7 @@
 package com.dndmod.dndmod.client.gui;
 
 import com.dndmod.dndmod.client.ClientCombatLog;
+import com.dndmod.dndmod.combat.CombatLogFormatter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -8,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class CombatLogScreen extends Screen {
 
@@ -20,6 +22,7 @@ public class CombatLogScreen extends Screen {
     private int totalHeight = 0;
     private int cachedLogVersion = -1;
     private int cachedWidth = -1;
+    private String cachedLanguage = "";
     private final List<RenderLine> renderLines = new ArrayList<>();
 
     private static class RenderLine {
@@ -55,13 +58,20 @@ public class CombatLogScreen extends Screen {
         this.scrollAmount = Math.max(0, totalHeight - (PANEL_H - 16));
     }
 
+    // БАГФИКС: Комбат-лог отображался только на русском языке и не перестраивался при смене языка клиента.
+    // ПРИЧИНА: Сервер присылал уже отформатированную русскую строку, а кэш экрана отслеживал только версию лога и ширину окна.
+    // РЕШЕНИЕ: Форматируем сырые записи на клиенте через CombatLogFormatter.format(raw, isRussian), отслеживаем текущий язык в cachedLanguage и подсвечиваем заголовки/ключевые слова на обоих языках.
     private void buildRenderLines() {
         int currentVersion = ClientCombatLog.getVersion();
-        if (currentVersion == cachedLogVersion && this.width == cachedWidth) {
+        String selectedLang = Minecraft.getInstance().getLanguageManager().getSelected();
+        String currentLanguage = selectedLang != null ? selectedLang : "";
+        if (currentVersion == cachedLogVersion && this.width == cachedWidth && currentLanguage.equals(cachedLanguage)) {
             return;
         }
         cachedLogVersion = currentVersion;
         cachedWidth = this.width;
+        cachedLanguage = currentLanguage;
+        boolean isRussian = currentLanguage.toLowerCase(Locale.ROOT).startsWith("ru");
         renderLines.clear();
         totalHeight = 0;
         
@@ -71,26 +81,36 @@ public class CombatLogScreen extends Screen {
         // Iterate from oldest (last in reversed logs) to newest (first in reversed logs)
         boolean firstLine = true;
         for (int i = logs.size() - 1; i >= 0; i--) {
-            String entry = logs.get(i);
+            String entry = CombatLogFormatter.format(logs.get(i), isRussian);
+            if (entry.isEmpty()) {
+                continue;
+            }
             String[] entryLines = entry.split("\n");
             boolean firstLineOfEntry = true;
             
             for (String line : entryLines) {
                 int color = 0xCCCCCC;
                 if (firstLineOfEntry && line.startsWith("[")) {
-                    if (line.startsWith("[Атака]")) color = 0xFFFFFF;
-                    else if (line.startsWith("[Заклинание]")) color = 0xB89CFF;
-                    else if (line.startsWith("[Приём]")) color = 0xFFCC66;
-                    else if (line.startsWith("[Умение]")) color = 0x77DDFF;
-                    else if (line.startsWith("[Дикая магия]")) color = 0xFF77FF;
-                    else if (line.startsWith("[Спасбросок]") || line.startsWith("[Проверка]")) color = 0xDDDDFF;
+                    if (line.startsWith("[Атака]") || line.startsWith("[Attack]")) color = 0xFFFFFF;
+                    else if (line.startsWith("[Заклинание]") || line.startsWith("[Spell]")) color = 0xB89CFF;
+                    else if (line.startsWith("[Приём]") || line.startsWith("[Maneuver]")) color = 0xFFCC66;
+                    else if (line.startsWith("[Умение]") || line.startsWith("[Ability]")) color = 0x77DDFF;
+                    else if (line.startsWith("[Дикая магия]") || line.startsWith("[Wild Magic]")) color = 0xFF77FF;
+                    else if (line.startsWith("[Спасбросок]") || line.startsWith("[Проверка]")
+                            || line.startsWith("[Save]") || line.startsWith("[Check]")) color = 0xDDDDFF;
                     else color = 0xE6E6E6;
                 }
-                if (line.contains("Критический удар!") || line.contains("крит. успех")) color = 0xFFD966;
-                else if (line.contains("Попадание!") || line.contains("Hit!") || line.contains("Попадание") || line.contains("Успех") || line.contains("Success")) color = 0x55FF55;
-                else if (line.contains("Промах!") || line.contains("Miss!") || line.contains("Провал") || line.contains("Failed")) color = 0xFF5555;
-                else if (line.contains("Бросок атаки:") || line.contains("Бросок урона:") || line.contains("Roll:") || line.contains("Бросок:")) color = 0x55FFFF;
-                else if (line.contains("Итоговый урон:") || line.contains("Нанесённый урон:")) color = 0xFFAA55;
+                if (line.contains("Критический удар!") || line.contains("крит. успех")
+                        || line.contains("Critical Hit!") || line.contains("Critical Success")) color = 0xFFD966;
+                else if (line.contains("Попадание!") || line.contains("Hit!") || line.contains("Попадание")
+                        || line.contains("Успех") || line.contains("Success")) color = 0x55FF55;
+                else if (line.contains("Промах!") || line.contains("Miss!") || line.contains("Провал")
+                        || line.contains("Failed") || line.contains("Critical Miss!") || line.contains("Критический промах!")) color = 0xFF5555;
+                else if (line.contains("Бросок атаки:") || line.contains("Бросок урона:")
+                        || line.contains("Roll:") || line.contains("Бросок:")
+                        || line.contains("Attack Roll:") || line.contains("Damage Roll:")) color = 0x55FFFF;
+                else if (line.contains("Итоговый урон:") || line.contains("Нанесённый урон:")
+                        || line.contains("Final Damage:") || line.contains("Applied Damage:")) color = 0xFFAA55;
 
                 var wrapped = font.split(Component.literal(line), maxW);
                 for (var formatted : wrapped) {
