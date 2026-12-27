@@ -81,7 +81,9 @@ public class NaturesWrathSpell extends Spell {
             }
         }
 
-        if (dexVal < strVal) {
+        // БАГФИКС: Гнев природы выбирал МЕНЬШУЮ характеристику (dexVal < strVal) вместо БОЛЬШЕЙ и не накладывал ModEffects.RESTRAINED.
+        // ПРИЧИНА: Перепутанный знак сравнения и работа только через отдельный NBT-тег RestrainedVinesTicks.
+        if (dexVal > strVal) {
             rollStat = AbilityType.DEXTERITY;
         }
 
@@ -102,6 +104,11 @@ public class NaturesWrathSpell extends Spell {
             target.getPersistentData().putInt("RestrainedVinesTicks", 1200); // 1 minute
             target.getPersistentData().putUUID("RestrainedCasterUuid", caster.getUUID());
             target.getPersistentData().putInt("RestrainedVinesDC", dc);
+            target.getPersistentData().putInt(com.dndmod.dndmod.event.ConditionHandler.NBT_RESTRAINED_DC, dc);
+            target.getPersistentData().putString(com.dndmod.dndmod.event.ConditionHandler.NBT_RESTRAINED_SOURCE,
+                    com.dndmod.dndmod.event.ConditionHandler.SOURCE_VINES);
+            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    com.dndmod.dndmod.effect.ModEffects.RESTRAINED, 1200, 0, false, true, true));
 
             // Sound and particles for vines wrapping
             caster.level().playSound(null, target.getX(), target.getY(), target.getZ(),
@@ -158,7 +165,9 @@ public class NaturesWrathSpell extends Spell {
             int r1 = WeaponManager.roll(20);
             saveRoll = r1;
             rollFormatted = String.valueOf(r1);
-            if (hasEldritchStrikeDisadv) {
+            boolean hasRestrainedDexDisadv = (stat == AbilityType.DEXTERITY
+                    && target.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED));
+            if (hasEldritchStrikeDisadv || hasRestrainedDexDisadv) {
                 int r2 = WeaponManager.roll(20);
                 saveRoll = Math.min(r1, r2);
                 rollFormatted = saveRoll + " (Помеха: " + r1 + ", " + r2 + ")";

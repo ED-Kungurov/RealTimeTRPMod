@@ -1752,7 +1752,7 @@ public class CombatEventHandler {
             if (preAttackRes.imposedDisadvantage()) {
                 hasDisadvantage = true;
             }
-            var customRollMod = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.consumeAttackRollModifiers(player, target);
+            var customRollMod = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.consumeAttackRollModifiers(player, target, isRangedProjectileAttack);
             if (customRollMod.hasAdvantage()) hasAdvantage = true;
             if (customRollMod.hasDisadvantage()) hasDisadvantage = true;
 
@@ -5145,7 +5145,7 @@ public class CombatEventHandler {
                     rollType = com.dndmod.dndmod.weapon.RollType.DISADVANTAGE;
                 }
             }
-            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(attacker, target, rollType);
+            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(attacker, target, rollType, isMobRanged);
 
             com.dndmod.dndmod.weapon.D20RollResult rollResult = WeaponManager.rollD20(rollType, false);
             int roll = rollResult.getFinalRoll();

@@ -2314,5 +2314,13 @@
   "tooltip.dndmod.value.brilliant_dust": "Cost: 100 e",
   "tooltip.dndmod.value.emerald": "Cost: 1 e",
   "tooltip.dndmod.value.diamond": "Cost: 10 e",
-  "tooltip.dndmod.value.amethyst": "Cost: 1 en"
+  "tooltip.dndmod.value.amethyst": "Cost: 1 en",
+  "message.dndmod.prone.no_speed": "Cannot stand up: speed is 0",
+  "message.dndmod.prone.stood_up": "You stood up (movement speed halved for 6 sec.)",
+  "message.dndmod.prone.ice_slipped": "You slipped on the ice and fell prone!",
+  "message.dndmod.restrained.action_cooldown": "Action is on cooldown — cannot break free right now",
+  "message.dndmod.restrained.escaped": "You broke free from restraint!",
+  "message.dndmod.restrained.escape_failed": "Failed to break free from restraint!",
+  "message.dndmod.restrained.cobweb_caught": "Caught in cobwebs! Press Space (Action) to break free.",
+  "message.dndmod.restrained.cobweb_passed": "You tore through the cobwebs!"
 }

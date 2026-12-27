@@ -329,6 +329,10 @@ public final class CombatLogFormatter {
                 .replaceFirst("^\\[Дикая магия\\]", "[Wild Magic]")
                 .replaceFirst("^\\[Спасбросок\\]", "[Save]")
                 .replaceFirst("^\\[Проверка\\]", "[Check]")
+                .replaceFirst("^\\[Паутина\\]", "[Cobweb]")
+                .replaceFirst("^\\[Лёд\\]", "[Ice]")
+                .replaceFirst("^\\[Распластан\\]", "[Prone]")
+                .replaceFirst("^\\[Опутан\\]", "[Restrained]")
                 .replaceFirst("^\\[Бой\\]", "[Combat]");
     }
 
@@ -366,6 +370,22 @@ public final class CombatLogFormatter {
         if (out.equals("Immune")) {
             out = "Иммунитет (×0)";
         }
+
+        out = out.replace("встал из состояния Распластан (скорость снижена вдвое на 6 сек.).",
+                "stood up from Prone (movement speed halved for 6 sec.).");
+        out = out.replace("поскользнулся на льду и стал Распластан",
+                "slipped on ice and fell Prone");
+        out = out.replace("запутался в паутине (Опутан)",
+                "got caught in cobwebs (Restrained)");
+        out = out.replace("разорвал паутину",
+                "tore through the cobwebs");
+        out = out.replace("не смог вырваться из пут",
+                "failed to break free from restraint");
+        out = out.replace("вырвался из пут",
+                "broke free from restraint");
+        out = out.replace("Спасбросок от паутины", "Cobweb Saving Throw");
+        out = out.replace("Спасбросок на льду", "Ice Slip Saving Throw");
+        out = out.replace("Попытка вырваться из пут", "Escape Restraint Check");
 
         // Спасброски
         out = out.replace("Dexterity Saving Throw", "Спасбросок Ловкости");
@@ -515,6 +535,22 @@ public final class CombatLogFormatter {
         out = out.replace("Варвар совершает безрассудную атаку!", "Barbarian makes a Reckless Attack!");
         out = out.replace("Проверка Волны дикой магии от Потока хаоса: d20 = ",
                 "Wild Magic Surge check from Tides of Chaos: d20 = ");
+
+        out = out.replace("встал из состояния Распластан (скорость снижена вдвое на 6 сек.).",
+                "stood up from Prone (movement speed halved for 6 sec.).");
+        out = out.replace("поскользнулся на льду и стал Распластан",
+                "slipped on ice and fell Prone");
+        out = out.replace("запутался в паутине (Опутан)",
+                "got caught in cobwebs (Restrained)");
+        out = out.replace("разорвал паутину",
+                "tore through the cobwebs");
+        out = out.replace("не смог вырваться из пут",
+                "failed to break free from restraint");
+        out = out.replace("вырвался из пут",
+                "broke free from restraint");
+        out = out.replace("Спасбросок от паутины", "Cobweb Saving Throw");
+        out = out.replace("Спасбросок на льду", "Ice Slip Saving Throw");
+        out = out.replace("Попытка вырваться из пут", "Escape Restraint Check");
 
         // Спасброски
         out = out.replace("преуспел в спасброске Ловкости (Ловкость:", "succeeded on Dexterity Saving Throw (DEX:");

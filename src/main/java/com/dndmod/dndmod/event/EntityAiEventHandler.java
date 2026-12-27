@@ -867,7 +867,11 @@ public class EntityAiEventHandler {
     @SubscribeEvent
     public static void onLivingJump(net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent event) {
 
-        if (event.getEntity().getPersistentData().contains("RestrainedVinesTicks")) {
+        // БАГФИКС: Опутанное/обездвиженное или распластанное существо могло прыгать.
+        // ПРИЧИНА: Проверялся только RestrainedVinesTicks без ModEffects.isImmobilized и ModEffects.PRONE.
+        if (event.getEntity().getPersistentData().contains("RestrainedVinesTicks")
+                || com.dndmod.dndmod.effect.ModEffects.isImmobilized(event.getEntity())
+                || event.getEntity().hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)) {
             event.getEntity().setDeltaMovement(event.getEntity().getDeltaMovement().x, 0.0,
                     event.getEntity().getDeltaMovement().z);
             return;

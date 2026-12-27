@@ -583,4 +583,30 @@ public class ClientPacketHandler {
                 packet.distortDrive()
         );
     }
+
+    public static void handleSyncConditionVisual(com.dndmod.dndmod.network.packet.SyncConditionVisualPacket packet) {
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.world.entity.Entity entity = mc.level != null ? mc.level.getEntity(packet.entityId()) : null;
+        if (entity == null && mc.player != null && mc.player.getId() == packet.entityId()) {
+            entity = mc.player;
+        }
+        if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            var nbt = living.getPersistentData();
+            nbt.putBoolean(com.dndmod.dndmod.event.ConditionHandler.NBT_COBWEB_VISUAL, packet.cobwebRestrained());
+            nbt.putByte(com.dndmod.dndmod.event.ConditionHandler.NBT_COBWEB_VARIANT, packet.cobwebVariant());
+            nbt.putBoolean(com.dndmod.dndmod.event.ConditionHandler.NBT_PRONE_POSE_ACTIVE, packet.pronePose());
+
+            if (living instanceof net.minecraft.world.entity.player.Player p) {
+                if (packet.pronePose()) {
+                    if (p.getForcedPose() != net.minecraft.world.entity.Pose.SWIMMING) {
+                        p.setForcedPose(net.minecraft.world.entity.Pose.SWIMMING);
+                        p.refreshDimensions();
+                    }
+                } else if (p.getForcedPose() == net.minecraft.world.entity.Pose.SWIMMING) {
+                    p.setForcedPose(null);
+                    p.refreshDimensions();
+                }
+            }
+        }
+    }
 }

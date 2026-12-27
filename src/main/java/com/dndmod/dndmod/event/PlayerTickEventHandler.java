@@ -93,7 +93,10 @@ public class PlayerTickEventHandler {
         var race = data.getCharacterRace();
         var subrace = data.getCharacterSubrace();
 
-        if (race == com.dndmod.dndmod.character.CharacterRace.GNOME
+        // БАГФИКС: У дварфов была базовая скорость 30 футов вместо положенных 25 футов по D&D 5e PHB.
+        // ПРИЧИНА: CharacterRace.DWARF отсутствовал в проверке штрафа -17% (25 футов).
+        if (race == com.dndmod.dndmod.character.CharacterRace.DWARF
+                || race == com.dndmod.dndmod.character.CharacterRace.GNOME
                 || race == com.dndmod.dndmod.character.CharacterRace.HALFLING) {
             speedModifierVal = -0.17;
         } else if (subrace == com.dndmod.dndmod.character.CharacterSubrace.WOOD_ELF) {
@@ -1677,8 +1680,10 @@ public class PlayerTickEventHandler {
                         }
                     }
 
-                    // Heavy armor non-proficiency speed penalty
+                    // БАГФИКС: Дварфы получали штраф скорости за тяжёлую броню при низкой Силе.
+                    // ПРИЧИНА: Отсутствовало исключение расы DWARF (по D&D 5e PHB скорость дварфа не снижается тяжёлой бронёй).
                     boolean needsHeavyArmorPenalty = isWearingDndHeavyArmor(sp)
+                            && data.getCharacterRace() != com.dndmod.dndmod.character.CharacterRace.DWARF
                             && !com.dndmod.dndmod.item.ArmorRegistry.isProficient(sp, data.getCharacterClass(),
                                     com.dndmod.dndmod.item.ArmorType.HEAVY)
                             && data.getAbilityScore(com.dndmod.dndmod.character.AbilityType.STRENGTH) <= 15;
@@ -2918,15 +2923,17 @@ public class PlayerTickEventHandler {
             return;
 
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
-            // Restrained Vines & Paralyzed movement block (client & server)
-            if (living.getPersistentData().contains("RestrainedVinesTicks") 
-                    || living.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED) 
-                    || living.hasEffect(com.dndmod.dndmod.effect.ModEffects.PETRIFIED)
-                    || living.getPersistentData().contains("PetrifiedTicks")) {
+            // БАГФИКС: Эффект Опутан (RESTRAINED) не останавливал горизонтальную инерцию/движение мобов и игроков,
+            // а сброс цели (setTarget(null)) должен срабатывать только при недееспособности (Incapacitated), чтобы опутанный моб мог атаковать с помехой.
+            // ПРИЧИНА: Проверялись только RestrainedVinesTicks, PARALYZED и PETRIFIED без ModEffects.isImmobilized(living).
+            if (living.getPersistentData().contains("RestrainedVinesTicks")
+                    || com.dndmod.dndmod.effect.ModEffects.isImmobilized(living)) {
                 living.setDeltaMovement(0, living.getDeltaMovement().y, 0);
                 if (living instanceof net.minecraft.world.entity.Mob mob) {
                     mob.getNavigation().stop();
-                    mob.setTarget(null);
+                    if (com.dndmod.dndmod.effect.ModEffects.isIncapacitated(living)) {
+                        mob.setTarget(null);
+                    }
                 }
             }
 
@@ -3037,7 +3044,9 @@ public class PlayerTickEventHandler {
                                     dexVal = mobScores.getFinalScore(AbilityType.DEXTERITY);
                                 }
                             }
-                            if (dexVal < strVal) {
+                            // БАГФИКС: Повторный спасбросок от лоз выбирал МЕНЬШУЮ характеристику (dexVal < strVal) вместо БОЛЬШЕЙ и не снимал эффект ModEffects.RESTRAINED.
+                            // ПРИЧИНА: Перепутанный знак сравнения и отсутствие синхронизации с эффектом RESTRAINED.
+                            if (dexVal > strVal) {
                                 rollStat = AbilityType.DEXTERITY;
                             }
 
@@ -3047,6 +3056,7 @@ public class PlayerTickEventHandler {
                                 living.getPersistentData().remove("RestrainedVinesTicks");
                                 living.getPersistentData().remove("RestrainedCasterUuid");
                                 living.getPersistentData().remove("RestrainedVinesDC");
+                                living.removeEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED);
 
                                 living.level().playSound(null, living.getX(), living.getY(), living.getZ(),
                                         net.minecraft.sounds.SoundEvents.ITEM_BREAK,
@@ -3077,6 +3087,7 @@ public class PlayerTickEventHandler {
                     living.getPersistentData().remove("RestrainedVinesTicks");
                     living.getPersistentData().remove("RestrainedCasterUuid");
                     living.getPersistentData().remove("RestrainedVinesDC");
+                    living.removeEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED);
                 }
             }
 

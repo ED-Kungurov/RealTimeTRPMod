@@ -255,7 +255,7 @@ public class IceKnifeSpell extends Spell {
             if (WeaponManager.hasCloseRangeRangedDisadvantage(caster, target)) {
                 rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.combineRollType(rollType, false, true);
             }
-            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType);
+            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType, true);
             D20RollResult rollResult = WeaponManager.rollD20(caster, rollType, hasLucky, WeaponManager.RollContext.ATTACK, true);
             if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)) {
                 rollResult = rollResult.withCritSuccess(true);

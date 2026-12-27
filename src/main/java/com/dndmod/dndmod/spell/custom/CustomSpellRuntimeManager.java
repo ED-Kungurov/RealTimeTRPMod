@@ -437,6 +437,15 @@ public final class CustomSpellRuntimeManager {
     }
 
     public static RollModifier consumeAttackRollModifiers(LivingEntity attacker, LivingEntity target) {
+        boolean approxRanged = attacker != null && target != null && attacker.distanceTo(target) > 3.0f;
+        return consumeAttackRollModifiers(attacker, target, approxRanged);
+    }
+
+    // БАГФИКС: Атака по цели в состоянии «Распластан» определяла «ближняя/дальняя» только по дистанции 3 блока,
+    // из-за чего выстрел из лука/арбалета в упор получал преимущество вместо помехи, а длинное ближнее оружие (достижимость/хлыст) — помеху.
+    // ПРИЧИНА: Отсутствовал явный флаг isRanged.
+    // РЕШЕНИЕ: Добавлена перегрузка с явным boolean isRanged (для старых вызовов оставлена совместимая обёртка).
+    public static RollModifier consumeAttackRollModifiers(LivingEntity attacker, LivingEntity target, boolean isRanged) {
         boolean adv = false;
         boolean disadv = false;
         if (attacker != null) {
@@ -469,8 +478,8 @@ public final class CustomSpellRuntimeManager {
                     || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)) {
                 adv = true;
             }
-            if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE) && attacker != null) {
-                if (attacker.distanceTo(target) <= 3.0f) {
+            if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)) {
+                if (!isRanged) {
                     adv = true;
                 } else {
                     disadv = true;
@@ -482,6 +491,11 @@ public final class CustomSpellRuntimeManager {
 
     public static RollType applyCustomAttackRollModifiers(LivingEntity attacker, LivingEntity target, RollType current) {
         RollModifier mod = consumeAttackRollModifiers(attacker, target);
+        return combineRollType(current, mod.hasAdvantage(), mod.hasDisadvantage());
+    }
+
+    public static RollType applyCustomAttackRollModifiers(LivingEntity attacker, LivingEntity target, RollType current, boolean isRanged) {
+        RollModifier mod = consumeAttackRollModifiers(attacker, target, isRanged);
         return combineRollType(current, mod.hasAdvantage(), mod.hasDisadvantage());
     }
 

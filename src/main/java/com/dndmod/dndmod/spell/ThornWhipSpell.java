@@ -111,7 +111,7 @@ public class ThornWhipSpell extends Spell {
                 rollType = RollType.DISADVANTAGE;
                 com.dndmod.dndmod.combat.DamageRelations.setStatusTick(caster, "ViciousMockeryTicks", 0);
             }
-            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType);
+            rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType, false);
             D20RollResult rollResult = WeaponManager.rollD20(caster, rollType, hasLucky, WeaponManager.RollContext.ATTACK, true);
             if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)) {
                 rollResult = rollResult.withCritSuccess(true);

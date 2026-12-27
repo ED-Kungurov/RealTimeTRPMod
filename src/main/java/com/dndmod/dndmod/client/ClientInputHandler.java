@@ -98,9 +98,14 @@ public class ClientInputHandler {
 
     static boolean rightClickWasDown = false;
     private static int crownLockedTargetId = -1;
+    private static boolean wasJumpKeyDown = false;
 
     public static void resetCrownOfMadnessState() {
         crownLockedTargetId = -1;
+    }
+
+    public static void resetConditionInputState() {
+        wasJumpKeyDown = false;
     }
 
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
@@ -794,14 +799,38 @@ public class ClientInputHandler {
         Player player = event.getEntity();
         if (player == null) return;
 
+        Minecraft mcInput = Minecraft.getInstance();
+        boolean jumpDown = mcInput.screen == null && mcInput.options.keyJump.isDown();
+        boolean jumpJustPressed = jumpDown && !wasJumpKeyDown;
+        wasJumpKeyDown = jumpDown;
+
         String activeShape = player.getPersistentData().getString("ActiveWildShape");
-        boolean blockMovement = player.hasEffect(ModEffects.PARALYZED)
-                || player.hasEffect(ModEffects.PETRIFIED)
-                || player.getPersistentData().contains("PetrifiedTicks");
+        boolean isRestrained = player.hasEffect(ModEffects.RESTRAINED);
+        boolean isProne = player.hasEffect(ModEffects.PRONE);
+        boolean blockMovement = ModEffects.isImmobilized(player)
+                || (!player.isCreative() && !player.isSpectator()
+                && com.dndmod.dndmod.combat.SpeedManager.getEffectiveSpeedFeet(player) <= 0);
         if ("armadillo".equals(activeShape) && player.getPersistentData().getBoolean("ArmadilloHunkered")) {
             blockMovement = true;
         } else if ("creeper".equals(activeShape) && ClientModEvents.creeperFuseTicks > 0) {
             blockMovement = true;
+        }
+
+        if (!ModEffects.isIncapacitated(player)) {
+            if (isRestrained) {
+                blockMovement = true;
+                if (jumpJustPressed) {
+                    PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.ConditionEscapePacket(
+                            com.dndmod.dndmod.network.packet.ConditionEscapePacket.ACTION_ESCAPE_RESTRAINED));
+                }
+            } else if (isProne) {
+                // В состоянии «Распластан» игрок может ползти (WASD не блокируем), но пробел пытается встать вместо прыжка.
+                event.getInput().jumping = false;
+                if (jumpJustPressed) {
+                    PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.ConditionEscapePacket(
+                            com.dndmod.dndmod.network.packet.ConditionEscapePacket.ACTION_STAND_UP));
+                }
+            }
         }
 
         if ("breeze".equals(activeShape)) {

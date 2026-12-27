@@ -106,6 +106,7 @@ public class ClientStatusEffectHandler {
         spyglassHpSyncCooldown = 0;
         ClientHudRenderer.clearLiveTargetHp();
         ClientInputHandler.resetCrownOfMadnessState();
+        ClientInputHandler.resetConditionInputState();
         ClientDarkvisionController.reset();
     }
 

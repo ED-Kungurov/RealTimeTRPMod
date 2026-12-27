@@ -42,7 +42,7 @@ public class ModEffects {
             () -> new SimpleConditionEffect(MobEffectCategory.HARMFUL, 0x8B7355)
                     .addAttributeModifier(Attributes.MOVEMENT_SPEED,
                             ResourceLocation.fromNamespaceAndPath(DnDMod.MOD_ID, "effect.prone_speed"),
-                            -0.55D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                            -0.50D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
     public static final DeferredHolder<MobEffect, MobEffect> STUNNED = MOB_EFFECTS.register("stunned",
             () -> new SimpleConditionEffect(MobEffectCategory.HARMFUL, 0xE6C229)

@@ -776,6 +776,9 @@ public final class ReactionManager {
         boolean hasAdv = targetPlayer.getPersistentData().getBoolean("EnlargedBySpell");
         boolean hasDis = targetPlayer.getPersistentData().getBoolean("ReducedBySpell");
         RollType rt = hasDis ? RollType.DISADVANTAGE : (hasAdv ? RollType.ADVANTAGE : RollType.NORMAL);
+        // БАГФИКС: Ответный удар (Riposte) игнорировал состояния атакующего и цели (Опутан, Распластан и т.д.).
+        // ПРИЧИНА: Отсутствовал вызов CustomSpellRuntimeManager.applyCustomAttackRollModifiers перед броском d20.
+        rt = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(targetPlayer, attacker, rt, false);
         D20RollResult riposteRollResult = WeaponManager.rollD20(rt, targetData.getCharacterRace() == CharacterRace.HALFLING);
 
         int impalingLevel = 0;

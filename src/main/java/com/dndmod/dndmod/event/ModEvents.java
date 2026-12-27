@@ -208,6 +208,8 @@ public class ModEvents {
             .fromNamespaceAndPath("dndmod", "exhaustion_hp_halved");
     public static final net.minecraft.resources.ResourceLocation DASH_SPEED_MOD_ID = net.minecraft.resources.ResourceLocation
             .fromNamespaceAndPath("dndmod", "dash_speed");
+    public static final net.minecraft.resources.ResourceLocation PRONE_STAND_UP_PENALTY_MOD_ID = net.minecraft.resources.ResourceLocation
+            .fromNamespaceAndPath("dndmod", "prone_stand_up_penalty");
 
 
     public static final java.util.Map<java.util.UUID, MinigameEventHandler.ServerLockpickState> ACTIVE_LOCKPICKS = MinigameEventHandler.ACTIVE_LOCKPICKS;

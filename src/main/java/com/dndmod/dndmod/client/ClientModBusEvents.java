@@ -176,12 +176,14 @@ public class ClientModBusEvents {
             net.minecraft.client.renderer.entity.EntityRenderer<? extends net.minecraft.world.entity.player.Player> renderer = event.getSkin(skin);
             if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer livingRenderer) {
                 livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.PetrifiedRenderLayer<>(livingRenderer));
+                livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.CobwebRestrainedRenderLayer<>(livingRenderer));
             }
         }
         for (net.minecraft.world.entity.EntityType<?> entityType : event.getEntityTypes()) {
             net.minecraft.client.renderer.entity.EntityRenderer<?> renderer = event.getRenderer(entityType);
             if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer livingRenderer) {
                 livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.PetrifiedRenderLayer<>(livingRenderer));
+                livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.CobwebRestrainedRenderLayer<>(livingRenderer));
             }
         }
     }

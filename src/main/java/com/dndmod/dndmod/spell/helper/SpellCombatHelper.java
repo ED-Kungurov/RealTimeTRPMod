@@ -78,7 +78,7 @@ public final class SpellCombatHelper {
         if (isRangedSpellAttack && WeaponManager.hasCloseRangeRangedDisadvantage(caster, target)) {
             rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.combineRollType(rollType, false, true);
         }
-        rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType);
+        rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomAttackRollModifiers(caster, target, rollType, isRangedSpellAttack);
 
         D20RollResult rollResult = WeaponManager.rollD20(caster, rollType, hasLucky, 0,
                 WeaponManager.RollContext.ATTACK, true, spellcastingStat, null);

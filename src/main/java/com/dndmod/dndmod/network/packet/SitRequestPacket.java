@@ -51,6 +51,7 @@ public record SitRequestPacket() implements CustomPacketPayload {
                 if (sp.getAbilities().flying) return;
                 if (sp.isInWater() || sp.isSwimming()) return;
                 if (sp.getPose() == Pose.SWIMMING) return;
+                if (sp.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)) return;
                 if (sp.containerMenu != sp.inventoryMenu) return; // open container
 
                 com.dndmod.dndmod.event.RestSystemHandler.sitDown(sp);

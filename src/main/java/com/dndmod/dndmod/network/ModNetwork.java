@@ -451,5 +451,19 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncAnalyzedTargetHpPacket.CODEC,
                 com.dndmod.dndmod.network.packet.SyncAnalyzedTargetHpPacket::handle
         );
+
+        // Клиент → Сервер: нажатие пробела для выхода из Опутан / подъёма из Распластан
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.ConditionEscapePacket.TYPE,
+                com.dndmod.dndmod.network.packet.ConditionEscapePacket.CODEC,
+                com.dndmod.dndmod.network.packet.ConditionEscapePacket::handle
+        );
+
+        // Сервер → Клиент: синхронизация визуала паутины на ногах и позы «лёжа» для Распластан
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncConditionVisualPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncConditionVisualPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncConditionVisualPacket::handle
+        );
     }
 }

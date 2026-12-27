@@ -38,6 +38,17 @@ public class EntityMixin {
     @Inject(method = "makeStuckInBlock", at = @At("HEAD"), cancellable = true)
     private void onMakeStuckInBlock(BlockState state, Vec3 multiplier, CallbackInfo ci) {
         Entity entity = (Entity) (Object) this;
+        if (state.is(net.minecraft.world.level.block.Blocks.COBWEB)) {
+            if (entity instanceof net.minecraft.world.entity.monster.Spider) {
+                ci.cancel();
+                return;
+            }
+            if (entity.getPersistentData() != null
+                    && entity.getPersistentData().getLong(com.dndmod.dndmod.event.ConditionHandler.NBT_COBWEB_IMMUNITY_UNTIL) > entity.level().getGameTime()) {
+                ci.cancel();
+                return;
+            }
+        }
         if (entity.getPersistentData() != null && entity.getPersistentData().contains("FreedomOfMovementExpiry")) {
             long expiry = entity.getPersistentData().getLong("FreedomOfMovementExpiry");
             if (entity.level().getGameTime() < expiry) {

@@ -2163,7 +2163,7 @@
   "gui.dndmod.studio.p.heal_hp": "ОЗ",
   "gui.dndmod.studio.ui.on_fail": "иначе (провал)",
   "effect.dndmod.restrained": "Опутан",
-  "effect.dndmod.prone": "Сбит с ног",
+  "effect.dndmod.prone": "Распластан",
   "effect.dndmod.stunned": "Ошеломлён",
   "effect.dndmod.unconscious": "Без сознания",
   "effect.dndmod.incapacitated": "Недееспособен",
@@ -2314,5 +2314,13 @@
   "tooltip.dndmod.value.brilliant_dust": "Стоимость: 100 и.",
   "tooltip.dndmod.value.emerald": "Стоимость: 1 и.",
   "tooltip.dndmod.value.diamond": "Стоимость: 10 и.",
-  "tooltip.dndmod.value.amethyst": "Стоимость: 1 ик."
+  "tooltip.dndmod.value.amethyst": "Стоимость: 1 ик.",
+  "message.dndmod.prone.no_speed": "Невозможно встать: скорость равна 0",
+  "message.dndmod.prone.stood_up": "Вы встали (скорость снижена вдвое на 6 сек.)",
+  "message.dndmod.prone.ice_slipped": "Вы поскользнулись на льду и упали!",
+  "message.dndmod.restrained.action_cooldown": "Действие перезаряжается — нельзя вырваться прямо сейчас",
+  "message.dndmod.restrained.escaped": "Вы вырвались из пут!",
+  "message.dndmod.restrained.escape_failed": "Не удалось вырваться из пут!",
+  "message.dndmod.restrained.cobweb_caught": "Вы запутались в паутине! Нажмите Пробел (Действие), чтобы вырваться.",
+  "message.dndmod.restrained.cobweb_passed": "Вы разорвали паутину и прошли сквозь неё!"
 }
