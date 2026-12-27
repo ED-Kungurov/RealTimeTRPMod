@@ -296,9 +296,13 @@ public class ClientHudRenderer {
         guiGraphics.fill(x + 2, y + 2, x + 3, y + 3, shadow);
     }
 
+    private static boolean isCreativeOrSpectator(Minecraft mc) {
+        return mc == null || mc.player == null || mc.player.isCreative() || mc.player.isSpectator();
+    }
+
     private static void renderSpellSlots(GuiGraphics guiGraphics) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !ClientCharacterData.characterCreated) return;
+        if (isCreativeOrSpectator(mc) || !ClientCharacterData.characterCreated) return;
 
         boolean hasSlots = false;
         for (int i = 1; i <= 5; i++) {
@@ -382,7 +386,7 @@ public class ClientHudRenderer {
     }
 
     private static void renderClassResources(GuiGraphics guiGraphics, Minecraft mc) {
-        if (mc.player == null || !ClientCharacterData.characterCreated) return;
+        if (isCreativeOrSpectator(mc) || !ClientCharacterData.characterCreated) return;
 
         renderSuperiorityDice(guiGraphics, mc);
 
@@ -494,7 +498,7 @@ public class ClientHudRenderer {
 
     private static void renderInspiredIcon(GuiGraphics guiGraphics) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !ClientCharacterData.characterCreated) return;
+        if (isCreativeOrSpectator(mc) || !ClientCharacterData.characterCreated) return;
 
         int bardicDie = ClientCharacterData.bardicInspirationDice;
         int combatDie = ClientCharacterData.combatInspirationDice;
@@ -523,7 +527,7 @@ public class ClientHudRenderer {
 
     private static void renderConcentrationSlot(GuiGraphics guiGraphics) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !ClientCharacterData.characterCreated) return;
+        if (mc.player == null || mc.player.isSpectator() || !ClientCharacterData.characterCreated) return;
 
         String activeSpell = ClientCharacterData.activeConcentrationSpell;
         if (activeSpell == null || activeSpell.isEmpty()) return;

@@ -333,6 +333,7 @@ public final class CombatLogFormatter {
                 .replaceFirst("^\\[Лёд\\]", "[Ice]")
                 .replaceFirst("^\\[Распластан\\]", "[Prone]")
                 .replaceFirst("^\\[Опутан\\]", "[Restrained]")
+                .replaceFirst("^\\[Истощение\\]", "[Exhaustion]")
                 .replaceFirst("^\\[Уровень\\]", "[Level Up]")
                 .replaceFirst("^\\[Бой\\]", "[Combat]");
     }
@@ -518,6 +519,13 @@ public final class CombatLogFormatter {
                 "War God's Blessing: Critical failure for ");
         out = out.replace("Благословение бога войны:", "War God's Blessing:");
         out = out.replace("Варвар совершает атаку бешенства!", "Barbarian makes a Frenzy attack!");
+        out = out.replace("Бессонная ночь: получена 1 степень истощения!", "Sleepless night: gained 1 level of exhaustion!");
+        out = out.replace("Сильный голод (≤ 4): получена 1 степень истощения!", "Severe hunger (≤ 4): gained 1 level of exhaustion!");
+        out = out.replace("Долгий отдых при голоде ≤ 4: истощение не снято", "Long rest with hunger ≤ 4: exhaustion was not reduced");
+        out = out.replace("Долгий отдых снял 1 степень истощения", "Long rest reduced exhaustion by 1 level");
+        out = out.replace("Бешенство закончилось. Вы получили 1 степень истощения!", "Frenzy ended. You gained 1 level of exhaustion!");
+        out = out.replace("(текущая степень: ", "(current level: ");
+        out = out.replace("(Текущая степень: ", "(Current level: ");
         out = out.replace("Воин совершает удар боевой магии!", "Fighter makes a War Magic strike!");
         out = out.replace("Варвар совершает безрассудную атаку!", "Barbarian makes a Reckless Attack!");
         out = out.replace("Проверка Волны дикой магии от Потока хаоса: d20 = ",

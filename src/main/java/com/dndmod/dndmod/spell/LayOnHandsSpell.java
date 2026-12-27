@@ -120,7 +120,9 @@ public class LayOnHandsSpell extends Spell {
                     curedCount++;
                 }
                 if (targetHasExhaustion && curedRemaining > 0) {
-                    target.getPersistentData().putInt("ExhaustionLevel", 0);
+                    // БАГФИКС: Снятие истощения через Lay on Hands не синхронизировалось с клиентом.
+                    // ПРИЧИНА: Значение записывалось напрямую через getPersistentData().putInt(...) в обход DamageRelations.setStatusTick(...).
+                    com.dndmod.dndmod.combat.DamageRelations.setStatusTick(target, com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL, 0);
                     curedRemaining--;
                     curedCount++;
                 }

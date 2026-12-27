@@ -205,10 +205,31 @@ public class PlayerTickEventHandler {
         }
 
         if (event.isWasDeath()) {
-            newRoot.putInt("ExhaustionLevel", 0);
+            newRoot.putInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL, 0);
+            newRoot.putBoolean(ExhaustionManager.KEY_HUNGER_EXHAUSTION_ACTIVE, false);
+            newRoot.remove(ExhaustionManager.KEY_LAST_RESTED_DAY);
+            newRoot.remove(ExhaustionManager.KEY_LAST_SLEEPLESS_PENALTY_DAY);
+            newRoot.remove(ExhaustionManager.KEY_SAW_NIGHT_ON_DAY);
         } else {
-            if (oldRoot.contains("ExhaustionLevel")) {
-                newRoot.putInt("ExhaustionLevel", oldRoot.getInt("ExhaustionLevel"));
+            if (oldRoot.contains(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL)) {
+                newRoot.putInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL,
+                        oldRoot.getInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL));
+            }
+            if (oldRoot.contains(ExhaustionManager.KEY_LAST_RESTED_DAY)) {
+                newRoot.putLong(ExhaustionManager.KEY_LAST_RESTED_DAY,
+                        oldRoot.getLong(ExhaustionManager.KEY_LAST_RESTED_DAY));
+            }
+            if (oldRoot.contains(ExhaustionManager.KEY_LAST_SLEEPLESS_PENALTY_DAY)) {
+                newRoot.putLong(ExhaustionManager.KEY_LAST_SLEEPLESS_PENALTY_DAY,
+                        oldRoot.getLong(ExhaustionManager.KEY_LAST_SLEEPLESS_PENALTY_DAY));
+            }
+            if (oldRoot.contains(ExhaustionManager.KEY_SAW_NIGHT_ON_DAY)) {
+                newRoot.putLong(ExhaustionManager.KEY_SAW_NIGHT_ON_DAY,
+                        oldRoot.getLong(ExhaustionManager.KEY_SAW_NIGHT_ON_DAY));
+            }
+            if (oldRoot.contains(ExhaustionManager.KEY_HUNGER_EXHAUSTION_ACTIVE)) {
+                newRoot.putBoolean(ExhaustionManager.KEY_HUNGER_EXHAUSTION_ACTIVE,
+                        oldRoot.getBoolean(ExhaustionManager.KEY_HUNGER_EXHAUSTION_ACTIVE));
             }
         }
         for (int layout = 0; layout < 3; layout++) {
@@ -311,6 +332,13 @@ public class PlayerTickEventHandler {
                         new com.dndmod.dndmod.network.packet.SyncArcaneWardPacket(serverPlayer.getId(), arcaneWardHp, arcaneWardMaxHp));
             }
 
+            // БАГФИКС: Степень истощения не синхронизировалась с клиентом при входе в мир.
+            // ПРИЧИНА: onPlayerLoggedIn не отправлял текущий ExhaustionLevel через DamageRelations.setStatusTick(...).
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(
+                    serverPlayer,
+                    com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL,
+                    serverPlayer.getPersistentData().getInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL));
+
             // Sync concentration state (in case player had active concentration before
             // disconnect)
             com.dndmod.dndmod.spell.SpellRegistry.syncConcentration(serverPlayer);
@@ -344,6 +372,13 @@ public class PlayerTickEventHandler {
             serverPlayer.getPersistentData().remove("ArcaneWardMaxHp");
             PacketDistributor.sendToPlayer(serverPlayer,
                     new com.dndmod.dndmod.network.packet.SyncArcaneWardPacket(serverPlayer.getId(), 0, 0));
+
+            // БАГФИКС: Степень истощения не синхронизировалась с клиентом при респавне.
+            // ПРИЧИНА: onPlayerRespawn не отправлял сброшенный/сохранённый ExhaustionLevel через DamageRelations.setStatusTick(...).
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(
+                    serverPlayer,
+                    com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL,
+                    serverPlayer.getPersistentData().getInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL));
 
             if (data.isCharacterCreated()
                     && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.NATURAL_EXPLORER)) {
@@ -1107,11 +1142,12 @@ public class PlayerTickEventHandler {
             if (wasRageEndedThisTick) {
                 if (sp.getPersistentData().getBoolean("FrenzyActive")) {
                     sp.getPersistentData().remove("FrenzyActive");
-                    int exhaust = sp.getPersistentData().getInt("ExhaustionLevel");
-                    com.dndmod.dndmod.combat.DamageRelations.setStatusTick(sp, "ExhaustionLevel", exhaust + 1);
+                    // БАГФИКС: Окончание Бешенства могло бесконечно поднимать ExhaustionLevel выше максимума (6).
+                    // ПРИЧИНА: Прибавление +1 выполнялось напрямую без ограничения диапазона 0..6.
+                    int newExhaust = ExhaustionManager.addExhaustion(sp, 1);
                     com.dndmod.dndmod.combat.CombatLogManager
                             .logAndSync("Бешенство закончилось. Вы получили 1 степень истощения! (Текущая степень: "
-                                    + (exhaust + 1) + ")", sp);
+                                    + newExhaust + ")", sp);
                 }
             }
 
@@ -1767,7 +1803,9 @@ public class PlayerTickEventHandler {
                     }
 
                     // Exhaustion Level Death (Level 6)
-                    if (exhaustion >= 6 && sp.isAlive()) {
+                    // БАГФИКС: Истощение 6 степени убивало игрока в режимах Креатива и Наблюдателя (Spectator).
+                    // ПРИЧИНА: Проверка смерти вызывала урон outOfBorder без проверки !sp.isCreative() && !sp.isSpectator().
+                    if (exhaustion >= 6 && sp.isAlive() && !sp.isCreative() && !sp.isSpectator()) {
                         sp.hurt(sp.damageSources().outOfBorder(), Float.MAX_VALUE);
                     }
                 }

@@ -270,6 +270,7 @@ public record CharacterCreationPacket(
             data.getAsiHistory().clear();
             data.getRolledHpRolls().clear();
             data.restoreAllSpellSlots();
+            com.dndmod.dndmod.event.ExhaustionManager.resetTracking(player);
             if (rules != null) {
                 rules.clearPendingRolls(player.getUUID());
                 com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);

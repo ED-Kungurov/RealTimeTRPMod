@@ -335,14 +335,12 @@ public class RestSystemHandler {
     public static void performLongRest(ServerPlayer player, com.dndmod.dndmod.character.CharacterData data) {
         player.setHealth(player.getMaxHealth());
         int currentFood = player.getFoodData().getFoodLevel();
-        player.getFoodData().setFoodLevel(Math.max(0, currentFood - 6));
+        int foodAfterRest = Math.max(0, currentFood - 6);
+        player.getFoodData().setFoodLevel(foodAfterRest);
         player.removeAllEffects();
         com.dndmod.dndmod.character.TempHpManager.clearTempHp(player);
 
-        int currentExhaustion = player.getPersistentData().getInt("ExhaustionLevel");
-        if (currentExhaustion > 0) {
-            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(player, "ExhaustionLevel", currentExhaustion - 1);
-        }
+        ExhaustionManager.onLongRest(player, foodAfterRest);
 
         data.restoreAllSpellSlots();
         data.setRelentlessEnduranceUsed(false);
