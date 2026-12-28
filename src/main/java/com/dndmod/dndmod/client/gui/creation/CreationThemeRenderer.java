@@ -5,113 +5,166 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Отрисовщик классовых стилей на базе пиксель-арт текстур:
- * - детальная внешняя рамка 5px (400×270 вокруг окна 390×260);
- * - прямоугольные кнопки с фактурной текстурой материала (64×32);
- * - родственные более спокойные подложки для текстовых блоков (64×64);
+ * - внешняя скруглённая асимметричная рамка 5px (416×286 вокруг окна 390×260, поле 8px под выступы);
+ * - предметные кнопки (140×20) с точным 9-slice / 3-part рендером без растяжения пикселей;
+ * - родственные спокойные подложки для текстовых блоков (128×96, 9-slice border=12);
  * - расовые 3–4-кадровые декорации.
+ *
+ * Активированная/выбранная кнопка помечается ярким цветом текста (textSelected), без внешней рамки.
  */
 public final class CreationThemeRenderer {
 
-    private static final int FRAME_BORDER = 5;
-    private static final int FRAME_TEX_W = 400;
-    private static final int FRAME_TEX_H = 270;
-    private static final int BTN_TEX_W = 64;
-    private static final int BTN_TEX_H = 32;
-    private static final int PANEL_TEX_W = 64;
-    private static final int PANEL_TEX_H = 64;
+    private static final int FRAME_OFFSET = 13; // 5px рамка + 8px поле под выступающие детали
+    private static final int FRAME_TEX_W = 416;
+    private static final int FRAME_TEX_H = 286;
+    private static final int FRAME_SCISSOR_THICK = 14; // покрывает и 5px рамку, и выступы до 8px
+
+    private static final int BTN_TEX_W = 140;
+    private static final int BTN_TEX_H = 20;
+    private static final int BTN_CAP_L = 22;
+    private static final int BTN_CAP_R = 26;
+    private static final int BTN_CAP_T = 4;
+    private static final int BTN_CAP_B = 4;
+
+    private static final int PNL_TEX_W = 128;
+    private static final int PNL_TEX_H = 96;
+    private static final int PNL_BORDER = 12;
 
     private CreationThemeRenderer() {
     }
 
     /**
-     * Безопасная тайловая отрисовка PNG в GuiGraphics (в 1.21.1 одиночный blit
-     * при w > tileW растягивает крайний пиксель из-за GL_CLAMP_TO_EDGE).
+     * Тайловый blit области текстуры (u, v, srcW, srcH) в прямоугольник (dstX, dstY, dstW, dstH)
+     * в масштабе 1:1 без растяжения крайних пикселей (обход GL_CLAMP_TO_EDGE в 1.21.1).
      */
-    private static void blitTiled(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h, int tileW, int tileH) {
-        if (w <= 0 || h <= 0) return;
-        for (int ty = 0; ty < h; ty += tileH) {
-            int ch = Math.min(tileH, h - ty);
-            for (int tx = 0; tx < w; tx += tileW) {
-                int cw = Math.min(tileW, w - tx);
-                g.blit(tex, x + tx, y + ty, 0.0f, 0.0f, cw, ch, tileW, tileH);
+    private static void blitRegionTiled(GuiGraphics g, ResourceLocation tex, int texW, int texH,
+                                        int dstX, int dstY, int dstW, int dstH,
+                                        int srcU, int srcV, int srcW, int srcH) {
+        if (dstW <= 0 || dstH <= 0 || srcW <= 0 || srcH <= 0) return;
+        for (int dy = 0; dy < dstH; dy += srcH) {
+            int ch = Math.min(srcH, dstH - dy);
+            for (int dx = 0; dx < dstW; dx += srcW) {
+                int cw = Math.min(srcW, dstW - dx);
+                g.blit(tex, dstX + dx, dstY + dy, (float) srcU, (float) srcV, cw, ch, texW, texH);
             }
         }
     }
 
+    /**
+     * Универсальный 9-slice рендер текстуры с асимметричными полями left/right/top/bottom.
+     */
+    private static void drawNineSlice(GuiGraphics g, ResourceLocation tex, int texW, int texH,
+                                      int x, int y, int w, int h,
+                                      int capL, int capR, int capT, int capB) {
+        if (w <= 0 || h <= 0) return;
+
+        int l = Math.min(capL, w / 2);
+        int r = Math.min(capR, w - l);
+        int t = Math.min(capT, h / 2);
+        int b = Math.min(capB, h - t);
+
+        int midDstW = w - l - r;
+        int midDstH = h - t - b;
+        int midSrcW = texW - capL - capR;
+        int midSrcH = texH - capT - capB;
+
+        int srcRightU = texW - r;
+        int srcBotV = texH - b;
+
+        // 4 угла (1:1 без растяжения)
+        if (l > 0 && t > 0) g.blit(tex, x, y, 0f, 0f, l, t, texW, texH);
+        if (r > 0 && t > 0) g.blit(tex, x + w - r, y, (float) srcRightU, 0f, r, t, texW, texH);
+        if (l > 0 && b > 0) g.blit(tex, x, y + h - b, 0f, (float) srcBotV, l, b, texW, texH);
+        if (r > 0 && b > 0) g.blit(tex, x + w - r, y + h - b, (float) srcRightU, (float) srcBotV, r, b, texW, texH);
+
+        // 4 грани (тайлятся 1:1)
+        if (midDstW > 0 && t > 0) blitRegionTiled(g, tex, texW, texH, x + l, y, midDstW, t, capL, 0, midSrcW, t);
+        if (midDstW > 0 && b > 0) blitRegionTiled(g, tex, texW, texH, x + l, y + h - b, midDstW, b, capL, srcBotV, midSrcW, b);
+        if (l > 0 && midDstH > 0) blitRegionTiled(g, tex, texW, texH, x, y + t, l, midDstH, 0, capT, l, midSrcH);
+        if (r > 0 && midDstH > 0) blitRegionTiled(g, tex, texW, texH, x + w - r, y + t, r, midDstH, srcRightU, capT, r, midSrcH);
+
+        // Центр (тайлится 1:1)
+        if (midDstW > 0 && midDstH > 0) {
+            blitRegionTiled(g, tex, texW, texH, x + l, y + t, midDstW, midDstH, capL, capT, midSrcW, midSrcH);
+        }
+    }
+
     // =====================================================================
-    // ВНЕШНЯЯ РАМКА 5PX (рисуется снаружи окна 390×260 в (x - 5, y - 5))
+    // ВНЕШНЯЯ РАМКА 5PX (рисуется в (x - 13, y - 13), размер 416×286)
     // =====================================================================
     public static void renderOuterFrame(GuiGraphics g, CreationUiDecorationManager mgr, int x, int y, int w, int h) {
-        int fx = x - FRAME_BORDER;
-        int fy = y - FRAME_BORDER;
-        int fw = w + FRAME_BORDER * 2;
-        int fh = h + FRAME_BORDER * 2;
+        int fx = x - FRAME_OFFSET;
+        int fy = y - FRAME_OFFSET;
+        int fw = FRAME_TEX_W;
+        int fh = FRAME_TEX_H;
 
         ClassUiTheme prev = mgr.getPreviousTheme();
         ClassUiTheme curr = mgr.getCurrentTheme();
         float t = mgr.getClassTransitionEased();
 
         if (!mgr.isTransitioningClass() || t >= 1.0f) {
-            drawOuterFrameSingle(g, curr, fx, fy);
+            g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
             return;
         }
 
-        drawOuterFrameSingle(g, prev, fx, fy);
+        g.blit(prev.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
 
         int halfPerim = fw + fh;
         int dist = Math.round(halfPerim * t);
         if (dist <= 0) return;
 
-        // Верхняя ветвь: (fx, fy) -> вправо -> вниз по правому краю
+        // Верхняя ветвь: (fx, fy) -> вправо -> вниз по правому краю (широкий scissor 14px не режет выступы)
         int topLen = Math.min(fw, dist);
         if (topLen > 0) {
-            g.enableScissor(fx, fy, fx + topLen, fy + FRAME_BORDER);
-            drawOuterFrameSingle(g, curr, fx, fy);
+            g.enableScissor(fx, fy, fx + topLen, fy + FRAME_SCISSOR_THICK);
+            g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
             g.disableScissor();
         }
         int rightLen = Math.max(0, dist - fw);
         if (rightLen > 0) {
-            g.enableScissor(fx + fw - FRAME_BORDER, fy, fx + fw, fy + Math.min(fh, rightLen));
-            drawOuterFrameSingle(g, curr, fx, fy);
+            g.enableScissor(fx + fw - FRAME_SCISSOR_THICK, fy, fx + fw, fy + Math.min(fh, rightLen));
+            g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
             g.disableScissor();
         }
 
         // Левая ветвь: (fx, fy) -> вниз -> вправо по нижнему краю
         int leftLen = Math.min(fh, dist);
         if (leftLen > 0) {
-            g.enableScissor(fx, fy, fx + FRAME_BORDER, fy + leftLen);
-            drawOuterFrameSingle(g, curr, fx, fy);
+            g.enableScissor(fx, fy, fx + FRAME_SCISSOR_THICK, fy + leftLen);
+            g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
             g.disableScissor();
         }
         int bottomLen = Math.max(0, dist - fh);
         if (bottomLen > 0) {
-            g.enableScissor(fx, fy + fh - FRAME_BORDER, fx + Math.min(fw, bottomLen), fy + fh);
-            drawOuterFrameSingle(g, curr, fx, fy);
+            g.enableScissor(fx, fy + fh - FRAME_SCISSOR_THICK, fx + Math.min(fw, bottomLen), fy + fh);
+            g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
             g.disableScissor();
         }
 
-        // 5px светящиеся блики на кончиках двух ветвей развёртывания
-        int glint = withAlpha(curr.glintColor, 0.85f);
+        // 2px светящиеся блики по линии самой 5px рамки (смещены внутрь от 8px поля выступов)
+        int glint = curr.glintColor;
+        int rx0 = fx + 8;
+        int ry0 = fy + 8;
+        int rx1 = fx + fw - 8;
+        int ry1 = fy + fh - 8;
         if (dist < fw) {
-            g.fill(fx + dist - 2, fy, Math.min(fx + fw, fx + dist + 2), fy + FRAME_BORDER, glint);
+            int gx = Math.max(rx0, Math.min(rx1 - 2, fx + dist - 1));
+            g.fill(gx, ry0, gx + 2, ry0 + 5, glint);
         } else if (dist < halfPerim) {
-            int ry = fy + (dist - fw);
-            g.fill(fx + fw - FRAME_BORDER, ry - 2, fx + fw, Math.min(fy + fh, ry + 2), glint);
+            int gy = Math.max(ry0, Math.min(ry1 - 2, fy + (dist - fw) - 1));
+            g.fill(rx1 - 5, gy, rx1, gy + 2, glint);
         }
         if (dist < fh) {
-            g.fill(fx, fy + dist - 2, fx + FRAME_BORDER, Math.min(fy + fh, fy + dist + 2), glint);
+            int gy = Math.max(ry0, Math.min(ry1 - 2, fy + dist - 1));
+            g.fill(rx0, gy, rx0 + 5, gy + 2, glint);
         } else if (dist < halfPerim) {
-            int bx = fx + (dist - fh);
-            g.fill(bx - 2, fy + fh - FRAME_BORDER, Math.min(fx + fw, bx + 2), fy + fh, glint);
+            int gx = Math.max(rx0, Math.min(rx1 - 2, fx + (dist - fh) - 1));
+            g.fill(gx, ry1 - 5, gx + 2, ry1, glint);
         }
-    }
-
-    private static void drawOuterFrameSingle(GuiGraphics g, ClassUiTheme theme, int fx, int fy) {
-        g.blit(theme.frameTexture, fx, fy, 0.0f, 0.0f, FRAME_TEX_W, FRAME_TEX_H, FRAME_TEX_W, FRAME_TEX_H);
     }
 
     // =====================================================================
-    // КНОПКИ (фактурная текстура класса; активная кнопка — цвет текста!)
+    // КНОПКИ-ПРЕДМЕТЫ (140×20, 9-slice, горизонтальный переход слева направо)
     // =====================================================================
     public static void renderButton(GuiGraphics g, CreationUiDecorationManager mgr, String stableKey,
                                     int x, int y, int w, int h, boolean active, boolean hovered, boolean selected) {
@@ -120,17 +173,17 @@ public final class CreationThemeRenderer {
         float t = mgr.getClassTransitionEased();
 
         if (!mgr.isTransitioningClass() || t >= 1.0f) {
-            drawButtonSingle(g, curr, x, y, w, h, active, hovered, selected);
+            drawButtonSingle(g, curr, x, y, w, h, active, hovered);
         } else {
             int sweepX = Math.round(w * t);
             if (sweepX < w) {
                 g.enableScissor(x + sweepX, y, x + w, y + h);
-                drawButtonSingle(g, prev, x, y, w, h, active, hovered, selected);
+                drawButtonSingle(g, prev, x, y, w, h, active, hovered);
                 g.disableScissor();
             }
             if (sweepX > 0) {
                 g.enableScissor(x, y, x + sweepX, y + h);
-                drawButtonSingle(g, curr, x, y, w, h, active, hovered, selected);
+                drawButtonSingle(g, curr, x, y, w, h, active, hovered);
                 g.disableScissor();
             }
             int gx1 = Math.max(x, x + sweepX - 1);
@@ -140,7 +193,7 @@ public final class CreationThemeRenderer {
             }
         }
 
-        // Расовая 3–4-кадровая декорация (Этап 2 укрупнит и добавит гарантированные главные декоры)
+        // Расовая 3–4-кадровая декорация (не на каждой кнопке, детерминированно по сессии)
         CreationUiDecorationManager.DecorAssignment assignment = mgr.getDecoration(stableKey, false, w, h);
         if (assignment != null) {
             float vis = mgr.getDecorVisibility(assignment);
@@ -152,80 +205,21 @@ public final class CreationThemeRenderer {
     }
 
     private static void drawButtonSingle(GuiGraphics g, ClassUiTheme theme, int x, int y, int w, int h,
-                                         boolean active, boolean hovered, boolean selected) {
-        // Внешний тёмный контур строго по размеру (x, y, w, h)
-        g.fill(x, y, x + w, y + h, theme.btnBorder);
+                                         boolean active, boolean hovered) {
+        drawNineSlice(g, theme.buttonTexture, BTN_TEX_W, BTN_TEX_H,
+                x, y, w, h, BTN_CAP_L, BTN_CAP_R, BTN_CAP_T, BTN_CAP_B);
+
         if (w > 2 && h > 2) {
-            blitTiled(g, theme.btnTexture, x + 1, y + 1, w - 2, h - 2, BTN_TEX_W, BTN_TEX_H);
-
-            // Мягкий объёмный скос поверх фактуры материала
-            g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x48FFFFFF);
-            g.fill(x + 1, y + 1, x + 2, y + h - 2, 0x30FFFFFF);
-            g.fill(x + 1, y + h - 2, x + w - 1, y + h - 1, 0x62000000);
-            g.fill(x + w - 2, y + 2, x + w - 1, y + h - 1, 0x4A000000);
-
-            // Ненавязчивые классовые угловые детали внутри кнопки
-            drawButtonDetails(g, theme, x, y, w, h);
-
-            // Состояния без цветной внешней рамки выделения: selected выделяется цветом текста + лёгким бликом
-            if (hovered && active) {
+            if (!active) {
+                g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x68101014);
+            } else if (hovered) {
                 g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x24FFFFFF);
-            } else if (selected) {
-                g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x16FFFFFF);
-            } else if (!active) {
-                g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x62000000);
-            }
-        }
-    }
-
-    private static void drawButtonDetails(GuiGraphics g, ClassUiTheme theme, int x, int y, int w, int h) {
-        if (w < 26 || h < 14) return;
-        int d = withAlpha(theme.btnDetail, 0.78f);
-        switch (theme.buttonStyle) {
-            case SHIELD_PLATE -> {
-                // Стальные уголки щита и гребень
-                g.fill(x + 1, y + 1, x + 4, y + 2, d);
-                g.fill(x + 1, y + 1, x + 2, y + 4, d);
-                g.fill(x + w - 4, y + 1, x + w - 1, y + 2, d);
-                g.fill(x + w - 2, y + 1, x + w - 1, y + 4, d);
-                g.fill(x + w / 2 - 2, y + 1, x + w / 2 + 2, y + 2, d);
-            }
-            case CHIPPED_IRON -> {
-                // Ремни по краям и пара сколов на кромке варвара
-                g.fill(x + 2, y + 1, x + 3, y + h - 1, d);
-                g.fill(x + w - 3, y + 1, x + w - 2, y + h - 1, d);
-                if (w > 40) {
-                    g.fill(x + w / 3, y, x + w / 3 + 2, y + 1, 0xCC120D0C);
-                    g.fill(x + (w * 2) / 3, y + h - 1, x + (w * 2) / 3 + 2, y + h, 0xCC120D0C);
-                }
-            }
-            case GILDED_CRUSADER, ARCANE_TOME, VELVET_FILIGREE -> {
-                // Золотые уголки
-                g.fill(x + 1, y + 1, x + 4, y + 2, d);
-                g.fill(x + 1, y + 1, x + 2, y + 4, d);
-                g.fill(x + w - 4, y + 1, x + w - 1, y + 2, d);
-                g.fill(x + w - 2, y + 1, x + w - 1, y + 4, d);
-                g.fill(x + 1, y + h - 2, x + 4, y + h - 1, d);
-                g.fill(x + w - 4, y + h - 2, x + w - 1, y + h - 1, d);
-            }
-            case RUNIC_OBSIDIAN, ELDRITCH_PACT -> {
-                g.fill(x + 2, y + 4, x + 3, y + h - 4, d);
-                g.fill(x + w - 3, y + 4, x + w - 2, y + h - 4, d);
-            }
-            case STITCHED_LEATHER -> {
-                g.fill(x + 3, y + 2, x + 5, y + 3, d);
-                g.fill(x + w - 5, y + 2, x + w - 3, y + 3, d);
-                g.fill(x + 3, y + h - 3, x + 5, y + h - 2, d);
-                g.fill(x + w - 5, y + h - 3, x + w - 3, y + h - 2, d);
-            }
-            default -> {
-                // CLASSIC, TEMPLE_STONE, WOODLAND_TIMBER, MOSSY_BARK — чистая фактура текстуры
             }
         }
     }
 
     // =====================================================================
-    // ПОДЛОЖКИ ДЛЯ ТЕКСТОВЫХ БЛОКОВ (родственный материал, спокойнее кнопок)
+    // РОДСТВЕННЫЕ ПОДЛОЖКИ ДЛЯ ТЕКСТОВЫХ БЛОКОВ (128×96, 9-slice border=12)
     // =====================================================================
     public static void renderTextPanel(GuiGraphics g, CreationUiDecorationManager mgr, String stableKey,
                                        int x, int y, int w, int h) {
@@ -238,17 +232,20 @@ public final class CreationThemeRenderer {
         float t = mgr.getClassTransitionEased();
 
         if (!mgr.isTransitioningClass() || t >= 1.0f) {
-            drawTextPanelSingle(g, curr, x, y, w, h);
+            drawNineSlice(g, curr.panelTexture, PNL_TEX_W, PNL_TEX_H,
+                    x, y, w, h, PNL_BORDER, PNL_BORDER, PNL_BORDER, PNL_BORDER);
         } else {
             int sweepX = Math.round(w * t);
             if (sweepX < w) {
                 g.enableScissor(x + sweepX, y, x + w, y + h);
-                drawTextPanelSingle(g, prev, x, y, w, h);
+                drawNineSlice(g, prev.panelTexture, PNL_TEX_W, PNL_TEX_H,
+                        x, y, w, h, PNL_BORDER, PNL_BORDER, PNL_BORDER, PNL_BORDER);
                 g.disableScissor();
             }
             if (sweepX > 0) {
                 g.enableScissor(x, y, x + sweepX, y + h);
-                drawTextPanelSingle(g, curr, x, y, w, h);
+                drawNineSlice(g, curr.panelTexture, PNL_TEX_W, PNL_TEX_H,
+                        x, y, w, h, PNL_BORDER, PNL_BORDER, PNL_BORDER, PNL_BORDER);
                 g.disableScissor();
             }
             int gx1 = Math.max(x, x + sweepX - 1);
@@ -264,38 +261,6 @@ public final class CreationThemeRenderer {
             if (vis > 0.05f) {
                 int frameIdx = mgr.getCurrentFrameIndex(stableKey, assignment.sprite.frames.length);
                 drawDecorSprite(g, assignment.sprite, frameIdx, x, y, w, h, vis);
-            }
-        }
-    }
-
-    private static void drawTextPanelSingle(GuiGraphics g, ClassUiTheme theme, int x, int y, int w, int h) {
-        if (w > 2 && h > 2) {
-            blitTiled(g, theme.panelTexture, x + 1, y + 1, w - 2, h - 2, PANEL_TEX_W, PANEL_TEX_H);
-        }
-        // Тонкая классовая окантовка с угловыми акцентами (отличается от объёмных кнопок)
-        g.fill(x, y, x + w, y + 1, theme.panelBorder);
-        g.fill(x, y + h - 1, x + w, y + h, theme.panelBorder);
-        g.fill(x, y, x + 1, y + h, theme.panelBorder);
-        g.fill(x + w - 1, y, x + w, y + h, theme.panelBorder);
-
-        if (w >= 10 && h >= 10) {
-            // Мягкая внутренняя тень по периметру, чтобы панель выглядела «утопленной» под текст
-            g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x3A000000);
-            g.fill(x + 1, y + 1, x + 2, y + h - 1, 0x26000000);
-
-            int c = theme.panelCorner;
-            g.fill(x, y, x + 2, y + 1, c);
-            g.fill(x, y, x + 1, y + 2, c);
-            g.fill(x + w - 2, y, x + w, y + 1, c);
-            g.fill(x + w - 1, y, x + w, y + 2, c);
-            g.fill(x, y + h - 1, x + 2, y + h, c);
-            g.fill(x, y + h - 2, x + 1, y + h, c);
-            g.fill(x + w - 2, y + h - 1, x + w, y + h, c);
-            g.fill(x + w - 1, y + h - 2, x + w, y + h, c);
-
-            if (theme.frameStyle == ClassUiTheme.FrameStyle.CHIPPED_IRON && w > 40) {
-                g.fill(x + w / 3, y, x + w / 3 + 2, y + 1, 0xCC120D0C);
-                g.fill(x + (w * 2) / 3, y + h - 1, x + (w * 2) / 3 + 2, y + h, 0xCC120D0C);
             }
         }
     }
@@ -318,7 +283,7 @@ public final class CreationThemeRenderer {
     }
 
     // =====================================================================
-    // ЦВЕТА ТЕКСТА (выбранная кнопка помечается цветом текста!)
+    // ЦВЕТА ТЕКСТА (выбранное состояние помечается textSelected)
     // =====================================================================
     public static int getButtonTextColor(CreationUiDecorationManager mgr, boolean active, boolean hovered, boolean selected) {
         ClassUiTheme prev = mgr.getPreviousTheme();

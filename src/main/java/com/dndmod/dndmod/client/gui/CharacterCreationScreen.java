@@ -106,7 +106,6 @@ public class CharacterCreationScreen extends Screen {
     private String  warningText = "";
     private String hoveredTooltip = null;
     private final CreationUiDecorationManager themeManager = new CreationUiDecorationManager();
-    private final java.util.Set<Integer> chosenSingleSteps = new java.util.HashSet<>();
 
     // --- Позиции ---
     private int totalX, totalY, mainX, mainY;
@@ -380,28 +379,25 @@ public class CharacterCreationScreen extends Screen {
         return key.isEmpty() ? "" : Component.translatable(key).getString();
     }
 
-    private String getStepSelection(int step) {
-        return switch (step) {
-            case STEP_RACE            -> selectedRace.getDisplayName();
-            case STEP_SUBRACE         -> selectedSubrace.getDisplayName();
-            case STEP_CLASS           -> selectedClass.getDisplayName();
-            case STEP_SUBCLASS        -> com.dndmod.dndmod.character.SubclassIdentifiers.getDisplayNameString(selectedSubclass);
-            case STEP_FIGHTING_STYLE  -> selectedFightingStyle.getDisplayName();
-            case STEP_CLASS_SKILLS    -> {
-                int totalChosen = selectedClassSkills.size() + selectedHalfElfSkills.size();
-                int totalExpected = selectedClass.getSkillChoiceCount() + (selectedSubrace == CharacterSubrace.HALF_ELF_DEFAULT ? 2 : 0);
-                yield totalChosen + "/" + totalExpected;
+    private String getSidebarTabLabel(int step, int idx, int currentIdx) {
+        if (idx <= currentIdx) {
+            String chosen = switch (step) {
+                case STEP_RACE            -> selectedRace.getDisplayName();
+                case STEP_SUBRACE         -> selectedSubrace.getDisplayName();
+                case STEP_CLASS           -> selectedClass.getDisplayName();
+                case STEP_SUBCLASS        -> !selectedSubclass.isEmpty()
+                        ? com.dndmod.dndmod.character.SubclassIdentifiers.getDisplayNameString(selectedSubclass)
+                        : "";
+                case STEP_FIGHTING_STYLE  -> selectedFightingStyle.getDisplayName();
+                case STEP_BACKGROUND      -> selectedBackground.getDisplayName();
+                case STEP_DRAGON_ANCESTRY -> selectedDragonAncestry.getDisplayName();
+                default -> "";
+            };
+            if (!chosen.isEmpty()) {
+                return chosen;
             }
-            case STEP_BACKGROUND      -> selectedBackground.getDisplayName();
-            case STEP_EXPERTISE       -> selectedExpertiseSkills.size() + "/2";
-            case STEP_DRAGON_ANCESTRY -> selectedDragonAncestry.getDisplayName();
-            case STEP_SPELLS       -> {
-                int cCount = creationCantripWidget != null ? creationCantripWidget.getSelectedIds().size() : 0;
-                int sCount = creationSpellWidget != null ? creationSpellWidget.getSelectedIds().size() : 0;
-                yield Component.translatable("gui.dndmod.creation.selected_count", cCount + sCount).getString();
-            }
-            default -> "";
-        };
+        }
+        return getStepName(step);
     }
 
     // =====================================================================
@@ -417,29 +413,6 @@ public class CharacterCreationScreen extends Screen {
         buildWidgets();
     }
 
-    private boolean isSingleChoiceStep(int step) {
-        return step == STEP_RACE
-                || step == STEP_SUBRACE
-                || step == STEP_CLASS
-                || step == STEP_SUBCLASS
-                || step == STEP_FIGHTING_STYLE
-                || step == STEP_BACKGROUND
-                || step == STEP_DRAGON_ANCESTRY;
-    }
-
-    private String getSidebarTabLabel(int step, int idx, int currentIdx) {
-        if (isSingleChoiceStep(step) && (idx < currentIdx || chosenSingleSteps.contains(step))) {
-            if (step == STEP_SUBCLASS && selectedSubclass.isEmpty()) {
-                return getStepName(step);
-            }
-            String sel = getStepSelection(step);
-            if (!sel.isEmpty()) {
-                return sel;
-            }
-        }
-        return getStepName(step);
-    }
-
     private ThemedCreationButton createThemedButton(String stableKey, Component label, int x, int y, int w, int h, Button.OnPress onPress) {
         return new ThemedCreationButton(stableKey, x, y, w, h, label, onPress, themeManager);
     }
@@ -453,13 +426,11 @@ public class CharacterCreationScreen extends Screen {
         if (currentIdx < 0) { currentStep = STEP_RACE; currentIdx = 0; }
 
         int visibleCount = visible.size();
+        int startY = totalY + 8;
         int availableH = TOTAL_H - 16;
-        int stepGap = visibleCount > 0 ? Math.min(26, availableH / visibleCount) : 26;
-        int rowStride = Math.max(22, stepGap);
-        int blockH = visibleCount > 0 ? (visibleCount - 1) * rowStride + 20 : 20;
-        int startY = totalY + Math.max(8, (TOTAL_H - blockH) / 2);
+        int rowH = Math.min(24, visibleCount > 0 ? availableH / visibleCount : 24);
 
-        // --- Боковые вкладки (одиночный выбор отображается прямо внутри кнопки, без подписей снизу) ---
+        // --- Боковые вкладки (одиночный выбор отображается прямо внутри кнопки) ---
         for (int i = 0; i < visible.size(); i++) {
             final int step = visible.get(i);
             final int idx  = i;
@@ -468,7 +439,7 @@ public class CharacterCreationScreen extends Screen {
             ThemedCreationButton tab = createThemedButton(
                     "tab_" + step,
                     Component.literal(getSidebarTabLabel(step, i, currentIdx)),
-                    totalX + 3, startY + i * rowStride, SIDEBAR_W - 6, 20,
+                    totalX + 3, startY + i * rowH, SIDEBAR_W - 6, 20,
                     btn -> {
                         if (idx < visible.indexOf(currentStep)) {
                             warningText = "";
@@ -563,9 +534,6 @@ public class CharacterCreationScreen extends Screen {
                     btn -> {
                         selectedRace = race;
                         selectedSubrace = CharacterSubrace.getDefaultFor(race);
-                        chosenSingleSteps.add(STEP_RACE);
-                        chosenSingleSteps.remove(STEP_SUBRACE);
-                        chosenSingleSteps.remove(STEP_DRAGON_ANCESTRY);
                         chosenBonusTypes.clear();
                         warningText = "";
                         selectedHalfElfSkills.clear();
@@ -596,7 +564,6 @@ public class CharacterCreationScreen extends Screen {
                     bx, by, cardW, cardH,
                     btn -> {
                         selectedSubrace = sub;
-                        chosenSingleSteps.add(STEP_SUBRACE);
                         chosenBonusTypes.clear();
                         warningText = "";
                         selectedClassSkills.removeAll(selectedSubrace.getFixedRacialSkills());
@@ -627,7 +594,6 @@ public class CharacterCreationScreen extends Screen {
                     bx, by, cardW, cardH,
                     btn -> {
                         selectedBackground = bg;
-                        chosenSingleSteps.add(STEP_BACKGROUND);
                         selectedClassSkills.remove(bg.getSkill1());
                         selectedClassSkills.remove(bg.getSkill2());
                         warningText = "";
@@ -658,8 +624,6 @@ public class CharacterCreationScreen extends Screen {
                     btn -> {
                         if (selectedClass != cls) {
                             selectedClass = cls;
-                            chosenSingleSteps.remove(STEP_SUBCLASS);
-                            chosenSingleSteps.remove(STEP_FIGHTING_STYLE);
                             selectedClassSkills.clear();
                             selectedHalfElfSkills.clear();
                             selectedKnowledgeDomainSkills.clear();
@@ -667,7 +631,6 @@ public class CharacterCreationScreen extends Screen {
                             creationCantripWidget = null;
                             creationSpellWidget = null;
                         }
-                        chosenSingleSteps.add(STEP_CLASS);
                         warningText = "";
                         buildWidgets();
                     }
@@ -706,7 +669,6 @@ public class CharacterCreationScreen extends Screen {
                             creationCantripWidget = null;
                             creationSpellWidget = null;
                         }
-                        chosenSingleSteps.add(STEP_SUBCLASS);
                         warningText = "";
                         buildWidgets();
                     }
@@ -733,7 +695,6 @@ public class CharacterCreationScreen extends Screen {
                         bx, by, cardW, cardH,
                         btnClick -> {
                             selectedDragonAncestry = a;
-                            chosenSingleSteps.add(STEP_DRAGON_ANCESTRY);
                             warningText = "";
                             buildWidgets();
                         }
@@ -765,7 +726,6 @@ public class CharacterCreationScreen extends Screen {
                     bx, by, cardW, cardH,
                     btnClick -> {
                         selectedFightingStyle = style;
-                        chosenSingleSteps.add(STEP_FIGHTING_STYLE);
                         warningText = "";
                         buildWidgets();
                     }
@@ -801,7 +761,6 @@ public class CharacterCreationScreen extends Screen {
                     bx, by, cardW, cardH,
                     btnClick -> {
                         selectedDragonAncestry = a;
-                        chosenSingleSteps.add(STEP_DRAGON_ANCESTRY);
                         warningText = "";
                         buildWidgets();
                     }
@@ -1360,9 +1319,6 @@ public class CharacterCreationScreen extends Screen {
             }
             confirm();
         } else {
-            if (isSingleChoiceStep(currentStep) && (currentStep != STEP_SUBCLASS || !selectedSubclass.isEmpty())) {
-                chosenSingleSteps.add(currentStep);
-            }
             warningText = "";
             currentStep = visible.get(idx + 1);
             buildWidgets();
@@ -1650,10 +1606,13 @@ private void confirm() {
             GuiRenderHelper.renderVanillaPanel(g, mainX, mainY, MAIN_W, TOTAL_H);
         }
 
-        // 2.5 Внешняя рамка 5px вокруг всего окна создания персонажа (в стиле класса)
+        // 2.5 Внешняя рамка 2px вокруг всего окна создания персонажа (в стиле класса)
         CreationThemeRenderer.renderOuterFrame(g, themeManager, totalX, totalY, TOTAL_W, TOTAL_H);
 
-        // 3. Контент (выбор одиночных шагов перенесён прямо в кнопки левого сайдбара)
+        // 3. Боковая панель — подписи
+        renderSidebarLabels(g);
+
+        // 4. Контент
         renderStepContent(g, mx, my, pt);
 
         // 5. Предупреждение
@@ -1670,6 +1629,22 @@ private void confirm() {
         // 7. Отрисовка всплывающей подсказки
         if (hoveredTooltip != null) {
             g.renderComponentTooltip(font, List.of(Component.literal(hoveredTooltip)), mx, my);
+        }
+    }
+
+    private void renderSidebarLabels(GuiGraphics g) {
+        List<Integer> visible = getVisibleSteps();
+        int curIdx = visible.indexOf(currentStep);
+
+        int visibleCount = visible.size();
+        int startY = totalY + 8;
+        int availableH = TOTAL_H - 16;
+        int rowH = Math.min(24, visibleCount > 0 ? availableH / visibleCount : 24);
+
+        // Текст под кнопками сайдбара убран: одиночный выбор показывается прямо в кнопке.
+        if (curIdx >= 0 && curIdx < visibleCount) {
+            int ty = startY + curIdx * rowH;
+            g.fill(totalX + 2, ty - 1, totalX + SIDEBAR_W - 2, ty + 21, 0x22000000);
         }
     }
 
@@ -1792,13 +1767,7 @@ private void confirm() {
             }
             case STEP_SUBCLASS -> {
                 renderStepTitle(g, Component.translatable("gui.dndmod.creation.choose.subclass").getString(), cx);
-                ClassFeature feature = ClassFeatureRegistry.getSubclassSelectionFeature(selectedClass, 1);
                 if (selectedClass == CharacterClass.SORCERER && com.dndmod.dndmod.character.SubclassIdentifiers.DRACONIC_BLOODLINE.equals(selectedSubclass)) {
-                    java.util.List<DragonAncestry> ancOptions = new java.util.ArrayList<>();
-                    for (DragonAncestry a : DragonAncestry.values()) {
-                        if (a != DragonAncestry.NONE) ancOptions.add(a);
-                    }
-                    int ancGridY = mainY + 26 + 35;
                     String ancLabel = Component.translatable("gui.dndmod.creation.dragon_ancestor").getString();
                     int lw = Math.min(MAIN_W - 20, font.width(ancLabel) + 12);
                     CreationThemeRenderer.renderTextPanel(g, themeManager, "panel_dragon_label", mainX + 8, mainY + 26 + 21, lw, 13);
