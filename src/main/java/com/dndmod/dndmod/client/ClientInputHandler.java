@@ -515,15 +515,18 @@ public class ClientInputHandler {
                         targetId = le.getId();
                     }
 
-                    int maxCD = ClientCharacterData.hasFeature(ClassFeatureType.EXTRA_ATTACK) ? 60 : 120;
-                    mc.player.getPersistentData().putInt("OffhandCooldown", maxCD);
-                    mc.player.getPersistentData().putInt("OffhandMaxCooldown", maxCD);
-
+                    // ФИКС БАГА: Удар левой рукой в воздух тратил бонусное действие и запускал перезарядку.
+                    // ПРИЧИНА СБОЯ: OffhandCooldown выставлялся и пакет отправлялся даже когда targetId == -1 (нет цели).
                     mc.player.swing(InteractionHand.OFF_HAND);
                     if (mc.getConnection() != null) {
                         mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.OFF_HAND));
                     }
-                    PacketDistributor.sendToServer(new OffhandAttackPacket(targetId));
+                    if (targetId != -1) {
+                        int maxCD = ClientCharacterData.hasFeature(ClassFeatureType.EXTRA_ATTACK) ? 60 : 120;
+                        mc.player.getPersistentData().putInt("OffhandCooldown", maxCD);
+                        mc.player.getPersistentData().putInt("OffhandMaxCooldown", maxCD);
+                        PacketDistributor.sendToServer(new OffhandAttackPacket(targetId));
+                    }
                     return;
                 }
             }
@@ -646,13 +649,15 @@ public class ClientInputHandler {
         if (event.isAttack() && !event.isCanceled()) {
             boolean isBow = actualWeapon.is(Items.BOW) || actualWeapon.is(Items.CROSSBOW);
             int combatCd = mc.player.getPersistentData().getInt("DndLayout1CombatCooldown");
-            boolean isTargetingBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-            if (combatCd > 0 && !isTargetingBlock) {
+            // ФИКС БАГА: Удар в воздух тратил действие на атаку и запускал перезарядку DndLayout1CombatCooldown.
+            // ПРИЧИНА СБОЯ: Проверялось только !isTargetingBlock, из-за чего HitResult.Type.MISS (воздух) считался атакой.
+            boolean isTargetingEntity = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
+            if (combatCd > 0 && isTargetingEntity) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
                 return;
             }
-            if (!isTargetingBlock) {
+            if (isTargetingEntity) {
                 if (isBow) {
                     ModEvents.triggerLayout1Cooldown(mc.player, true);
                 } else {

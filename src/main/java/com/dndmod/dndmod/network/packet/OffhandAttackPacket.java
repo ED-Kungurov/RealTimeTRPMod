@@ -46,22 +46,27 @@ public record OffhandAttackPacket(int targetId) implements CustomPacketPayload {
                 }
 
                 int targetId = packet.targetId();
+                // ФИКС БАГА: Атака левой рукой в воздух (или по мёртвой/недосягаемой цели) тратила перезарядку бонусного действия.
+                // ПРИЧИНА СБОЯ: Сервер всегда выставлял DndLayout2Cooldown = 120 и OffhandCooldown = 120, даже если удар не был совершён.
+                if (targetId == -1) {
+                    return;
+                }
+                Entity target = player.level().getEntity(targetId);
+                if (!(target instanceof LivingEntity livingTarget) || !target.isAlive()) {
+                    return;
+                }
+                double reach = 4.5;
+                if (player.distanceToSqr(livingTarget) > reach * reach) {
+                    return;
+                }
                 boolean hitLanded = false;
-                if (targetId != -1) {
-                    Entity target = player.level().getEntity(targetId);
-                    if (target instanceof LivingEntity livingTarget && target.isAlive()) {
-                        double reach = 4.5;
-                        if (player.distanceToSqr(livingTarget) <= reach * reach) {
-                            player.getPersistentData().putBoolean("IsOffhandAttack", true);
-                            player.getPersistentData().putDouble("OffhandAttackScale", 1.0);
-                            try {
-                                hitLanded = livingTarget.hurt(player.damageSources().playerAttack(player), 1.0F);
-                            } finally {
-                                player.getPersistentData().remove("IsOffhandAttack");
-                                player.getPersistentData().remove("OffhandAttackScale");
-                            }
-                        }
-                    }
+                player.getPersistentData().putBoolean("IsOffhandAttack", true);
+                player.getPersistentData().putDouble("OffhandAttackScale", 1.0);
+                try {
+                    hitLanded = livingTarget.hurt(player.damageSources().playerAttack(player), 1.0F);
+                } finally {
+                    player.getPersistentData().remove("IsOffhandAttack");
+                    player.getPersistentData().remove("OffhandAttackScale");
                 }
                 // ФИКС БАГА: Прочность оружия в левой руке не уменьшалась при попадании.
                 // ПРИЧИНА СБОЯ: Прямой вызов livingTarget.hurt(...) обходит ванильный Player.attack() -> postHurtEnemy().
