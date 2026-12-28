@@ -5,7 +5,6 @@ import com.dndmod.dndmod.character.CharacterSubrace;
 import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -13,15 +12,15 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Управляет состоянием классовых тем, плавных переходов, увеличенных расовых декораций
- * (включая 1–2 обязательные уникальные фирменные фичи на каждой вкладке в единственном экземпляре),
- * 3–4-кадровых клик-анимаций без пропадания объекта и лёгких UI-частиц.
+ * Управляет состоянием классовых тем, плавных переходов, крупных расовых декораций,
+ * 2 обязательных уникальных фич на вкладку (в единственном экземпляре),
+ * 3–4-кадровых клик-анимаций БЕЗ пропадания и реалистичных UI-частиц.
  */
 public final class CreationUiDecorationManager {
 
     private static final float CLASS_TRANSITION_DURATION = 0.60f;
     private static final float DECOR_REVEAL_DURATION = 0.45f;
-    private static final int MAX_PARTICLES = 112;
+    private static final int MAX_PARTICLES = 96;
 
     public static final class DecorAssignment {
         public final RaceUiDecorType.DecorSprite sprite;
@@ -67,7 +66,7 @@ public final class CreationUiDecorationManager {
         float age, maxAge;
         float swayAmp, swayFreq, swayPhase;
         int color;
-        int size;
+        int sizeW, sizeH;
         RaceUiDecorType.ParticleProfile profile;
     }
 
@@ -76,6 +75,11 @@ public final class CreationUiDecorationManager {
     private final Map<String, ClickAnimState> clickAnims = new HashMap<>();
     private final List<UiParticle> particles = new ArrayList<>();
     private final List<VisiblePanelRect> visiblePanels = new ArrayList<>();
+
+    // Обязательные 2 уникальные фичи для текущей вкладки (stableKey -> sprite index 0 или 1)
+    private final Map<String, Integer> signatureAssignments = new HashMap<>();
+    private int lastTabStepId = -1;
+    private List<String> lastMainButtonKeys = List.of();
 
     private long lastNanoTime = 0L;
     private boolean classThemeUnlocked = false;
@@ -86,28 +90,51 @@ public final class CreationUiDecorationManager {
     private CharacterSubrace currentDecorSubrace = null;
     private float decorRevealProgress = 1.0f;
 
-    private int currentStep = -1;
-    private List<String> currentStepCandidates = Collections.emptyList();
-
     public CreationUiDecorationManager() {
         this.sessionSeed = new Random().nextLong();
     }
 
     /**
-     * Регистрирует список основных кнопок текущего шага, на которых гарантированно
-     * (строго в единственном экземпляре на каждую) появятся 1–2 уникальные фирменные фичи расы.
-     *
-     * Боковые вкладки ("tab_*") и кнопка "Далее" исключаются при наличии других кнопок,
-     * чтобы фирменный декор сайдбара не перепрыгивал между вкладками при переходах.
+     * Разблокирует классовые темы/рамку (до первого выбора класса кнопки остаются ванильными).
      */
-    public void setStepSignatureCandidates(int step, List<String> candidateKeys) {
-        this.currentStep = step;
-        this.currentStepCandidates = (candidateKeys == null || candidateKeys.isEmpty())
-                ? Collections.emptyList()
-                : new ArrayList<>(candidateKeys);
+    public void unlockClassTheme() {
+        this.classThemeUnlocked = true;
     }
 
-    public void beginFrame(CharacterSubrace selectedSubrace, CharacterClass selectedClass, boolean enteredClassStep) {
+    /**
+     * Регистрирует основные кнопки текущей вкладки для детерминированного назначения
+     * 2 обязательных уникальных крупных фич в единственном экземпляре.
+     */
+    public void registerTabButtons(int stepId, List<String> mainButtonKeys) {
+        this.lastTabStepId = stepId;
+        this.lastMainButtonKeys = new ArrayList<>(mainButtonKeys);
+        recomputeSignatureAssignments();
+    }
+
+    private void recomputeSignatureAssignments() {
+        signatureAssignments.clear();
+        if (currentDecorSubrace == null || lastMainButtonKeys.isEmpty()) return;
+
+        List<RaceUiDecorType.DecorSprite> sigs = RaceUiDecorType.getSignatureSprites(currentDecorSubrace);
+        if (sigs.isEmpty()) return;
+
+        int n = lastMainButtonKeys.size();
+        int h0 = mixHash(sessionSeed, currentDecorSubrace.ordinal(), lastTabStepId * 31 + 7);
+        int idx0 = Math.floorMod(h0, n);
+        signatureAssignments.put(lastMainButtonKeys.get(idx0), 0);
+
+        if (n >= 2 && sigs.size() >= 2) {
+            int h1 = mixHash(sessionSeed, currentDecorSubrace.ordinal(), lastTabStepId * 31 + 19);
+            int idx1 = Math.floorMod(h1, n - 1);
+            if (idx1 >= idx0) idx1++;
+            signatureAssignments.put(lastMainButtonKeys.get(idx1), 1);
+        }
+    }
+
+    /**
+     * Вызывается в начале каждого кадра render() экрана создания персонажа.
+     */
+    public void beginFrame(CharacterSubrace selectedSubrace, CharacterClass selectedClass) {
         visiblePanels.clear();
 
         long nowNano = System.nanoTime();
@@ -115,10 +142,6 @@ public final class CreationUiDecorationManager {
         lastNanoTime = nowNano;
         if (dt < 0.0f) dt = 0.0f;
         if (dt > 0.05f) dt = 0.05f;
-
-        if (enteredClassStep) {
-            classThemeUnlocked = true;
-        }
 
         ClassUiTheme targetTheme = classThemeUnlocked ? ClassUiTheme.forClass(selectedClass) : ClassUiTheme.NEUTRAL;
         if (targetTheme != currentTheme) {
@@ -138,6 +161,7 @@ public final class CreationUiDecorationManager {
             currentDecorSubrace = selectedSubrace;
             decorRevealProgress = 0.0f;
             clickAnims.clear();
+            recomputeSignatureAssignments();
         }
 
         if (decorRevealProgress < 1.0f) {
@@ -164,70 +188,47 @@ public final class CreationUiDecorationManager {
                 p.baseX += p.vx * dt;
                 p.y += p.vy * dt;
                 p.x = p.baseX + (float) Math.sin(p.age * p.swayFreq + p.swayPhase) * p.swayAmp;
-            } else {
-                p.x += p.vx * dt;
+            } else if (p.profile == RaceUiDecorType.ParticleProfile.DRIP_SLOW) {
                 p.y += p.vy * dt;
-                p.vy += 12.0f * dt;
+                p.vy += 26.0f * dt;
             }
         }
     }
 
     /**
-     * Детерминированно выбирает 1–2 кнопки текущего шага для обязательных уникальных фич расы.
+     * Детерминированно возвращает декор для кнопки/панели в текущей сессии экрана.
      * Не меняется при переключении вкладок туда-обратно.
-     */
-    private DecorAssignment getSignatureDecorForKey(String stableKey) {
-        if (currentDecorSubrace == null || stableKey == null || currentStepCandidates.isEmpty()) {
-            return null;
-        }
-        List<RaceUiDecorType.DecorSprite> sigs = RaceUiDecorType.forSubraceSignature(currentDecorSubrace);
-        if (sigs.isEmpty()) return null;
-
-        int n = currentStepCandidates.size();
-        int h = mixHash(sessionSeed, currentDecorSubrace.ordinal() * 31 + currentStep, 0x51A7F3);
-        int idx0 = Math.floorMod(h, n);
-        if (stableKey.equals(currentStepCandidates.get(idx0))) {
-            return new DecorAssignment(sigs.get(0), 0.04f);
-        }
-
-        if (sigs.size() >= 2 && n >= 3) {
-            int step = Math.max(1, Math.floorMod(h >>> 12, Math.max(1, n - 1)));
-            int idx1 = (idx0 + step) % n;
-            if (stableKey.equals(currentStepCandidates.get(idx1))) {
-                return new DecorAssignment(sigs.get(1), 0.12f);
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Детерминированно возвращает расовый декор для кнопки/панели в текущей сессии экрана.
      */
     public DecorAssignment getDecoration(String stableKey, boolean isTextPanel, int w, int h) {
         if (currentDecorSubrace == null || stableKey == null) return null;
         if (!isTextPanel && (w < 34 || h < 16)) return null;
 
+        // 1. Обязательная уникальная крупная фича на вкладке (строго в единственном экземпляре)
         if (!isTextPanel) {
-            DecorAssignment sigAssign = getSignatureDecorForKey(stableKey);
-            if (sigAssign != null) {
-                return sigAssign;
+            Integer sigIdx = signatureAssignments.get(stableKey);
+            if (sigIdx != null) {
+                List<RaceUiDecorType.DecorSprite> sigs = RaceUiDecorType.getSignatureSprites(currentDecorSubrace);
+                if (sigIdx >= 0 && sigIdx < sigs.size()) {
+                    return new DecorAssignment(sigs.get(sigIdx), 0.0f);
+                }
             }
         }
 
-        List<RaceUiDecorType.DecorSprite> variants = RaceUiDecorType.forSubraceRegular(currentDecorSubrace);
-        if (variants.isEmpty()) return null;
+        // 2. Регулярные средние/крупные фичи с повышенной плотностью
+        List<RaceUiDecorType.DecorSprite> regulars = RaceUiDecorType.getRegularSprites(currentDecorSubrace);
+        if (regulars.isEmpty()) return null;
 
         int hash = mixHash(sessionSeed, currentDecorSubrace.ordinal(), stableKey.hashCode());
         int bucket = hash & 0xFF;
-        // Повышенная плотность расовых особенностей: ~62.5% кнопок и ~76.5% текстовых панелей
-        int threshold = isTextPanel ? 196 : 160;
+        boolean isSidebarTab = stableKey.startsWith("tab_");
+        int threshold = isTextPanel ? 200 : (isSidebarTab ? 192 : 158); // ~78% панелей, ~75% вкладок, ~62% кнопок
         if (bucket >= threshold) {
             return null;
         }
 
-        int variantIdx = Math.floorMod(hash >>> 8, variants.size());
+        int variantIdx = Math.floorMod(hash >>> 8, regulars.size());
         float stagger = ((hash >>> 16) & 0xFF) / 255.0f * 0.24f;
-        return new DecorAssignment(variants.get(variantIdx), stagger);
+        return new DecorAssignment(regulars.get(variantIdx), stagger);
     }
 
     public void registerVisibleTextPanel(String stableKey, int x, int y, int w, int h) {
@@ -247,7 +248,8 @@ public final class CreationUiDecorationManager {
     }
 
     /**
-     * Запускает 4-кадровую анимацию и частицы. Сам декор НИКОГДА не пропадает и не скрывается.
+     * Запускает 3–4-кадровую анимацию декора и частицы (только если есть чему сыпаться).
+     * Декорация НИКОГДА не пропадает и не уменьшается после нажатия.
      */
     public void onElementClicked(String stableKey, boolean isTextPanel, int x, int y, int w, int h) {
         DecorAssignment assignment = getDecoration(stableKey, isTextPanel, w, h);
@@ -262,12 +264,20 @@ public final class CreationUiDecorationManager {
             return;
         }
 
-        int cx = sprite.getParticleCenterX(x, w);
-        int cy = sprite.getParticleCenterY(y, h);
-        spawnParticles(sprite, cx, cy);
+        int drawW = Math.min(sprite.contentW, w + 4);
+        int ax = sprite.getAnchorX(x, w) + drawW / 2;
+        int ay = sprite.getAnchorY(y, h) + sprite.contentH / 2;
+        spawnParticles(sprite, ax, ay, Math.max(4, drawW - 4));
     }
 
-    private void spawnParticles(RaceUiDecorType.DecorSprite sprite, int cx, int cy) {
+    /**
+     * Напоминание о текущей локации при нажатии «Далее»: запускает анимацию на новой кнопке слева.
+     */
+    public void triggerSidebarStepReminder(String tabKey, int x, int y, int w, int h) {
+        onElementClicked(tabKey, false, x, y, w, h);
+    }
+
+    private void spawnParticles(RaceUiDecorType.DecorSprite sprite, int cx, int cy, int spreadW) {
         for (int i = 0; i < sprite.particleCount; i++) {
             if (particles.size() >= MAX_PARTICLES) {
                 particles.remove(0);
@@ -275,40 +285,39 @@ public final class CreationUiDecorationManager {
             UiParticle p = new UiParticle();
             p.profile = sprite.particleProfile;
             p.color = sprite.particleColors[particleRng.nextInt(sprite.particleColors.length)];
-            p.size = (particleRng.nextFloat() < 0.30f) ? 2 : 1;
             p.age = 0.0f;
-            float spread = sprite.signature ? 18.0f : 10.0f;
-            p.x = cx + (particleRng.nextFloat() - 0.5f) * spread;
-            p.y = cy + (particleRng.nextFloat() - 0.5f) * 6.0f;
+            p.x = cx + (particleRng.nextFloat() - 0.5f) * spreadW;
+            p.y = cy + (particleRng.nextFloat() - 0.5f) * Math.max(2, sprite.contentH - 2);
             p.baseX = p.x;
             p.swayPhase = particleRng.nextFloat() * 6.283f;
-            p.swayFreq = 3.5f + particleRng.nextFloat() * 2.5f;
-            p.swayAmp = 1.5f + particleRng.nextFloat() * 2.5f;
+            p.swayFreq = 3.2f + particleRng.nextFloat() * 2.4f;
+            p.swayAmp = 1.4f + particleRng.nextFloat() * 2.2f;
 
             switch (sprite.particleProfile) {
                 case FALL_GENTLE -> {
-                    p.vx = (particleRng.nextFloat() - 0.5f) * 6.0f;
-                    p.vy = 16.0f + particleRng.nextFloat() * 14.0f;
+                    p.sizeW = (particleRng.nextFloat() < 0.25f) ? 2 : 1;
+                    p.sizeH = 1;
+                    p.vx = (particleRng.nextFloat() - 0.5f) * 5.0f;
+                    p.vy = 14.0f + particleRng.nextFloat() * 14.0f;
                     p.maxAge = 0.70f + particleRng.nextFloat() * 0.45f;
                 }
+                case DRIP_SLOW -> {
+                    p.sizeW = 1;
+                    p.sizeH = 2;
+                    p.vx = 0.0f;
+                    p.vy = 12.0f + particleRng.nextFloat() * 8.0f;
+                    p.maxAge = 0.65f + particleRng.nextFloat() * 0.35f;
+                }
                 case RISE_GENTLE -> {
-                    p.vx = (particleRng.nextFloat() - 0.5f) * 7.0f;
-                    p.vy = -(14.0f + particleRng.nextFloat() * 14.0f);
+                    p.sizeW = 1;
+                    p.sizeH = 1;
+                    p.vx = (particleRng.nextFloat() - 0.5f) * 6.0f;
+                    p.vy = -(13.0f + particleRng.nextFloat() * 12.0f);
                     p.maxAge = 0.60f + particleRng.nextFloat() * 0.40f;
                 }
-                case SPARKLE_BURST -> {
-                    float angle = particleRng.nextFloat() * 6.283f;
-                    float speed = 10.0f + particleRng.nextFloat() * 18.0f;
-                    p.vx = (float) Math.cos(angle) * speed;
-                    p.vy = (float) Math.sin(angle) * speed - 6.0f;
-                    p.maxAge = 0.38f + particleRng.nextFloat() * 0.28f;
-                }
-                case DRIFT_DIAGONAL -> {
-                    p.vx = 14.0f + particleRng.nextFloat() * 12.0f;
-                    p.vy = 6.0f + particleRng.nextFloat() * 10.0f;
-                    p.maxAge = 0.55f + particleRng.nextFloat() * 0.35f;
-                }
                 default -> {
+                    p.sizeW = 1;
+                    p.sizeH = 1;
                     p.vx = 0;
                     p.vy = 0;
                     p.maxAge = 0.2f;
@@ -365,7 +374,7 @@ public final class CreationUiDecorationManager {
             int col = (alpha << 24) | (p.color & 0x00FFFFFF);
             int ix = Math.round(p.x);
             int iy = Math.round(p.y);
-            g.fill(ix, iy, ix + p.size, iy + p.size, col);
+            g.fill(ix, iy, ix + p.sizeW, iy + p.sizeH, col);
         }
     }
 

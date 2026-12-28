@@ -413,19 +413,13 @@ public class CharacterCreationScreen extends Screen {
         buildWidgets();
     }
 
-    private final List<String> stepSignatureCandidates = new ArrayList<>();
-
     private ThemedCreationButton createThemedButton(String stableKey, Component label, int x, int y, int w, int h, Button.OnPress onPress) {
-        if (w >= 70 && !stableKey.startsWith("tab_") && !"next".equals(stableKey)) {
-            stepSignatureCandidates.add(stableKey);
-        }
         return new ThemedCreationButton(stableKey, x, y, w, h, label, onPress, themeManager);
     }
 
     private void buildWidgets() {
         // Сохраняем имя перед пересозданием (поле убрано)
         this.clearWidgets();
-        stepSignatureCandidates.clear();
 
         List<Integer> visible = getVisibleSteps();
         int currentIdx = visible.indexOf(currentStep);
@@ -518,10 +512,17 @@ public class CharacterCreationScreen extends Screen {
             this.addRenderableWidget(progressBtn);
         }
 
-        if (stepSignatureCandidates.isEmpty()) {
-            stepSignatureCandidates.add("next");
+        // Регистрируем основные кнопки текущей вкладки для 2 обязательных уникальных расовых фич.
+        List<String> mainButtonKeys = new ArrayList<>();
+        for (var child : this.children()) {
+            if (child instanceof ThemedCreationButton tcb) {
+                String k = tcb.getStableKey();
+                if (!k.startsWith("tab_") && tcb.getWidth() >= 34 && tcb.getHeight() >= 16) {
+                    mainButtonKeys.add(k);
+                }
+            }
         }
-        themeManager.setStepSignatureCandidates(currentStep, stepSignatureCandidates);
+        themeManager.registerTabButtons(currentStep, mainButtonKeys);
     }
 
     // =====================================================================
@@ -633,6 +634,7 @@ public class CharacterCreationScreen extends Screen {
                     Component.literal(cls.getDisplayName()),
                     bx, by, cardW, cardH,
                     btn -> {
+                        themeManager.unlockClassTheme();
                         if (selectedClass != cls) {
                             selectedClass = cls;
                             selectedClassSkills.clear();
@@ -1330,9 +1332,19 @@ public class CharacterCreationScreen extends Screen {
             }
             confirm();
         } else {
+            if (currentStep == STEP_CLASS) {
+                themeManager.unlockClassTheme();
+            }
             warningText = "";
             currentStep = visible.get(idx + 1);
             buildWidgets();
+            String activeTabKey = "tab_" + currentStep;
+            for (var child : this.children()) {
+                if (child instanceof ThemedCreationButton tcb && activeTabKey.equals(tcb.getStableKey())) {
+                    themeManager.triggerSidebarStepReminder(activeTabKey, tcb.getX(), tcb.getY(), tcb.getWidth(), tcb.getHeight());
+                    break;
+                }
+            }
         }
     }
 
@@ -1488,7 +1500,7 @@ private void confirm() {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         this.hoveredTooltip = null;
-        themeManager.beginFrame(selectedSubrace, selectedClass, currentStep == STEP_CLASS);
+        themeManager.beginFrame(selectedSubrace, selectedClass);
 
         // 1. Затемнение
         g.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);

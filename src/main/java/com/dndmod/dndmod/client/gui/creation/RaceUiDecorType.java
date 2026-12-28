@@ -6,80 +6,69 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /**
- * Реестр крупных пиксель-арт декораций для всех 14 подрас на основе PNG спрайт-листов
- * (textures/gui/creation/decor_&lt;subrace&gt;.png, размер 112×68, 4 кадра по 28px).
- *
- * Для каждой подрасы:
- * - ряды 0..2 (y=0, 12, 24, высота 12px): 3 обычных увеличенных декора;
- * - ряды 3..4 (y=36, 52, высота 16px): 2 обязательных уникальных (фирменных) декора,
- *   появляющихся на вкладке в единичном экземпляре.
- *
- * Во всех 4 кадрах объект остаётся полностью видимым (никакого пропадания при нажатии).
+ * Дескрипторы PNG-спрайтшитов декораций для всех 14 подрас (decor_<id>.png, 192×120 RGBA).
+ * Декор привязан к фоновому арту подрасы, не имеет тёмных контуров и никогда не пропадает при клике.
+ * Строки 0..1 — 2 обязательные уникальные крупные фичи (в единственном экземпляре на вкладку).
+ * Строки 2..5 — 4 регулярные средние/крупные фичи.
  */
 public final class RaceUiDecorType {
 
-    public static final int SHEET_W = 112;
-    public static final int SHEET_H = 68;
-    public static final int CELL_W = 28;
-    public static final int REG_H = 12;
-    public static final int SIG_H = 16;
-    public static final int FRAME_COUNT = 4;
+    public static final int SHEET_W = 192;
+    public static final int SHEET_H = 120;
+    public static final int CELL_W = 48;
+    public static final int CELL_H = 20;
 
     public enum Anchor {
-        TOP_LEFT,
-        TOP_CENTER,
-        TOP_RIGHT,
-        BOTTOM_RIGHT,
-        BOTTOM_LEFT
+        TOP_WRAP,
+        TOP_LAY_LEFT,
+        TOP_LAY_RIGHT,
+        BOTTOM_HANG_LEFT,
+        BOTTOM_HANG_RIGHT,
+        BOTTOM_HANG_CENTER,
+        BOTTOM_HANG_FULL
     }
 
     public enum ParticleProfile {
         NONE,
         FALL_GENTLE,
-        RISE_GENTLE,
-        SPARKLE_BURST,
-        DRIFT_DIAGONAL
+        DRIP_SLOW,
+        RISE_GENTLE
     }
 
     public static final class DecorSprite {
         public final String id;
         public final ResourceLocation sheetTexture;
-        public final int rowY;
-        public final int cellW;
-        public final int cellH;
+        public final int rowIndex;
         public final int frameCount;
+        public final int contentX;
+        public final int contentY;
+        public final int contentW;
+        public final int contentH;
         public final Anchor anchor;
         public final int offsetX;
         public final int offsetY;
-        public final int visualOffsetX; // центр реального силуэта для частиц
-        public final int visualOffsetY;
         public final boolean signature;
         public final int animDurationMs;
         public final ParticleProfile particleProfile;
         public final int[] particleColors;
         public final int particleCount;
 
-        public DecorSprite(String id, String sheetId, int row, Anchor anchor,
-                           int offsetX, int offsetY, int lpad, int rpad, int tpad, int bpad,
+        public DecorSprite(String id, ResourceLocation sheetTexture, int rowIndex, int frameCount,
+                           int contentX, int contentY, int contentW, int contentH,
+                           Anchor anchor, int offsetX, int offsetY,
                            boolean signature, int animDurationMs,
                            ParticleProfile particleProfile, int[] particleColors, int particleCount) {
             this.id = id;
-            this.sheetTexture = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/creation/decor_" + sheetId + ".png");
-            this.rowY = switch (row) {
-                case 0 -> 0;
-                case 1 -> 12;
-                case 2 -> 24;
-                case 3 -> 36;
-                default -> 52;
-            };
-            this.cellW = CELL_W;
-            this.cellH = (row >= 3) ? SIG_H : REG_H;
-            this.frameCount = FRAME_COUNT;
+            this.sheetTexture = sheetTexture;
+            this.rowIndex = rowIndex;
+            this.frameCount = frameCount;
+            this.contentX = contentX;
+            this.contentY = contentY;
+            this.contentW = contentW;
+            this.contentH = contentH;
             this.anchor = anchor;
             this.offsetX = offsetX;
             this.offsetY = offsetY;
-            this.visualOffsetX = (lpad + (CELL_W - rpad)) / 2;
-            this.visualOffsetY = (tpad + (this.cellH - bpad)) / 2;
             this.signature = signature;
             this.animDurationMs = animDurationMs;
             this.particleProfile = particleProfile;
@@ -89,224 +78,331 @@ public final class RaceUiDecorType {
 
         public int getAnchorX(int x, int w) {
             return switch (anchor) {
-                case TOP_LEFT, BOTTOM_LEFT -> x + offsetX;
-                case TOP_CENTER -> x + (w - cellW) / 2 + offsetX;
-                case TOP_RIGHT, BOTTOM_RIGHT -> x + w - cellW + offsetX;
+                case TOP_WRAP, BOTTOM_HANG_CENTER, BOTTOM_HANG_FULL -> x + (w - contentW) / 2 + offsetX;
+                case TOP_LAY_LEFT, BOTTOM_HANG_LEFT -> x + 2 + offsetX;
+                case TOP_LAY_RIGHT, BOTTOM_HANG_RIGHT -> x + w - contentW - 2 + offsetX;
             };
         }
 
         public int getAnchorY(int y, int h) {
             return switch (anchor) {
-                case TOP_LEFT, TOP_CENTER, TOP_RIGHT -> y + offsetY;
-                case BOTTOM_LEFT, BOTTOM_RIGHT -> y + h - cellH + offsetY;
+                case TOP_WRAP, TOP_LAY_LEFT, TOP_LAY_RIGHT -> y - 1 + offsetY;
+                case BOTTOM_HANG_LEFT, BOTTOM_HANG_RIGHT, BOTTOM_HANG_CENTER, BOTTOM_HANG_FULL -> y + h - 2 + offsetY;
             };
         }
-
-        public int getParticleCenterX(int x, int w) {
-            return getAnchorX(x, w) + visualOffsetX;
-        }
-
-        public int getParticleCenterY(int y, int h) {
-            return getAnchorY(y, h) + visualOffsetY;
-        }
     }
 
-    private static DecorSprite reg(String id, String sheet, int row, Anchor anchor,
-                                   int ox, int oy, int l, int r, int t, int b,
-                                   int durMs, ParticleProfile pp, int[] colors, int count) {
-        return new DecorSprite(id, sheet, row, anchor, ox, oy, l, r, t, b, false, durMs, pp, colors, count);
+    private static ResourceLocation sheet(String subraceFileId) {
+        return ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/creation/decor_" + subraceFileId + ".png");
     }
 
-    private static DecorSprite sig(String id, String sheet, int row, Anchor anchor,
-                                   int ox, int oy, int l, int r, int t, int b,
-                                   int durMs, ParticleProfile pp, int[] colors, int count) {
-        return new DecorSprite(id, sheet, row, anchor, ox, oy, l, r, t, b, true, durMs, pp, colors, count);
+    private static DecorSprite sp(String id, ResourceLocation tex, int row, int frames,
+                                  int cx, int cy, int cw, int ch,
+                                  Anchor anchor, int ox, int oy, boolean sig, int durMs,
+                                  ParticleProfile profile, int[] colors, int count) {
+        return new DecorSprite(id, tex, row, frames, cx, cy, cw, ch, anchor, ox, oy, sig, durMs, profile, colors, count);
     }
 
-    // Обычные (3 шт.) и уникальные фирменные (2 шт.) декорации для всех 14 подрас.
-    // offsetY рассчитывается по точным замерам прозрачных отступов (bpad/tpad), чтобы каждый
-    // верхний спрайт плотно лежал на кромке кнопки без "парения" в воздухе.
+    private static final int[] NO_COLS = {};
 
-    private static final List<DecorSprite> HUMAN_REG = List.of(
-            reg("hu_flour_mound", "human", 0, Anchor.TOP_LEFT, -1, -7, 1, 12, 2, 2, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFFFBF6EA, 0xFFE6D8BC}, 7),
-            reg("hu_wheat", "human", 1, Anchor.TOP_RIGHT, 8, -8, 6, 10, 0, 1, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFFEAB844, 0xFFFAE084}, 6),
-            reg("hu_flour_sack", "human", 2, Anchor.BOTTOM_RIGHT, 13, 2, 2, 15, 1, 1, 400, ParticleProfile.FALL_GENTLE, new int[]{0xFFFBF6EA, 0xFFE6D8BC}, 6)
-    );
-    private static final List<DecorSprite> HUMAN_SIG = List.of(
-            sig("hu_three_flours", "human", 3, Anchor.TOP_CENTER, 0, -12, 1, 1, 4, 2, 460, ParticleProfile.FALL_GENTLE, new int[]{0xFFFBF6EA, 0xFFE6D8BC}, 10),
-            sig("hu_wheat_sheaf", "human", 4, Anchor.TOP_RIGHT, 1, -11, 2, 3, 4, 3, 440, ParticleProfile.FALL_GENTLE, new int[]{0xFFEAB844, 0xFFFAE084}, 8)
-    );
-
-    private static final List<DecorSprite> ROCK_GNOME_REG = List.of(
-            reg("rg_cluster", "rock_gnome", 0, Anchor.TOP_RIGHT, 9, -8, 3, 11, 1, 1, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2D8FF, 0xFFC472FF}, 7),
-            reg("rg_shards", "rock_gnome", 1, Anchor.TOP_LEFT, -2, -8, 2, 14, 2, 1, 420, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2D8FF, 0xFF8E3BD1}, 6),
-            reg("rg_gear", "rock_gnome", 2, Anchor.BOTTOM_RIGHT, 10, 3, 2, 11, 1, 0, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2BD6B, 0xFFC472FF}, 6)
-    );
-    private static final List<DecorSprite> ROCK_GNOME_SIG = List.of(
-            sig("rg_geode", "rock_gnome", 3, Anchor.TOP_RIGHT, 1, -12, 2, 2, 1, 1, 460, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2D8FF, 0xFFC472FF, 0xFF8E3BD1}, 9),
-            sig("rg_twin_gears", "rock_gnome", 4, Anchor.TOP_LEFT, -2, -11, 2, 4, 2, 1, 460, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2BD6B, 0xFFF2D8FF}, 8)
+    // =====================================================================
+    // 1. HUMAN (мельница, мука, пшеница, шестерёнка)
+    // =====================================================================
+    private static final ResourceLocation TEX_HUMAN = sheet("human");
+    private static final List<DecorSprite> HUMAN_DECORS = List.of(
+            sp("hu_flour_piles", TEX_HUMAN, 0, 4, 0, 1, 44, 6, Anchor.TOP_WRAP, 0, -2, true, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFAF5E8, 0xFFE6D8BE}, 6),
+            sp("hu_wheat", TEX_HUMAN, 1, 4, 1, 1, 32, 6, Anchor.TOP_LAY_RIGHT, 0, -2, true, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFF5D46E, 0xFFD9A638}, 5),
+            sp("hu_sack_dust", TEX_HUMAN, 2, 4, 0, 0, 16, 11, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFAF5E8, 0xFFE6D8BE}, 4),
+            sp("hu_flour_mound", TEX_HUMAN, 3, 4, 0, 1, 21, 5, Anchor.TOP_LAY_LEFT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFAF5E8, 0xFFC4B292}, 4),
+            sp("hu_gear", TEX_HUMAN, 4, 4, 2, 0, 11, 11, Anchor.BOTTOM_HANG_RIGHT, 0, -2, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("hu_sheaf", TEX_HUMAN, 5, 4, 1, 0, 22, 9, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFF5D46E, 0xFFD9A638}, 4)
     );
 
-    private static final List<DecorSprite> HALF_ORC_REG = List.of(
-            reg("ho_flag_r", "half_orc", 0, Anchor.TOP_RIGHT, 10, -9, 2, 12, 0, 0, 460, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFFBD332B, 0xFFE86050}, 4),
-            reg("ho_flag_l", "half_orc", 1, Anchor.TOP_LEFT, -1, -9, 2, 12, 0, 0, 460, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFFBD332B, 0xFFE86050}, 4),
-            reg("ho_spike", "half_orc", 2, Anchor.TOP_RIGHT, 11, -8, 3, 13, 1, 2, 420, ParticleProfile.NONE, new int[]{}, 0)
-    );
-    private static final List<DecorSprite> HALF_ORC_SIG = List.of(
-            sig("ho_war_flag", "half_orc", 3, Anchor.TOP_RIGHT, 2, -12, 2, 3, 1, 0, 480, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFFBD332B, 0xFFE86050}, 5),
-            sig("ho_spike_banner", "half_orc", 4, Anchor.TOP_LEFT, -1, -10, 2, 2, 1, 1, 460, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFFBD332B, 0xFFC4CCD6}, 4)
-    );
-
-    private static final List<DecorSprite> FOREST_GNOME_REG = List.of(
-            reg("fg_shroom", "forest_gnome", 0, Anchor.TOP_LEFT, -1, -9, 1, 13, 1, 0, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFEB75, 0xFF8ED668}, 6),
-            reg("fg_moss", "forest_gnome", 1, Anchor.TOP_RIGHT, 11, -8, 1, 13, 1, 1, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFEB75, 0xFFFAF0DC}, 6),
-            reg("fg_fern", "forest_gnome", 2, Anchor.BOTTOM_RIGHT, 11, 2, 2, 12, 5, 1, 400, ParticleProfile.FALL_GENTLE, new int[]{0xFF8ED668, 0xFF5AA342}, 5)
-    );
-    private static final List<DecorSprite> FOREST_GNOME_SIG = List.of(
-            sig("fg_shroom_family", "forest_gnome", 3, Anchor.TOP_CENTER, 0, -13, 1, 1, 1, 0, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFEB75, 0xFF8ED668}, 8),
-            sig("fg_lantern_branch", "forest_gnome", 4, Anchor.TOP_RIGHT, 4, -9, 1, 6, 2, 2, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFEB75, 0xFFD99E42}, 7)
-    );
-
-    private static final List<DecorSprite> DRAGONBORN_REG = List.of(
-            reg("db_lava", "dragonborn", 0, Anchor.BOTTOM_RIGHT, 10, 2, 1, 11, 3, 1, 420, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFAD38, 0xFFE84E22}, 7),
-            reg("db_scale", "dragonborn", 1, Anchor.TOP_LEFT, -2, -7, 2, 13, 1, 2, 400, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2C46E, 0xFFCC8E40}, 6),
-            reg("db_embers", "dragonborn", 2, Anchor.TOP_RIGHT, 11, -8, 2, 13, 2, 1, 420, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFAD38, 0xFFE84E22}, 6)
-    );
-    private static final List<DecorSprite> DRAGONBORN_SIG = List.of(
-            sig("db_basalt_ridge", "dragonborn", 3, Anchor.TOP_CENTER, 0, -12, 1, 1, 6, 1, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFAD38, 0xFFE84E22}, 9),
-            sig("db_crest", "dragonborn", 4, Anchor.TOP_LEFT, -3, -10, 4, 5, 1, 2, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF2C46E, 0xFFFFAD38}, 8)
+    // =====================================================================
+    // 2. ROCK GNOME (аметистовая пещера, паутина, цепь, балка) — NONE частиц!
+    // =====================================================================
+    private static final ResourceLocation TEX_ROCK_GNOME = sheet("rock_gnome");
+    private static final List<DecorSprite> ROCK_GNOME_DECORS = List.of(
+            sp("rg_amethyst_hang", TEX_ROCK_GNOME, 0, 4, 1, 0, 27, 12, Anchor.BOTTOM_HANG_RIGHT, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("rg_amethyst_seam", TEX_ROCK_GNOME, 1, 4, 1, 0, 38, 6, Anchor.TOP_WRAP, 0, -2, true, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("rg_cobweb", TEX_ROCK_GNOME, 2, 4, 0, 0, 19, 12, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("rg_chain", TEX_ROCK_GNOME, 3, 4, 2, 0, 9, 13, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("rg_shards", TEX_ROCK_GNOME, 4, 4, 0, 0, 19, 6, Anchor.TOP_LAY_LEFT, 0, -1, false, 420,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("rg_beam", TEX_ROCK_GNOME, 5, 4, 0, 0, 24, 9, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 420,
+                    ParticleProfile.NONE, NO_COLS, 0)
     );
 
-    private static final List<DecorSprite> MOUNTAIN_DWARF_REG = List.of(
-            reg("md_snow", "mountain_dwarf", 0, Anchor.TOP_LEFT, -1, -7, 1, 11, 2, 2, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFFF4F9FF, 0xFFC4DCF0}, 7),
-            reg("md_icicles", "mountain_dwarf", 1, Anchor.TOP_RIGHT, 10, -2, 1, 12, 1, 1, 400, ParticleProfile.FALL_GENTLE, new int[]{0xFFF4F9FF, 0xFF8FE6FF}, 6),
-            reg("md_rune", "mountain_dwarf", 2, Anchor.TOP_RIGHT, 12, -8, 2, 14, 1, 1, 420, ParticleProfile.SPARKLE_BURST, new int[]{0xFF8FE6FF, 0xFFF4F9FF}, 5)
-    );
-    private static final List<DecorSprite> MOUNTAIN_DWARF_SIG = List.of(
-            sig("md_snowdrift", "mountain_dwarf", 3, Anchor.TOP_CENTER, 0, -8, 1, 1, 3, 0, 460, ParticleProfile.FALL_GENTLE, new int[]{0xFFF4F9FF, 0xFFC4DCF0}, 9),
-            sig("md_rune_slab", "mountain_dwarf", 4, Anchor.TOP_LEFT, -2, -12, 3, 3, 2, 1, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFF8FE6FF, 0xFFF4F9FF}, 7)
-    );
-
-    private static final List<DecorSprite> HILL_DWARF_REG = List.of(
-            reg("hd_copper", "hill_dwarf", 0, Anchor.TOP_LEFT, -1, -6, 1, 13, 2, 2, 400, ParticleProfile.SPARKLE_BURST, new int[]{0xFFFFE070, 0xFF5CA88C}, 5),
-            reg("hd_barley", "hill_dwarf", 1, Anchor.TOP_RIGHT, 11, -7, 2, 13, 3, 3, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFFE8BE54, 0xFFFFE070}, 6),
-            reg("hd_barrel", "hill_dwarf", 2, Anchor.BOTTOM_RIGHT, 12, 2, 3, 14, 1, 1, 400, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE070, 0xFFCC7C3E}, 5)
-    );
-    private static final List<DecorSprite> HILL_DWARF_SIG = List.of(
-            sig("hd_eave_lantern", "hill_dwarf", 3, Anchor.TOP_CENTER, 0, -8, 1, 1, 3, 1, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE070, 0xFFF0B468}, 7),
-            sig("hd_hops_garland", "hill_dwarf", 4, Anchor.TOP_RIGHT, 1, -11, 2, 2, 4, 3, 440, ParticleProfile.FALL_GENTLE, new int[]{0xFFE8BE54, 0xFF7FB04C}, 7)
-    );
-
-    private static final List<DecorSprite> STOUT_HALFLING_REG = List.of(
-            reg("sh_flowers", "stout_halfling", 0, Anchor.TOP_LEFT, -2, -8, 2, 12, 2, 1, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFFE84C4C, 0xFFFFDF5A, 0xFF5AA8E8}, 6),
-            reg("sh_clover", "stout_halfling", 1, Anchor.TOP_RIGHT, 13, -9, 3, 15, 2, 0, 400, ParticleProfile.FALL_GENTLE, new int[]{0xFF8CDE68, 0xFF58A83E}, 5),
-            reg("sh_chimney", "stout_halfling", 2, Anchor.TOP_RIGHT, 12, -9, 3, 14, 1, 0, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFF4F0E8, 0xFFDAD4C8}, 5)
-    );
-    private static final List<DecorSprite> STOUT_HALFLING_SIG = List.of(
-            sig("sh_flowerbox", "stout_halfling", 3, Anchor.TOP_CENTER, 0, -12, 2, 2, 4, 1, 460, ParticleProfile.FALL_GENTLE, new int[]{0xFFE84C4C, 0xFFFFDF5A, 0xFF5AA8E8}, 8),
-            sig("sh_apple_basket", "stout_halfling", 4, Anchor.TOP_LEFT, -3, -12, 4, 6, 4, 1, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFE84C4C, 0xFFFFDF5A}, 6)
+    // =====================================================================
+    // 3. TIEFLING (кровавая река, кости дракона, алый пепел)
+    // =====================================================================
+    private static final ResourceLocation TEX_TIEFLING = sheet("tiefling");
+    private static final List<DecorSprite> TIEFLING_DECORS = List.of(
+            sp("tf_blood_drips", TEX_TIEFLING, 0, 4, 0, 0, 40, 13, Anchor.BOTTOM_HANG_FULL, 0, 0, true, 480,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFE84242, 0xFFA61E24}, 3),
+            sp("tf_dragon_ribs", TEX_TIEFLING, 1, 4, 1, 0, 33, 6, Anchor.TOP_LAY_RIGHT, 0, -2, true, 420,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("tf_ash_left", TEX_TIEFLING, 2, 4, 0, 1, 21, 5, Anchor.TOP_LAY_LEFT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF6E4C4C, 0xFF422C2C}, 4),
+            sp("tf_blood_left", TEX_TIEFLING, 3, 4, 1, 0, 16, 11, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 460,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFE84242, 0xFFA61E24}, 2),
+            sp("tf_bone_shard", TEX_TIEFLING, 4, 4, 2, 0, 14, 10, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 400,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("tf_ash_top", TEX_TIEFLING, 5, 4, 1, 1, 27, 5, Anchor.TOP_WRAP, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFA61E24, 0xFF6E4C4C}, 4)
     );
 
-    private static final List<DecorSprite> LIGHTFOOT_HALFLING_REG = List.of(
-            reg("lh_feather", "lightfoot_halfling", 0, Anchor.TOP_RIGHT, 12, -8, 2, 14, 1, 1, 440, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFFFAF4E6, 0xFFC8A268}, 5),
-            reg("lh_lantern", "lightfoot_halfling", 1, Anchor.TOP_LEFT, -2, -3, 3, 15, 1, 1, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFDE66, 0xFFFAF4E6}, 5),
-            reg("lh_clover", "lightfoot_halfling", 2, Anchor.BOTTOM_RIGHT, 13, 2, 2, 15, 3, 2, 400, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFF62B84A, 0xFFFFDE66}, 5)
-    );
-    private static final List<DecorSprite> LIGHTFOOT_HALFLING_SIG = List.of(
-            sig("lh_wheel_lantern", "lightfoot_halfling", 3, Anchor.TOP_LEFT, -2, -13, 3, 4, 3, 0, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFDE66, 0xFFC8A268}, 7),
-            sig("lh_feather_pair", "lightfoot_halfling", 4, Anchor.TOP_CENTER, 0, -9, 2, 4, 4, 4, 440, ParticleProfile.DRIFT_DIAGONAL, new int[]{0xFFFAF4E6, 0xFFC8A268}, 7)
-    );
-
-    private static final List<DecorSprite> HALF_ELF_REG = List.of(
-            reg("he_ivy", "half_elf", 0, Anchor.TOP_LEFT, -1, -3, 1, 12, 2, 0, 440, ParticleProfile.FALL_GENTLE, new int[]{0xFF6EB882, 0xFFDBE8F5}, 6),
-            reg("he_silver_leaf", "half_elf", 1, Anchor.TOP_RIGHT, 12, -8, 3, 14, 1, 1, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFFDBE8F5, 0xFF8EC0E8}, 6),
-            reg("he_star", "half_elf", 2, Anchor.BOTTOM_RIGHT, 12, 2, 3, 14, 1, 0, 420, ParticleProfile.SPARKLE_BURST, new int[]{0xFFFFDF8E, 0xFFDBE8F5}, 6)
-    );
-    private static final List<DecorSprite> HALF_ELF_SIG = List.of(
-            sig("he_ivy_branch", "half_elf", 3, Anchor.TOP_CENTER, 0, -9, 1, 1, 3, 4, 460, ParticleProfile.FALL_GENTLE, new int[]{0xFF6EB882, 0xFFDBE8F5}, 8),
-            sig("he_crescent", "half_elf", 4, Anchor.TOP_RIGHT, 5, -12, 5, 6, 2, 1, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFDBE8F5, 0xFFFFDF8E}, 7)
-    );
-
-    private static final List<DecorSprite> HIGH_ELF_REG = List.of(
-            reg("hi_star", "high_elf", 0, Anchor.TOP_RIGHT, 11, -9, 2, 13, 1, 0, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFF0C858, 0xFF6ED0F5}, 7),
-            reg("hi_scroll", "high_elf", 1, Anchor.TOP_LEFT, -1, -7, 1, 12, 2, 2, 420, ParticleProfile.SPARKLE_BURST, new int[]{0xFFFFFFFF, 0xFFF0C858}, 5),
-            reg("hi_crystal", "high_elf", 2, Anchor.BOTTOM_RIGHT, 13, 2, 4, 15, 2, 1, 420, ParticleProfile.RISE_GENTLE, new int[]{0xFF6ED0F5, 0xFFFFFFFF}, 6)
-    );
-    private static final List<DecorSprite> HIGH_ELF_SIG = List.of(
-            sig("hi_crown", "high_elf", 3, Anchor.TOP_CENTER, 0, -10, 2, 2, 3, 3, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFFF0C858, 0xFFFFFFFF}, 8),
-            sig("hi_arch", "high_elf", 4, Anchor.TOP_RIGHT, 1, -12, 2, 2, 3, 1, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFF6ED0F5, 0xFFF0C858}, 7)
+    // =====================================================================
+    // 4. FOREST GNOME (мох, красные грибочки, латунный фонарик, папоротник)
+    // =====================================================================
+    private static final ResourceLocation TEX_FOREST_GNOME = sheet("forest_gnome");
+    private static final List<DecorSprite> FOREST_GNOME_DECORS = List.of(
+            sp("fg_moss_mush", TEX_FOREST_GNOME, 0, 4, 0, 0, 43, 8, Anchor.TOP_WRAP, 0, -3, true, 460,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE875, 0xFFFFF6BA}, 5),
+            sp("fg_lantern", TEX_FOREST_GNOME, 1, 4, 3, 0, 11, 12, Anchor.BOTTOM_HANG_RIGHT, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("fg_fern", TEX_FOREST_GNOME, 2, 4, 2, 0, 18, 11, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF85C758, 0xFF4F8C36}, 4),
+            sp("fg_moss_firefly", TEX_FOREST_GNOME, 3, 4, 0, 0, 21, 6, Anchor.TOP_LAY_LEFT, 0, -1, false, 420,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE875, 0xFF85C758}, 4),
+            sp("fg_leaf_garland", TEX_FOREST_GNOME, 4, 4, 1, 0, 24, 8, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF85C758, 0xFF4F8C36}, 4),
+            sp("fg_cap_right", TEX_FOREST_GNOME, 5, 4, 1, 0, 16, 7, Anchor.TOP_LAY_RIGHT, 0, -2, false, 420,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE875, 0xFFD94C3D}, 3)
     );
 
-    private static final List<DecorSprite> WOOD_ELF_REG = List.of(
-            reg("we_vine", "wood_elf", 0, Anchor.TOP_LEFT, -1, -2, 1, 13, 1, 0, 440, ParticleProfile.FALL_GENTLE, new int[]{0xFF96E878, 0xFF4CA848}, 6),
-            reg("we_leaves", "wood_elf", 1, Anchor.TOP_RIGHT, 10, -7, 2, 12, 2, 2, 420, ParticleProfile.FALL_GENTLE, new int[]{0xFF96E878, 0xFF4CA848}, 6),
-            reg("we_moss", "wood_elf", 2, Anchor.BOTTOM_RIGHT, 10, 2, 1, 12, 4, 1, 400, ParticleProfile.RISE_GENTLE, new int[]{0xFF96E878, 0xFFFFE070}, 5)
-    );
-    private static final List<DecorSprite> WOOD_ELF_SIG = List.of(
-            sig("we_garland", "wood_elf", 3, Anchor.TOP_CENTER, 0, -8, 1, 0, 3, 5, 460, ParticleProfile.FALL_GENTLE, new int[]{0xFF96E878, 0xFF4CA848}, 8),
-            sig("we_acorn_branch", "wood_elf", 4, Anchor.TOP_LEFT, -2, -10, 2, 3, 3, 2, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE070, 0xFF96E878}, 7)
+    // =====================================================================
+    // 5. DRAGONBORN (лава, пепел с углями, бронзовая чешуя, базальт)
+    // =====================================================================
+    private static final ResourceLocation TEX_DRAGONBORN = sheet("dragonborn");
+    private static final List<DecorSprite> DRAGONBORN_DECORS = List.of(
+            sp("db_lava_full", TEX_DRAGONBORN, 0, 4, 0, 0, 38, 12, Anchor.BOTTOM_HANG_FULL, 0, 0, true, 480,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFFFE066, 0xFFF57C20}, 3),
+            sp("db_ash_embers", TEX_DRAGONBORN, 1, 4, 1, 2, 40, 5, Anchor.TOP_WRAP, 0, -2, true, 440,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFFFFE066, 0xFFF57C20}, 5),
+            sp("db_bronze_band", TEX_DRAGONBORN, 2, 4, 0, 0, 24, 6, Anchor.TOP_LAY_LEFT, 0, -1, false, 420,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("db_basalt", TEX_DRAGONBORN, 3, 4, 1, 0, 18, 11, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 420,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("db_hot_ash", TEX_DRAGONBORN, 4, 4, 1, 1, 19, 5, Anchor.TOP_LAY_RIGHT, 0, -1, false, 400,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFFF57C20, 0xFF5C524D}, 4),
+            sp("db_lava_left", TEX_DRAGONBORN, 5, 4, 1, 0, 14, 11, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 460,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFFFE066, 0xFFF57C20}, 2)
     );
 
-    private static final List<DecorSprite> TIEFLING_REG = List.of(
-            reg("tf_horn", "tiefling", 0, Anchor.TOP_LEFT, -2, -8, 3, 14, 1, 1, 420, ParticleProfile.RISE_GENTLE, new int[]{0xFFFF6B3A, 0xFFCC2828}, 6),
-            reg("tf_crack", "tiefling", 1, Anchor.BOTTOM_RIGHT, 10, 2, 1, 12, 3, 1, 420, ParticleProfile.RISE_GENTLE, new int[]{0xFFFFD064, 0xFFFF6B3A}, 7),
-            reg("tf_rune", "tiefling", 2, Anchor.TOP_RIGHT, 13, -8, 4, 15, 1, 1, 420, ParticleProfile.SPARKLE_BURST, new int[]{0xFFFF6B3A, 0xFFFFD064}, 6)
-    );
-    private static final List<DecorSprite> TIEFLING_SIG = List.of(
-            sig("tf_horn_pair", "tiefling", 3, Anchor.TOP_CENTER, 0, -11, 1, 2, 3, 2, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFFFF6B3A, 0xFFFFD064}, 9),
-            sig("tf_infernal_seal", "tiefling", 4, Anchor.TOP_RIGHT, 4, -12, 6, 5, 2, 1, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFFF6B3A, 0xFFCC2828}, 8)
+    // =====================================================================
+    // 6. MOUNTAIN DWARF (снежный нанос, сосульки, иней)
+    // =====================================================================
+    private static final ResourceLocation TEX_MOUNTAIN_DWARF = sheet("mountain_dwarf");
+    private static final List<DecorSprite> MOUNTAIN_DWARF_DECORS = List.of(
+            sp("md_snow_drift", TEX_MOUNTAIN_DWARF, 0, 4, 0, 2, 45, 6, Anchor.TOP_WRAP, 0, -2, true, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFFFFFF, 0xFFD8E8F5}, 6),
+            sp("md_icicles_full", TEX_MOUNTAIN_DWARF, 1, 4, 0, 0, 40, 12, Anchor.BOTTOM_HANG_FULL, 0, 0, true, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("md_snow_left", TEX_MOUNTAIN_DWARF, 2, 4, 0, 1, 23, 5, Anchor.TOP_LAY_LEFT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFFFFFF, 0xFFD8E8F5}, 4),
+            sp("md_icicles_right", TEX_MOUNTAIN_DWARF, 3, 4, 3, 0, 13, 11, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 420,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("md_frost", TEX_MOUNTAIN_DWARF, 4, 4, 1, 2, 18, 4, Anchor.TOP_LAY_RIGHT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFE6F6FF, 0xFFFFFFFF}, 3),
+            sp("md_fringe", TEX_MOUNTAIN_DWARF, 5, 4, 0, 0, 19, 10, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFFFFFF, 0xFFD8E8F5}, 4)
     );
 
-    private static final List<DecorSprite> DROW_REG = List.of(
-            reg("dr_shroom", "drow", 0, Anchor.TOP_LEFT, -3, -8, 4, 13, 2, 1, 460, ParticleProfile.RISE_GENTLE, new int[]{0xFF42E6D0, 0xFFB468FF}, 7),
-            reg("dr_web", "drow", 1, Anchor.TOP_RIGHT, 10, -2, 2, 12, 1, 0, 440, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF0E6FF, 0xFFB468FF}, 5),
-            reg("dr_crystal", "drow", 2, Anchor.BOTTOM_RIGHT, 13, 2, 4, 15, 2, 1, 440, ParticleProfile.RISE_GENTLE, new int[]{0xFFB468FF, 0xFF42E6D0}, 6)
+    // =====================================================================
+    // 7. HILL DWARF (медный карниз, крылечный фонарь, хвоя, хмель)
+    // =====================================================================
+    private static final ResourceLocation TEX_HILL_DWARF = sheet("hill_dwarf");
+    private static final List<DecorSprite> HILL_DWARF_DECORS = List.of(
+            sp("hd_copper_eave", TEX_HILL_DWARF, 0, 4, 0, 0, 42, 6, Anchor.TOP_WRAP, 0, -1, true, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("hd_lantern", TEX_HILL_DWARF, 1, 4, 3, 0, 11, 12, Anchor.BOTTOM_HANG_LEFT, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("hd_pine_twig", TEX_HILL_DWARF, 2, 4, 2, 0, 20, 6, Anchor.TOP_LAY_RIGHT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF8FC95A, 0xFF568A34}, 4),
+            sp("hd_hops", TEX_HILL_DWARF, 3, 4, 2, 0, 18, 10, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF8FC95A, 0xFF568A34}, 4),
+            sp("hd_patina", TEX_HILL_DWARF, 4, 4, 1, 0, 18, 5, Anchor.TOP_LAY_LEFT, 0, -1, false, 380,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("hd_needles", TEX_HILL_DWARF, 5, 4, 2, 0, 20, 9, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF8FC95A, 0xFF568A34}, 4)
     );
-    private static final List<DecorSprite> DROW_SIG = List.of(
-            sig("dr_shroom_cluster", "drow", 3, Anchor.TOP_LEFT, -1, -13, 1, 1, 3, 0, 480, ParticleProfile.RISE_GENTLE, new int[]{0xFF42E6D0, 0xFFB468FF}, 9),
-            sig("dr_web_crystal", "drow", 4, Anchor.TOP_RIGHT, 0, -11, 2, 1, 2, 1, 460, ParticleProfile.SPARKLE_BURST, new int[]{0xFFF0E6FF, 0xFF42E6D0}, 7)
+
+    // =====================================================================
+    // 8. HALF-ORC (рваный багровый стяг, верёвка, ленты, пыль каньона)
+    // =====================================================================
+    private static final ResourceLocation TEX_HALF_ORC = sheet("half_orc");
+    private static final List<DecorSprite> HALF_ORC_DECORS = List.of(
+            sp("ho_flag", TEX_HALF_ORC, 0, 4, 2, 0, 30, 12, Anchor.BOTTOM_HANG_RIGHT, 0, 0, true, 480,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("ho_rope_top", TEX_HALF_ORC, 1, 4, 1, 2, 40, 6, Anchor.TOP_WRAP, 0, -1, true, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("ho_ribbons", TEX_HALF_ORC, 2, 4, 2, 0, 16, 11, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("ho_dust_left", TEX_HALF_ORC, 3, 4, 1, 1, 21, 5, Anchor.TOP_LAY_LEFT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFD99A5C, 0xFFA66B38}, 4),
+            sp("ho_rope_loop", TEX_HALF_ORC, 4, 4, 2, 0, 22, 10, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("ho_sand", TEX_HALF_ORC, 5, 4, 0, 2, 19, 4, Anchor.TOP_LAY_RIGHT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFD99A5C, 0xFFA66B38}, 3)
+    );
+
+    // =====================================================================
+    // 9. STOUT HALFLING (цветы, яблочный плющ, клевер, трава)
+    // =====================================================================
+    private static final ResourceLocation TEX_STOUT_HALFLING = sheet("stout_halfling");
+    private static final List<DecorSprite> STOUT_HALFLING_DECORS = List.of(
+            sp("sh_flowers", TEX_STOUT_HALFLING, 0, 4, 0, 1, 39, 6, Anchor.TOP_WRAP, 0, -2, true, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFE84A4A, 0xFFFFDE54, 0xFF54A8F0}, 5),
+            sp("sh_apple_ivy", TEX_STOUT_HALFLING, 1, 4, 1, 0, 21, 11, Anchor.BOTTOM_HANG_LEFT, 0, 0, true, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF7CC94F, 0xFF4C9430}, 4),
+            sp("sh_clover", TEX_STOUT_HALFLING, 2, 4, 1, 0, 19, 5, Anchor.TOP_LAY_RIGHT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFFF9E6, 0xFFFFDE54}, 3),
+            sp("sh_fern", TEX_STOUT_HALFLING, 3, 4, 1, 0, 18, 10, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF7CC94F, 0xFF4C9430}, 4),
+            sp("sh_moss_dot", TEX_STOUT_HALFLING, 4, 4, 1, 1, 17, 4, Anchor.TOP_LAY_LEFT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFE84A4A, 0xFFFFDE54}, 3),
+            sp("sh_grass", TEX_STOUT_HALFLING, 5, 4, 2, 0, 19, 9, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF7CC94F, 0xFF4C9430}, 3)
+    );
+
+    // =====================================================================
+    // 10. LIGHTFOOT HALFLING (тент повозки, дорожный фонарик, полевые цветы)
+    // =====================================================================
+    private static final ResourceLocation TEX_LIGHTFOOT_HALFLING = sheet("lightfoot_halfling");
+    private static final List<DecorSprite> LIGHTFOOT_HALFLING_DECORS = List.of(
+            sp("lh_canvas", TEX_LIGHTFOOT_HALFLING, 0, 4, 1, 0, 40, 8, Anchor.BOTTOM_HANG_FULL, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("lh_lantern", TEX_LIGHTFOOT_HALFLING, 1, 4, 3, 0, 11, 12, Anchor.BOTTOM_HANG_LEFT, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("lh_meadow", TEX_LIGHTFOOT_HALFLING, 2, 4, 1, 0, 35, 6, Anchor.TOP_WRAP, 0, -1, false, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFFE05C, 0xFF6CB4F5}, 4),
+            sp("lh_dust", TEX_LIGHTFOOT_HALFLING, 3, 4, 2, 0, 19, 6, Anchor.TOP_LAY_RIGHT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFE6CC91, 0xFFBD9F68}, 4),
+            sp("lh_curtain", TEX_LIGHTFOOT_HALFLING, 4, 4, 2, 0, 17, 10, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("lh_tuft", TEX_LIGHTFOOT_HALFLING, 5, 4, 1, 0, 15, 6, Anchor.TOP_LAY_LEFT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFFFFFFF, 0xFFFFE05C}, 3)
+    );
+
+    // =====================================================================
+    // 11. HALF-ELF (плющ башни, серебристые листья, портовый фонарь)
+    // =====================================================================
+    private static final ResourceLocation TEX_HALF_ELF = sheet("half_elf");
+    private static final List<DecorSprite> HALF_ELF_DECORS = List.of(
+            sp("he_ivy_top", TEX_HALF_ELF, 0, 4, 0, 1, 43, 6, Anchor.TOP_WRAP, 0, -1, true, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF5FA36C, 0xFF3B7349}, 5),
+            sp("he_ivy_silver", TEX_HALF_ELF, 1, 4, 2, 0, 20, 11, Anchor.BOTTOM_HANG_RIGHT, 0, 0, true, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFE2F0FC, 0xFF96BDD9}, 5),
+            sp("he_lantern", TEX_HALF_ELF, 2, 4, 3, 0, 11, 12, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("he_silver_leaves", TEX_HALF_ELF, 3, 4, 3, 1, 19, 4, Anchor.TOP_LAY_RIGHT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFFE2F0FC, 0xFF96BDD9}, 4),
+            sp("he_fringe", TEX_HALF_ELF, 4, 4, 1, 0, 22, 10, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 420,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF5FA36C, 0xFF3B7349}, 4),
+            sp("he_ivy_left", TEX_HALF_ELF, 5, 4, 0, 1, 19, 5, Anchor.TOP_LAY_LEFT, 0, -1, false, 380,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF5FA36C, 0xFFE2F0FC}, 3)
+    );
+
+    // =====================================================================
+    // 12. HIGH ELF (водопад, золотая лента, белая гирлянда, кипарис)
+    // =====================================================================
+    private static final ResourceLocation TEX_HIGH_ELF = sheet("high_elf");
+    private static final List<DecorSprite> HIGH_ELF_DECORS = List.of(
+            sp("hi_waterfall", TEX_HIGH_ELF, 0, 4, 0, 0, 40, 13, Anchor.BOTTOM_HANG_FULL, 0, 0, true, 480,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFEEF9FF, 0xFF8CD4F5}, 3),
+            sp("hi_gold_band", TEX_HIGH_ELF, 1, 4, 0, 0, 42, 6, Anchor.TOP_WRAP, 0, -1, true, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("hi_swag", TEX_HIGH_ELF, 2, 4, 1, 0, 22, 9, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 440,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("hi_cypress", TEX_HIGH_ELF, 3, 4, 2, 1, 19, 4, Anchor.TOP_LAY_RIGHT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF5FA352, 0xFFFFF0A6}, 4),
+            sp("hi_drops", TEX_HIGH_ELF, 4, 4, 1, 0, 16, 12, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 460,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFEEF9FF, 0xFF8CD4F5}, 2),
+            sp("hi_scroll", TEX_HIGH_ELF, 5, 4, 1, 0, 18, 4, Anchor.TOP_LAY_LEFT, 0, -1, false, 400,
+                    ParticleProfile.NONE, NO_COLS, 0)
+    );
+
+    // =====================================================================
+    // 13. WOOD ELF (длинная лиана поверх кнопки, верёвка помоста, плети, мох)
+    // =====================================================================
+    private static final ResourceLocation TEX_WOOD_ELF = sheet("wood_elf");
+    private static final List<DecorSprite> WOOD_ELF_DECORS = List.of(
+            sp("we_wrap_vine", TEX_WOOD_ELF, 0, 4, 0, 0, 46, 9, Anchor.TOP_WRAP, 0, -1, true, 460,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF96E06B, 0xFF4FA342}, 5),
+            sp("we_rope", TEX_WOOD_ELF, 1, 4, 2, 0, 21, 12, Anchor.BOTTOM_HANG_LEFT, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("we_vines_right", TEX_WOOD_ELF, 2, 4, 2, 0, 22, 13, Anchor.BOTTOM_HANG_RIGHT, 0, 0, false, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF96E06B, 0xFF4FA342}, 4),
+            sp("we_leaves", TEX_WOOD_ELF, 3, 4, 2, 1, 22, 5, Anchor.TOP_LAY_RIGHT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF96E06B, 0xFF4FA342}, 4),
+            sp("we_curtain", TEX_WOOD_ELF, 4, 4, 0, 0, 28, 10, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 440,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF96E06B, 0xFF2B6625}, 4),
+            sp("we_moss", TEX_WOOD_ELF, 5, 4, 0, 1, 19, 4, Anchor.TOP_LAY_LEFT, 0, -1, false, 400,
+                    ParticleProfile.FALL_GENTLE, new int[]{0xFF96E06B, 0xFFD6F5A3}, 3)
+    );
+
+    // =====================================================================
+    // 14. DROW (мицелий и грибы, паутина-кружево, светящиеся капли, кристаллы)
+    // =====================================================================
+    private static final ResourceLocation TEX_DROW = sheet("drow");
+    private static final List<DecorSprite> DROW_DECORS = List.of(
+            sp("dr_mycelium", TEX_DROW, 0, 4, 1, 1, 41, 6, Anchor.TOP_WRAP, 0, -2, true, 460,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFF8CFFED, 0xFFE2B3FF}, 5),
+            sp("dr_web_lace", TEX_DROW, 1, 4, 2, 0, 27, 12, Anchor.BOTTOM_HANG_RIGHT, 0, 0, true, 460,
+                    ParticleProfile.NONE, NO_COLS, 0),
+            sp("dr_river_drips", TEX_DROW, 2, 4, 1, 0, 18, 12, Anchor.BOTTOM_HANG_LEFT, 0, 0, false, 460,
+                    ParticleProfile.DRIP_SLOW, new int[]{0xFFE2B3FF, 0xFF8CFFED}, 2),
+            sp("dr_mini_mush", TEX_DROW, 3, 4, 1, 0, 19, 6, Anchor.TOP_LAY_LEFT, 0, -1, false, 420,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFF8CFFED, 0xFF38C9B8}, 4),
+            sp("dr_tendrils", TEX_DROW, 4, 4, 2, 0, 22, 10, Anchor.BOTTOM_HANG_CENTER, 0, 0, false, 440,
+                    ParticleProfile.RISE_GENTLE, new int[]{0xFFE2B3FF, 0xFF8CFFED}, 4),
+            sp("dr_crystals", TEX_DROW, 5, 4, 1, 0, 19, 5, Anchor.TOP_LAY_RIGHT, 0, -1, false, 420,
+                    ParticleProfile.NONE, NO_COLS, 0)
     );
 
     private RaceUiDecorType() {
     }
 
-    public static List<DecorSprite> forSubraceRegular(CharacterSubrace subrace) {
+    public static List<DecorSprite> forSubrace(CharacterSubrace subrace) {
         if (subrace == null) return List.of();
         return switch (subrace) {
-            case HUMAN_DEFAULT -> HUMAN_REG;
-            case ROCK_GNOME -> ROCK_GNOME_REG;
-            case HALF_ORC_DEFAULT -> HALF_ORC_REG;
-            case FOREST_GNOME -> FOREST_GNOME_REG;
-            case DRAGONBORN_DEFAULT -> DRAGONBORN_REG;
-            case MOUNTAIN_DWARF -> MOUNTAIN_DWARF_REG;
-            case HILL_DWARF -> HILL_DWARF_REG;
-            case STOUT_HALFLING -> STOUT_HALFLING_REG;
-            case LIGHTFOOT_HALFLING -> LIGHTFOOT_HALFLING_REG;
-            case HALF_ELF_DEFAULT -> HALF_ELF_REG;
-            case HIGH_ELF -> HIGH_ELF_REG;
-            case WOOD_ELF -> WOOD_ELF_REG;
-            case TIEFLING_DEFAULT -> TIEFLING_REG;
-            case DROW -> DROW_REG;
+            case HUMAN_DEFAULT -> HUMAN_DECORS;
+            case ROCK_GNOME -> ROCK_GNOME_DECORS;
+            case HALF_ORC_DEFAULT -> HALF_ORC_DECORS;
+            case FOREST_GNOME -> FOREST_GNOME_DECORS;
+            case DRAGONBORN_DEFAULT -> DRAGONBORN_DECORS;
+            case MOUNTAIN_DWARF -> MOUNTAIN_DWARF_DECORS;
+            case HILL_DWARF -> HILL_DWARF_DECORS;
+            case STOUT_HALFLING -> STOUT_HALFLING_DECORS;
+            case LIGHTFOOT_HALFLING -> LIGHTFOOT_HALFLING_DECORS;
+            case HALF_ELF_DEFAULT -> HALF_ELF_DECORS;
+            case HIGH_ELF -> HIGH_ELF_DECORS;
+            case WOOD_ELF -> WOOD_ELF_DECORS;
+            case TIEFLING_DEFAULT -> TIEFLING_DECORS;
+            case DROW -> DROW_DECORS;
         };
     }
 
-    public static List<DecorSprite> forSubraceSignature(CharacterSubrace subrace) {
-        if (subrace == null) return List.of();
-        return switch (subrace) {
-            case HUMAN_DEFAULT -> HUMAN_SIG;
-            case ROCK_GNOME -> ROCK_GNOME_SIG;
-            case HALF_ORC_DEFAULT -> HALF_ORC_SIG;
-            case FOREST_GNOME -> FOREST_GNOME_SIG;
-            case DRAGONBORN_DEFAULT -> DRAGONBORN_SIG;
-            case MOUNTAIN_DWARF -> MOUNTAIN_DWARF_SIG;
-            case HILL_DWARF -> HILL_DWARF_SIG;
-            case STOUT_HALFLING -> STOUT_HALFLING_SIG;
-            case LIGHTFOOT_HALFLING -> LIGHTFOOT_HALFLING_SIG;
-            case HALF_ELF_DEFAULT -> HALF_ELF_SIG;
-            case HIGH_ELF -> HIGH_ELF_SIG;
-            case WOOD_ELF -> WOOD_ELF_SIG;
-            case TIEFLING_DEFAULT -> TIEFLING_SIG;
-            case DROW -> DROW_SIG;
-        };
+    public static List<DecorSprite> getSignatureSprites(CharacterSubrace subrace) {
+        List<DecorSprite> all = forSubrace(subrace);
+        if (all.size() < 2) return all;
+        return all.subList(0, 2);
+    }
+
+    public static List<DecorSprite> getRegularSprites(CharacterSubrace subrace) {
+        List<DecorSprite> all = forSubrace(subrace);
+        if (all.size() <= 2) return List.of();
+        return all.subList(2, all.size());
     }
 }

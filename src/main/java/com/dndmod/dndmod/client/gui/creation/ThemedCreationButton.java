@@ -29,6 +29,10 @@ public class ThemedCreationButton extends Button {
         return this;
     }
 
+    public String getStableKey() {
+        return stableKey;
+    }
+
     @Override
     public void onPress() {
         themeManager.onElementClicked(stableKey, false, getX(), getY(), getWidth(), getHeight());

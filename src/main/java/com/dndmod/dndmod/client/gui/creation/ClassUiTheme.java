@@ -13,73 +13,73 @@ public enum ClassUiTheme {
     NEUTRAL(
             "neutral",
             0xFFE6E6F0,
-            0xFFECE8E0, 0xFFFFFFFF, 0xFF9A968E, 0xFFFFDF7A,
+            0xFFFFFFFF, 0xFFFFFFFF, 0xFFA0A0A0, 0xFFFFE066,
             0xFFFFF0C2, 0xFFEAE6DE, 0xFF8BE872
     ),
     WARRIOR(
             "warrior",
             0xFFE8F4FF,
-            0xFFE8E2D8, 0xFFFFFFFF, 0xFF9E9890, 0xFFFFD86B,
+            0xFFE8E2D8, 0xFFE8E2D8, 0xFF9E9890, 0xFFFFD86B,
             0xFFFFE6A0, 0xFFE8DEC8, 0xFF9CC8F0
     ),
     BARBARIAN(
             "barbarian",
             0xFFFF986B,
-            0xFFF0DFD6, 0xFFFFEFE6, 0xFF94827A, 0xFFFF8F52,
+            0xFFF0DFD6, 0xFFF0DFD6, 0xFF94827A, 0xFFFF8F52,
             0xFFFFC9AD, 0xFFE8CFC2, 0xFFFF7A52
     ),
     PALADIN(
             "paladin",
             0xFFFFF0A8,
-            0xFFE8EEF7, 0xFFFFFFFF, 0xFF8E9DB0, 0xFFFFE066,
+            0xFFE8EEF7, 0xFFE8EEF7, 0xFF8E9DB0, 0xFFFFE066,
             0xFFFFE899, 0xFFDCE6F5, 0xFF8FE8C0
     ),
     CLERIC(
             "cleric",
             0xFFFFE9A6,
-            0xFFF2EBDC, 0xFFFFFFFF, 0xFFA69B86, 0xFFFFD966,
+            0xFFF2EBDC, 0xFFF2EBDC, 0xFFA69B86, 0xFFFFD966,
             0xFFFDE49C, 0xFFECE4D2, 0xFFFFB84D
     ),
     ROGUE(
             "rogue",
             0xFFCFD8EA,
-            0xFFDDE2EC, 0xFFFFFFFF, 0xFF7B808E, 0xFF7CE8D8,
+            0xFFDDE2EC, 0xFFDDE2EC, 0xFF7B808E, 0xFF7CE8D8,
             0xFFDDE5F2, 0xFFC2C9D6, 0xFF82E6C8
     ),
     RANGER(
             "ranger",
             0xFFB8F092,
-            0xFFE4EDDB, 0xFFFFFFFF, 0xFF86947A, 0xFFA2F072,
+            0xFFE4EDDB, 0xFFE4EDDB, 0xFF86947A, 0xFFA2F072,
             0xFFD8F0B8, 0xFFCBDEC0, 0xFF9CF07A
     ),
     DRUID(
             "druid",
             0xFF9BF070,
-            0xFFE8E6D6, 0xFFFFFFFF, 0xFF8E8876, 0xFF98F274,
+            0xFFE8E6D6, 0xFFE8E6D6, 0xFF8E8876, 0xFF98F274,
             0xFFCEF2A4, 0xFFDFD8C4, 0xFF8AE670
     ),
     WIZARD(
             "wizard",
             0xFF8CD0FF,
-            0xFFE0ECFF, 0xFFFFF6D6, 0xFF788BAE, 0xFF7CE8FF,
+            0xFFE0ECFF, 0xFFE0ECFF, 0xFF788BAE, 0xFF7CE8FF,
             0xFFF5D87E, 0xFFD0E0FA, 0xFF7ED8FF
     ),
     SORCERER(
             "sorcerer",
             0xFFFF88B8,
-            0xFFF6E2EC, 0xFFFFF4DC, 0xFF967A98, 0xFFFFC466,
+            0xFFF6E2EC, 0xFFF6E2EC, 0xFF967A98, 0xFFFFC466,
             0xFFFFA8CC, 0xFFEAD2E6, 0xFFFFC86B
     ),
     WARLOCK(
             "warlock",
             0xFF72FFD0,
-            0xFFEBE2F5, 0xFFD8FFEE, 0xFF857494, 0xFF5CF7C8,
+            0xFFEBE2F5, 0xFFEBE2F5, 0xFF857494, 0xFF5CF7C8,
             0xFFCCA4FF, 0xFFDCD0EB, 0xFF4BF0BA
     ),
     BARD(
             "bard",
             0xFFFFE28A,
-            0xFFFFEED9, 0xFFFFFFFF, 0xFFAD868C, 0xFFFFDC66,
+            0xFFFFEED9, 0xFFFFEED9, 0xFFAD868C, 0xFFFFDC66,
             0xFFFFDF8E, 0xFFF2D8DC, 0xFFFFC068
     );
 

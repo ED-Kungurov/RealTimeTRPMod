@@ -31,6 +31,9 @@ public final class CreationThemeRenderer {
     private static final int PNL_TEX_H = 96;
     private static final int PNL_BORDER = 12;
 
+    private static final ResourceLocation VANILLA_BTN = ResourceLocation.withDefaultNamespace("widget/button");
+    private static final ResourceLocation VANILLA_BTN_DISABLED = ResourceLocation.withDefaultNamespace("widget/button_disabled");
+
     private CreationThemeRenderer() {
     }
 
@@ -104,11 +107,15 @@ public final class CreationThemeRenderer {
         float t = mgr.getClassTransitionEased();
 
         if (!mgr.isTransitioningClass() || t >= 1.0f) {
-            g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
+            if (curr != ClassUiTheme.NEUTRAL) {
+                g.blit(curr.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
+            }
             return;
         }
 
-        g.blit(prev.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
+        if (prev != ClassUiTheme.NEUTRAL) {
+            g.blit(prev.frameTexture, fx, fy, 0.0f, 0.0f, fw, fh, fw, fh);
+        }
 
         int halfPerim = fw + fh;
         int dist = Math.round(halfPerim * t);
@@ -207,15 +214,17 @@ public final class CreationThemeRenderer {
 
     private static void drawButtonSingle(GuiGraphics g, ClassUiTheme theme, int x, int y, int w, int h,
                                          boolean active, boolean hovered) {
+        if (theme == ClassUiTheme.NEUTRAL) {
+            // Пока класс не выбран — стандартные ванильные кнопки Minecraft без свечения при наведении.
+            g.blitSprite(active ? VANILLA_BTN : VANILLA_BTN_DISABLED, x, y, w, h);
+            return;
+        }
+
         drawNineSlice(g, theme.buttonTexture, BTN_TEX_W, BTN_TEX_H,
                 x, y, w, h, BTN_CAP_L, BTN_CAP_R, BTN_CAP_T, BTN_CAP_B);
 
-        if (w > 2 && h > 2) {
-            if (!active) {
-                g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x68101014);
-            } else if (hovered) {
-                g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x24FFFFFF);
-            }
+        if (w > 2 && h > 2 && !active) {
+            g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0x68101014);
         }
     }
 
@@ -268,20 +277,21 @@ public final class CreationThemeRenderer {
 
     private static void drawDecorSprite(GuiGraphics g, RaceUiDecorType.DecorSprite sprite, int frameIdx,
                                         int x, int y, int w, int h, float alphaMult) {
-        int ax = sprite.getAnchorX(x, w);
+        int clampedFrame = Math.max(0, Math.min(sprite.frameCount - 1, frameIdx));
+        int drawW = Math.min(sprite.contentW, w + 4);
+        int cropLeft = (sprite.contentW - drawW) / 2;
+        int ax = sprite.getAnchorX(x, w) + cropLeft;
         int ay = sprite.getAnchorY(y, h);
-        int f = Math.max(0, Math.min(sprite.frameCount - 1, frameIdx));
+
+        float u = (float) (clampedFrame * RaceUiDecorType.CELL_W + sprite.contentX + cropLeft);
+        float v = (float) (sprite.rowIndex * RaceUiDecorType.CELL_H + sprite.contentY);
+
         RenderSystem.enableBlend();
-        if (alphaMult < 0.99f) {
-            g.setColor(1.0f, 1.0f, 1.0f, alphaMult);
-        }
-        g.blit(sprite.sheetTexture, ax, ay,
-                (float) (f * sprite.cellW), (float) sprite.rowY,
-                sprite.cellW, sprite.cellH,
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.max(0.0f, Math.min(1.0f, alphaMult)));
+        g.blit(sprite.sheetTexture, ax, ay, u, v, drawW, sprite.contentH,
                 RaceUiDecorType.SHEET_W, RaceUiDecorType.SHEET_H);
-        if (alphaMult < 0.99f) {
-            g.setColor(1.0f, 1.0f, 1.0f, 1.0f);
-        }
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     // =====================================================================
