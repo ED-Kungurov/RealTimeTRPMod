@@ -32,8 +32,19 @@ public record LevelUpPacket(
         java.util.Collection<String> chosenCantrips,
         String replacedSpell,
         String replacementSpell,
-        java.util.Collection<String> chosenMetamagic
+        java.util.Collection<String> chosenMetamagic,
+        String chosenArtisanTool
 ) implements CustomPacketPayload {
+
+    public LevelUpPacket(int[] newBaseScores, String subclass, String fightingStyle, String chosenFeat,
+                          java.util.Collection<String> chosenExpertise, java.util.Collection<String> chosenSkills,
+                          String subclassOption, java.util.Collection<String> chosenSpells,
+                          java.util.Collection<String> chosenInvocations, String replacedInvocation,
+                          String replacementInvocation, java.util.Collection<String> chosenCantrips,
+                          String replacedSpell, String replacementSpell, java.util.Collection<String> chosenMetamagic) {
+        this(newBaseScores, subclass, fightingStyle, chosenFeat, chosenExpertise, chosenSkills, subclassOption, chosenSpells,
+                chosenInvocations, replacedInvocation, replacementInvocation, chosenCantrips, replacedSpell, replacementSpell, chosenMetamagic, "");
+    }
 
     public LevelUpPacket(int[] newBaseScores, String subclass, String fightingStyle) {
         this(newBaseScores, subclass, fightingStyle, "none", java.util.Collections.emptyList(), java.util.Collections.emptyList(), "none", java.util.Collections.emptyList(), java.util.Collections.emptyList(), "none", "none", java.util.Collections.emptyList(), "none", "none", java.util.Collections.emptyList());
@@ -79,6 +90,7 @@ public record LevelUpPacket(
         buf.writeUtf(p.replacedSpell);
         buf.writeUtf(p.replacementSpell);
         buf.writeCollection(p.chosenMetamagic, (b, s) -> b.writeUtf(s));
+        buf.writeUtf(p.chosenArtisanTool != null ? p.chosenArtisanTool : "");
     }
 
     private static LevelUpPacket decode(FriendlyByteBuf buf) {
@@ -104,7 +116,8 @@ public record LevelUpPacket(
         String replacedSpell = buf.readUtf(64);
         String replacementSpell = buf.readUtf(64);
         java.util.List<String> chosenMetamagic = readCappedStringList(buf, 32, 64);
-        return new LevelUpPacket(scores, subclass, fightingStyle, chosenFeat, chosenExpertise, chosenSkills, subclassOption, chosenSpells, chosenInvocations, replacedInvocation, replacementInvocation, chosenCantrips, replacedSpell, replacementSpell, chosenMetamagic);
+        String chosenArtisanTool = buf.readUtf(64);
+        return new LevelUpPacket(scores, subclass, fightingStyle, chosenFeat, chosenExpertise, chosenSkills, subclassOption, chosenSpells, chosenInvocations, replacedInvocation, replacementInvocation, chosenCantrips, replacedSpell, replacementSpell, chosenMetamagic, chosenArtisanTool);
     }
 
     private static java.util.List<String> readCappedStringList(FriendlyByteBuf buf, int maxCount, int maxStrLen) {
@@ -173,6 +186,14 @@ public record LevelUpPacket(
             if (packet.subclass() != null && !packet.subclass().isEmpty() && data.getCharacterSubclass().isEmpty()) {
                 data.setCharacterSubclass(packet.subclass());
                 com.dndmod.dndmod.event.ModEvents.unlockTutorial(sp, "subclass", true);
+            }
+
+            if (nextLevel == 3 && data.getCharacterClass() == CharacterClass.WARRIOR
+                    && SubclassIdentifiers.BATTLE_MASTER.equals(data.getCharacterSubclass())) {
+                ArtisanTool chosenTool = ArtisanTool.fromId(packet.chosenArtisanTool());
+                if (chosenTool != null) {
+                    data.addArtisanTool(chosenTool);
+                }
             }
 
             if (packet.subclassOption() != null && !packet.subclassOption().isEmpty() && !packet.subclassOption().equals("none")) {

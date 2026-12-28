@@ -34,6 +34,7 @@ public class CharacterData {
     private final java.util.Set<java.util.UUID> successfulAnalyses = new java.util.HashSet<>();
     private final java.util.Set<java.util.UUID> failedAnalyses = new java.util.HashSet<>();
     private final java.util.Set<String> knownLoreItems = new java.util.LinkedHashSet<>();
+    private final java.util.Set<ArtisanTool> artisanTools = new java.util.LinkedHashSet<>();
     private CharacterBackground characterBackground = CharacterBackground.SOLDIER;
     private final java.util.Set<Skill> skillProficiencies = new java.util.HashSet<>();
     private final java.util.Set<Skill> expertiseSkills = new java.util.HashSet<>();
@@ -240,6 +241,24 @@ public class CharacterData {
         if (itemId != null && !itemId.isEmpty()) {
             knownLoreItems.add(itemId);
         }
+    }
+
+    public java.util.Set<ArtisanTool> getArtisanTools() {
+        return artisanTools;
+    }
+
+    public void addArtisanTool(ArtisanTool tool) {
+        if (tool != null) {
+            artisanTools.add(tool);
+        }
+    }
+
+    public boolean hasArtisanTool(ArtisanTool tool) {
+        return CharacterRules.hasArtisanTool(characterRace, characterSubrace, artisanTools, tool);
+    }
+
+    public java.util.Set<ArtisanTool> getEffectiveArtisanTools() {
+        return CharacterRules.getEffectiveArtisanTools(characterRace, characterSubrace, artisanTools);
     }
 
     // -------------------------------------------------------------------------
@@ -637,6 +656,12 @@ public class CharacterData {
         }
         tag.put("knownLoreItems", loreTag);
 
+        net.minecraft.nbt.ListTag artisanToolTag = new net.minecraft.nbt.ListTag();
+        for (ArtisanTool tool : artisanTools) {
+            artisanToolTag.add(net.minecraft.nbt.StringTag.valueOf(tool.getId()));
+        }
+        tag.put("artisanTools", artisanToolTag);
+
         tag.putString("background", characterBackground.getId());
         net.minecraft.nbt.ListTag skillList = new net.minecraft.nbt.ListTag();
         for (Skill s : skillProficiencies) {
@@ -775,6 +800,17 @@ public class CharacterData {
                 String id = loreList.getString(i);
                 if (!id.isEmpty()) {
                     knownLoreItems.add(id);
+                }
+            }
+        }
+
+        artisanTools.clear();
+        if (tag.contains("artisanTools", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag toolList = tag.getList("artisanTools", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < toolList.size(); i++) {
+                ArtisanTool tool = ArtisanTool.fromId(toolList.getString(i));
+                if (tool != null) {
+                    artisanTools.add(tool);
                 }
             }
         }
@@ -970,6 +1006,8 @@ public class CharacterData {
         this.failedAnalyses.addAll(other.failedAnalyses);
         this.knownLoreItems.clear();
         this.knownLoreItems.addAll(other.knownLoreItems);
+        this.artisanTools.clear();
+        this.artisanTools.addAll(other.artisanTools);
         this.characterBackground = other.characterBackground;
         this.skillProficiencies.clear();
         this.skillProficiencies.addAll(other.skillProficiencies);
@@ -1051,6 +1089,7 @@ public class CharacterData {
         this.successfulAnalyses.clear();
         this.failedAnalyses.clear();
         this.knownLoreItems.clear();
+        this.artisanTools.clear();
         java.util.Arrays.fill(this.currentSpellSlots, 0);
     }
 

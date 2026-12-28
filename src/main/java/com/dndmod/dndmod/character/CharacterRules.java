@@ -156,4 +156,36 @@ public final class CharacterRules {
         }
         return abilityMod + bonus;
     }
+
+    /**
+     * Расовые владения инструментами ремесленника (Single Source of Truth):
+     * - Дварфы: инструменты кузнеца.
+     * - Скальные гномы: инструменты ремонтника.
+     */
+    public static Set<ArtisanTool> getRacialArtisanTools(CharacterRace race, CharacterSubrace subrace) {
+        java.util.EnumSet<ArtisanTool> tools = java.util.EnumSet.noneOf(ArtisanTool.class);
+        if (race == CharacterRace.DWARF) {
+            tools.add(ArtisanTool.SMITHS_TOOLS);
+        }
+        if (subrace == CharacterSubrace.ROCK_GNOME) {
+            tools.add(ArtisanTool.TINKERS_TOOLS);
+        }
+        return tools;
+    }
+
+    public static Set<ArtisanTool> getEffectiveArtisanTools(CharacterRace race, CharacterSubrace subrace,
+                                                            java.util.Collection<ArtisanTool> chosen) {
+        java.util.Set<ArtisanTool> effective = new java.util.LinkedHashSet<>(getRacialArtisanTools(race, subrace));
+        if (chosen != null) {
+            effective.addAll(chosen);
+        }
+        return effective;
+    }
+
+    public static boolean hasArtisanTool(CharacterRace race, CharacterSubrace subrace,
+                                         java.util.Collection<ArtisanTool> chosen, ArtisanTool tool) {
+        if (tool == null) return false;
+        if (getRacialArtisanTools(race, subrace).contains(tool)) return true;
+        return chosen != null && chosen.contains(tool);
+    }
 }

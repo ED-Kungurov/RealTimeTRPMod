@@ -246,6 +246,13 @@ public class ClientPacketHandler {
         ClientCharacterData.reactionPriorityOrder.addAll(packet.reactionPriorityOrder());
         ClientCharacterData.disabledReactions.clear();
         ClientCharacterData.disabledReactions.addAll(packet.disabledReactions());
+        ClientCharacterData.artisanTools.clear();
+        for (String toolId : packet.artisanTools()) {
+            com.dndmod.dndmod.character.ArtisanTool tool = com.dndmod.dndmod.character.ArtisanTool.fromId(toolId);
+            if (tool != null) {
+                ClientCharacterData.artisanTools.add(tool);
+            }
+        }
  
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
@@ -276,6 +283,13 @@ public class ClientPacketHandler {
                 clientData.getFailedAnalyses().addAll(packet.failAnalyses());
                 clientData.getKnownLoreItems().clear();
                 clientData.getKnownLoreItems().addAll(packet.knownLoreItems());
+                clientData.getArtisanTools().clear();
+                for (String toolId : packet.artisanTools()) {
+                    com.dndmod.dndmod.character.ArtisanTool tool = com.dndmod.dndmod.character.ArtisanTool.fromId(toolId);
+                    if (tool != null) {
+                        clientData.getArtisanTools().add(tool);
+                    }
+                }
                 clientData.setCharacterBackground(com.dndmod.dndmod.character.CharacterBackground.fromId(packet.backgroundName()));
                 clientData.getSkillProficiencies().clear();
                 for (String sId : packet.skillProficiencies()) {

@@ -470,6 +470,26 @@ public class CharacterSheetScreen extends Screen {
                     }
                 }
             }
+
+            java.util.Set<com.dndmod.dndmod.character.ArtisanTool> effectiveTools = ClientCharacterData.getEffectiveArtisanTools();
+            if (!effectiveTools.isEmpty()) {
+                rightY += 8;
+                drawCenter(g, Component.translatable("gui.dndmod.sheet.artisan_tools").getString(), x + 310, rightY, COL_TITLE);
+                rightY += 13;
+                for (com.dndmod.dndmod.character.ArtisanTool tool : effectiveTools) {
+                    String text = "• " + tool.getDisplayName();
+                    int startToolY = rightY;
+                    for (net.minecraft.util.FormattedCharSequence line : font.split(Component.literal(text), 270)) {
+                        g.drawString(font, line, rightX, rightY, COL_VALUE, false);
+                        rightY += 9;
+                    }
+                    int endToolY = rightY;
+
+                    if (mx >= rightX && mx <= rightX + 270 && my >= startToolY && my <= endToolY) {
+                        this.hoveredTooltip = tool.getDescription();
+                    }
+                }
+            }
         }
 
         // --- XP Bar ---

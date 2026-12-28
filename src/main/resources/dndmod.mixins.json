@@ -25,6 +25,8 @@
     "EnchantmentMenuMixin",
     "MerchantResultSlotMixin",
     "AnvilMenuMixin",
+    "ItemCombinerMenuMixin",
+    "BrewingStandBlockEntityMixin",
     "InventoryMixin",
     "TippedArrowRecipeMixin",
     "ServerGamePacketListenerImplMixin",

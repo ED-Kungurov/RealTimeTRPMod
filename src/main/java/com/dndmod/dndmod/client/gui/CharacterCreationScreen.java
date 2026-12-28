@@ -36,6 +36,7 @@ public class CharacterCreationScreen extends Screen {
     private static final int STEP_EXPERTISE      = 8;
     private static final int STEP_DRAGON_ANCESTRY = 9;
     private static final int STEP_SPELLS          = 10;
+    private static final int STEP_ARTISAN_TOOL    = 11;
 
     private SpellSlotSelectionWidget creationCantripWidget = null;
     private SpellSlotSelectionWidget creationSpellWidget = null;
@@ -60,6 +61,7 @@ public class CharacterCreationScreen extends Screen {
     private CharacterRace        selectedRace       = CharacterRace.HUMAN;
     private CharacterSubrace     selectedSubrace    = CharacterSubrace.HUMAN_DEFAULT;
     private CharacterBackground  selectedBackground = CharacterBackground.SOLDIER;
+    private ArtisanTool          selectedArtisanTool = null;
     private CharacterClass       selectedClass      = CharacterClass.WARRIOR;
     private String               selectedSubclass   = "";
     private FightingStyle        selectedFightingStyle = FightingStyle.DUELIST;
@@ -349,6 +351,9 @@ public class CharacterCreationScreen extends Screen {
             steps.add(STEP_FIGHTING_STYLE);
         }
         steps.add(STEP_BACKGROUND);
+        if (selectedBackground.grantsArtisanToolChoice()) {
+            steps.add(STEP_ARTISAN_TOOL);
+        }
         steps.add(STEP_CLASS_SKILLS);
         if (selectedClass == CharacterClass.ROGUE) {
             steps.add(STEP_EXPERTISE);
@@ -370,6 +375,7 @@ public class CharacterCreationScreen extends Screen {
             case STEP_FIGHTING_STYLE  -> "gui.dndmod.creation.step.fighting_style";
             case STEP_CLASS_SKILLS    -> "gui.dndmod.creation.step.class_skills";
             case STEP_BACKGROUND      -> "gui.dndmod.creation.step.background";
+            case STEP_ARTISAN_TOOL    -> "gui.dndmod.creation.step.artisan_tool";
             case STEP_ABILITIES       -> "gui.dndmod.creation.step.abilities";
             case STEP_EXPERTISE       -> "gui.dndmod.creation.step.expertise";
             case STEP_DRAGON_ANCESTRY -> "gui.dndmod.creation.step.dragon_ancestry";
@@ -390,6 +396,7 @@ public class CharacterCreationScreen extends Screen {
                         : "";
                 case STEP_FIGHTING_STYLE  -> selectedFightingStyle.getDisplayName();
                 case STEP_BACKGROUND      -> selectedBackground.getDisplayName();
+                case STEP_ARTISAN_TOOL    -> selectedArtisanTool != null ? selectedArtisanTool.getDisplayName() : "";
                 case STEP_DRAGON_ANCESTRY -> selectedDragonAncestry.getDisplayName();
                 default -> "";
             };
@@ -466,6 +473,7 @@ public class CharacterCreationScreen extends Screen {
             case STEP_FIGHTING_STYLE -> buildFightingStyleStep();
             case STEP_CLASS_SKILLS -> buildClassSkillsStep();
             case STEP_BACKGROUND   -> buildBackgroundStep();
+            case STEP_ARTISAN_TOOL -> buildArtisanToolStep();
             case STEP_ABILITIES    -> buildAbilitiesStep();
             case STEP_EXPERTISE    -> buildExpertiseStep();
             case STEP_DRAGON_ANCESTRY -> buildDragonAncestryStep();
@@ -546,6 +554,9 @@ public class CharacterCreationScreen extends Screen {
                     btn -> {
                         selectedRace = race;
                         selectedSubrace = CharacterSubrace.getDefaultFor(race);
+                        if (selectedArtisanTool != null && CharacterRules.getRacialArtisanTools(selectedRace, selectedSubrace).contains(selectedArtisanTool)) {
+                            selectedArtisanTool = null;
+                        }
                         chosenBonusTypes.clear();
                         warningText = "";
                         selectedHalfElfSkills.clear();
@@ -576,6 +587,9 @@ public class CharacterCreationScreen extends Screen {
                     bx, by, cardW, cardH,
                     btn -> {
                         selectedSubrace = sub;
+                        if (selectedArtisanTool != null && CharacterRules.getRacialArtisanTools(selectedRace, selectedSubrace).contains(selectedArtisanTool)) {
+                            selectedArtisanTool = null;
+                        }
                         chosenBonusTypes.clear();
                         warningText = "";
                         selectedClassSkills.removeAll(selectedSubrace.getFixedRacialSkills());
@@ -606,12 +620,53 @@ public class CharacterCreationScreen extends Screen {
                     bx, by, cardW, cardH,
                     btn -> {
                         selectedBackground = bg;
+                        if (!bg.grantsArtisanToolChoice()) {
+                            selectedArtisanTool = null;
+                        }
                         selectedClassSkills.remove(bg.getSkill1());
                         selectedClassSkills.remove(bg.getSkill2());
                         warningText = "";
                         buildWidgets();
                     }
             ).setSelected(bg == selectedBackground));
+        }
+    }
+
+    // =====================================================================
+    // ВЫБОР ИНСТРУМЕНТА РЕМЕСЛЕННИКА
+    // =====================================================================
+
+    private void buildArtisanToolStep() {
+        ArtisanTool[] tools = ArtisanTool.values();
+        java.util.Set<ArtisanTool> racialTools = CharacterRules.getRacialArtisanTools(selectedRace, selectedSubrace);
+        if (selectedArtisanTool != null && racialTools.contains(selectedArtisanTool)) {
+            selectedArtisanTool = null;
+        }
+        int cols = 2, cardW = 140, cardH = 22, gapX = 10, gapY = 6;
+        int gridX = mainX + 10, gridY = mainY + 42;
+
+        for (int i = 0; i < tools.length; i++) {
+            final ArtisanTool tool = tools[i];
+            int bx = gridX + (i % cols) * (cardW + gapX);
+            int by = gridY + (i / cols) * (cardH + gapY);
+            boolean fromRace = racialTools.contains(tool);
+            Component label = fromRace
+                    ? tool.getDisplayComponent().copy().append(Component.translatable("gui.dndmod.creation.tag.race"))
+                    : tool.getDisplayComponent();
+
+            Button b = this.addRenderableWidget(createThemedButton(
+                    "artisan_tool_" + tool.getId(),
+                    label,
+                    bx, by, cardW, cardH,
+                    btn -> {
+                        if (!fromRace) {
+                            selectedArtisanTool = tool;
+                            warningText = "";
+                            buildWidgets();
+                        }
+                    }
+            ).setSelected(tool == selectedArtisanTool));
+            b.active = !fromRace;
         }
     }
 
@@ -1305,6 +1360,13 @@ public class CharacterCreationScreen extends Screen {
             }
         }
 
+        if (currentStep == STEP_ARTISAN_TOOL) {
+            if (selectedArtisanTool == null) {
+                warningText = Component.translatable("gui.dndmod.creation.warn.artisan_tool").getString();
+                return;
+            }
+        }
+
         if (idx == visible.size() - 1) {
             // Последний шаг — проверки и создание
             int mode = getEffectiveGenMode();
@@ -1475,7 +1537,8 @@ private void confirm() {
                 ancestryId,
                 creationCantrips,
                 creationSpells,
-                getEffectiveGenMode()
+                getEffectiveGenMode(),
+                (selectedBackground.grantsArtisanToolChoice() && selectedArtisanTool != null) ? selectedArtisanTool.getId() : ""
         );
         PacketDistributor.sendToServer(packet);
         this.onClose();
@@ -1745,6 +1808,22 @@ private void confirm() {
                 CreationThemeRenderer.renderTextPanel(g, themeManager, "panel_bg_skills", mainX + 18, descY - 4, MAIN_W - 36, 30);
                 drawCenter(g, Component.translatable("gui.dndmod.creation.bg_skills").getString(), cx, descY, panelTitleCol);
                 drawCenter(g, skill1 + ", " + skill2, cx, descY + 12, panelBodyCol);
+            }
+            case STEP_ARTISAN_TOOL -> {
+                renderStepTitle(g, Component.translatable("gui.dndmod.creation.choose.artisan_tool").getString(), cx);
+                int descY = mainY + 118;
+                String descText = selectedArtisanTool != null
+                        ? selectedArtisanTool.getDescription()
+                        : Component.translatable("gui.dndmod.creation.choose.artisan_tool_hint").getString();
+                var descLines = font.split(Component.literal(descText), MAIN_W - 36);
+                int panelH = Math.max(46, descLines.size() * 10 + 24);
+                CreationThemeRenderer.renderTextPanel(g, themeManager, "panel_artisan_tool", mainX + 14, descY - 6, MAIN_W - 28, panelH);
+                if (selectedArtisanTool != null) {
+                    drawCenter(g, selectedArtisanTool.getDisplayName(), cx, descY, panelTitleCol);
+                    renderWrapped(g, descText, cx, descY + 14, MAIN_W - 36, panelBodyCol);
+                } else {
+                    renderWrapped(g, descText, cx, descY + 6, MAIN_W - 36, panelBodyCol);
+                }
             }
             case STEP_CLASS -> {
                 renderStepTitle(g, Component.translatable("gui.dndmod.creation.choose.class").getString(), cx);
@@ -2161,7 +2240,8 @@ private void confirm() {
             case "Общение с маленькими зверями" -> "speak_with_small_beasts";
             case "Природная иллюзия (будет скоро)" -> "natural_illusionist";
             case "Гномья хитрость" -> "gnome_cunning";
-            case "Ремесленник (будет скоро)" -> "tinker";
+            case "Ремесленник", "Ремесленник (будет скоро)" -> "tinker";
+            case "Владение инструментами (Кузнец)" -> "dwarven_tool_proficiency";
             case "Дварфийская устойчивость" -> "dwarven_resilience";
             case "Владение доспехами дварфов" -> "dwarven_armor_training";
             case "Дварфская выносливость (+1 к макс. ХП за уровень)" -> "dwarven_toughness";

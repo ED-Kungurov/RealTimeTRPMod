@@ -375,7 +375,7 @@ public class TooltipHelper {
         }
 
         // Try to match racial features
-        String[] racialIds = {"darkvision", "keen_senses", "superior_darkvision", "sunlight_sensitivity", "drow_magic", "drow_weapon_training", "speak_with_small_beasts", "natural_illusionist", "gnome_cunning", "tinker", "dwarven_resilience", "dwarven_armor_training", "dwarven_toughness", "dragon_breath", "elemental_resistance", "relentless_endurance", "savage_attacks", "menacing", "lucky", "brave", "halfling_nimbleness", "stout_resilience", "naturally_stealthy", "fey_ancestry", "skill_versatility", "infernal_legacy", "hellish_resistance", "cantrip", "elf_weapon_training", "fleet_of_foot", "mask_of_the_wild", "no_additional_features"};
+        String[] racialIds = {"darkvision", "keen_senses", "superior_darkvision", "sunlight_sensitivity", "drow_magic", "drow_weapon_training", "speak_with_small_beasts", "natural_illusionist", "gnome_cunning", "tinker", "dwarven_tool_proficiency", "dwarven_resilience", "dwarven_armor_training", "dwarven_toughness", "dragon_breath", "elemental_resistance", "relentless_endurance", "savage_attacks", "menacing", "lucky", "brave", "halfling_nimbleness", "stout_resilience", "naturally_stealthy", "fey_ancestry", "skill_versatility", "infernal_legacy", "hellish_resistance", "cantrip", "elf_weapon_training", "fleet_of_foot", "mask_of_the_wild", "no_additional_features"};
         for (String rid : racialIds) {
             String ruName = switch (rid) {
                 case "darkvision" -> "Тёмное зрение";
@@ -387,7 +387,8 @@ public class TooltipHelper {
                 case "speak_with_small_beasts" -> "Общение с маленькими зверями";
                 case "natural_illusionist" -> "Природная иллюзия (будет скоро)";
                 case "gnome_cunning" -> "Гномья хитрость";
-                case "tinker" -> "Ремесленник (будет скоро)";
+                case "tinker" -> "Ремесленник";
+                case "dwarven_tool_proficiency" -> "Владение инструментами (Кузнец)";
                 case "dwarven_resilience" -> "Дварфийская устойчивость";
                 case "dwarven_armor_training" -> "Владение доспехами дварфов";
                 case "dwarven_toughness" -> "Дварфская выносливость (+1 к макс. ХП за уровень)";

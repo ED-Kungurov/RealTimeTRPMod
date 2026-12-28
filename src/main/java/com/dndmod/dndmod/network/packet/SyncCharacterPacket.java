@@ -49,7 +49,8 @@ public record SyncCharacterPacket(
         java.util.Collection<String> reactionPriorityOrder,
         java.util.Collection<String> disabledReactions,
         int[] rolledHpRolls,
-        java.util.Collection<String> knownLoreItems
+        java.util.Collection<String> knownLoreItems,
+        java.util.Collection<String> artisanTools
 ) implements CustomPacketPayload {
 
     public static final ResourceLocation ID =
@@ -76,6 +77,10 @@ public record SyncCharacterPacket(
         int[] hpRolls = new int[data.getRolledHpRolls().size()];
         for (int i = 0; i < hpRolls.length; i++) {
             hpRolls[i] = data.getRolledHpRolls().get(i);
+        }
+        java.util.List<String> toolIds = new java.util.ArrayList<>();
+        for (ArtisanTool t : data.getArtisanTools()) {
+            toolIds.add(t.getId());
         }
         return new SyncCharacterPacket(
                 data.isCharacterCreated(),
@@ -115,7 +120,8 @@ public record SyncCharacterPacket(
                 new java.util.ArrayList<>(data.getReactionPriorityOrder()),
                 new java.util.ArrayList<>(data.getDisabledReactions()),
                 hpRolls,
-                new java.util.ArrayList<>(data.getKnownLoreItems())
+                new java.util.ArrayList<>(data.getKnownLoreItems()),
+                toolIds
         );
     }
 
@@ -168,6 +174,7 @@ public record SyncCharacterPacket(
             buf.writeInt(r);
         }
         buf.writeCollection(p.knownLoreItems, (b, s) -> b.writeUtf(s));
+        buf.writeCollection(p.artisanTools, (b, s) -> b.writeUtf(s));
     }
 
     private static SyncCharacterPacket decode(FriendlyByteBuf buf) {
@@ -223,7 +230,8 @@ public record SyncCharacterPacket(
             rolledHpRolls[i] = buf.readInt();
         }
         java.util.List<String> knownLoreItems = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
-        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions, rolledHpRolls, knownLoreItems);
+        java.util.List<String> artisanTools = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
+        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions, rolledHpRolls, knownLoreItems, artisanTools);
     }
 
     @Override

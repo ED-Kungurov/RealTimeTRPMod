@@ -31,7 +31,8 @@ public record CharacterCreationPacket(
         String dragonAncestry,
         java.util.Collection<String> selectedCantrips,
         java.util.Collection<String> selectedSpells,
-        int chosenGenMode
+        int chosenGenMode,
+        String selectedArtisanTool
 ) implements CustomPacketPayload {
 
     public static final ResourceLocation ID =
@@ -60,6 +61,7 @@ public record CharacterCreationPacket(
         buf.writeCollection(p.selectedCantrips, (b, s) -> b.writeUtf(s));
         buf.writeCollection(p.selectedSpells, (b, s) -> b.writeUtf(s));
         buf.writeVarInt(p.chosenGenMode);
+        buf.writeUtf(p.selectedArtisanTool != null ? p.selectedArtisanTool : "");
     }
 
     private static CharacterCreationPacket decode(FriendlyByteBuf buf) {
@@ -81,7 +83,8 @@ public record CharacterCreationPacket(
         java.util.List<String> selectedCantrips = readCappedList(buf, 16, 64);
         java.util.List<String> selectedSpells = readCappedList(buf, 32, 64);
         int chosenGenMode = buf.readVarInt();
-        return new CharacterCreationPacket(cls, race, subrace, background, name, scores, chosen, selected, subclass, fightingStyle, expertise, dragonAncestry, selectedCantrips, selectedSpells, chosenGenMode);
+        String selectedArtisanTool = buf.readUtf(64);
+        return new CharacterCreationPacket(cls, race, subrace, background, name, scores, chosen, selected, subclass, fightingStyle, expertise, dragonAncestry, selectedCantrips, selectedSpells, chosenGenMode, selectedArtisanTool);
     }
 
     private static java.util.List<String> readCappedList(FriendlyByteBuf buf, int maxCount, int maxLen) {
@@ -274,6 +277,13 @@ public record CharacterCreationPacket(
             }
             data.setKnownSpells(validSpells);
             data.getChosenMetamagic().clear();
+            data.getArtisanTools().clear();
+            if (data.getCharacterBackground().grantsArtisanToolChoice()) {
+                ArtisanTool chosenTool = ArtisanTool.fromId(packet.selectedArtisanTool());
+                if (chosenTool != null) {
+                    data.addArtisanTool(chosenTool);
+                }
+            }
 
             data.setCharacterCreated(true);
             data.setAppliedASICount(0);

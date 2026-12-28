@@ -51,6 +51,7 @@ public class LevelUpScreen extends Screen {
     private String selectedSubclass = "";
     private String selectedFightingStyle = "";
     private String selectedSubclassOption = "";
+    private String selectedArtisanTool = "";
     private String hoveredTooltip = null;
 
     private String selectedASISelectionType = "asi";
@@ -322,12 +323,18 @@ public class LevelUpScreen extends Screen {
                         chosenSpells.add(selectedSpell2);
                     }
                 }
-                PacketDistributor.sendToServer(new LevelUpPacket(newBase, selectedSubclass, selectedFightingStyle, chosenFeatId, expertiseIds, chosenSkillIds, selectedSubclassOption, chosenSpells));
+                PacketDistributor.sendToServer(new LevelUpPacket(
+                        newBase, selectedSubclass, selectedFightingStyle, chosenFeatId, expertiseIds, chosenSkillIds,
+                        selectedSubclassOption, chosenSpells, java.util.Collections.emptyList(), "none", "none",
+                        java.util.Collections.emptyList(), "none", "none", java.util.Collections.emptyList(),
+                        selectedArtisanTool
+                ));
 
                 selectedNewExpertise.clear();
                 selectedNewSkills.clear();
                 selectedSubclass = "";
                 selectedSubclassOption = "";
+                selectedArtisanTool = "";
                 selectedFightingStyle = "";
                 selectedSpell1 = "";
                 selectedSpell2 = "";
@@ -532,7 +539,30 @@ public class LevelUpScreen extends Screen {
                 (SubclassIdentifiers.BEAST_MASTER.equals(finalSub) && targetLvl == 3)));
                 boolean needsSubclassOptionSelection = nextLevelHasSubclassOption && (selectedSubclassOption.isEmpty() || selectedSubclassOption.equals("none"));
 
+                boolean nextLevelHasArtisanTool = (targetLvl == 3
+                        && ClientCharacterData.characterClass == CharacterClass.WARRIOR
+                        && SubclassIdentifiers.BATTLE_MASTER.equals(finalSub));
+                boolean hasUnownedArtisanTool = false;
+                if (nextLevelHasArtisanTool) {
+                    for (ArtisanTool t : ArtisanTool.values()) {
+                        if (!ClientCharacterData.hasArtisanTool(t)) {
+                            hasUnownedArtisanTool = true;
+                            break;
+                        }
+                    }
+                }
+                boolean needsArtisanToolSelection = nextLevelHasArtisanTool && hasUnownedArtisanTool
+                        && (selectedArtisanTool.isEmpty() || ClientCharacterData.hasArtisanTool(ArtisanTool.fromId(selectedArtisanTool)));
+
                 boolean active = expertiseComplete && loreSkillsComplete;
+                // ФИКС БАГА: Ранее needsSubclassOptionSelection вычислялся, но не блокировал кнопку подтверждения,
+                // из-за чего следопыт мог повысить уровень без выбора опции Охотника / Повелителя зверей.
+                if (needsSubclassOptionSelection) {
+                    active = false;
+                }
+                if (needsArtisanToolSelection) {
+                    active = false;
+                }
                 if (nextLevelHasASI) {
                     if (remainingPoints > 0) {
                         active = false;
@@ -592,6 +622,9 @@ public class LevelUpScreen extends Screen {
         int[] subclassOptionRowYOffsets = new int[0];
         java.util.List<String> subOptionIds = java.util.Collections.emptyList();
         java.util.List<String> subOptionNames = java.util.Collections.emptyList();
+        boolean nextLevelHasArtisanTool;
+        int artisanToolTitleY = -1;
+        int[] artisanToolRowYOffsets = new int[0];
         boolean nextLevelHasAdditionalStyle;
         boolean canChangeStyle;
         int fightingStyleTitleY = -1;
@@ -687,6 +720,21 @@ public class LevelUpScreen extends Screen {
             m.subclassOptionRowYOffsets = new int[m.subOptionIds.size()];
             for (int i = 0; i < m.subOptionIds.size(); i++) {
                 m.subclassOptionRowYOffsets[i] = currentY;
+                currentY += 22;
+            }
+            currentY += 10;
+        }
+
+        m.nextLevelHasArtisanTool = (m.targetLevel == 3
+                && ClientCharacterData.characterClass == CharacterClass.WARRIOR
+                && SubclassIdentifiers.BATTLE_MASTER.equals(m.finalSubClass));
+        if (m.nextLevelHasArtisanTool) {
+            m.artisanToolTitleY = currentY;
+            currentY += 14;
+            ArtisanTool[] tools = ArtisanTool.values();
+            m.artisanToolRowYOffsets = new int[tools.length];
+            for (int i = 0; i < tools.length; i++) {
+                m.artisanToolRowYOffsets[i] = currentY;
                 currentY += 22;
             }
             currentY += 10;
@@ -863,6 +911,22 @@ public class LevelUpScreen extends Screen {
                         selectedSubclassOption = id;
                         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                         updateButtonsActive();
+                        return true;
+                    }
+                }
+            }
+
+            if (m.nextLevelHasArtisanTool) {
+                ArtisanTool[] tools = ArtisanTool.values();
+                for (int i = 0; i < tools.length; i++) {
+                    ArtisanTool tool = tools[i];
+                    int screenRowY = m.artisanToolRowYOffsets[i] + innerTop - (int) scrollAmount;
+                    if (mouseX >= x + 25 && mouseX <= x + panelW - 25 && mouseY >= screenRowY && mouseY <= screenRowY + 18) {
+                        if (!ClientCharacterData.hasArtisanTool(tool)) {
+                            selectedArtisanTool = tool.getId();
+                            Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                            updateButtonsActive();
+                        }
                         return true;
                     }
                 }
@@ -1198,6 +1262,33 @@ public class LevelUpScreen extends Screen {
                         if (desc != null) {
                             this.hoveredTooltip = desc;
                         }
+                    }
+                }
+            }
+        }
+
+        if (m.nextLevelHasArtisanTool) {
+            int renderTitleY = innerTop + m.artisanToolTitleY - (int) scrollAmount;
+            if (renderTitleY >= innerTop - 14 && renderTitleY <= innerBottom) {
+                g.drawString(font, Component.translatable("gui.dndmod.levelup.choose_artisan_tool"), x + 15, renderTitleY, COL_TITLE, false);
+            }
+
+            ArtisanTool[] tools = ArtisanTool.values();
+            for (int i = 0; i < tools.length; i++) {
+                ArtisanTool tool = tools[i];
+                int renderRowY = innerTop + m.artisanToolRowYOffsets[i] - (int) scrollAmount;
+                if (renderRowY >= innerTop - 20 && renderRowY <= innerBottom) {
+                    boolean owned = ClientCharacterData.hasArtisanTool(tool);
+                    boolean isSelected = !owned && tool.getId().equals(selectedArtisanTool);
+                    boolean isHovered = mx >= x + 25 && mx <= x + panelW - 25 && my >= renderRowY && my <= renderRowY + 18;
+                    String label = owned
+                            ? tool.getDisplayName() + " " + Component.translatable("gui.dndmod.levelup.already_known").getString()
+                            : (isSelected ? "● " : "○ ") + tool.getDisplayName();
+
+                    drawScrollableButton(g, x + 25, renderRowY, panelW - 50, 18, label, !owned, isHovered && !owned);
+
+                    if (isHovered) {
+                        this.hoveredTooltip = tool.getDescription();
                     }
                 }
             }

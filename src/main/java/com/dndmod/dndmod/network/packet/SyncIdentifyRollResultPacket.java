@@ -23,8 +23,28 @@ public record SyncIdentifyRollResultPacket(
         boolean success,
         int newlyRevealed,
         int knownCount,
-        int totalCount
+        int totalCount,
+        String toolId,
+        String customOutcomeKey,
+        boolean isCritSuccess
 ) implements CustomPacketPayload {
+
+    public SyncIdentifyRollResultPacket(
+            String skillId,
+            int die1,
+            int die2,
+            int chosenDie,
+            int netModifier,
+            int bonusD6,
+            int total,
+            int dc,
+            boolean success,
+            int newlyRevealed,
+            int knownCount,
+            int totalCount) {
+        this(skillId, die1, die2, chosenDie, netModifier, bonusD6, total, dc, success,
+                newlyRevealed, knownCount, totalCount, "", "", false);
+    }
 
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("dndmod", "sync_identify_roll_result");
     public static final Type<SyncIdentifyRollResultPacket> TYPE = new Type<>(ID);
@@ -45,6 +65,9 @@ public record SyncIdentifyRollResultPacket(
         buf.writeVarInt(p.newlyRevealed);
         buf.writeVarInt(p.knownCount);
         buf.writeVarInt(p.totalCount);
+        buf.writeUtf(p.toolId != null ? p.toolId : "");
+        buf.writeUtf(p.customOutcomeKey != null ? p.customOutcomeKey : "");
+        buf.writeBoolean(p.isCritSuccess);
     }
 
     private static SyncIdentifyRollResultPacket decode(FriendlyByteBuf buf) {
@@ -60,9 +83,12 @@ public record SyncIdentifyRollResultPacket(
         int newlyRevealed = buf.readVarInt();
         int knownCount = buf.readVarInt();
         int totalCount = buf.readVarInt();
+        String toolId = buf.readUtf(64);
+        String customOutcomeKey = buf.readUtf(64);
+        boolean isCritSuccess = buf.readBoolean();
         return new SyncIdentifyRollResultPacket(
                 skillId, die1, die2, chosenDie, netModifier, bonusD6, total, dc, success,
-                newlyRevealed, knownCount, totalCount);
+                newlyRevealed, knownCount, totalCount, toolId, customOutcomeKey, isCritSuccess);
     }
 
     @Override

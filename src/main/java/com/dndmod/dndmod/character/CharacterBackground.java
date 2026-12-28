@@ -35,6 +35,10 @@ public enum CharacterBackground {
     public Skill getSkill1() { return skill1; }
     public Skill getSkill2() { return skill2; }
 
+    public boolean grantsArtisanToolChoice() {
+        return this == GUILD_ARTISAN || this == FOLK_HERO;
+    }
+
     public static CharacterBackground fromId(String id) {
         for (CharacterBackground cb : values()) {
             if (cb.id.equals(id)) return cb;

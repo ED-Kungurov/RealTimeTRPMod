@@ -19,6 +19,7 @@ public class ClientCharacterData {
     public static final java.util.Set<java.util.UUID> successfulAnalyses = new java.util.HashSet<>();
     public static final java.util.Set<java.util.UUID> failedAnalyses = new java.util.HashSet<>();
     public static final java.util.Set<String> knownLoreItems = new java.util.LinkedHashSet<>();
+    public static final java.util.Set<ArtisanTool> artisanTools = new java.util.LinkedHashSet<>();
     public static CharacterBackground characterBackground = CharacterBackground.SOLDIER;
     public static final java.util.Set<Skill> skillProficiencies = new java.util.HashSet<>();
     public static final java.util.Set<Skill> expertiseSkills = new java.util.HashSet<>();
@@ -145,6 +146,14 @@ public class ClientCharacterData {
         return expertiseSkills.contains(skill);
     }
 
+    public static boolean hasArtisanTool(ArtisanTool tool) {
+        return CharacterRules.hasArtisanTool(characterRace, characterSubrace, artisanTools, tool);
+    }
+
+    public static java.util.Set<ArtisanTool> getEffectiveArtisanTools() {
+        return CharacterRules.getEffectiveArtisanTools(characterRace, characterSubrace, artisanTools);
+    }
+
     public static int getSuperiorityDieSize() {
         return CharacterRules.getSuperiorityDieSize(characterClass, characterSubclass, level);
     }
@@ -212,6 +221,7 @@ public class ClientCharacterData {
         successfulAnalyses.clear();
         failedAnalyses.clear();
         knownLoreItems.clear();
+        artisanTools.clear();
         characterBackground = CharacterBackground.SOLDIER;
         skillProficiencies.clear();
         expertiseSkills.clear();

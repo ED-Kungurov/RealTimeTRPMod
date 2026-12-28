@@ -83,7 +83,8 @@ public final class ClientIdentifyRollOverlay {
 
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         boolean isOk = (current.newlyRevealed() >= 0) ? (current.newlyRevealed() > 0) : current.success();
-        int accentRgb = isOk ? 0x4EAE5B : 0xD63E3E;
+        boolean isCrit = current.isCritSuccess();
+        int accentRgb = isCrit ? 0xE5C158 : (isOk ? 0x4EAE5B : 0xD63E3E);
         int alphaByte = (int) (0xFF * alpha);
         int bgAlpha = (int) (0xD8 * alpha);
 
@@ -98,14 +99,22 @@ public final class ClientIdentifyRollOverlay {
                     .append(Component.translatable("hud.dndmod.identify.bonus_d6", current.bonusD6()));
         }
 
-        Component line1 = Component.translatable(
-                "hud.dndmod.identify.roll_line",
-                Component.translatable("skill.dndmod." + current.skillId()),
-                current.total(),
-                breakdown
-        );
+        Component line1 = (!current.toolId().isEmpty())
+                ? Component.translatable(
+                        "hud.dndmod.artisan.roll_line_tool",
+                        Component.translatable("skill.dndmod." + current.skillId()),
+                        Component.translatable("artisan_tool.dndmod." + current.toolId()),
+                        current.total(),
+                        breakdown)
+                : Component.translatable(
+                        "hud.dndmod.identify.roll_line",
+                        Component.translatable("skill.dndmod." + current.skillId()),
+                        current.total(),
+                        breakdown);
         Component line2;
-        if (current.newlyRevealed() >= 0) {
+        if (current.customOutcomeKey() != null && !current.customOutcomeKey().isEmpty()) {
+            line2 = Component.translatable("hud.dndmod.artisan.outcome." + current.customOutcomeKey(), current.dc());
+        } else if (current.newlyRevealed() >= 0) {
             if (current.newlyRevealed() > 0) {
                 line2 = Component.translatable("hud.dndmod.identify.enchant_revealed",
                         current.newlyRevealed(), current.knownCount(), current.totalCount());
@@ -137,21 +146,21 @@ public final class ClientIdentifyRollOverlay {
         int die1X = x + padX;
         if (hasTwoDice) {
             boolean die1Chosen = (current.die1() == current.chosenDie());
-            drawDieBox(g, font, die1X, dieY, current.die1(), die1Chosen ? alpha : alpha * 0.45F, isOk);
-            drawDieBox(g, font, die1X + 20, dieY, current.die2(), !die1Chosen ? alpha : alpha * 0.45F, isOk);
+            drawDieBox(g, font, die1X, dieY, current.die1(), die1Chosen ? alpha : alpha * 0.45F, isOk, isCrit);
+            drawDieBox(g, font, die1X + 20, dieY, current.die2(), !die1Chosen ? alpha : alpha * 0.45F, isOk, isCrit);
         } else {
-            drawDieBox(g, font, die1X, dieY, current.die1(), alpha, isOk);
+            drawDieBox(g, font, die1X, dieY, current.die1(), alpha, isOk, isCrit);
         }
 
         int textX = x + padX + dieAreaWidth + 4;
         int line1Color = (alphaByte << 24) | 0xFFFFFF;
-        int line2Color = (alphaByte << 24) | (isOk ? 0x7CE38B : 0xFF7B72);
+        int line2Color = (alphaByte << 24) | (isCrit ? 0xFFE58F : (isOk ? 0x7CE38B : 0xFF7B72));
         g.drawString(font, line1, textX, y + 5, line1Color, true);
         g.drawString(font, line2, textX, y + 15, line2Color, true);
     }
 
-    private static void drawDieBox(GuiGraphics g, Font font, int x, int y, int value, float alpha, boolean isOk) {
-        int baseRgb = isOk ? 0x4EAE5B : 0xD63E3E;
+    private static void drawDieBox(GuiGraphics g, Font font, int x, int y, int value, float alpha, boolean isOk, boolean isCrit) {
+        int baseRgb = isCrit ? 0xE5C158 : (isOk ? 0x4EAE5B : 0xD63E3E);
         int bgCol = ((int) (0x90 * alpha) << 24) | 0x151515;
         int borderCol = ((int) (0xFF * alpha) << 24) | baseRgb;
         g.fill(x, y, x + 18, y + 18, bgCol);

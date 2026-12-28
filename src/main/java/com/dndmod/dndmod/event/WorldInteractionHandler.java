@@ -347,6 +347,12 @@ public class WorldInteractionHandler {
         }
 
         net.minecraft.world.level.block.entity.BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
+        if (!event.getLevel().isClientSide()
+                && be instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity bsbe
+                && event.getEntity() != null) {
+            bsbe.getPersistentData().putUUID("DndLastBrewer", event.getEntity().getUUID());
+            bsbe.setChanged();
+        }
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity rc) {
             net.minecraft.world.level.block.state.BlockState state = event.getLevel().getBlockState(event.getPos());
             net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity lockedContainer = rc;

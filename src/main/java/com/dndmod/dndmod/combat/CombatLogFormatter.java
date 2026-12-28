@@ -329,6 +329,7 @@ public final class CombatLogFormatter {
                 .replaceFirst("^\\[Дикая магия\\]", "[Wild Magic]")
                 .replaceFirst("^\\[Спасбросок\\]", "[Save]")
                 .replaceFirst("^\\[Проверка\\]", "[Check]")
+                .replaceFirst("^\\[Ремесло\\]", "[Craft]")
                 .replaceFirst("^\\[Паутина\\]", "[Cobweb]")
                 .replaceFirst("^\\[Лёд\\]", "[Ice]")
                 .replaceFirst("^\\[Распластан\\]", "[Prone]")
@@ -532,6 +533,47 @@ public final class CombatLogFormatter {
         out = out.replace("Навык: Медицина", "Skill: Medicine");
         out = out.replace("Навык: История", "Skill: History");
         out = out.replace("Навык: Выступление", "Skill: Performance");
+        out = out.replace("Навык: Атлетика", "Skill: Athletics");
+        out = out.replace("Навык: Ловкость рук", "Skill: Sleight of Hand");
+        out = out.replace("Инструмент: Инструменты алхимика", "Tool: Alchemist's Supplies");
+        out = out.replace("Инструмент: Инструменты каллиграфа", "Tool: Calligrapher's Supplies");
+        out = out.replace("Инструмент: Инструменты кузнеца", "Tool: Smith's Tools");
+        out = out.replace("Инструмент: Инструменты ремонтника", "Tool: Tinker's Tools");
+        out = out.replace("Бонус инструмента:", "Tool Bonus:");
+        out = out.replace("Зельеварка:", "Brewing Stand:");
+        out = out.replace("Стол зачарований:", "Enchanting Table:");
+        out = out.replace("Наковальня (зачарование):", "Anvil (Enchanting):");
+        out = out.replace("Наковальня (починка):", "Anvil (Repair):");
+        out = out.replace("Крит. успех!", "Critical Success!");
+        out = out.replace("Крит. провал!", "Critical Failure!");
+        out = out.replace("Успех!", "Success!");
+        out = out.replace("Провал.", "Failure.");
+        out = out.replace("Одно из зелий улучшено!", "One potion was upgraded!");
+        out = out.replace("Получено дополнительное зелье!", "Bonus potion crafted!");
+        out = out.replace("Зелья сварены без потерь.", "Potions brewed without mishap.");
+        out = out.replace("Улучшение части зелий сорвалось.", "Upgrade reverted on some potions.");
+        out = out.replace("Часть зелий испорчена до безэффектного состава.", "Some potions ruined into a mundane brew.");
+        out = out.replace("Весь заряд огненного порошка выгорел.", "All blaze powder charge burned away.");
+        out = out.replace("Половина заряда огненного порошка сгорела.", "Half of the blaze powder charge burned away.");
+        out = out.replace("Сберечён лазурит.", "Lapis lazuli spared.");
+        out = out.replace("Сбережён опыт.", "Experience levels spared.");
+        out = out.replace("Зачарование прошло чисто.", "Enchantment inscribed cleanly.");
+        out = out.replace("Потеряна прочность предмета.", "Item durability damaged.");
+        out = out.replace("Чары не закрепились.", "Enchantment fizzled out.");
+        out = out.replace("Потрачено больше уровней опыта.", "Extra experience levels drained.");
+        out = out.replace("На предмет легло проклятие!", "A curse clung to the item!");
+        out = out.replace("Одна из чар ослаблена на уровень.", "One enchantment weakened by a level.");
+        out = out.replace("Магическая отдача нанесла урон и сожгла лазурит.", "Arcane backlash dealt damage and burned lapis.");
+        out = out.replace("Одно из новых зачарований усилено!", "One new enchantment boosted!");
+        out = out.replace("Наложение чар прошло без потерь.", "Anvil enchanting succeeded cleanly.");
+        out = out.replace("Новые чары не наложились.", "New enchantments failed to take hold.");
+        out = out.replace("Наложилась только часть чар.", "Only part of the enchantments held.");
+        out = out.replace("Наковальня получила дополнительный износ.", "The anvil took extra wear.");
+        out = out.replace("Идеальная починка: полная прочность, опыт и цена работы сохранены!", "Masterwork repair: full durability, XP, and work cost preserved!");
+        out = out.replace("Починка прошла успешно.", "Repair succeeded cleanly.");
+        out = out.replace("Починка вышла неполной.", "Repair was only partial.");
+        out = out.replace("Увеличена стоимость последующей работы.", "Prior work penalty increased.");
+        out = out.replace("Потрачена дополнительная единица материала.", "An extra unit of repair material was consumed.");
         out = out.replace("Навык:", "Skill:");
         out = out.replace("Модификатор:", "Modifier:");
         out = out.replace("Бонус мастерства:", "Proficiency Bonus:");
