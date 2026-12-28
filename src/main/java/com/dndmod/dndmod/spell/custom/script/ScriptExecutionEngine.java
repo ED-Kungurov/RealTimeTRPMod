@@ -668,6 +668,14 @@ public final class ScriptExecutionEngine {
                         : 12;
 
                 for (LivingEntity target : targets) {
+                    // БАГФИКС: EFF_APPLY_STATUS накладывал dndmod:frightened и dndmod:charmed без сохранения UUID источника,
+                    // из-за чего игрок не убегал от наложившего страх и не срабатывали проверки источника очарования.
+                    // ПРИЧИНА СБОЯ: В отличие от Java-заклинаний, скриптовый исполнитель не писал FrightenedSource / CharmedSource.
+                    if ("dndmod:frightened".equalsIgnoreCase(effId)) {
+                        target.getPersistentData().putUUID("FrightenedSource", ctx.caster.getUUID());
+                    } else if ("dndmod:charmed".equalsIgnoreCase(effId)) {
+                        target.getPersistentData().putUUID("CharmedSource", ctx.caster.getUUID());
+                    }
                     target.addEffect(new MobEffectInstance(holder.get(), ticks, amp, false, true, showIcon));
                     // БАГФИКС: Статусные эффекты концентрационных заклинаний (например, Огонь фей) не снимались при потере концентрации.
                     // ПРИЧИНА: registerTrackedStatus вызывался только при saveEndStat != null || breakOnDamage без учёта isRequiresConcentration().
@@ -872,6 +880,19 @@ public final class ScriptExecutionEngine {
                         CombatLogManager.logAndSync(ctx.spell.getName() + ": стабилизировано +" + healHp + " ОЗ (" + target.getName().getString() + ")", ctx.caster);
                     }
                 }
+            }
+            case ScriptBlock.EFF_WEAPON_BOND -> {
+                com.dndmod.dndmod.character.ClassFeatureMechanicsManager.executeWeaponBond(
+                        ctx.caster, block.getStr("mode", "AUTO"));
+            }
+            case ScriptBlock.EFF_BEAST_SENSE -> {
+                int ticks = Math.max(20, (int) Math.round(evalDouble(ctx, block, "seconds", 3600.0) * 20.0));
+                String filter = block.getStr("targetFilter", "WILLING_BEAST_OR_DRUID");
+                boolean blindBody = block.getBool("blindDeafenCaster", true);
+                boolean mirrorSenses = block.getBool("mirrorSenses", true);
+                com.dndmod.dndmod.spell.BeastSenseManager.executeBeastSense(
+                        ctx.caster, ctx.spell, resolveTargets(ctx, findTargetBlock(block)),
+                        ticks, filter, blindBody, mirrorSenses);
             }
             case ScriptBlock.SFX_PLAY -> executePlaySound(ctx, block);
             case ScriptBlock.VFX_EMIT -> executeEmitVfx(ctx, block);
@@ -1772,6 +1793,7 @@ public final class ScriptExecutionEngine {
             case ScriptBlock.COND_IS_SNEAKING -> "IS_SNEAKING";
             case ScriptBlock.COND_IS_NIGHT -> "IS_NIGHT";
             case ScriptBlock.COND_CHOSEN_OPTION -> "CHOSEN_OPTION";
+            case ScriptBlock.COND_TARGET_CAN_PERCEIVE -> "TARGET_CAN_PERCEIVE";
             case ScriptBlock.COND_TARGET_BEHAVIOR -> "TARGET_BEHAVIOR";
             case ScriptBlock.COND_HAS_ITEM -> "HAS_ITEM";
             case ScriptBlock.COND_HAS_RESOURCE -> "HAS_RESOURCE";
@@ -1792,6 +1814,25 @@ public final class ScriptExecutionEngine {
                 ScriptBlock behBlock = findNested(cond, "behavior", ScriptBlock.TAG_BEHAVIOR);
                 String beh = extractBehavior(behBlock, cond.getStr("behavior", "HOSTILE"));
                 yield matchesBehavior(ctx.caster, t, beh);
+            }
+            case "TARGET_CAN_PERCEIVE" -> {
+                LivingEntity t = ctx.eventTarget;
+                if (t == null) {
+                    ScriptBlock tgtBlock = findTargetBlock(cond);
+                    if (tgtBlock != null) {
+                        List<LivingEntity> resolved = resolveTargets(ctx, tgtBlock);
+                        if (!resolved.isEmpty()) t = resolved.get(0);
+                    }
+                }
+                if (t == null || !t.isAlive()) yield false;
+                String senseMode = cond.getStr("senseMode", "SEE_OR_HEAR").toUpperCase(Locale.ROOT);
+                boolean sees = com.dndmod.dndmod.effect.ModEffects.canSee(t) && t.hasLineOfSight(ctx.caster);
+                boolean hears = com.dndmod.dndmod.effect.ModEffects.canHear(t);
+                yield switch (senseMode) {
+                    case "SEE" -> sees;
+                    case "HEAR" -> hears;
+                    default -> sees || hears;
+                };
             }
             case "HAS_ITEM" -> {
                 List<ScriptBlock> items = collectNestedAll(cond, "item", ScriptBlock.TAG_ITEM);

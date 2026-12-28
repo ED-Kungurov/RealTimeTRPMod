@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "intimidating_presence",
+  "nameRu": "Пугающее присутствие",
+  "nameEn": "Intimidating Presence",
+  "descriptionRu": "Действием устрашите видимое существо в пределах 30 футов (требуется вербальный компонент). Если цель видит или слышит вас, она должна пройти спасбросок Мудрости (СЛ 8 + бонус мастерства + модификатор Харизмы), иначе становится испуганной до конца вашего следующего хода.",
+  "descriptionEn": "As an action, frighten one creature you can see within 30 feet (requires verbal component). If it can see or hear you, it must succeed on a Wisdom saving throw (DC 8 + proficiency bonus + Charisma modifier) or be frightened until the end of your next turn.",
+  "iconPreset": "",
+  "school": "ENCHANTMENT",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": true,
+  "castingStat": "CHARISMA",
+  "allowedClasses": [
+    "barbarian"
+  ],
+  "allowedSubclasses": [
+    "berserker"
+  ],
+  "minLevel": 10,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 30.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": false,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "WISDOM",
+    "onSuccess": "NONE"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "ip_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "ip_kind_1",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "CLASS_ABILITY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_ct_1",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_v_1",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_eye_1",
+            "type": "TAG_REQUIRES_SIGHT",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_stat_1",
+            "type": "TAG_CASTING_STAT",
+            "params": {
+              "stat": "CHARISMA"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_cls_1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "barbarian"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_sub_1",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "berserker"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_lvl_1",
+            "type": "TAG_MIN_LEVEL",
+            "params": {
+              "minLevel": "10"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ip_auto_1",
+            "type": "TAG_AUTO_KNOWN",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "ip_if_1",
+        "type": "FLOW_IF",
+        "params": {},
+        "slots": {
+          "condition": {
+            "uid": "ip_cond_1",
+            "type": "COND_TARGET_CAN_PERCEIVE",
+            "params": {
+              "senseMode": "SEE_OR_HEAR"
+            },
+            "slots": {
+              "target": {
+                "uid": "ip_cond_tgt_1",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "SELECTED",
+                  "rangeFeet": "30",
+                  "maxTargets": "1",
+                  "targetFilter": "ENEMIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "ip_save_1",
+            "type": "CHECK_SAVING_THROW",
+            "params": {
+              "saveStat": "WISDOM",
+              "dcStat": "CHARISMA",
+              "onSuccess": "NONE"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "ip_tgt_1",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "SELECTED",
+                  "rangeFeet": "30",
+                  "maxTargets": "1",
+                  "includeCaster": "false",
+                  "targetFilter": "ENEMIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              },
+              {
+                "uid": "ip_eff_1",
+                "type": "EFF_APPLY_STATUS",
+                "params": {
+                  "effectId": "dndmod:frightened",
+                  "seconds": "12",
+                  "amplifier": "0",
+                  "showIcon": "true",
+                  "saveEndOfTurn": "NONE",
+                  "breakOnDamage": "false"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "ip_eff_tgt_1",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "30"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ]
+  }
+}

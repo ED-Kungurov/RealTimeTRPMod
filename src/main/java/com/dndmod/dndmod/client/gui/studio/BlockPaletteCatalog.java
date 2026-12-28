@@ -113,7 +113,7 @@ public final class BlockPaletteCatalog {
     private static final List<String> SUBCLASS_OPTIONS = List.of(
             "totem_bear", "totem_wolf", "totem_phantom",
             "totem_spirit_bear", "totem_spirit_eagle", "totem_spirit_wolf",
-            "aspect_bear", "aspect_eagle", "aspect_wolf",
+            "aspect_bear", "aspect_eagle", "aspect_wolf", "aspect_elk", "aspect_tiger",
             "beast_companion_wolf", "beast_companion_phantom",
             "horde_breaker", "giant_slayer", "colossus_slayer",
             "white", "bronze", "green", "gold", "red", "brass", "copper", "silver", "blue", "black",
@@ -223,7 +223,8 @@ public final class BlockPaletteCatalog {
             ScriptBlock.COND_IS_SNEAKING,
             ScriptBlock.COND_IS_NIGHT,
             ScriptBlock.COND_IS_CRIT,
-            ScriptBlock.COND_CHOSEN_OPTION
+            ScriptBlock.COND_CHOSEN_OPTION,
+            ScriptBlock.COND_TARGET_CAN_PERCEIVE
     );
 
     private static final Set<String> ALL_RESOURCE_AND_SLOT_TYPES = Set.of(
@@ -307,7 +308,9 @@ public final class BlockPaletteCatalog {
             ScriptBlock.EFF_SILENCE_ZONE,
             ScriptBlock.EFF_FLIGHT,
             ScriptBlock.EFF_DISPEL_MAGIC,
-            ScriptBlock.EFF_REVIVIFY
+            ScriptBlock.EFF_REVIVIFY,
+            ScriptBlock.EFF_WEAPON_BOND,
+            ScriptBlock.EFF_BEAST_SENSE
     );
 
     private static final Map<String, BlockMeta> METAS = new LinkedHashMap<>();
@@ -633,6 +636,13 @@ public final class BlockPaletteCatalog {
                 List.of(pText("optionId", "gui.dndmod.studio.p.option")),
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.COND_CHOSEN_OPTION).param("optionId", "FIRE")));
+
+        reg(new BlockMeta(ScriptBlock.COND_TARGET_CAN_PERCEIVE, PaletteCategory.CHECKS, BlockShape.HEX_PILL,
+                "gui.dndmod.studio.blk.cond_target_can_perceive",
+                List.of(pEnum("senseMode", "gui.dndmod.studio.p.sense_mode", List.of("SEE_OR_HEAR", "SEE", "HEAR"))),
+                List.of(new SocketDef("target", "gui.dndmod.studio.sock.target", Set.of(ScriptBlock.TAG_TARGET), false)),
+                false,
+                () -> ScriptBlock.of(ScriptBlock.COND_TARGET_CAN_PERCEIVE).param("senseMode", "SEE_OR_HEAR")));
 
         // Legacy generic condition fallback
         reg(new BlockMeta(ScriptBlock.TAG_CONDITION, PaletteCategory.CHECKS, BlockShape.HEX_PILL,
@@ -1018,6 +1028,28 @@ public final class BlockPaletteCatalog {
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.EFF_REVIVIFY).param("healHp", "1")));
 
+        reg(new BlockMeta(ScriptBlock.EFF_WEAPON_BOND, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_weapon_bond",
+                List.of(pEnum("mode", "gui.dndmod.studio.p.bond_mode", List.of("AUTO", "BIND_ONLY", "SUMMON_ONLY"))),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_WEAPON_BOND).param("mode", "AUTO")));
+
+        reg(new BlockMeta(ScriptBlock.EFF_BEAST_SENSE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_beast_sense",
+                List.of(
+                        pExpr("seconds", "gui.dndmod.studio.p.seconds"),
+                        pEnum("targetFilter", "gui.dndmod.studio.p.beast_filter",
+                                List.of("WILLING_BEAST_OR_DRUID", "ANY_ALLY", "ANY_CREATURE")),
+                        pBool("blindDeafenCaster", "gui.dndmod.studio.p.blind_deafen_caster"),
+                        pBool("mirrorSenses", "gui.dndmod.studio.p.mirror_senses")
+                ),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_BEAST_SENSE)
+                        .param("seconds", "3600")
+                        .param("targetFilter", "WILLING_BEAST_OR_DRUID")
+                        .param("blindDeafenCaster", "true")
+                        .param("mirrorSenses", "true")));
+
         // Fallback metadata only (not shown in palette)
         reg(new BlockMeta(ScriptBlock.EFF_BUILTIN, PaletteCategory.EFFECTS, BlockShape.STACK,
                 "gui.dndmod.studio.blk.eff_builtin",
@@ -1298,6 +1330,7 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.CHECKS, ScriptBlock.COND_IS_NIGHT, "gui.dndmod.studio.blk.cond_is_night", "night?");
         addItem(PaletteCategory.CHECKS, ScriptBlock.COND_IS_CRIT, "gui.dndmod.studio.blk.cond_is_crit", "crit?");
         addItem(PaletteCategory.CHECKS, ScriptBlock.COND_CHOSEN_OPTION, "gui.dndmod.studio.blk.cond_chosen_option", "opt?");
+        addItem(PaletteCategory.CHECKS, ScriptBlock.COND_TARGET_CAN_PERCEIVE, "gui.dndmod.studio.blk.cond_target_can_perceive", "see?");
 
         // EFFECTS (БЕЗ COMBAT_BUFF И БЕЗ BUILTIN — ВСЁ РАЗДЕЛЬНО!)
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_DAMAGE, "gui.dndmod.studio.blk.eff_damage", "HP-");
@@ -1329,6 +1362,8 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_FLIGHT, "gui.dndmod.studio.blk.eff_flight", "fly");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_DISPEL_MAGIC, "gui.dndmod.studio.blk.eff_dispel_magic", "dispel");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_REVIVIFY, "gui.dndmod.studio.blk.eff_revivify", "revive");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_WEAPON_BOND, "gui.dndmod.studio.blk.eff_weapon_bond", "bond");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_BEAST_SENSE, "gui.dndmod.studio.blk.eff_beast_sense", "sense");
 
         // SOUND
         addItem(PaletteCategory.SOUND, ScriptBlock.SFX_PLAY, "gui.dndmod.studio.blk.sfx_play", "sfx");

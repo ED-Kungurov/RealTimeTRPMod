@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "weapon_bond",
+  "nameRu": "Связь с оружием",
+  "nameEn": "Weapon Bond",
+  "descriptionRu": "Бонусным действием вы привязываете оружие в основной руке к себе. При нажатии с пустой рукой привязанное оружие телепортируется обратно к вам (из инвентаря, мира или как брошенный трезубец).",
+  "descriptionEn": "As a bonus action, bond with the weapon in your main hand. Pressing with an empty hand teleports your bonded weapon back into your hand (from inventory, dropped item, or thrown trident).",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 0,
+  "bonusAction": true,
+  "verbal": false,
+  "somatic": true,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "allowedClasses": [
+    "warrior"
+  ],
+  "allowedSubclasses": [
+    "eldritch_knight"
+  ],
+  "minLevel": 3,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": true,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "wb_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "wb_kind_1",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "CLASS_ABILITY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "wb_ct_1",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "BONUS_ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "wb_s_1",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "wb_cls_1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warrior"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "wb_sub_1",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "eldritch_knight"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "wb_lvl_1",
+            "type": "TAG_MIN_LEVEL",
+            "params": {
+              "minLevel": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "wb_auto_1",
+            "type": "TAG_AUTO_KNOWN",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "wb_eff_1",
+        "type": "EFF_WEAPON_BOND",
+        "params": {
+          "mode": "AUTO"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ]
+  }
+}

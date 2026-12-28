@@ -102,6 +102,8 @@ public class ScriptBlock {
     public static final String EFF_FLIGHT = "EFF_FLIGHT";
     public static final String EFF_DISPEL_MAGIC = "EFF_DISPEL_MAGIC";
     public static final String EFF_REVIVIFY = "EFF_REVIVIFY";
+    public static final String EFF_WEAPON_BOND = "EFF_WEAPON_BOND";
+    public static final String EFF_BEAST_SENSE = "EFF_BEAST_SENSE";
     public static final String EFF_BUILTIN = "EFF_BUILTIN";
 
     // --- Звук и Визуал ---
@@ -159,6 +161,7 @@ public class ScriptBlock {
     public static final String COND_IS_NIGHT = "COND_IS_NIGHT";
     public static final String COND_IS_CRIT = "COND_IS_CRIT";
     public static final String COND_CHOSEN_OPTION = "COND_CHOSEN_OPTION";
+    public static final String COND_TARGET_CAN_PERCEIVE = "COND_TARGET_CAN_PERCEIVE";
 
     public static boolean isResourceBlockType(String type) {
         if (type == null) return false;
@@ -209,7 +212,7 @@ public class ScriptBlock {
         return switch (type.toUpperCase(java.util.Locale.ROOT)) {
             case TAG_CONDITION, COND_TARGET_BEHAVIOR, COND_HAS_ITEM, COND_HAS_RESOURCE,
                  COND_HP_BELOW, COND_VAR_COMPARE, COND_IS_SNEAKING, COND_IS_NIGHT, COND_IS_CRIT,
-                 COND_CHOSEN_OPTION -> true;
+                 COND_CHOSEN_OPTION, COND_TARGET_CAN_PERCEIVE -> true;
             default -> false;
         };
     }

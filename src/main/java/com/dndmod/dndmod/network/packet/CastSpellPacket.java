@@ -135,13 +135,17 @@ public record CastSpellPacket(
                     return;
                 }
 
-                if (spell.isRequiresSight() && !com.dndmod.dndmod.effect.ModEffects.canSee(player)) {
+                boolean isBeastSenseRecast = "beast_sense".equals(spell.getId())
+                        && player.getPersistentData().getBoolean(com.dndmod.dndmod.spell.BeastSenseManager.NBT_ACTIVE);
+                if (!isBeastSenseRecast && spell.isRequiresSight() && !com.dndmod.dndmod.effect.ModEffects.canSee(player)) {
                     player.displayClientMessage(Component.translatable("message.dndmod.cannot_see_target"), true);
                     return;
                 }
 
                 if (spell.isVerbal()) {
+                    // БАГФИКС: Ранее проверка вербального компонента не учитывала NBT-флаг SilenceTicks (от способностей/эффектов тишины).
                     if (player.hasEffect(com.dndmod.dndmod.effect.ModEffects.SILENCED) 
+                            || player.getPersistentData().getInt("SilenceTicks") > 0
                             || player.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED) 
                             || player.hasEffect(com.dndmod.dndmod.effect.ModEffects.PETRIFIED)
                             || player.getPersistentData().contains("PetrifiedTicks")) {
@@ -366,6 +370,30 @@ public record CastSpellPacket(
                 }
                 if (isCustomRecast && ((com.dndmod.dndmod.spell.custom.DataDrivenSpell) spell).isRecastFreeSlot()) {
                     useSlot = false;
+                }
+                if (isBeastSenseRecast) {
+                    useSlot = false;
+                }
+
+                boolean spiritSeekerRitualOnly = !isBeastSenseRecast
+                        && "beast_sense".equals(spell.getId())
+                        && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SPIRIT_SEEKER)
+                        && data.getMaxSpellSlots(2) <= 0;
+                if (spiritSeekerRitualOnly) {
+                    double radius = 32.0;
+                    net.minecraft.world.phys.AABB area = player.getBoundingBox().inflate(radius);
+                    List<net.minecraft.world.entity.Mob> hostiles = player.level().getEntitiesOfClass(
+                            net.minecraft.world.entity.Mob.class,
+                            area,
+                            mob -> mob.isAlive() && (mob.getTarget() == player || mob instanceof net.minecraft.world.entity.monster.Enemy)
+                    );
+                    boolean isNether = player.level().dimension() == net.minecraft.world.level.Level.NETHER;
+                    if (!isCreative && (!hostiles.isEmpty() || isNether)) {
+                        player.displayClientMessage(Component.translatable("message.dndmod.ritual_only_blocked"), true);
+                        return;
+                    }
+                    useSlot = false;
+                    CombatLogManager.logAndSync("Каст как Ритуал: Рядом нет врагов и вы не в Незере, ячейка заклинания не тратится.", player);
                 }
 
                 // If it's a ritual, check for nearby aggressive mobs

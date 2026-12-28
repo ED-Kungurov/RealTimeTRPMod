@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "beast_sense",
+  "nameRu": "Животные чувства",
+  "nameEn": "Beast Sense",
+  "descriptionRu": "Коснитесь согласного неагрессивного зверя или друида. Пока длится концентрация (до 1 часа), вы видите и слышите его чувствами, а ваше собственное тело ослеплено и оглушено. Повторное применение возвращает вас в тело.",
+  "descriptionEn": "Touch a willing non-hostile beast or druid. While concentrating (up to 1 hour), you perceive through its senses while your own body is blinded and deafened. Recasting returns you to your body.",
+  "iconPreset": "",
+  "school": "DIVINATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": true,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": true,
+  "requiresSight": false,
+  "durationSeconds": 3600,
+  "allowedClasses": [
+    "druid",
+    "ranger"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 12.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": false,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "bs_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "bs_lvl_1",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_ct_1",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_sch_1",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "DIVINATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_s_1",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_c_1",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_r_1",
+            "type": "TAG_RITUAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_cls_d",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "bs_cls_r",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "ranger"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "bs_eff_1",
+        "type": "EFF_BEAST_SENSE",
+        "params": {
+          "seconds": "3600",
+          "targetFilter": "WILLING_BEAST_OR_DRUID",
+          "blindDeafenCaster": "true",
+          "mirrorSenses": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "bs_tgt_1",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "12",
+              "maxTargets": "1",
+              "includeCaster": "false",
+              "targetFilter": "ALL"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ]
+  }
+}
