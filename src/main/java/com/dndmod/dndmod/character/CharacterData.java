@@ -34,6 +34,7 @@ public class CharacterData {
     private final java.util.Set<java.util.UUID> successfulAnalyses = new java.util.HashSet<>();
     private final java.util.Set<java.util.UUID> failedAnalyses = new java.util.HashSet<>();
     private final java.util.Set<String> knownLoreItems = new java.util.LinkedHashSet<>();
+    private final java.util.Set<String> discoveredConjurationItems = new java.util.LinkedHashSet<>();
     private final java.util.Set<ArtisanTool> artisanTools = new java.util.LinkedHashSet<>();
     private CharacterBackground characterBackground = CharacterBackground.SOLDIER;
     private final java.util.Set<Skill> skillProficiencies = new java.util.HashSet<>();
@@ -241,6 +242,21 @@ public class CharacterData {
         if (itemId != null && !itemId.isEmpty()) {
             knownLoreItems.add(itemId);
         }
+    }
+
+    public java.util.Set<String> getDiscoveredConjurationItems() {
+        return discoveredConjurationItems;
+    }
+
+    public boolean hasDiscoveredConjurationItem(String itemId) {
+        return itemId != null && discoveredConjurationItems.contains(itemId);
+    }
+
+    public boolean markConjurationItemDiscovered(String itemId) {
+        if (itemId != null && !itemId.isEmpty()) {
+            return discoveredConjurationItems.add(itemId);
+        }
+        return false;
     }
 
     public java.util.Set<ArtisanTool> getArtisanTools() {
@@ -666,6 +682,12 @@ public class CharacterData {
         }
         tag.put("knownLoreItems", loreTag);
 
+        net.minecraft.nbt.ListTag conjTag = new net.minecraft.nbt.ListTag();
+        for (String itemId : discoveredConjurationItems) {
+            conjTag.add(net.minecraft.nbt.StringTag.valueOf(itemId));
+        }
+        tag.put("discoveredConjurationItems", conjTag);
+
         net.minecraft.nbt.ListTag artisanToolTag = new net.minecraft.nbt.ListTag();
         for (ArtisanTool tool : artisanTools) {
             artisanToolTag.add(net.minecraft.nbt.StringTag.valueOf(tool.getId()));
@@ -810,6 +832,17 @@ public class CharacterData {
                 String id = loreList.getString(i);
                 if (!id.isEmpty()) {
                     knownLoreItems.add(id);
+                }
+            }
+        }
+
+        discoveredConjurationItems.clear();
+        if (tag.contains("discoveredConjurationItems", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag conjList = tag.getList("discoveredConjurationItems", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < conjList.size(); i++) {
+                String id = conjList.getString(i);
+                if (!id.isEmpty()) {
+                    discoveredConjurationItems.add(id);
                 }
             }
         }
@@ -1016,6 +1049,8 @@ public class CharacterData {
         this.failedAnalyses.addAll(other.failedAnalyses);
         this.knownLoreItems.clear();
         this.knownLoreItems.addAll(other.knownLoreItems);
+        this.discoveredConjurationItems.clear();
+        this.discoveredConjurationItems.addAll(other.discoveredConjurationItems);
         this.artisanTools.clear();
         this.artisanTools.addAll(other.artisanTools);
         this.characterBackground = other.characterBackground;
@@ -1099,6 +1134,7 @@ public class CharacterData {
         this.successfulAnalyses.clear();
         this.failedAnalyses.clear();
         this.knownLoreItems.clear();
+        this.discoveredConjurationItems.clear();
         this.artisanTools.clear();
         java.util.Arrays.fill(this.currentSpellSlots, 0);
     }

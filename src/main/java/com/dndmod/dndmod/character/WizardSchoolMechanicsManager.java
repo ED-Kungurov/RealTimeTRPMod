@@ -86,6 +86,27 @@ public final class WizardSchoolMechanicsManager {
     // 1. МАЛЫЙ ВЫЗОВ (Школа Вызова, 2 ур.)
     // =========================================================================
 
+    private static final java.util.Map<String, String> MINOR_CONJURATION_REQUIRED_ITEMS = java.util.Map.of(
+            "minor_conjuration_flint_and_steel", "minecraft:flint_and_steel",
+            "minor_conjuration_shears", "minecraft:shears",
+            "minor_conjuration_compass", "minecraft:compass",
+            "minor_conjuration_brush", "minecraft:brush",
+            "minor_conjuration_spyglass", "minecraft:spyglass"
+    );
+
+    private static final java.util.Map<Item, String> TRACKABLE_CONJURATION_ITEMS = java.util.Map.of(
+            net.minecraft.world.item.Items.FLINT_AND_STEEL, "minecraft:flint_and_steel",
+            net.minecraft.world.item.Items.SHEARS, "minecraft:shears",
+            net.minecraft.world.item.Items.COMPASS, "minecraft:compass",
+            net.minecraft.world.item.Items.BRUSH, "minecraft:brush",
+            net.minecraft.world.item.Items.SPYGLASS, "minecraft:spyglass"
+    );
+
+    public static String getRequiredVanillaItemForMinorConjuration(String abilityId) {
+        if (abilityId == null || abilityId.isEmpty()) return null;
+        return MINOR_CONJURATION_REQUIRED_ITEMS.get(abilityId);
+    }
+
     public static boolean isConjuredItem(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
@@ -188,18 +209,46 @@ public final class WizardSchoolMechanicsManager {
 
         long now = sp.level().getGameTime();
         boolean removedAny = false;
+        boolean discoveredAny = false;
+        CharacterData data = CharacterCapability.getCharacterData(sp);
+        boolean trackDiscovery = data != null && data.isCharacterCreated()
+                && data.getDiscoveredConjurationItems().size() < TRACKABLE_CONJURATION_ITEMS.size();
         var inv = sp.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack st = inv.getItem(i);
             if (isExpiredConjuredItem(st, now)) {
                 inv.setItem(i, ItemStack.EMPTY);
                 removedAny = true;
+            } else if (trackDiscovery && !st.isEmpty() && !isConjuredItem(st)) {
+                String trackedId = TRACKABLE_CONJURATION_ITEMS.get(st.getItem());
+                if (trackedId != null && data.markConjurationItemDiscovered(trackedId)) {
+                    discoveredAny = true;
+                    if (data.hasFeature(ClassFeatureType.MINOR_CONJURATION)) {
+                        CombatLogManager.logAndSync(
+                                "[Умение] Малый вызов: открыт призыв предмета " + st.getHoverName().getString() + ".",
+                                sp);
+                    }
+                }
             }
         }
         ItemStack carried = sp.containerMenu.getCarried();
         if (isExpiredConjuredItem(carried, now)) {
             sp.containerMenu.setCarried(ItemStack.EMPTY);
             removedAny = true;
+        } else if (trackDiscovery && !carried.isEmpty() && !isConjuredItem(carried)) {
+            String trackedId = TRACKABLE_CONJURATION_ITEMS.get(carried.getItem());
+            if (trackedId != null && data.markConjurationItemDiscovered(trackedId)) {
+                discoveredAny = true;
+                if (data.hasFeature(ClassFeatureType.MINOR_CONJURATION)) {
+                    CombatLogManager.logAndSync(
+                            "[Умение] Малый вызов: открыт призыв предмета " + carried.getHoverName().getString() + ".",
+                            sp);
+                }
+            }
+        }
+        if (discoveredAny) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                    sp, com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(data));
         }
         if (removedAny) {
             sp.inventoryMenu.broadcastChanges();

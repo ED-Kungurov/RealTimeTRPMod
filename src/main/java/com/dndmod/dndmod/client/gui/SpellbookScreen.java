@@ -219,7 +219,8 @@ public class SpellbookScreen extends Screen {
                             ClientCharacterData.knownSpells, ClientCharacterData.knownCantrips,
                             ClientCharacterData.chosenMetamagic, ClientCharacterData.eldritchInvocations,
                             ClientCharacterData.characterRace, ClientCharacterData.characterSubrace,
-                            ClientCharacterData.subclassOption, ClientCharacterData.dragonAncestry);
+                            ClientCharacterData.subclassOption, ClientCharacterData.dragonAncestry,
+                            ClientCharacterData.discoveredConjurationItems);
                 }
 
                 if (isCreative) {

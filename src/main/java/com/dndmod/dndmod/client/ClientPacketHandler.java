@@ -197,6 +197,8 @@ public class ClientPacketHandler {
         ClientCharacterData.failedAnalyses.addAll(packet.failAnalyses());
         ClientCharacterData.knownLoreItems.clear();
         ClientCharacterData.knownLoreItems.addAll(packet.knownLoreItems());
+        ClientCharacterData.discoveredConjurationItems.clear();
+        ClientCharacterData.discoveredConjurationItems.addAll(packet.discoveredConjurationItems());
 
         ClientCharacterData.characterBackground = CharacterBackground.fromId(packet.backgroundName());
         ClientCharacterData.skillProficiencies.clear();
@@ -283,6 +285,8 @@ public class ClientPacketHandler {
                 clientData.getFailedAnalyses().addAll(packet.failAnalyses());
                 clientData.getKnownLoreItems().clear();
                 clientData.getKnownLoreItems().addAll(packet.knownLoreItems());
+                clientData.getDiscoveredConjurationItems().clear();
+                clientData.getDiscoveredConjurationItems().addAll(packet.discoveredConjurationItems());
                 clientData.getArtisanTools().clear();
                 for (String toolId : packet.artisanTools()) {
                     com.dndmod.dndmod.character.ArtisanTool tool = com.dndmod.dndmod.character.ArtisanTool.fromId(toolId);

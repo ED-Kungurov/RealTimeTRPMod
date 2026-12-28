@@ -2480,7 +2480,7 @@
   "feature.dndmod.transmutation_savant": "Transmutation Savant",
   "feature_desc.dndmod.transmutation_savant": "The currency cost to copy a Transmutation spell into your spellbook is halved (25 instead of 50 emerald nuggets per level).",
   "feature.dndmod.minor_conjuration": "Minor Conjuration",
-  "feature_desc.dndmod.minor_conjuration": "Grants 5 class actions to conjure translucent items (flint and steel, shears, compass, brush, spyglass) shedding light (level 6). They vanish after 1 minute or when dropped.",
+  "feature_desc.dndmod.minor_conjuration": "Grants up to 5 class actions to conjure translucent items (flint and steel, shears, compass, brush, spyglass) shedding light (level 6). Each item unlocks after you obtain its regular version in your inventory at least once. They vanish after 1 minute or when dropped.",
   "feature.dndmod.benign_transposition": "Benign Transposition",
   "feature_desc.dndmod.benign_transposition": "As an action, teleport to a visible unoccupied space within 30 feet (10 blocks), or swap places with a willing Small or Medium creature. Recharges on a long rest or Conjuration spell (1st+ level).",
   "feature.dndmod.focused_conjuration": "Focused Conjuration",

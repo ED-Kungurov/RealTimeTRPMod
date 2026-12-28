@@ -31,7 +31,8 @@ public class AbilityAccessManager {
                 data.getCharacterRace(),
                 data.getCharacterSubrace(),
                 data.getSubclassOption(),
-                data.getDragonAncestry()
+                data.getDragonAncestry(),
+                data.getDiscoveredConjurationItems()
         );
     }
 
@@ -51,7 +52,8 @@ public class AbilityAccessManager {
                 data.getCharacterRace(),
                 data.getCharacterSubrace(),
                 data.getSubclassOption(),
-                data.getDragonAncestry()
+                data.getDragonAncestry(),
+                data.getDiscoveredConjurationItems()
         );
     }
 
@@ -74,7 +76,23 @@ public class AbilityAccessManager {
                                             Collection<String> chosenMetamagic, Collection<String> eldritchInvocations,
                                             CharacterRace race, CharacterSubrace subrace,
                                             String subclassOption, String dragonAncestry) {
+        return isAbilityAvailable(cls, subclass, level, abilityId, knownSpells, knownCantrips,
+                chosenMetamagic, eldritchInvocations, race, subrace, subclassOption, dragonAncestry, null);
+    }
+
+    public static boolean isAbilityAvailable(CharacterClass cls, String subclass, int level, String abilityId,
+                                            Collection<String> knownSpells, Collection<String> knownCantrips,
+                                            Collection<String> chosenMetamagic, Collection<String> eldritchInvocations,
+                                            CharacterRace race, CharacterSubrace subrace,
+                                            String subclassOption, String dragonAncestry,
+                                            Collection<String> discoveredConjurationItems) {
         if (cls == null || abilityId == null || abilityId.isEmpty()) {
+            return false;
+        }
+        // Малый вызов: каждый предмет открывается только после того, как игрок хоть раз держал обычную версию в инвентаре.
+        String requiredConjItem = WizardSchoolMechanicsManager.getRequiredVanillaItemForMinorConjuration(abilityId);
+        if (requiredConjItem != null
+                && (discoveredConjurationItems == null || !discoveredConjurationItems.contains(requiredConjItem))) {
             return false;
         }
 
@@ -401,7 +419,23 @@ public class AbilityAccessManager {
                                          Collection<String> chosenMetamagic, Collection<String> eldritchInvocations,
                                          CharacterRace race, CharacterSubrace subrace,
                                          String subclassOption, String dragonAncestry) {
+        return isAbilityKnown(cls, subclass, level, abilityId, knownSpells, knownCantrips,
+                chosenMetamagic, eldritchInvocations, race, subrace, subclassOption, dragonAncestry, null);
+    }
+
+    public static boolean isAbilityKnown(CharacterClass cls, String subclass, int level, String abilityId,
+                                         Collection<String> knownSpells, Collection<String> knownCantrips,
+                                         Collection<String> chosenMetamagic, Collection<String> eldritchInvocations,
+                                         CharacterRace race, CharacterSubrace subrace,
+                                         String subclassOption, String dragonAncestry,
+                                         Collection<String> discoveredConjurationItems) {
         if (abilityId == null || abilityId.isEmpty()) {
+            return false;
+        }
+        // Малый вызов: запрещаем применение ещё не открытого предмета даже при прямом вызове пакета.
+        String requiredConjItem = WizardSchoolMechanicsManager.getRequiredVanillaItemForMinorConjuration(abilityId);
+        if (requiredConjItem != null
+                && (discoveredConjurationItems == null || !discoveredConjurationItems.contains(requiredConjItem))) {
             return false;
         }
 

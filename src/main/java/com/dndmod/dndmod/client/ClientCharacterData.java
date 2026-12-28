@@ -19,6 +19,7 @@ public class ClientCharacterData {
     public static final java.util.Set<java.util.UUID> successfulAnalyses = new java.util.HashSet<>();
     public static final java.util.Set<java.util.UUID> failedAnalyses = new java.util.HashSet<>();
     public static final java.util.Set<String> knownLoreItems = new java.util.LinkedHashSet<>();
+    public static final java.util.Set<String> discoveredConjurationItems = new java.util.LinkedHashSet<>();
     public static final java.util.Set<ArtisanTool> artisanTools = new java.util.LinkedHashSet<>();
     public static CharacterBackground characterBackground = CharacterBackground.SOLDIER;
     public static final java.util.Set<Skill> skillProficiencies = new java.util.HashSet<>();
@@ -221,6 +222,7 @@ public class ClientCharacterData {
         successfulAnalyses.clear();
         failedAnalyses.clear();
         knownLoreItems.clear();
+        discoveredConjurationItems.clear();
         artisanTools.clear();
         characterBackground = CharacterBackground.SOLDIER;
         skillProficiencies.clear();

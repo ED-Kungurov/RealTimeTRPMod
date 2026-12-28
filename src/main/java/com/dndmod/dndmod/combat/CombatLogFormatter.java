@@ -546,6 +546,7 @@ public final class CombatLogFormatter {
         out = out.replace("Аура преданности защищает ", "Aura of Devotion protects ");
         out = out.replace(" от очарования.", " from being charmed.");
         out = out.replace("потрачено кусочков изумруда: ", "emerald nuggets spent: ");
+        out = out.replace("Малый вызов: открыт призыв предмета ", "Minor Conjuration: unlocked conjuring ");
         out = out.replace("Малый вызов: создан предмет ", "Minor Conjuration: created item ");
         out = out.replace("Малый вызов: призванный предмет рассеялся.", "Minor Conjuration: conjured item vanished.");
         out = out.replace("Безопасное перемещение: обмен местами с ", "Benign Transposition: swapped places with ");
