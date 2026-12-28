@@ -49,9 +49,15 @@ public class MinigameEventHandler {
         public final int dc;
         public final boolean success;
         public final boolean isTaming;
+        public final boolean isDoor;
 
         public ServerLockpickState(net.minecraft.core.BlockPos chestPos, int chestEntityId, int roll, int modifier,
                 int dc, boolean success, boolean isTaming) {
+            this(chestPos, chestEntityId, roll, modifier, dc, success, isTaming, false);
+        }
+
+        public ServerLockpickState(net.minecraft.core.BlockPos chestPos, int chestEntityId, int roll, int modifier,
+                int dc, boolean success, boolean isTaming, boolean isDoor) {
             this.chestPos = chestPos;
             this.chestEntityId = chestEntityId;
             this.roll = roll;
@@ -59,6 +65,7 @@ public class MinigameEventHandler {
             this.dc = dc;
             this.success = success;
             this.isTaming = isTaming;
+            this.isDoor = isDoor;
         }
     }
 
@@ -154,6 +161,14 @@ public class MinigameEventHandler {
 
     public static void startLockpickProcess(ServerPlayer player, net.minecraft.core.BlockPos pos, int entityId,
             int dc) {
+        startLockpickProcess(player, pos, entityId, dc, false);
+    }
+
+    public static void startLockpickProcess(ServerPlayer player, net.minecraft.core.BlockPos pos, int entityId,
+            int dc, boolean isDoor) {
+        if (ACTIVE_LOCKPICKS.containsKey(player.getUUID())) {
+            return;
+        }
         CharacterData data = CharacterCapability.getCharacterData(player);
         if (data == null)
             return;
@@ -178,12 +193,12 @@ public class MinigameEventHandler {
             }
         }
 
-        ServerLockpickState state = new ServerLockpickState(pos, entityId, roll, modifier, dc, success, false);
+        ServerLockpickState state = new ServerLockpickState(pos, entityId, roll, modifier, dc, success, false, isDoor);
         ACTIVE_LOCKPICKS.put(player.getUUID(), state);
         ModEvents.handleD20RollTutorial(player, roll, false);
 
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.StartLockpickPacket(pos, entityId,
-                roll, modifier, dc, success, false));
+                roll, modifier, dc, success, false, isDoor));
     }
 
     public static void startTamingProcess(ServerPlayer player, net.minecraft.world.entity.Entity target, int dc) {
@@ -216,7 +231,7 @@ public class MinigameEventHandler {
         ModEvents.handleD20RollTutorial(player, roll, false);
 
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.StartLockpickPacket(null,
-                target.getId(), roll, modifier, dc, success, true));
+                target.getId(), roll, modifier, dc, success, true, false));
     }
 
     public static void handleLockpickFinish(ServerPlayer player) {
@@ -241,10 +256,30 @@ public class MinigameEventHandler {
                         bee.targetSelector.addGoal(1, new CompanionGoals.BeeOwnerHurtByTargetGoal(bee));
                     }
                     player.level().broadcastEntityEvent(target, (byte) 7); // Heart particles
-                    player.displayClientMessage(Component.literal("§aВы успешно приручили существо!"), true);
+                    player.displayClientMessage(Component.translatable("message.dndmod.tame_success")
+                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                 } else {
                     player.level().broadcastEntityEvent(target, (byte) 6); // Smoke particles
-                    player.displayClientMessage(Component.literal("§cСущество не удалось приручить."), true);
+                    player.displayClientMessage(Component.translatable("message.dndmod.tame_fail")
+                            .withStyle(net.minecraft.ChatFormatting.RED), true);
+                }
+            }
+            return;
+        }
+
+        if (state.isDoor && state.success) {
+            if (state.chestPos != null && player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                net.minecraft.world.level.block.state.BlockState bs = serverLevel.getBlockState(state.chestPos);
+                if (bs.getBlock() instanceof net.minecraft.world.level.block.DoorBlock doorBlock) {
+                    net.minecraft.core.BlockPos basePos =
+                            com.dndmod.dndmod.world.TrialChamberDoorLockData.normalizeDoorPos(bs, state.chestPos);
+                    net.minecraft.world.level.block.state.BlockState baseState = serverLevel.getBlockState(basePos);
+                    com.dndmod.dndmod.world.TrialChamberDoorLockData.get(serverLevel).markUnlocked(basePos);
+                    doorBlock.setOpen(player, serverLevel, baseState, basePos, true);
+                    serverLevel.playSound(null, basePos, net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN,
+                            net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.1f);
+                    player.displayClientMessage(Component.translatable("message.dndmod.door_unlocked")
+                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                 }
             }
             return;
@@ -280,7 +315,8 @@ public class MinigameEventHandler {
                         }
                     }
 
-                    player.displayClientMessage(Component.literal("§aВы успешно вскрыли сундук!"), true);
+                    player.displayClientMessage(Component.translatable("message.dndmod.chest_unlocked")
+                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                     player.openMenu(rc);
                     WorldInteractionHandler.applyChestInteractionPenalty(player, net.minecraft.world.phys.Vec3.atCenterOf(state.chestPos), 2);
                 }
@@ -288,7 +324,8 @@ public class MinigameEventHandler {
                 net.minecraft.world.entity.Entity entity = player.level().getEntity(state.chestEntityId);
                 if (entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecartContainer mc) {
                     mc.getPersistentData().putBoolean("DndChestUnlocked", true);
-                    player.displayClientMessage(Component.literal("§aВы успешно вскрыли вагонетку с сундуком!"), true);
+                    player.displayClientMessage(Component.translatable("message.dndmod.minecart_unlocked")
+                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                     player.openMenu(mc);
                     WorldInteractionHandler.applyChestInteractionPenalty(player, mc.position(), 2);
                 }

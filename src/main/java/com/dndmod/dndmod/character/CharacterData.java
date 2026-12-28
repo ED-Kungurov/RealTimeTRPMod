@@ -445,7 +445,11 @@ public class CharacterData {
     }
 
     public boolean rollSkillCheck(Skill skill, int dc, net.minecraft.server.level.ServerPlayer player, com.dndmod.dndmod.weapon.RollType customRollType) {
-        return rollSkillCheckDetailed(skill, dc, player, customRollType, 0, null, true).success();
+        return rollSkillCheckDetailed(skill, dc, player, customRollType, 0, null, true, false).success();
+    }
+
+    public boolean rollSkillCheck(Skill skill, int dc, net.minecraft.server.level.ServerPlayer player, boolean grantProficiency) {
+        return rollSkillCheckDetailed(skill, dc, player, com.dndmod.dndmod.weapon.RollType.NORMAL, 0, null, true, grantProficiency).success();
     }
 
     public SkillCheckResult rollSkillCheckDetailed(
@@ -456,6 +460,18 @@ public class CharacterData {
             int extraBonusDieSides,
             String extraBonusLabel,
             boolean logToCombatLog) {
+        return rollSkillCheckDetailed(skill, dc, player, customRollType, extraBonusDieSides, extraBonusLabel, logToCombatLog, false);
+    }
+
+    public SkillCheckResult rollSkillCheckDetailed(
+            Skill skill,
+            int dc,
+            net.minecraft.server.level.ServerPlayer player,
+            com.dndmod.dndmod.weapon.RollType customRollType,
+            int extraBonusDieSides,
+            String extraBonusLabel,
+            boolean logToCombatLog,
+            boolean grantProficiency) {
         // БАГФИКС: Ранее помеха от невладения броней применялась только при rollType == NORMAL (не компенсируя преимущество),
         // и отсутствовали помеха на Скрытность от тяжелой брони и помеха на проверки характеристик от Отравления.
         // ПРИЧИНА: Проверки rollType выполнялись последовательно через if (rollType == NORMAL) без раздельного учета преимуществ и помех.
@@ -538,14 +554,19 @@ public class CharacterData {
         boolean hasJackOfAllTrades = false;
         boolean hasRemarkableAthlete = false;
         if (!isProficient) {
-            AbilityType ability = skill.getAbilityType();
-            if (hasFeature(ClassFeatureType.REMARKABLE_ATHLETE) && 
-                (ability == AbilityType.STRENGTH || ability == AbilityType.DEXTERITY || ability == AbilityType.CONSTITUTION)) {
-                profBonus = (getProficiencyBonus() + 1) / 2;
-                hasRemarkableAthlete = true;
-            } else if (hasFeature(ClassFeatureType.JACK_OF_ALL_TRADES)) {
-                profBonus = getProficiencyBonus() / 2;
-                hasJackOfAllTrades = true;
+            if (grantProficiency) {
+                // Улучшенное ограждение (и аналоги): полный бонус мастерства заменяет половинный (Мастер на все руки / Выдающийся атлет).
+                profBonus = getProficiencyBonus();
+            } else {
+                AbilityType ability = skill.getAbilityType();
+                if (hasFeature(ClassFeatureType.REMARKABLE_ATHLETE) &&
+                        (ability == AbilityType.STRENGTH || ability == AbilityType.DEXTERITY || ability == AbilityType.CONSTITUTION)) {
+                    profBonus = (getProficiencyBonus() + 1) / 2;
+                    hasRemarkableAthlete = true;
+                } else if (hasFeature(ClassFeatureType.JACK_OF_ALL_TRADES)) {
+                    profBonus = getProficiencyBonus() / 2;
+                    hasJackOfAllTrades = true;
+                }
             }
         }
         int extraBonus = extraBonusDieSides > 0 ? com.dndmod.dndmod.weapon.WeaponManager.roll(extraBonusDieSides) : 0;

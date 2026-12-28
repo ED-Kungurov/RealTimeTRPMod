@@ -69,6 +69,7 @@ public class LuteItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("tooltip.dndmod.lute.desc").withStyle(ChatFormatting.GRAY));
+        tooltipComponents.add(Component.translatable("tooltip.dndmod.lute.focus").withStyle(ChatFormatting.LIGHT_PURPLE));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 }

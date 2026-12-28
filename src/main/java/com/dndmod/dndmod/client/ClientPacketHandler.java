@@ -141,6 +141,7 @@ public class ClientPacketHandler {
         ClientLockpickData.success = packet.success();
         ClientLockpickData.animationTicks = 0;
         ClientLockpickData.isTaming = packet.isTaming();
+        ClientLockpickData.isDoor = packet.isDoor();
 
         Minecraft.getInstance().setScreen(new com.dndmod.dndmod.client.gui.LockpickScreen());
     }

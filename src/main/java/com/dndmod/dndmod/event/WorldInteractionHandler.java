@@ -392,11 +392,48 @@ public class WorldInteractionHandler {
                         if (heldStack.is(net.minecraft.world.item.Items.TRIPWIRE_HOOK)) {
                             MinigameEventHandler.startLockpickProcess(player, lockedBe.getBlockPos(), -1, dc);
                         } else {
-                            player.displayClientMessage(Component.literal("§cСундук заперт"), true);
+                            player.displayClientMessage(Component.translatable("message.dndmod.chest_locked")
+                                    .withStyle(net.minecraft.ChatFormatting.RED), true);
                         }
                     }
                     return;
                 }
+            }
+        }
+
+        // Запертые медные двери в камерах испытаний (Trial Chambers): вскрываются отмычкой, DC зависит от окисления.
+        if (!event.getLevel().isClientSide() && event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            net.minecraft.world.level.block.state.BlockState doorState = serverLevel.getBlockState(event.getPos());
+            int doorDc = com.dndmod.dndmod.world.TrialChamberDoorLockData.getLockedTrialChamberDoorDC(
+                    serverLevel, event.getPos(), doorState);
+            if (doorDc > 0) {
+                event.setCanceled(true);
+                event.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+                net.minecraft.core.BlockPos basePos =
+                        com.dndmod.dndmod.world.TrialChamberDoorLockData.normalizeDoorPos(doorState, event.getPos());
+                net.minecraft.world.level.block.state.BlockState baseState = serverLevel.getBlockState(basePos);
+                net.minecraft.core.BlockPos upperPos = basePos.above();
+                net.minecraft.world.level.block.state.BlockState upperState = serverLevel.getBlockState(upperPos);
+                serverLevel.sendBlockUpdated(basePos, baseState, baseState, 3);
+                serverLevel.sendBlockUpdated(upperPos, upperState, upperState, 3);
+
+                if (event.getEntity() instanceof ServerPlayer player) {
+                    ModEvents.unlockTutorial(player, "lockpicking", true);
+                    ItemStack heldStack = player.getItemInHand(event.getHand());
+                    boolean hasLockpick = heldStack.is(net.minecraft.world.item.Items.TRIPWIRE_HOOK)
+                            || (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                                    && heldStack.isEmpty()
+                                    && player.getOffhandItem().is(net.minecraft.world.item.Items.TRIPWIRE_HOOK));
+                    if (hasLockpick) {
+                        MinigameEventHandler.startLockpickProcess(player, basePos, -1, doorDc, true);
+                    } else {
+                        serverLevel.playSound(null, basePos, net.minecraft.sounds.SoundEvents.CHEST_LOCKED,
+                                net.minecraft.sounds.SoundSource.BLOCKS, 0.6f, 1.2f);
+                        player.displayClientMessage(Component.translatable("message.dndmod.door_locked")
+                                .withStyle(net.minecraft.ChatFormatting.RED), true);
+                    }
+                }
+                return;
             }
         }
 
@@ -429,6 +466,11 @@ public class WorldInteractionHandler {
             net.minecraft.world.level.block.entity.BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
             if (be instanceof net.minecraft.world.level.block.entity.ChestBlockEntity) {
                 be.getPersistentData().putBoolean("PlayerPlaced", true);
+            }
+            if (event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
+                    && com.dndmod.dndmod.world.TrialChamberDoorLockData.getCopperDoorLockDC(event.getPlacedBlock()) > 0) {
+                com.dndmod.dndmod.world.TrialChamberDoorLockData.get(sl).markUnlocked(
+                        com.dndmod.dndmod.world.TrialChamberDoorLockData.normalizeDoorPos(event.getPlacedBlock(), event.getPos()));
             }
         }
     }
@@ -476,7 +518,8 @@ public class WorldInteractionHandler {
                         if (heldStack.is(net.minecraft.world.item.Items.TRIPWIRE_HOOK)) {
                             MinigameEventHandler.startLockpickProcess(player, null, mc.getId(), dc);
                         } else {
-                            player.displayClientMessage(Component.literal("§cСундук заперт"), true);
+                            player.displayClientMessage(Component.translatable("message.dndmod.chest_locked")
+                                    .withStyle(net.minecraft.ChatFormatting.RED), true);
                         }
                     }
                     return;

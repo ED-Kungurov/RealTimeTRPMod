@@ -77,9 +77,14 @@ public class ModCommands {
                                     com.dndmod.dndmod.event.ExhaustionManager.resetTracking(player);
                                     com.dndmod.dndmod.character.RacialTraitsHelper.clearRacialInnateCooldowns(player);
 
-                                    com.dndmod.dndmod.world.WorldCharacterRulesData.get(player.getServer())
-                                            .clearPendingRolls(player.getUUID());
-                                    com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
+                                    com.dndmod.dndmod.world.WorldCharacterRulesData worldRules =
+                                            com.dndmod.dndmod.world.WorldCharacterRulesData.get(player.getServer());
+                                    worldRules.clearPendingRolls(player.getUUID());
+                                    if (com.dndmod.dndmod.world.WorldCharacterRulesData.isHostOrOp(player)) {
+                                        worldRules.unlockModeForHost(player);
+                                    } else {
+                                        com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(player);
+                                    }
                                     PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncActiveMetamagicPacket("", 0));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0, 0, 0));

@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record StartLockpickPacket(BlockPos chestPos, int chestEntityId, int roll, int modifier, int dc, boolean success, boolean isTaming) implements CustomPacketPayload {
+public record StartLockpickPacket(BlockPos chestPos, int chestEntityId, int roll, int modifier, int dc, boolean success, boolean isTaming, boolean isDoor) implements CustomPacketPayload {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("dndmod", "start_lockpick");
     public static final Type<StartLockpickPacket> TYPE = new Type<>(ID);
 
@@ -23,6 +23,7 @@ public record StartLockpickPacket(BlockPos chestPos, int chestEntityId, int roll
                 b.writeInt(p.dc());
                 b.writeBoolean(p.success());
                 b.writeBoolean(p.isTaming());
+                b.writeBoolean(p.isDoor());
             },
             b -> {
                 BlockPos pos = b.readBoolean() ? b.readBlockPos() : null;
@@ -32,7 +33,8 @@ public record StartLockpickPacket(BlockPos chestPos, int chestEntityId, int roll
                 int d = b.readInt();
                 boolean s = b.readBoolean();
                 boolean t = b.readBoolean();
-                return new StartLockpickPacket(pos, entityId, r, m, d, s, t);
+                boolean isDoor = b.readBoolean();
+                return new StartLockpickPacket(pos, entityId, r, m, d, s, t, isDoor);
             }
     );
 

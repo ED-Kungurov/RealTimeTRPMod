@@ -12,6 +12,7 @@ public class ClientLockpickData {
     public static int chestEntityId = -1;
     public static int animationTicks = 9999;
     public static boolean isTaming = false;
+    public static boolean isDoor = false;
 
     public static void reset() {
         active = false;
@@ -23,5 +24,6 @@ public class ClientLockpickData {
         chestEntityId = -1;
         animationTicks = 9999;
         isTaming = false;
+        isDoor = false;
     }
 }

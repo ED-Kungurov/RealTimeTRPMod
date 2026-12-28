@@ -937,7 +937,18 @@ public class ProgressionRoadmapScreen extends Screen {
             case BARBARIAN -> List.of(SubclassIdentifiers.BERSERKER, SubclassIdentifiers.TOTEM_WARRIOR);
             case ROGUE -> List.of(SubclassIdentifiers.THIEF, SubclassIdentifiers.ASSASSIN, SubclassIdentifiers.ARCANE_TRICKSTER);
             case RANGER -> List.of(SubclassIdentifiers.HUNTER, SubclassIdentifiers.BEAST_MASTER);
-            case WIZARD -> List.of(SubclassIdentifiers.SCHOOL_OF_ABJURATION, SubclassIdentifiers.SCHOOL_OF_DIVINATION, SubclassIdentifiers.SCHOOL_OF_EVOCATION, SubclassIdentifiers.SCHOOL_OF_NECROMANCY);
+            // ФИКС БАГА: В дорожной карте прогресса отображались только 4 школы волшебника вместо всех 8.
+            // ПРИЧИНА СБОЯ: В case WIZARD отсутствовали SCHOOL_OF_CONJURATION, SCHOOL_OF_ENCHANTMENT, SCHOOL_OF_ILLUSION и SCHOOL_OF_TRANSMUTATION.
+            case WIZARD -> List.of(
+                    SubclassIdentifiers.SCHOOL_OF_ABJURATION,
+                    SubclassIdentifiers.SCHOOL_OF_CONJURATION,
+                    SubclassIdentifiers.SCHOOL_OF_DIVINATION,
+                    SubclassIdentifiers.SCHOOL_OF_ENCHANTMENT,
+                    SubclassIdentifiers.SCHOOL_OF_EVOCATION,
+                    SubclassIdentifiers.SCHOOL_OF_ILLUSION,
+                    SubclassIdentifiers.SCHOOL_OF_NECROMANCY,
+                    SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION
+            );
             default -> List.of();
         };
     }

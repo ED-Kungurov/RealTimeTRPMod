@@ -833,6 +833,7 @@ public final class ScriptExecutionEngine {
                 double radBlocks = Math.max(1.0, Spell.feetToBlocks(evalDouble(ctx, block, "radiusFeet", 10.0)));
                 CharacterData cData = CharacterCapability.getCharacterData(ctx.caster);
                 int mod = cData != null ? cData.getAbilityModifier(ctx.spell.resolveCastingAbility(cData)) : 0;
+                int abjBonus = com.dndmod.dndmod.character.WizardSchoolMechanicsManager.getImprovedAbjurationBonus(cData, ctx.spell, false);
                 int dispelled = CustomSpellRuntimeManager.dispelZonesNear(ctx.caster.serverLevel(), ctx.castPoint, radBlocks);
                 dispelled += CustomWorldMagicManager.dispelNear(ctx.caster.serverLevel(), ctx.castPoint, radBlocks);
                 for (LivingEntity target : resolveTargets(ctx, findTargetBlock(block))) {
@@ -846,7 +847,22 @@ public final class ScriptExecutionEngine {
                         if (!active.isEmpty()) {
                             Spell activeSp = SpellRegistry.getSpell(active);
                             int activeLvl = activeSp != null ? activeSp.getLevel() : 3;
-                            if (activeLvl <= powerLvl || (WeaponManager.roll(20) + mod >= 10 + activeLvl)) {
+                            boolean dispelConc;
+                            if (activeLvl <= powerLvl) {
+                                dispelConc = true;
+                            } else {
+                                int rawRoll = WeaponManager.roll(20);
+                                int totalCheck = rawRoll + mod + abjBonus;
+                                int dcCheck = 10 + activeLvl;
+                                dispelConc = totalCheck >= dcCheck;
+                                String bonusPart = abjBonus > 0 ? " + " + abjBonus + " (Улучшенное ограждение)" : "";
+                                CombatLogManager.logAndSync(
+                                        ctx.spell.getName() + ": проверка рассеивания (" + rawRoll + " + " + mod + bonusPart
+                                                + " = " + totalCheck + " vs СЛ " + dcCheck + ") -> "
+                                                + (dispelConc ? "Успех" : "Провал"),
+                                        ctx.caster);
+                            }
+                            if (dispelConc) {
                                 ConcentrationManager.terminateConcentration(sp);
                                 dispelled++;
                             }
@@ -1003,8 +1019,12 @@ public final class ScriptExecutionEngine {
         boolean success;
         if (target instanceof ServerPlayer sp) {
             CharacterData data = CharacterCapability.getCharacterData(sp);
+            boolean isCasterAbjurationCheck = (sp == ctx.caster)
+                    && com.dndmod.dndmod.character.WizardSchoolMechanicsManager.getImprovedAbjurationBonus(data, ctx.spell, false) > 0;
+            int abjBonus = isCasterAbjurationCheck ? data.getProficiencyBonus() : 0;
+            String abjTag = abjBonus > 0 ? " (+" + abjBonus + " Улучшенное ограждение)" : "";
             if ("INITIATIVE".equals(skillKey)) {
-                int mod = data != null ? data.getAbilityModifier(AbilityType.DEXTERITY) : 0;
+                int mod = (data != null ? data.getAbilityModifier(AbilityType.DEXTERITY) : 0) + abjBonus;
                 boolean hasDisadv = sp.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
                         || sp.getPersistentData().getInt("ExhaustionLevel") >= 1
                         || (data != null && com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(sp, data.getCharacterClass()));
@@ -1015,11 +1035,11 @@ public final class ScriptExecutionEngine {
                 int total = rr.getFinalRoll() + mod;
                 success = total >= dc;
                 CombatLogManager.logAndSync("Инициатива [" + ctx.spell.getName() + "]: " + rr.getFormattedRolls()
-                        + " + " + mod + " = " + total + " vs СЛ " + dc + " -> " + (success ? "Успех" : "Провал"), ctx.caster);
+                        + " + " + mod + abjTag + " = " + total + " vs СЛ " + dc + " -> " + (success ? "Успех" : "Провал"), ctx.caster);
             } else if (skillKey.startsWith("ABILITY_")) {
                 AbilityType at = ScriptFormulaEvaluator.parseAbilityShort(skillKey.substring("ABILITY_".length()));
                 if (at == null) at = AbilityType.STRENGTH;
-                int mod = data != null ? data.getAbilityModifier(at) : 0;
+                int mod = (data != null ? data.getAbilityModifier(at) : 0) + abjBonus;
                 boolean hasDisadv = sp.hasEffect(net.minecraft.world.effect.MobEffects.POISON)
                         || sp.getPersistentData().getInt("ExhaustionLevel") >= 1
                         || (data != null && com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(sp, data.getCharacterClass())
@@ -1031,11 +1051,11 @@ public final class ScriptExecutionEngine {
                 int total = rr.getFinalRoll() + mod;
                 success = total >= dc;
                 CombatLogManager.logAndSync("Проверка " + at.name() + " [" + ctx.spell.getName() + "]: "
-                        + rr.getFormattedRolls() + " + " + mod + " = " + total + " vs СЛ " + dc + " -> " + (success ? "Успех" : "Провал"), ctx.caster);
+                        + rr.getFormattedRolls() + " + " + mod + abjTag + " = " + total + " vs СЛ " + dc + " -> " + (success ? "Успех" : "Провал"), ctx.caster);
             } else {
                 Skill skill = Skill.fromId(skillKey.toLowerCase(Locale.ROOT));
                 if (skill == null) skill = Skill.ATHLETICS;
-                success = data != null && data.rollSkillCheck(skill, dc, sp);
+                success = data != null && data.rollSkillCheck(skill, dc, sp, isCasterAbjurationCheck);
             }
         } else {
             int bonus = CustomSpellRuntimeManager.consumeRollBonuses(target, WeaponManager.RollContext.SKILL_CHECK, null, null);

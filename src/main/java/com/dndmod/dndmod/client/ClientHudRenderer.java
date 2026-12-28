@@ -916,16 +916,24 @@ public class ClientHudRenderer {
         int centerX = width / 2;
         int centerY = height / 2;
 
-        String titleText = ClientLockpickData.isTaming ? "Приручение существа" : "Взлом сундука";
-        g.drawString(mc.font, titleText, centerX - mc.font.width(titleText) / 2, centerY - 65, 0xFFFFCC00, true);
+        // ФИКС БАГА: Оверлей взлома/приручения выводил захардкоженные русские строки на любом языке клиента.
+        // ПРИЧИНА СБОЯ: Заголовки, название навыка, формула броска и подсказки были заданы строковыми литералами вместо Component.translatable.
+        Component titleComp = ClientLockpickData.isTaming
+                ? Component.translatable("gui.dndmod.lockpick.title_taming")
+                : (ClientLockpickData.isDoor
+                        ? Component.translatable("gui.dndmod.lockpick.title_door")
+                        : Component.translatable("gui.dndmod.lockpick.title_chest"));
+        g.drawString(mc.font, titleComp, centerX - mc.font.width(titleComp) / 2, centerY - 65, 0xFFFFCC00, true);
 
-        String dcText = "Сложность (DC): " + ClientLockpickData.dc;
-        g.drawString(mc.font, dcText, centerX - mc.font.width(dcText) / 2, centerY - 50, 0xFFBBBBBB, true);
+        Component dcComp = Component.translatable("gui.dndmod.lockpick.dc", ClientLockpickData.dc);
+        g.drawString(mc.font, dcComp, centerX - mc.font.width(dcComp) / 2, centerY - 50, 0xFFBBBBBB, true);
 
         String modStr = ClientLockpickData.modifier >= 0 ? "+" + ClientLockpickData.modifier : String.valueOf(ClientLockpickData.modifier);
-        String skillName = ClientLockpickData.isTaming ? "Уход за животными" : "Ловкость рук";
-        String modText = skillName + " (Модификатор): " + modStr;
-        g.drawString(mc.font, modText, centerX - mc.font.width(modText) / 2, centerY - 37, 0xFFBBBBBB, true);
+        Component skillComp = Component.translatable(ClientLockpickData.isTaming
+                ? "gui.dndmod.lockpick.skill_taming"
+                : "gui.dndmod.lockpick.skill_lockpick");
+        Component modComp = Component.translatable("gui.dndmod.lockpick.modifier", skillComp, modStr);
+        g.drawString(mc.font, modComp, centerX - mc.font.width(modComp) / 2, centerY - 37, 0xFFBBBBBB, true);
 
         int ticks = ClientLockpickData.animationTicks;
         String displayText = ticks < 40 ? String.valueOf(getSpinningDieRoll(ticks, 0)) : String.valueOf(ClientLockpickData.roll);
@@ -936,17 +944,20 @@ public class ClientHudRenderer {
         if (ticks >= 47) {
             int total = ClientLockpickData.roll + ClientLockpickData.modifier;
             String sign = ClientLockpickData.modifier >= 0 ? "+" : "-";
-            String mathText = ClientLockpickData.roll + " (куб) " + sign + " " + Math.abs(ClientLockpickData.modifier) + " = " + total;
-            g.drawString(mc.font, mathText, centerX - mc.font.width(mathText) / 2, centerY + 30, color, true);
+            Component mathComp = Component.translatable("gui.dndmod.lockpick.math",
+                    ClientLockpickData.roll, sign, Math.abs(ClientLockpickData.modifier), total);
+            g.drawString(mc.font, mathComp, centerX - mc.font.width(mathComp) / 2, centerY + 30, color, true);
 
             if (ClientLockpickData.success) {
-                String resultText = "УСПЕХ!";
-                g.drawString(mc.font, resultText, centerX - mc.font.width(resultText) / 2, centerY + 43, color, true);
+                Component resultComp = Component.translatable("gui.dndmod.lockpick.success");
+                g.drawString(mc.font, resultComp, centerX - mc.font.width(resultComp) / 2, centerY + 43, color, true);
             }
         }
 
-        String hintText = (ticks < 100) ? "Нажмите ЛКМ для пропуска" : "Нажмите ЛКМ для продолжения";
-        g.drawString(mc.font, hintText, centerX - mc.font.width(hintText) / 2, height - 40, 0x80FFFFFF, true);
+        Component hintComp = Component.translatable(ticks < 100
+                ? "gui.dndmod.lockpick.hint_skip"
+                : "gui.dndmod.lockpick.hint_continue");
+        g.drawString(mc.font, hintComp, centerX - mc.font.width(hintComp) / 2, height - 40, 0x80FFFFFF, true);
     }
 
     public record LiveTargetHp(float currentHp, float maxHp, float tempHp, long syncedAtMs) {}

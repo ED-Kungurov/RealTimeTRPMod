@@ -274,7 +274,7 @@ public abstract class Spell {
                 return false;
             }
             ItemStack mainHand = player.getMainHandItem();
-            if (!mainHand.isEmpty() && !isSpellcastingFocus(mainHand) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.FIREBALL_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.FIREBOLT_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.MAGIC_MISSILE_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.MISTY_STEP_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SCORCHING_RAY_SCROLL.get())) {
+            if (!mainHand.isEmpty() && !isSpellcastingFocusFor(player, mainHand) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.FIREBALL_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.FIREBOLT_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.MAGIC_MISSILE_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.MISTY_STEP_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SCORCHING_RAY_SCROLL.get())) {
                 player.displayClientMessage(Component.translatable("message.dndmod.somatic_hand_busy"), true);
                 return false;
             }
@@ -490,14 +490,30 @@ public abstract class Spell {
         return path.contains("focus") || path.contains("staff") || path.contains("magic_wand");
     }
 
+    public static boolean isSpellcastingFocusFor(Player player, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (isSpellcastingFocus(stack)) return true;
+        // Лютня служит заклинательной фокусировкой исключительно для бардов.
+        if (stack.getItem() instanceof com.dndmod.dndmod.item.LuteItem && player != null) {
+            if (player.level().isClientSide()) {
+                return com.dndmod.dndmod.util.ClientBridge.isLocalPlayer(player)
+                        && com.dndmod.dndmod.client.ClientCharacterData.characterCreated
+                        && com.dndmod.dndmod.client.ClientCharacterData.characterClass == CharacterClass.BARD;
+            }
+            CharacterData data = CharacterCapability.getCharacterData(player);
+            return data != null && data.isCharacterCreated() && data.getCharacterClass() == CharacterClass.BARD;
+        }
+        return false;
+    }
+
     public static boolean hasSpellcastingFocus(Player player) {
-        if (isSpellcastingFocus(player.getMainHandItem()) || isSpellcastingFocus(player.getOffhandItem())) {
+        if (isSpellcastingFocusFor(player, player.getMainHandItem()) || isSpellcastingFocusFor(player, player.getOffhandItem())) {
             return true;
         }
         int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(player);
         if (activeLayout != 0) {
             ItemStack layout0Item = com.dndmod.dndmod.event.ModEvents.getNormalHotbarItem(player, player.getInventory().selected);
-            if (isSpellcastingFocus(layout0Item)) {
+            if (isSpellcastingFocusFor(player, layout0Item)) {
                 return true;
             }
         }

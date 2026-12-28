@@ -174,6 +174,8 @@ public enum ClassFeatureType {
     HYPNOTIC_GAZE("hypnotic_gaze", "Гипнотический взгляд"),
     INSTINCTIVE_CHARM("instinctive_charm", "Инстинктивное очарование"),
     SPLIT_ENCHANTMENT("split_enchantment", "Усиленное очарование"),
+    // Волшебник: Школа Ограждения
+    IMPROVED_ABJURATION("improved_abjuration", "Улучшенное ограждение"),
     // Волшебник: Школа Иллюзии
     IMPROVED_MINOR_ILLUSION("improved_minor_illusion", "Улучшенная малая иллюзия"),
     MALLEABLE_ILLUSIONS("malleable_illusions", "Пластичные иллюзии"),

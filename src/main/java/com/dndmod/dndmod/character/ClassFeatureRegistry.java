@@ -343,6 +343,8 @@ public class ClassFeatureRegistry {
                                 .add(new ClassFeature(2, ClassFeatureType.ARCANE_WARD, Collections.emptyList()));
                 abjurationSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
                                 .add(new ClassFeature(6, ClassFeatureType.PROJECTED_WARD, Collections.emptyList()));
+                abjurationSchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
+                                .add(new ClassFeature(10, ClassFeatureType.IMPROVED_ABJURATION, Collections.emptyList()));
                 SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_ABJURATION, abjurationSchoolMap);
 
                 // Особенности подкласса Волшебника "Школа Прорицания" (School of Divination)

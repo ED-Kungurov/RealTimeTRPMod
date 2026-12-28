@@ -569,6 +569,9 @@ public final class CombatLogFormatter {
         out = out.replace("Камень преобразования создан (", "Transmuter's Stone created (");
         out = out.replace("Перевёртыш: Превращение применено на себя без траты ячейки (1/отдых).", "Shapechanger: Polymorph cast on self without expending a spell slot (1/rest).");
         out = out.replace(" добровольно превратился в овцу!", " willingly polymorphed into a sheep!");
+        out = out.replace("проверка рассеивания (", "dispel check (");
+        out = out.replace("(Улучшенное ограждение)", "(Improved Abjuration)");
+        out = out.replace(" Улучшенное ограждение)", " Improved Abjuration)");
         out = out.replace("Бонус инструмента:", "Tool Bonus:");
         out = out.replace("Зельеварка:", "Brewing Stand:");
         out = out.replace("Стол зачарований:", "Enchanting Table:");

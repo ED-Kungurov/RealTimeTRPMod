@@ -909,6 +909,29 @@ public final class WizardSchoolMechanicsManager {
     }
 
     // =========================================================================
+    // 7. УЛУЧШЕННОЕ ОГРАЖДЕНИЕ (Школа Ограждения, 10 ур.)
+    // =========================================================================
+
+    /**
+     * Возвращает бонус мастерства для проверок характеристик, выполняемых как часть наложения
+     * заклинания школы Ограждения (например, Рассеивание магии). Не применяется к спасброскам и броскам атаки.
+     */
+    public static int getImprovedAbjurationBonus(CharacterData casterData,
+                                                 com.dndmod.dndmod.spell.Spell spell,
+                                                 boolean alreadyHasProficiency) {
+        if (casterData == null || spell == null || alreadyHasProficiency) {
+            return 0;
+        }
+        if (spell.getSchool() != com.dndmod.dndmod.spell.MagicSchool.ABJURATION) {
+            return 0;
+        }
+        if (!casterData.hasFeature(ClassFeatureType.IMPROVED_ABJURATION)) {
+            return 0;
+        }
+        return casterData.getProficiencyBonus();
+    }
+
+    // =========================================================================
     // Списки иммунитетов до долгого отдыха
     // =========================================================================
 

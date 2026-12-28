@@ -88,6 +88,22 @@ public class WorldCharacterRulesData extends SavedData {
     }
 
     /**
+     * Разблокирует выбор способа генерации характеристик (квота / кубы) для хоста/OP,
+     * например при пересоздании персонажа через /dnd recreate.
+     */
+    public boolean unlockModeForHost(ServerPlayer actor) {
+        if (!isHostOrOp(actor)) {
+            return false;
+        }
+        if (generationMode != MODE_UNSET) {
+            generationMode = MODE_UNSET;
+            setDirty();
+        }
+        syncToAll(actor.getServer());
+        return true;
+    }
+
+    /**
      * Возвращает уже сохранённый пул 6 бросков игрока или генерирует новый (4к6 с отбрасыванием наименьшего × 6).
      * Хранение на сервере предотвращает переброс перезаходом или повторным открытием экрана.
      */

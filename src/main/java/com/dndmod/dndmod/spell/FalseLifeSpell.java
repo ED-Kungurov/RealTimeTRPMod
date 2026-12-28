@@ -91,7 +91,7 @@ public class FalseLifeSpell extends Spell {
                 return false;
             }
             ItemStack mainHand = player.getMainHandItem();
-            if (!mainHand.isEmpty() && !isSpellcastingFocus(mainHand) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get())) {
+            if (!mainHand.isEmpty() && !isSpellcastingFocusFor(player, mainHand) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get())) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.dndmod.somatic_hand_busy"), true);
                 return false;
             }
