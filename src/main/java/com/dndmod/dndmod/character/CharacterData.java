@@ -455,6 +455,15 @@ public class CharacterData {
             hasDisadv = true;
         }
 
+        if (player.hasEffect(com.dndmod.dndmod.effect.ModEffects.FRIGHTENED)
+                && com.dndmod.dndmod.event.ConditionHandler.isFearSourceActiveFor(player)) {
+            hasDisadv = true;
+        }
+
+        if (skill == Skill.PERCEPTION && RacialTraitsHelper.isDrowAffectedBySunlight(player, null)) {
+            hasDisadv = true;
+        }
+
         com.dndmod.dndmod.weapon.RollType rollType = (hasAdv && hasDisadv)
                 ? com.dndmod.dndmod.weapon.RollType.NORMAL
                 : (hasAdv ? com.dndmod.dndmod.weapon.RollType.ADVANTAGE

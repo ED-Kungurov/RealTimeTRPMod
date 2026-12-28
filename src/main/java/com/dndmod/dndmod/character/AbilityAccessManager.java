@@ -327,10 +327,16 @@ public class AbilityAccessManager {
         }
 
         if (!allowedByClass) {
+            if (RacialTraitsHelper.isRacialInnateSpell(subrace, level, abilityId)) {
+                return true;
+            }
             return false;
         }
 
         // 5. Проверка изученности (Known Spells / Known Cantrips)
+        if (RacialTraitsHelper.isRacialInnateSpell(subrace, level, abilityId)) {
+            return true;
+        }
         boolean isAbilityGroup = spell instanceof com.dndmod.dndmod.spell.FeatureSpell;
         if (SpellSelectionRules.isCantrip(spell)) {
             if ("light".equals(spell.getId()) && cls == CharacterClass.CLERIC && SubclassIdentifiers.LIGHT_DOMAIN.equals(subclass)) {
@@ -419,6 +425,11 @@ public class AbilityAccessManager {
         if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddSpell
                 && (ddSpell.isFeatureLike() || ddSpell.isAutoKnown())) {
             return ddSpell.isEligibleFor(cls, subclass, level, race, subrace, subclassOption, dragonAncestry, eldritchInvocations);
+        }
+
+        // Врождённые заклинания расы/подрасы (Дьявольское наследие, Магия дроу)
+        if (RacialTraitsHelper.isRacialInnateSpell(subrace, level, abilityId)) {
+            return true;
         }
 
         // Для обычных заклинаний и заговоров проверяем, что они изучены и квота > 0 (или -1 для подготавливающих классов)

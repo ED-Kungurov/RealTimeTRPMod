@@ -120,6 +120,14 @@
             "slots": {},
             "children": [],
             "elseChildren": []
+          },
+          {
+            "uid": "blight_sight",
+            "type": "TAG_REQUIRES_SIGHT",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
           }
         ],
         "elseChildren": []
@@ -252,5 +260,6 @@
         340
       ]
     }
-  }
+  },
+  "requiresSight": true
 }

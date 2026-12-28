@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "faerie_fire",
+  "nameRu": "Огонь фей",
+  "nameEn": "Faerie Fire",
+  "descriptionRu": "Куб с ребром 10 блоков подсвечивает существ. При провале спасброска Ловкости цели теряют невидимость, не могут стать невидимыми и атаки по ним совершаются с преимуществом (концентрация до 1 мин.).",
+  "descriptionEn": "A 10-block cube outlines creatures in light. On a failed Dexterity save, targets lose invisibility, cannot benefit from it, and attacks against them have advantage (concentration up to 1 min.).",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 60,
+  "allowedClasses": [
+    "bard",
+    "druid"
+  ],
+  "allowedSubclasses": [
+    "light_domain",
+    "archfey_patron"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 60.0,
+    "aoeShape": "CUBE",
+    "aoeSizeFeet": 30.0,
+    "maxTargets": 32,
+    "includeCaster": false,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "NONE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:glow",
+    "particleCount": 36,
+    "spread": 2.0,
+    "speed": 0.05,
+    "castSound": "minecraft:entity.evoker.cast_spell"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "ff_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "ff_lvl_1",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_ct_1",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_sch_1",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_v_1",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_conc_1",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_cls_b",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_cls_d",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_sub_l",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "light_domain"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_sub_a",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "archfey_patron"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "ff_save_1",
+        "type": "CHECK_SAVING_THROW",
+        "params": {
+          "saveStat": "DEXTERITY",
+          "onSuccess": "NONE"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "ff_tgt_1",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_POINT",
+              "rangeFeet": "60",
+              "aoeShape": "CUBE",
+              "aoeSizeFeet": "30",
+              "maxTargets": "32",
+              "includeCaster": "false",
+              "targetFilter": "ALL"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ff_eff_1",
+            "type": "EFF_APPLY_STATUS",
+            "params": {
+              "effectId": "dndmod:faerie_fire",
+              "seconds": "60",
+              "amplifier": "0",
+              "showIcon": "true",
+              "saveEndOfTurn": "NONE",
+              "breakOnDamage": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "ff_eff_tgt_1",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "visual": [],
+    "audio": []
+  }
+}

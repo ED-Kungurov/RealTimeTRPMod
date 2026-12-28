@@ -493,9 +493,28 @@ public final class ScriptExecutionEngine {
         int dc = !dcExpr.isBlank() ? evalInt(ctx, block, "dcExpr", defaultDc) : defaultDc;
         AbilityType saveStat = DataDrivenSpell.parseAbilityPublic(block.getStr("saveStat", "DEXTERITY"));
         boolean forceDisadv = block.getBool("disadvUndeadFiend", false) && AbjureEnemySpell.isFiendOrUndead(target);
-        SpellCombatHelper.SavingThrowOutcome saveOutcome = SpellCombatHelper.performSavingThrow(
-                ctx.caster, target, saveStat, ctx.spell.getPrimaryDamageType(), dc, forceDisadv, ctx.spell.getName()
-        );
+        boolean saveVsFrightened = false;
+        boolean saveVsCharmed = false;
+        if (block.children != null) {
+            for (ScriptBlock child : block.children) {
+                if (child != null && ScriptBlock.EFF_APPLY_STATUS.equalsIgnoreCase(child.type)) {
+                    String eff = child.getStr("effectId", "").trim();
+                    if ("dndmod:frightened".equalsIgnoreCase(eff)) saveVsFrightened = true;
+                    if ("dndmod:charmed".equalsIgnoreCase(eff)) saveVsCharmed = true;
+                }
+            }
+        }
+        SpellCombatHelper.SavingThrowOutcome saveOutcome;
+        if (saveVsFrightened) target.getPersistentData().putBoolean("DndSaveVsFrightened", true);
+        if (saveVsCharmed) target.getPersistentData().putBoolean("DndSaveVsCharmed", true);
+        try {
+            saveOutcome = SpellCombatHelper.performSavingThrow(
+                    ctx.caster, target, saveStat, ctx.spell.getPrimaryDamageType(), dc, forceDisadv, ctx.spell.getName()
+            );
+        } finally {
+            if (saveVsFrightened) target.getPersistentData().remove("DndSaveVsFrightened");
+            if (saveVsCharmed) target.getPersistentData().remove("DndSaveVsCharmed");
+        }
         ctx.eventTarget = target;
         ctx.eventCritical = false;
         ctx.castPoint = target.position();
@@ -650,7 +669,9 @@ public final class ScriptExecutionEngine {
 
                 for (LivingEntity target : targets) {
                     target.addEffect(new MobEffectInstance(holder.get(), ticks, amp, false, true, showIcon));
-                    if (saveEndStat != null || breakOnDamage) {
+                    // БАГФИКС: Статусные эффекты концентрационных заклинаний (например, Огонь фей) не снимались при потере концентрации.
+                    // ПРИЧИНА: registerTrackedStatus вызывался только при saveEndStat != null || breakOnDamage без учёта isRequiresConcentration().
+                    if (saveEndStat != null || breakOnDamage || ctx.spell.isRequiresConcentration()) {
                         CustomSpellRuntimeManager.registerTrackedStatus(
                                 ctx.caster, target, ctx.spell.getId(), rl,
                                 saveEndStat, saveDc, breakOnDamage, ctx.spell.isRequiresConcentration(), ticks

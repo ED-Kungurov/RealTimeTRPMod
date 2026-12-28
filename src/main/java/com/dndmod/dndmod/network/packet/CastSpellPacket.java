@@ -105,9 +105,8 @@ public record CastSpellPacket(
     public static void handle(CastSpellPacket packet, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (context.player() instanceof ServerPlayer player) {
-                if (player.hasEffect(com.dndmod.dndmod.effect.ModEffects.FRIGHTENED)) {
-                    return;
-                }
+                // БАГФИКС: Состояние «Испуган» полностью блокировало применение заклинаний игроком.
+                // ПРИЧИНА: По правилам PHB 5e испуганное существо может атаковать и колдовать, но с помехой на броски атаки и проверки характеристик.
                 if (com.dndmod.dndmod.effect.ModEffects.isIncapacitated(player)) {
                     player.displayClientMessage(Component.translatable("message.dndmod.verbal_restricted_generic"), true);
                     return;
@@ -133,6 +132,11 @@ public record CastSpellPacket(
                 boolean isCreative = player.isCreative();
 
                 if (!isCreative && !com.dndmod.dndmod.character.AbilityAccessManager.isAbilityKnown(data, spell.getId())) {
+                    return;
+                }
+
+                if (spell.isRequiresSight() && !com.dndmod.dndmod.effect.ModEffects.canSee(player)) {
+                    player.displayClientMessage(Component.translatable("message.dndmod.cannot_see_target"), true);
                     return;
                 }
 
@@ -326,9 +330,19 @@ public record CastSpellPacket(
                 }
 
                 // Validate ritual casting and slot availability
+                boolean isRacialInnate = com.dndmod.dndmod.character.RacialTraitsHelper.isRacialInnateSpell(
+                        data.getCharacterSubrace(), data.getLevel(), spell.getId());
+                String racialUsedKey = isRacialInnate
+                        ? com.dndmod.dndmod.character.RacialTraitsHelper.getRacialInnateUsedKey(data.getCharacterSubrace(), spell.getId())
+                        : "";
+                boolean racialFreeAvailable = isRacialInnate
+                        && (racialUsedKey.isEmpty() || !player.getPersistentData().getBoolean(racialUsedKey));
                 boolean isRitual = spell.isRitual();
                 boolean useSlot = spell.getLevel() > 0 && !isManeuverSpell && !isBardicInspiration && !isChannelDivinitySpell && !"arcane_recovery".equals(spell.getId()) && !"slot_to_sorcery_points".equals(spell.getId()) && !"sorcery_points_to_slot".equals(spell.getId())
                         && !(spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddF && ddF.isFeatureLike());
+                if (racialFreeAvailable) {
+                    useSlot = false;
+                }
                 if (spell.getId().equals("hunters_mark") && player.getPersistentData().getBoolean("HuntersMarkCanRecast")) {
                     useSlot = false;
                 }
@@ -371,6 +385,13 @@ public record CastSpellPacket(
                 }
 
                 int neededLevel = packet.castLevel() > 0 ? packet.castLevel() : spell.getLevel();
+                if (racialFreeAvailable) {
+                    int innateLevel = com.dndmod.dndmod.character.RacialTraitsHelper.getRacialInnateCastLevel(
+                            data.getCharacterSubrace(), spell.getId());
+                    if (innateLevel > neededLevel) {
+                        neededLevel = innateLevel;
+                    }
+                }
             if (spell.getId().equals("heat_metal") && "heat_metal".equals(player.getPersistentData().getString("ActiveConcentrationSpell")) && !player.isShiftKeyDown()) {
                 neededLevel = player.getPersistentData().getInt("HeatMetalLevel");
                 if (neededLevel <= 0) neededLevel = 2;
@@ -399,7 +420,10 @@ public record CastSpellPacket(
                     }
                     currentSlotsBeforeCast = data.getCurrentSpellSlots(neededLevel);
                     if (!isCreative && currentSlotsBeforeCast <= 0) {
-                        player.displayClientMessage(Component.translatable("message.dndmod.no_spell_slots"), true);
+                        player.displayClientMessage(Component.translatable(
+                                isRacialInnate && !racialUsedKey.isEmpty()
+                                        ? "message.dndmod.racial_spell_used"
+                                        : "message.dndmod.no_spell_slots"), true);
                         return;
                     }
                 }
@@ -541,6 +565,9 @@ public record CastSpellPacket(
 
                 // --- ALL VALIDATIONS PASSED: NOW CONSUME RESOURCES ---
                 boolean characterSynced = false;
+                if (racialFreeAvailable && !isCreative && !racialUsedKey.isEmpty()) {
+                    player.getPersistentData().putBoolean(racialUsedKey, true);
+                }
                 if ("arcane_recovery".equals(spell.getId()) && !isCreative) {
                     data.setClassResourceCharges(data.getClassResourceCharges() - packet.castLevel());
                     characterSynced = true;

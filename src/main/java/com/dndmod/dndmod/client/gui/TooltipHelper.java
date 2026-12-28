@@ -375,13 +375,14 @@ public class TooltipHelper {
         }
 
         // Try to match racial features
-        String[] racialIds = {"darkvision", "superior_darkvision", "sunlight_sensitivity", "drow_magic", "drow_weapon_training", "speak_with_small_beasts", "natural_illusionist", "gnome_cunning", "tinker", "dwarven_resilience", "dwarven_armor_training", "dwarven_toughness", "dragon_breath", "elemental_resistance", "relentless_endurance", "savage_attacks", "menacing", "lucky", "brave", "halfling_nimbleness", "stout_resilience", "naturally_stealthy", "fey_ancestry", "skill_versatility", "infernal_legacy", "hellish_resistance", "cantrip", "elf_weapon_training", "fleet_of_foot", "mask_of_the_wild", "no_additional_features"};
+        String[] racialIds = {"darkvision", "keen_senses", "superior_darkvision", "sunlight_sensitivity", "drow_magic", "drow_weapon_training", "speak_with_small_beasts", "natural_illusionist", "gnome_cunning", "tinker", "dwarven_resilience", "dwarven_armor_training", "dwarven_toughness", "dragon_breath", "elemental_resistance", "relentless_endurance", "savage_attacks", "menacing", "lucky", "brave", "halfling_nimbleness", "stout_resilience", "naturally_stealthy", "fey_ancestry", "skill_versatility", "infernal_legacy", "hellish_resistance", "cantrip", "elf_weapon_training", "fleet_of_foot", "mask_of_the_wild", "no_additional_features"};
         for (String rid : racialIds) {
             String ruName = switch (rid) {
                 case "darkvision" -> "Тёмное зрение";
+                case "keen_senses" -> "Обострённые чувства";
                 case "superior_darkvision" -> "Превосходное тёмное зрение";
-                case "sunlight_sensitivity" -> "Чувствительность к солнцу (будет скоро)";
-                case "drow_magic" -> "Магия дроу (будет скоро)";
+                case "sunlight_sensitivity" -> "Чувствительность к солнцу";
+                case "drow_magic" -> "Магия дроу";
                 case "drow_weapon_training" -> "Владение оружием дроу";
                 case "speak_with_small_beasts" -> "Общение с маленькими зверями";
                 case "natural_illusionist" -> "Природная иллюзия (будет скоро)";
@@ -394,20 +395,20 @@ public class TooltipHelper {
                 case "elemental_resistance" -> "Сопротивление стихии";
                 case "relentless_endurance" -> "Непоколебимая стойкость";
                 case "savage_attacks" -> "Яростные атаки";
-                case "menacing" -> "Угрожающий вид (будет скоро)";
+                case "menacing" -> "Угрожающий вид";
                 case "lucky" -> "Везучий";
-                case "brave" -> "Храбрый (будет скоро)";
-                case "halfling_nimbleness" -> "Проворство полуросликов (будет скоро)";
+                case "brave" -> "Храбрый";
+                case "halfling_nimbleness" -> "Проворство полуросликов";
                 case "stout_resilience" -> "Устойчивость коренастых";
-                case "naturally_stealthy" -> "Естественная скрытность (будет скоро)";
-                case "fey_ancestry" -> "Наследие фей (будет скоро)";
+                case "naturally_stealthy" -> "Естественная скрытность";
+                case "fey_ancestry" -> "Наследие фей";
                 case "skill_versatility" -> "Универсальность навыков";
-                case "infernal_legacy" -> "Инфернальное наследие (будет скоро)";
+                case "infernal_legacy" -> "Инфернальное наследие";
                 case "hellish_resistance" -> "Адское сопротивление";
                 case "cantrip" -> "Фокус";
                 case "elf_weapon_training" -> "Эльфийское оружие";
                 case "fleet_of_foot" -> "Быстроногий (+17% скорости)";
-                case "mask_of_the_wild" -> "Маскировка в дикой природе (будет скоро)";
+                case "mask_of_the_wild" -> "Маскировка в дикой природе";
                 case "no_additional_features" -> "Дополнительных особенностей нет";
                 default -> "";
             };

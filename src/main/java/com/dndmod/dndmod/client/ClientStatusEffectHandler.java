@@ -107,6 +107,7 @@ public class ClientStatusEffectHandler {
         ClientHudRenderer.clearLiveTargetHp();
         ClientInputHandler.resetCrownOfMadnessState();
         ClientInputHandler.resetConditionInputState();
+        ClientInputHandler.resetFearState();
         ClientDarkvisionController.reset();
     }
 

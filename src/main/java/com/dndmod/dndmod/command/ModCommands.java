@@ -73,6 +73,7 @@ public class ModCommands {
                                     rootTag.putInt("DndLayout2Cooldown", 0);
                                     rootTag.putInt("DndReactionCooldown", 0);
                                     com.dndmod.dndmod.event.ExhaustionManager.resetTracking(player);
+                                    com.dndmod.dndmod.character.RacialTraitsHelper.clearRacialInnateCooldowns(player);
 
                                     com.dndmod.dndmod.world.WorldCharacterRulesData.get(player.getServer())
                                             .clearPendingRolls(player.getUUID());

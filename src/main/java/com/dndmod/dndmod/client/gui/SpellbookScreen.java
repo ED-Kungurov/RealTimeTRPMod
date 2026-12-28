@@ -237,7 +237,8 @@ public class SpellbookScreen extends Screen {
 
                 if (spell.getLevel() > 0 && !isCreative && cls != null) {
                     boolean bypassSlotCheck = (spell.getId().equals("false_life") && cls == CharacterClass.WARLOCK && ClientCharacterData.eldritchInvocations.contains("fiendish_vigor"))
-                            || (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddF && ddF.isFeatureLike());
+                            || (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddF && ddF.isFeatureLike())
+                            || com.dndmod.dndmod.character.RacialTraitsHelper.isRacialInnateSpell(ClientCharacterData.characterSubrace, ClientCharacterData.level, spell.getId());
                     if (!bypassSlotCheck && ClientCharacterData.getMaxSpellSlots(spell.getLevel()) <= 0) {
                         continue;
                     }

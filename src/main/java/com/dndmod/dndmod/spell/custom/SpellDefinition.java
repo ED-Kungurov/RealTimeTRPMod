@@ -95,6 +95,7 @@ public class SpellDefinition {
     public int emeraldCost = 0;
     public boolean concentration = false;
     public boolean ritual = false;
+    public boolean requiresSight = false;
     public int durationSeconds = 0;
 
     public List<String> allowedClasses = new ArrayList<>();

@@ -54,6 +54,42 @@ public class FrightenedEffect extends MobEffect {
             }
         }
 
+        if (living instanceof net.minecraft.server.level.ServerPlayer sp) {
+            if (source == null || !source.isAlive() || source.level() != sp.level()) {
+                if (sourceUuid != null) {
+                    sp.removeEffect(ModEffects.FRIGHTENED);
+                    sp.getPersistentData().remove("FrightenedSource");
+                    sp.getPersistentData().remove("FrightenedOutOfSightTicks");
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                            new com.dndmod.dndmod.network.packet.SyncFearSourcePacket(-1, 0, 0, 0, false));
+                }
+                return true;
+            }
+            // Если источник страха далеко (> 36 блоков) и вне прямой видимости 3 сек. (60 тиков) — страх спадает.
+            double distSqr = sp.distanceToSqr(source);
+            boolean outOfSightFar = distSqr > (36.0 * 36.0) && !sp.hasLineOfSight(source);
+            if (outOfSightFar) {
+                int ticksOut = sp.getPersistentData().getInt("FrightenedOutOfSightTicks") + 1;
+                if (ticksOut >= 60) {
+                    sp.removeEffect(ModEffects.FRIGHTENED);
+                    sp.getPersistentData().remove("FrightenedSource");
+                    sp.getPersistentData().remove("FrightenedOutOfSightTicks");
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                            new com.dndmod.dndmod.network.packet.SyncFearSourcePacket(-1, 0, 0, 0, false));
+                    return true;
+                }
+                sp.getPersistentData().putInt("FrightenedOutOfSightTicks", ticksOut);
+            } else {
+                sp.getPersistentData().remove("FrightenedOutOfSightTicks");
+            }
+            if (sp.tickCount % 5 == 0) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                        new com.dndmod.dndmod.network.packet.SyncFearSourcePacket(
+                                source.getId(), source.getX(), source.getEyeY(), source.getZ(), true));
+            }
+            return true;
+        }
+
         if (living instanceof Mob mob) {
             mob.setTarget(null);
             long gameTime = mob.level().getGameTime();

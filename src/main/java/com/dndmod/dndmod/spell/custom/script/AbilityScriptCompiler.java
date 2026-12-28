@@ -31,6 +31,7 @@ public final class AbilityScriptCompiler {
             def.material = false;
             def.concentration = false;
             def.ritual = false;
+            def.requiresSight = false;
             def.autoKnown = false;
             def.optionalMaterials.clear();
             def.consumedMaterials.clear();
@@ -84,6 +85,7 @@ public final class AbilityScriptCompiler {
                     case ScriptBlock.TAG_SOMATIC -> def.somatic = true;
                     case ScriptBlock.TAG_CONCENTRATION -> def.concentration = true;
                     case ScriptBlock.TAG_RITUAL -> def.ritual = true;
+                    case ScriptBlock.TAG_REQUIRES_SIGHT -> def.requiresSight = true;
                     case ScriptBlock.TAG_SCHOOL -> {
                         String sch = child.getStr("school", def.school).trim();
                         if (!sch.isEmpty()) def.school = sch.toUpperCase(Locale.ROOT);

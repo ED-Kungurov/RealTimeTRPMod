@@ -73,7 +73,36 @@ public class AbilityScores {
     }
 
     public AbilityType getChosenBonusType() {
-        return chosenBonusAbility.isEmpty() ? null : AbilityType.fromId(chosenBonusAbility);
+        java.util.Set<AbilityType> set = getChosenBonusTypes();
+        return set.isEmpty() ? null : set.iterator().next();
+    }
+
+    public java.util.Set<AbilityType> getChosenBonusTypes() {
+        java.util.Set<AbilityType> out = new java.util.LinkedHashSet<>();
+        if (chosenBonusAbility == null || chosenBonusAbility.isEmpty()) {
+            return out;
+        }
+        for (String part : chosenBonusAbility.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                out.add(AbilityType.fromId(trimmed));
+            }
+        }
+        return out;
+    }
+
+    public void setChosenBonusTypes(java.util.Collection<AbilityType> types) {
+        if (types == null || types.isEmpty()) {
+            this.chosenBonusAbility = "";
+            return;
+        }
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        for (AbilityType t : types) {
+            if (t != null) {
+                ids.add(t.getId());
+            }
+        }
+        this.chosenBonusAbility = String.join(",", ids);
     }
 
     // -------------------------------------------------------------------------
@@ -84,7 +113,7 @@ public class AbilityScores {
      * Итоговое значение характеристики = базовое + расовый бонус подрасы.
      */
     public int getFinalScore(AbilityType type, CharacterSubrace subrace) {
-        return getBase(type) + subrace.getTotalBonus(type, getChosenBonusType());
+        return getBase(type) + subrace.getTotalBonus(type, getChosenBonusTypes());
     }
 
     /**

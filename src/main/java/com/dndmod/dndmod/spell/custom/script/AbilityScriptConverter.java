@@ -124,6 +124,7 @@ public final class AbilityScriptConverter {
         if (def.somatic) components.addChild(ScriptBlock.of(ScriptBlock.TAG_SOMATIC));
         if (def.concentration) components.addChild(ScriptBlock.of(ScriptBlock.TAG_CONCENTRATION));
         if (def.ritual) components.addChild(ScriptBlock.of(ScriptBlock.TAG_RITUAL));
+        if (def.requiresSight) components.addChild(ScriptBlock.of(ScriptBlock.TAG_REQUIRES_SIGHT));
 
         if (def.optionalMaterials != null && !def.optionalMaterials.isEmpty()) {
             components.addChild(buildMaterialTag(ScriptBlock.TAG_MATERIAL_OPTIONAL, def.optionalMaterials));

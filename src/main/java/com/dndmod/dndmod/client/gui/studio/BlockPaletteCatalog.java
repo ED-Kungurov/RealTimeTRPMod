@@ -196,6 +196,8 @@ public final class BlockPaletteCatalog {
         st.add("dndmod:spider_climb");
         st.add("dndmod:water_walk");
         st.add("dndmod:gaseous_form");
+        st.add("dndmod:faerie_fire");
+        st.add("dndmod:sleep");
         st.addAll(SpellEditorPresets.MOB_EFFECT_PRESETS);
         STATUS_PRESETS = List.copyOf(st);
 
@@ -247,6 +249,7 @@ public final class BlockPaletteCatalog {
             ScriptBlock.TAG_SOMATIC,
             ScriptBlock.TAG_CONCENTRATION,
             ScriptBlock.TAG_RITUAL,
+            ScriptBlock.TAG_REQUIRES_SIGHT,
             ScriptBlock.TAG_MATERIAL_OPTIONAL,
             ScriptBlock.TAG_MATERIAL_CONSUMED,
             ScriptBlock.TAG_SCHOOL,
@@ -418,6 +421,7 @@ public final class BlockPaletteCatalog {
         reg(simplePill(ScriptBlock.TAG_SOMATIC, PaletteCategory.COMPONENTS, "gui.dndmod.studio.blk.tag_somatic"));
         reg(simplePill(ScriptBlock.TAG_CONCENTRATION, PaletteCategory.COMPONENTS, "gui.dndmod.studio.blk.tag_concentration"));
         reg(simplePill(ScriptBlock.TAG_RITUAL, PaletteCategory.COMPONENTS, "gui.dndmod.studio.blk.tag_ritual"));
+        reg(simplePill(ScriptBlock.TAG_REQUIRES_SIGHT, PaletteCategory.COMPONENTS, "gui.dndmod.studio.blk.tag_requires_sight"));
 
         // Материалы — C-блоковые контейнеры в стиле Components
         reg(new BlockMeta(ScriptBlock.TAG_MATERIAL_OPTIONAL, PaletteCategory.COMPONENTS, BlockShape.C_BLOCK,
@@ -1257,6 +1261,7 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_SOMATIC, "gui.dndmod.studio.blk.tag_somatic", "S");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_CONCENTRATION, "gui.dndmod.studio.blk.tag_concentration", "C");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_RITUAL, "gui.dndmod.studio.blk.tag_ritual", "R");
+        addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_REQUIRES_SIGHT, "gui.dndmod.studio.blk.tag_requires_sight", "eye");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_MATERIAL_OPTIONAL, "gui.dndmod.studio.blk.tag_material_optional", "M");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.TAG_MATERIAL_CONSUMED, "gui.dndmod.studio.blk.tag_material_consumed", "M*");
         addItem(PaletteCategory.COMPONENTS, ScriptBlock.RES_CHANNEL_DIVINITY, "gui.dndmod.studio.blk.res_channel_divinity", "CD");

@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "hellish_rebuke",
+  "nameRu": "Адское возмездие",
+  "nameEn": "Hellish Rebuke",
+  "descriptionRu": "Существо, которое вы видите в пределах дистанции, окружает адское пламя: спасбросок Ловкости (2к10 урона огнём при провале, половина при успехе; +1к10 за каждую ячейку выше 1-й).",
+  "descriptionEn": "A creature you can see within range is engulfed in hellish flames: Dexterity save (2d10 fire damage on failure, half on success; +1d10 per slot above 1st).",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": true,
+  "allowedClasses": [
+    "warlock"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 60.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [
+    {
+      "trigger": "ON_SAVE_FAIL",
+      "type": "DAMAGE",
+      "diceCount": 2,
+      "diceSides": 10,
+      "upcastDiceCount": 1,
+      "damageType": "FIRE"
+    }
+  ],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:flame",
+    "particleCount": 28,
+    "spread": 0.6,
+    "speed": 0.08,
+    "castSound": "minecraft:entity.blaze.shoot",
+    "impactSound": "minecraft:entity.generic.explode"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "hr_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "hr_lvl_1",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_ct_1",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_sch_1",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_v_1",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_s_1",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_eye_1",
+            "type": "TAG_REQUIRES_SIGHT",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_cls_wl",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "hr_save_1",
+        "type": "CHECK_SAVING_THROW",
+        "params": {
+          "saveStat": "DEXTERITY",
+          "onSuccess": "HALF_DAMAGE"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "hr_tgt_1",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SINGLE",
+              "rangeFeet": "60",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
+              "maxTargets": "1",
+              "targetFilter": "ENEMIES"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "hr_dmg_1",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "diceCount": "2",
+              "diceSides": "10",
+              "upcastDiceCount": "1",
+              "damageType": "FIRE"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "hr_dmg_tgt_1",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "60"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "visual": [],
+    "audio": []
+  }
+}

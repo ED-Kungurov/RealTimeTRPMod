@@ -94,7 +94,7 @@ public class CharacterCreationScreen extends Screen {
     private final java.util.List<RenderedWidget> skillWidgets = new java.util.ArrayList<>();
 
     private final int[] baseScores = new int[AbilityType.COUNT];
-    private AbilityType chosenBonusType = null;
+    private final java.util.LinkedHashSet<AbilityType> chosenBonusTypes = new java.util.LinkedHashSet<>();
     private int localPreviewGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA;
     private final int[] assignedPoolIdx = new int[]{-1, -1, -1, -1, -1, -1};
     private int selectedPoolIdx = -1;
@@ -435,9 +435,10 @@ public class CharacterCreationScreen extends Screen {
             this.addRenderableWidget(Button.builder(Component.literal(race.getDisplayName()), btn -> {
                 selectedRace = race;
                 selectedSubrace = CharacterSubrace.getDefaultFor(race);
-                chosenBonusType = null;
+                chosenBonusTypes.clear();
                 warningText = "";
                 selectedHalfElfSkills.clear();
+                selectedClassSkills.removeAll(selectedSubrace.getFixedRacialSkills());
                 buildWidgets();
             }).pos(bx, by).size(cardW, cardH).build());
         }
@@ -459,8 +460,10 @@ public class CharacterCreationScreen extends Screen {
 
             this.addRenderableWidget(Button.builder(Component.literal(sub.getDisplayName()), btn -> {
                 selectedSubrace = sub;
-                chosenBonusType = null;
+                chosenBonusTypes.clear();
                 warningText = "";
+                selectedClassSkills.removeAll(selectedSubrace.getFixedRacialSkills());
+                selectedHalfElfSkills.removeAll(selectedSubrace.getFixedRacialSkills());
                 buildWidgets();
             }).pos(bx, by).size(cardW, cardH).build());
         }
@@ -668,12 +671,15 @@ public class CharacterCreationScreen extends Screen {
                 Skill skill = classSkills.get(idx);
 
                 boolean isBgSkill = (skill == selectedBackground.getSkill1() || skill == selectedBackground.getSkill2());
+                boolean isRacialSkill = selectedSubrace.getFixedRacialSkills().contains(skill);
                 boolean isSelected = selectedClassSkills.contains(skill);
                 boolean isOtherSelected = selectedHalfElfSkills.contains(skill);
 
                 String label;
                 if (isBgSkill) {
                     label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.bg").getString();
+                } else if (isRacialSkill) {
+                    label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.race").getString();
                 } else if (isOtherSelected) {
                     label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.chosen").getString();
                 } else {
@@ -696,7 +702,7 @@ public class CharacterCreationScreen extends Screen {
                     buildWidgets();
                 }).pos(bx, 0).size(cardW, cardH).build();
 
-                btn.active = !isBgSkill && !isOtherSelected;
+                btn.active = !isBgSkill && !isRacialSkill && !isOtherSelected;
                 this.addWidget(btn);
                 skillWidgets.add(new RenderedWidget(btn, currentY));
             }
@@ -734,12 +740,15 @@ public class CharacterCreationScreen extends Screen {
                     Skill skill = combinedElf.get(idx);
 
                     boolean isBgSkill = (skill == selectedBackground.getSkill1() || skill == selectedBackground.getSkill2());
+                    boolean isRacialSkill = selectedSubrace.getFixedRacialSkills().contains(skill);
                     boolean isSelected = selectedHalfElfSkills.contains(skill);
                     boolean isOtherSelected = selectedClassSkills.contains(skill);
 
                     String label;
                     if (isBgSkill) {
                         label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.bg").getString();
+                    } else if (isRacialSkill) {
+                        label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.race").getString();
                     } else if (isOtherSelected) {
                         label = skill.getDisplayName() + Component.translatable("gui.dndmod.creation.tag.chosen").getString();
                     } else {
@@ -756,7 +765,7 @@ public class CharacterCreationScreen extends Screen {
                         buildWidgets();
                     }).pos(bx, 0).size(cardW, cardH).build();
 
-                    btn.active = !isBgSkill && !isOtherSelected;
+                    btn.active = !isBgSkill && !isRacialSkill && !isOtherSelected;
                     this.addWidget(btn);
                     skillWidgets.add(new RenderedWidget(btn, currentY));
                 }
@@ -924,11 +933,15 @@ public class CharacterCreationScreen extends Screen {
                 }).pos(tableX + 128, ry).size(18, 16).build());
 
                 if (selectedSubrace.hasPlayerChoice() && selectedSubrace.canChoose(type)) {
-                    boolean chosen = (chosenBonusType == type);
+                    boolean chosen = chosenBonusTypes.contains(type);
                     this.addRenderableWidget(Button.builder(
                             Component.literal(chosen ? "\u25CF" : "\u25CB"),
                             btn -> {
-                                chosenBonusType = (chosenBonusType == type) ? null : type;
+                                if (chosenBonusTypes.contains(type)) {
+                                    chosenBonusTypes.remove(type);
+                                } else if (chosenBonusTypes.size() < selectedSubrace.getPlayerChoiceCount()) {
+                                    chosenBonusTypes.add(type);
+                                }
                                 warningText = "";
                                 buildWidgets();
                             }
@@ -1012,11 +1025,15 @@ public class CharacterCreationScreen extends Screen {
             }).pos(tableX + 94, ry).size(46, 16).build());
 
             if (selectedSubrace.hasPlayerChoice() && selectedSubrace.canChoose(type)) {
-                boolean chosen = (chosenBonusType == type);
+                boolean chosen = chosenBonusTypes.contains(type);
                 this.addRenderableWidget(Button.builder(
                         Component.literal(chosen ? "\u25CF" : "\u25CB"),
                         btn -> {
-                            chosenBonusType = (chosenBonusType == type) ? null : type;
+                            if (chosenBonusTypes.contains(type)) {
+                                chosenBonusTypes.remove(type);
+                            } else if (chosenBonusTypes.size() < selectedSubrace.getPlayerChoiceCount()) {
+                                chosenBonusTypes.add(type);
+                            }
                             warningText = "";
                             buildWidgets();
                         }
@@ -1097,7 +1114,7 @@ public class CharacterCreationScreen extends Screen {
                     return;
                 }
             }
-            if (selectedSubrace.hasPlayerChoice() && chosenBonusType == null) {
+            if (selectedSubrace.hasPlayerChoice() && chosenBonusTypes.size() < selectedSubrace.getPlayerChoiceCount()) {
                 warningText = Component.translatable("gui.dndmod.creation.warn.bonus_ability").getString();
                 return;
             }
@@ -1190,7 +1207,7 @@ private void confirm() {
 
         String name = net.minecraft.client.Minecraft.getInstance().player.getName().getString();
 
-        String chosenId = (chosenBonusType != null) ? chosenBonusType.getId() : "";
+        String chosenId = chosenBonusTypes.stream().map(AbilityType::getId).collect(java.util.stream.Collectors.joining(","));
         java.util.List<String> skillIds = new java.util.ArrayList<>();
         for (Skill s : selectedClassSkills) {
             skillIds.add(s.getId());
@@ -1688,7 +1705,7 @@ private void confirm() {
                 AbilityType type = AbilityType.values()[i];
                 int ry = tableY + i * rowH;
                 int base = baseScores[i];
-                int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusType);
+                int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusTypes);
                 int total = base + racialBonus;
 
                 drawStringShadowed(g, type.getDisplayName(), tableX, ry + 4, COL_LABEL);
@@ -1743,7 +1760,7 @@ private void confirm() {
             AbilityType type = AbilityType.values()[i];
             int ry = tableY + i * rowH;
             int assignedP = assignedPoolIdx[i];
-            int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusType);
+            int racialBonus = selectedSubrace.getTotalBonus(type, chosenBonusTypes);
 
             drawStringShadowed(g, type.getDisplayName(), tableX, ry + 4, COL_LABEL);
 
@@ -1898,6 +1915,7 @@ private void confirm() {
     public static String getLocalizedRacialFeatureName(String featRu) {
         String rid = switch (featRu) {
             case "Тёмное зрение" -> "darkvision";
+            case "Обострённые чувства" -> "keen_senses";
             case "Общение с маленькими зверями" -> "speak_with_small_beasts";
             case "Природная иллюзия (будет скоро)" -> "natural_illusionist";
             case "Гномья хитрость" -> "gnome_cunning";
@@ -1909,24 +1927,24 @@ private void confirm() {
             case "Сопротивление стихии" -> "elemental_resistance";
             case "Непоколебимая стойкость" -> "relentless_endurance";
             case "Яростные атаки" -> "savage_attacks";
-            case "Угрожающий вид (будет скоро)" -> "menacing";
+            case "Угрожающий вид" -> "menacing";
             case "Везучий" -> "lucky";
-            case "Храбрый (будет скоро)" -> "brave";
-            case "Проворство полуросликов (будет скоро)" -> "halfling_nimbleness";
+            case "Храбрый" -> "brave";
+            case "Проворство полуросликов" -> "halfling_nimbleness";
             case "Устойчивость коренастых" -> "stout_resilience";
-            case "Естественная скрытность (будет скоро)" -> "naturally_stealthy";
-            case "Наследие фей (будет скоро)" -> "fey_ancestry";
+            case "Естественная скрытность" -> "naturally_stealthy";
+            case "Наследие фей" -> "fey_ancestry";
             case "Универсальность навыков" -> "skill_versatility";
-            case "Инфернальное наследие (будет скоро)" -> "infernal_legacy";
+            case "Инфернальное наследие" -> "infernal_legacy";
             case "Адское сопротивление" -> "hellish_resistance";
             case "Фокус" -> "cantrip";
             case "Эльфийское оружие" -> "elf_weapon_training";
             case "Превосходное тёмное зрение" -> "superior_darkvision";
-            case "Чувствительность к солнцу (будет скоро)" -> "sunlight_sensitivity";
-            case "Магия дроу (будет скоро)" -> "drow_magic";
+            case "Чувствительность к солнцу" -> "sunlight_sensitivity";
+            case "Магия дроу" -> "drow_magic";
             case "Владение оружием дроу" -> "drow_weapon_training";
             case "Быстроногий (+17% скорости)" -> "fleet_of_foot";
-            case "Маскировка в дикой природе (будет скоро)" -> "mask_of_the_wild";
+            case "Маскировка в дикой природе" -> "mask_of_the_wild";
             case "Дополнительных особенностей нет" -> "no_additional_features";
             default -> null;
         };

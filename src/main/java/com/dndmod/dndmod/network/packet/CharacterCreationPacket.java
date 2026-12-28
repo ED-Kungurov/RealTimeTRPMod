@@ -162,15 +162,24 @@ public record CharacterCreationPacket(
                 }
             }
 
-            // Проверяем выбор бонуса
-            String chosenBonus = packet.chosenBonusAbility();
+            // Проверяем выбор бонуса (+1 к двум разным характеристикам кроме ХАР для Полуэльфа)
+            String chosenBonus = "";
             if (subrace.hasPlayerChoice()) {
-                AbilityType chosenType = AbilityType.fromId(chosenBonus);
-                if (chosenType != null && !subrace.canChoose(chosenType)) {
-                    chosenBonus = "";
+                int maxChoices = subrace.getPlayerChoiceCount();
+                java.util.Set<String> validIds = new java.util.LinkedHashSet<>();
+                String rawChosen = packet.chosenBonusAbility();
+                if (rawChosen != null && !rawChosen.isEmpty()) {
+                    for (String part : rawChosen.split(",")) {
+                        if (validIds.size() >= maxChoices) break;
+                        String trimmed = part.trim();
+                        if (trimmed.isEmpty()) continue;
+                        AbilityType chosenType = AbilityType.fromId(trimmed);
+                        if (chosenType != null && subrace.canChoose(chosenType)) {
+                            validIds.add(chosenType.getId());
+                        }
+                    }
                 }
-            } else {
-                chosenBonus = "";
+                chosenBonus = String.join(",", validIds);
             }
 
             // --- Применяем ---
@@ -207,6 +216,7 @@ public record CharacterCreationPacket(
             data.getSkillProficiencies().clear();
             data.getSkillProficiencies().add(background.getSkill1());
             data.getSkillProficiencies().add(background.getSkill2());
+            data.getSkillProficiencies().addAll(subrace.getFixedRacialSkills());
             data.getSkillProficiencies().addAll(data.getCharacterClass().getSavingThrows());
             data.getSkillProficiencies().addAll(data.getCharacterClass().getFixedSkills());
             int maxSkillChoices = data.getCharacterClass().getSkillChoiceCount()
@@ -270,6 +280,7 @@ public record CharacterCreationPacket(
             data.getAsiHistory().clear();
             data.getRolledHpRolls().clear();
             data.restoreAllSpellSlots();
+            com.dndmod.dndmod.character.RacialTraitsHelper.clearRacialInnateCooldowns(player);
             com.dndmod.dndmod.event.ExhaustionManager.resetTracking(player);
             if (rules != null) {
                 rules.clearPendingRolls(player.getUUID());

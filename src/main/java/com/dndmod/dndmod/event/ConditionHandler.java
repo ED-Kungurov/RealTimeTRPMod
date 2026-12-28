@@ -176,18 +176,81 @@ public final class ConditionHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void onEffectAdded(MobEffectEvent.Added event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp) || sp.level().isClientSide()) {
-            return;
+    /**
+     * Проверяет, активен ли источник страха для существа (в радиусе 36 блоков или в прямой видимости).
+     * Если источник не указан, эффект считается активным на всё время действия.
+     */
+    public static boolean isFearSourceActiveFor(LivingEntity entity) {
+        if (entity == null || !entity.hasEffect(ModEffects.FRIGHTENED)) {
+            return false;
         }
+        CompoundTag nbt = entity.getPersistentData();
+        if (!nbt.hasUUID("FrightenedSource")) {
+            return true;
+        }
+        if (!(entity.level() instanceof ServerLevel sl)) {
+            return true;
+        }
+        net.minecraft.world.entity.Entity source = sl.getEntity(nbt.getUUID("FrightenedSource"));
+        if (source == null || !source.isAlive() || source.level() != entity.level()) {
+            return false;
+        }
+        return entity.distanceToSqr(source) <= (36.0 * 36.0) || entity.hasLineOfSight(source);
+    }
+
+    @SubscribeEvent
+    public static void onEffectApplicable(MobEffectEvent.Applicable event) {
         if (event.getEffectInstance() == null) {
             return;
         }
-        if (event.getEffectInstance().getEffect().is(ModEffects.PRONE)) {
-            ModEvents.unlockTutorial(sp, "prone", true);
-        } else if (event.getEffectInstance().getEffect().is(ModEffects.RESTRAINED)) {
-            ModEvents.unlockTutorial(sp, "restrained", true);
+        var effect = event.getEffectInstance().getEffect();
+        // Наследие фей (эльф / полуэльф): иммунитет к магическому усыплению (кровать работает как обычно).
+        if (effect.is(ModEffects.SLEEP)
+                && event.getEntity() instanceof net.minecraft.world.entity.player.Player player
+                && com.dndmod.dndmod.character.RacialTraitsHelper.hasFeyAncestry(player)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+            return;
+        }
+        // Огонь фей блокирует наложение невидимости.
+        if (effect.is(net.minecraft.world.effect.MobEffects.INVISIBILITY)
+                && event.getEntity().hasEffect(ModEffects.FAERIE_FIRE)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLivingDamageWakeSleep(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (event.getNewDamage() > 0.0F && !event.getEntity().level().isClientSide()
+                && event.getEntity().hasEffect(ModEffects.SLEEP)) {
+            event.getEntity().removeEffect(ModEffects.SLEEP);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEffectAdded(MobEffectEvent.Added event) {
+        if (event.getEntity().level().isClientSide() || event.getEffectInstance() == null) {
+            return;
+        }
+        LivingEntity living = event.getEntity();
+        if (event.getEffectInstance().getEffect().is(ModEffects.FAERIE_FIRE)) {
+            living.removeEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+            com.dndmod.dndmod.spell.SpellRegistry.breakInvisibilityForTarget(living);
+            int dur = event.getEffectInstance().getDuration();
+            living.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, dur, 0, false, false, false));
+        }
+        if (living instanceof ServerPlayer sp) {
+            if (event.getEffectInstance().getEffect().is(ModEffects.PRONE)) {
+                ModEvents.unlockTutorial(sp, "prone", true);
+            } else if (event.getEffectInstance().getEffect().is(ModEffects.RESTRAINED)) {
+                ModEvents.unlockTutorial(sp, "restrained", true);
+            } else if (event.getEffectInstance().getEffect().is(ModEffects.FRIGHTENED)
+                    && sp.getPersistentData().hasUUID("FrightenedSource")) {
+                net.minecraft.world.entity.Entity source = sp.serverLevel().getEntity(sp.getPersistentData().getUUID("FrightenedSource"));
+                if (source != null && source.isAlive()) {
+                    PacketDistributor.sendToPlayer(sp, new com.dndmod.dndmod.network.packet.SyncFearSourcePacket(
+                            source.getId(), source.getX(), source.getEyeY(), source.getZ(), true));
+                }
+            }
         }
     }
 
@@ -205,6 +268,12 @@ public final class ConditionHandler {
             }
         } else if (event.getEffect().is(ModEffects.PRONE)) {
             clearPronePose(living);
+        } else if (event.getEffect().is(ModEffects.FAERIE_FIRE)) {
+            living.removeEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+        } else if (event.getEffect().is(ModEffects.FRIGHTENED) && living instanceof ServerPlayer sp) {
+            sp.getPersistentData().remove("FrightenedSource");
+            sp.getPersistentData().remove("FrightenedOutOfSightTicks");
+            PacketDistributor.sendToPlayer(sp, new com.dndmod.dndmod.network.packet.SyncFearSourcePacket(-1, 0, 0, 0, false));
         }
     }
 
@@ -222,6 +291,12 @@ public final class ConditionHandler {
             }
         } else if (event.getEffectInstance().getEffect().is(ModEffects.PRONE)) {
             clearPronePose(living);
+        } else if (event.getEffectInstance().getEffect().is(ModEffects.FAERIE_FIRE)) {
+            living.removeEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+        } else if (event.getEffectInstance().getEffect().is(ModEffects.FRIGHTENED) && living instanceof ServerPlayer sp) {
+            sp.getPersistentData().remove("FrightenedSource");
+            sp.getPersistentData().remove("FrightenedOutOfSightTicks");
+            PacketDistributor.sendToPlayer(sp, new com.dndmod.dndmod.network.packet.SyncFearSourcePacket(-1, 0, 0, 0, false));
         }
     }
 

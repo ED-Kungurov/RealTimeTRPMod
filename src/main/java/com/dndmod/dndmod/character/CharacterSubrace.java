@@ -84,6 +84,7 @@ public enum CharacterSubrace {
     }
     public CharacterRace getParentRace() { return parentRace; }
     public boolean hasPlayerChoice() { return hasPlayerChoice; }
+    public int getPlayerChoiceCount() { return hasPlayerChoice ? 2 : 0; }
     public Set<AbilityType> getChoiceExclusions() { return choiceExclusions; }
 
     /**
@@ -98,11 +99,29 @@ public enum CharacterSubrace {
      * @param chosenAbility характеристика, выбранная игроком для +1 (только для Полуэльф)
      */
     public int getTotalBonus(AbilityType type, AbilityType chosenAbility) {
+        return getTotalBonus(type, chosenAbility != null ? java.util.List.of(chosenAbility) : java.util.List.of());
+    }
+
+    /**
+     * Полный расовый бонус с поддержкой выбора двух характеристик у Полуэльфа (+1 к двум разным, кроме ХАР).
+     */
+    public int getTotalBonus(AbilityType type, java.util.Collection<AbilityType> chosenAbilities) {
         int bonus = fixedBonuses[type.ordinal()];
-        if (hasPlayerChoice && chosenAbility == type) {
+        if (hasPlayerChoice && chosenAbilities != null && chosenAbilities.contains(type) && canChoose(type)) {
             bonus += 1;
         }
         return bonus;
+    }
+
+    /**
+     * Фиксированные владения навыками от расы/подрасы (не тратят классовые слоты навыков).
+     */
+    public Set<Skill> getFixedRacialSkills() {
+        return switch (this) {
+            case HALF_ORC_DEFAULT -> Set.of(Skill.INTIMIDATION);
+            case HIGH_ELF, WOOD_ELF, DROW -> Set.of(Skill.PERCEPTION);
+            default -> Set.of();
+        };
     }
 
     /**
@@ -176,28 +195,29 @@ public enum CharacterSubrace {
             case DRAGONBORN_DEFAULT:
                 return java.util.List.of("Оружие дыхания", "Сопротивление стихии");
             case HALF_ORC_DEFAULT:
-                return java.util.List.of("Тёмное зрение", "Непоколебимая стойкость", "Яростные атаки", "Угрожающий вид (будет скоро)");
+                return java.util.List.of("Тёмное зрение", "Непоколебимая стойкость", "Яростные атаки", "Угрожающий вид");
             case STOUT_HALFLING:
-                return java.util.List.of("Везучий", "Храбрый (будет скоро)", "Проворство полуросликов (будет скоро)", "Устойчивость коренастых");
+                return java.util.List.of("Везучий", "Храбрый", "Проворство полуросликов", "Устойчивость коренастых");
             case LIGHTFOOT_HALFLING:
-                return java.util.List.of("Везучий", "Храбрый (будет скоро)", "Проворство полуросликов (будет скоро)", "Естественная скрытность (будет скоро)");
+                return java.util.List.of("Везучий", "Храбрый", "Проворство полуросликов", "Естественная скрытность");
             case HALF_ELF_DEFAULT:
-                return java.util.List.of("Тёмное зрение", "Наследие фей (будет скоро)", "Универсальность навыков");
+                return java.util.List.of("Тёмное зрение", "Наследие фей", "Универсальность навыков");
             case TIEFLING_DEFAULT:
-                return java.util.List.of("Тёмное зрение", "Инфернальное наследие (будет скоро)", "Адское сопротивление");
+                return java.util.List.of("Тёмное зрение", "Инфернальное наследие", "Адское сопротивление");
             case HIGH_ELF:
                 // БАГФИКС: Устаревшие пометки «(будет скоро)» для уже реализованных Фокуса и Эльфийского оружия,
                 // а также отсутствие Эльфийского оружия в отображаемом списке Лесного эльфа.
                 // ПРИЧИНА: Список особенностей не обновили после реализации выбора заговора в CharacterCreationPacket и владений в WeaponRegistry.
-                return java.util.List.of("Тёмное зрение", "Наследие фей (будет скоро)", "Фокус", "Эльфийское оружие");
+                return java.util.List.of("Тёмное зрение", "Обострённые чувства", "Наследие фей", "Фокус", "Эльфийское оружие");
             case WOOD_ELF:
-                return java.util.List.of("Тёмное зрение", "Наследие фей (будет скоро)", "Быстроногий (+17% скорости)", "Эльфийское оружие", "Маскировка в дикой природе (будет скоро)");
+                return java.util.List.of("Тёмное зрение", "Обострённые чувства", "Наследие фей", "Быстроногий (+17% скорости)", "Эльфийское оружие", "Маскировка в дикой природе");
             case DROW:
                 return java.util.List.of(
                         "Превосходное тёмное зрение",
-                        "Наследие фей (будет скоро)",
-                        "Чувствительность к солнцу (будет скоро)",
-                        "Магия дроу (будет скоро)",
+                        "Обострённые чувства",
+                        "Наследие фей",
+                        "Чувствительность к солнцу",
+                        "Магия дроу",
                         "Владение оружием дроу"
                 );
             case HUMAN_DEFAULT:

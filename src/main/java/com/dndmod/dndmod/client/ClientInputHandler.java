@@ -99,6 +99,44 @@ public class ClientInputHandler {
     static boolean rightClickWasDown = false;
     private static int crownLockedTargetId = -1;
     private static boolean wasJumpKeyDown = false;
+    private static boolean fearActive = false;
+    private static int fearSourceId = -1;
+    private static double fearSourceX = 0.0;
+    private static double fearSourceY = 0.0;
+    private static double fearSourceZ = 0.0;
+
+    public static void updateFearSource(int sourceEntityId, double x, double y, double z, boolean active) {
+        fearActive = active;
+        fearSourceId = sourceEntityId;
+        fearSourceX = x;
+        fearSourceY = y;
+        fearSourceZ = z;
+    }
+
+    public static void resetFearState() {
+        fearActive = false;
+        fearSourceId = -1;
+        fearSourceX = 0.0;
+        fearSourceY = 0.0;
+        fearSourceZ = 0.0;
+    }
+
+    public static boolean isFearCameraActive(net.minecraft.world.entity.player.Player player) {
+        return fearActive && player != null && player.hasEffect(ModEffects.FRIGHTENED)
+                && !player.isCreative() && !player.isSpectator();
+    }
+
+    @javax.annotation.Nullable
+    public static net.minecraft.world.phys.Vec3 getFearSourcePos(net.minecraft.world.level.Level level) {
+        if (!fearActive) return null;
+        if (level != null && fearSourceId >= 0) {
+            Entity ent = level.getEntity(fearSourceId);
+            if (ent != null && ent.isAlive()) {
+                return ent.getEyePosition();
+            }
+        }
+        return new net.minecraft.world.phys.Vec3(fearSourceX, fearSourceY, fearSourceZ);
+    }
 
     public static void resetCrownOfMadnessState() {
         crownLockedTargetId = -1;
@@ -856,6 +894,50 @@ public class ClientInputHandler {
             input.forwardImpulse = 0.0f;
             input.jumping = false;
             input.shiftKeyDown = false;
+        }
+
+        if (isFearCameraActive(player)) {
+            net.minecraft.world.phys.Vec3 sourcePos = getFearSourcePos(player.level());
+            if (sourcePos != null) {
+                double dx = player.getX() - sourcePos.x;
+                double dz = player.getZ() - sourcePos.z;
+                double len = Math.sqrt(dx * dx + dz * dz);
+                if (len > 0.05) {
+                    double awayX = dx / len;
+                    double awayZ = dz / len;
+                    double yawRad = Math.toRadians(player.getYRot());
+                    double fwdX = -Math.sin(yawRad);
+                    double fwdZ = Math.cos(yawRad);
+                    double leftX = Math.cos(yawRad);
+                    double leftZ = Math.sin(yawRad);
+
+                    Input input = event.getInput();
+                    double moveX = fwdX * input.forwardImpulse + leftX * input.leftImpulse;
+                    double moveZ = fwdZ * input.forwardImpulse + leftZ * input.leftImpulse;
+                    // Убираем любую составляющую движения в сторону источника страха.
+                    double alongAway = moveX * awayX + moveZ * awayZ;
+                    if (alongAway < 0.0) {
+                        moveX -= alongAway * awayX;
+                        moveZ -= alongAway * awayZ;
+                    }
+                    // Принудительное бегство от источника страха с сохранением возможности обходить препятствия.
+                    moveX += awayX;
+                    moveZ += awayZ;
+                    double moveLen = Math.sqrt(moveX * moveX + moveZ * moveZ);
+                    if (moveLen > 1.0) {
+                        moveX /= moveLen;
+                        moveZ /= moveLen;
+                    }
+                    float newFwd = (float) net.minecraft.util.Mth.clamp(moveX * fwdX + moveZ * fwdZ, -1.0, 1.0);
+                    float newLeft = (float) net.minecraft.util.Mth.clamp(moveX * leftX + moveZ * leftZ, -1.0, 1.0);
+                    input.forwardImpulse = newFwd;
+                    input.leftImpulse = newLeft;
+                    input.up = newFwd > 0.1f;
+                    input.down = newFwd < -0.1f;
+                    input.left = newLeft > 0.1f;
+                    input.right = newLeft < -0.1f;
+                }
+            }
         }
 
         if (player.getPersistentData().getInt("CrownOfMadnessTicks") > 0) {

@@ -383,6 +383,9 @@ public class SpellTooltipHandler {
         if (spell.isRitual()) {
             tooltip.add(Component.translatable("tooltip.dndmod.ritual").withStyle(ChatFormatting.GREEN));
         }
+        if (spell.isRequiresSight()) {
+            tooltip.add(Component.translatable("tooltip.dndmod.requires_sight").withStyle(ChatFormatting.GRAY));
+        }
 
         // Дальность и область (строго из единой геометрии)
         double rangeFeet = spell.getRangeFeet();

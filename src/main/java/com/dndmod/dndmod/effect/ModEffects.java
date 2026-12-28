@@ -59,6 +59,15 @@ public class ModEffects {
     public static final DeferredHolder<MobEffect, MobEffect> INCAPACITATED = MOB_EFFECTS.register("incapacitated",
             () -> new SimpleConditionEffect(MobEffectCategory.HARMFUL, 0x7A6F7D));
 
+    public static final DeferredHolder<MobEffect, MobEffect> FAERIE_FIRE = MOB_EFFECTS.register("faerie_fire",
+            () -> new SimpleConditionEffect(MobEffectCategory.HARMFUL, 0xB86BFF));
+
+    public static final DeferredHolder<MobEffect, MobEffect> SLEEP = MOB_EFFECTS.register("sleep",
+            () -> new SimpleConditionEffect(MobEffectCategory.HARMFUL, 0x4A558A)
+                    .addAttributeModifier(Attributes.MOVEMENT_SPEED,
+                            ResourceLocation.fromNamespaceAndPath(DnDMod.MOD_ID, "effect.sleep_speed"),
+                            -1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     public static final net.minecraft.tags.TagKey<net.minecraft.sounds.SoundEvent> VOCAL_SOUNDS = net.minecraft.tags.TagKey
             .create(net.minecraft.core.registries.Registries.SOUND_EVENT,
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dndmod", "vocal"));
@@ -85,12 +94,13 @@ public class ModEffects {
                 || entity.hasEffect(PETRIFIED)
                 || entity.hasEffect(STUNNED)
                 || entity.hasEffect(UNCONSCIOUS)
+                || entity.hasEffect(SLEEP)
                 || entity.hasEffect(INCAPACITATED)
                 || entity.getPersistentData().contains("PetrifiedTicks");
     }
 
     /**
-     * Проверяет, обездвижен ли персонаж (скорость 0): RESTRAINED, PARALYZED, PETRIFIED, STUNNED, UNCONSCIOUS.
+     * Проверяет, обездвижен ли персонаж (скорость 0): RESTRAINED, PARALYZED, PETRIFIED, STUNNED, UNCONSCIOUS, SLEEP.
      */
     public static boolean isImmobilized(net.minecraft.world.entity.LivingEntity entity) {
         if (entity == null) return false;
@@ -99,6 +109,7 @@ public class ModEffects {
                 || entity.hasEffect(PETRIFIED)
                 || entity.hasEffect(STUNNED)
                 || entity.hasEffect(UNCONSCIOUS)
+                || entity.hasEffect(SLEEP)
                 || entity.getPersistentData().contains("PetrifiedTicks");
     }
 

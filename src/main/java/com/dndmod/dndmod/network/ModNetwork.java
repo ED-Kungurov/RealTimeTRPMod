@@ -500,5 +500,12 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket.CODEC,
                 com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket::handle
         );
+
+        // Сервер → Клиент: синхронизация источника страха для состояния Испуган у игрока
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncFearSourcePacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncFearSourcePacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncFearSourcePacket::handle
+        );
     }
 }

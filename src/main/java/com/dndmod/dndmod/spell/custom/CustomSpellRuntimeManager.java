@@ -456,8 +456,17 @@ public final class CustomSpellRuntimeManager {
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.STUNNED)
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.SLEEP)
                     || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)
                     || attacker.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) {
+                disadv = true;
+            }
+            if (attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.FRIGHTENED)
+                    && com.dndmod.dndmod.event.ConditionHandler.isFearSourceActiveFor(attacker)) {
+                disadv = true;
+            }
+            if (attacker instanceof net.minecraft.world.entity.player.Player atkPlayer
+                    && com.dndmod.dndmod.character.RacialTraitsHelper.isDrowAffectedBySunlight(atkPlayer, target)) {
                 disadv = true;
             }
             // Compelled Duel: помеха при атаке любых существ, кроме дуэлянта.
@@ -475,7 +484,12 @@ public final class CustomSpellRuntimeManager {
             if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED)
                     || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.STUNNED)
                     || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
+                    || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.SLEEP)
                     || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)) {
+                adv = true;
+            }
+            if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.FAERIE_FIRE)
+                    && (attacker == null || com.dndmod.dndmod.effect.ModEffects.canSee(attacker))) {
                 adv = true;
             }
             if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)) {

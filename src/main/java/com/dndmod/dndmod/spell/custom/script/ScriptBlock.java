@@ -20,6 +20,7 @@ public class ScriptBlock {
     public static final String TAG_SOMATIC = "TAG_SOMATIC";
     public static final String TAG_CONCENTRATION = "TAG_CONCENTRATION";
     public static final String TAG_RITUAL = "TAG_RITUAL";
+    public static final String TAG_REQUIRES_SIGHT = "TAG_REQUIRES_SIGHT";
     public static final String TAG_MATERIAL_OPTIONAL = "TAG_MATERIAL_OPTIONAL";
     public static final String TAG_MATERIAL_CONSUMED = "TAG_MATERIAL_CONSUMED";
     public static final String TAG_RESOURCE = "TAG_RESOURCE";

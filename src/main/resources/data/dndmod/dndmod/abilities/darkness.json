@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "darkness",
+  "nameRu": "Тьма",
+  "nameEn": "Darkness",
+  "descriptionRu": "Магическая тьма заполняет сферу радиусом 5 блоков в указанной точке на срок до 10 минут (требуется концентрация). Полная механика тьмы будет добавлена позже.",
+  "descriptionEn": "Magical darkness fills a 5-block-radius sphere at the chosen point for up to 10 minutes (concentration). Full darkness mechanics will be expanded later.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": false,
+  "material": true,
+  "materialItem": "minecraft:coal",
+  "materialCount": 1,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 600,
+  "allowedClasses": [
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "allowedSubclasses": [
+    "circle_of_land"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 60.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 15.0,
+    "maxTargets": 32,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:squid_ink",
+    "particleCount": 32,
+    "spread": 1.2,
+    "speed": 0.03,
+    "castSound": "minecraft:entity.evoker.cast_spell"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "dk_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "dk_lvl_1",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_ct_1",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_sch_1",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_v_1",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_m_1",
+            "type": "TAG_MATERIAL_OPTIONAL",
+            "params": {
+              "consume": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "dk_item_1",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:coal",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_conc_1",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_cls_w",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_cls_wl",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_cls_s",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "dk_sub_1",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "circle_of_land"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "dk_vfx_1",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "RING",
+          "particleId": "minecraft:squid_ink",
+          "count": "32",
+          "spread": "1.2",
+          "speed": "0.03"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "dk_tgt_1",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_POINT",
+              "rangeFeet": "60",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "32",
+              "includeCaster": "true",
+              "targetFilter": "ALL"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "visual": [],
+    "audio": []
+  }
+}

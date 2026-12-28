@@ -93,6 +93,7 @@ public abstract class Spell {
     public int getEmeraldCost() { return emeraldCost; }
     public boolean isRequiresConcentration() { return requiresConcentration; }
     public boolean isRitual() { return isRitual; }
+    public boolean isRequiresSight() { return false; }
     public boolean isGuaranteedHit() { return guaranteedHit; }
     public AbilityType getSavingThrowStat() { return savingThrowStat; }
     public double getRangeFeet() { return rangeFeet; }

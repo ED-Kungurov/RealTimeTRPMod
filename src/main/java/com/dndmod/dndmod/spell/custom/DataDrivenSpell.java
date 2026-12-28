@@ -158,6 +158,11 @@ public class DataDrivenSpell extends Spell {
         return def.isPassiveFeature();
     }
 
+    @Override
+    public boolean isRequiresSight() {
+        return def.requiresSight;
+    }
+
     public boolean isFeatureLike() {
         return def.isFeatureLike();
     }

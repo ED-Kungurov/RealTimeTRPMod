@@ -509,6 +509,18 @@ public class WeaponManager {
                      ability == com.dndmod.dndmod.character.AbilityType.CHARISMA)) {
                     rollType = RollType.ADVANTAGE;
                 }
+
+                // Храбрый (полурослик): преимущество на спасброски от состояния «Испуган».
+                if (player.getPersistentData().getBoolean("DndSaveVsFrightened")
+                        && com.dndmod.dndmod.character.RacialTraitsHelper.hasBrave(player)) {
+                    rollType = RollType.ADVANTAGE;
+                }
+
+                // Наследие фей (эльф / полуэльф): преимущество на спасброски от состояния «Очарован».
+                if (player.getPersistentData().getBoolean("DndSaveVsCharmed")
+                        && com.dndmod.dndmod.character.RacialTraitsHelper.hasFeyAncestry(player)) {
+                    rollType = RollType.ADVANTAGE;
+                }
             }
 
             if (isSpell && hasAuraOfWarding(player)) {

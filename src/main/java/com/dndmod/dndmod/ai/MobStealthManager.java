@@ -227,21 +227,35 @@ public class MobStealthManager {
     // СИСТЕМА СКРЫТНОСТИ И УКРЫТИЙ (Heavily Obscured Area)
     // ══════════════════════════════════════════════════════════════════════════
 
-    /** Определяет, относится ли блок к растительности, которая может служить укрытием. */
-    public static boolean isVegetationCover(BlockState state) {
+    /** Высокая растительность, скрывающая обычных персонажей (2 блока в высоту). */
+    public static boolean isHeavyVegetationCover(BlockState state) {
+        Block block = state.getBlock();
+        if (state.is(net.minecraft.tags.BlockTags.TALL_FLOWERS)) return true;
+        return block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN;
+    }
+
+    /** Низкая растительность в 1 блок — укрытие для Легконогого полурослика (Естественная скрытность). */
+    public static boolean isOneBlockGrassCover(BlockState state) {
+        Block block = state.getBlock();
+        if (state.is(net.minecraft.tags.BlockTags.FLOWERS)) return true;
+        return block == Blocks.SHORT_GRASS
+                || block == Blocks.FERN
+                || block == Blocks.DEAD_BUSH
+                || block == Blocks.PINK_PETALS
+                || block == Blocks.MOSS_CARPET;
+    }
+
+    /** Расширенные природные укрытия (листва, лианы, тростник, бамбук и т.п.) для Лесного эльфа (Маскировка в дикой природе). */
+    public static boolean isExtendedNaturalCover(BlockState state) {
         Block block = state.getBlock();
         if (state.is(net.minecraft.tags.BlockTags.LEAVES)) return true;
-        if (state.is(net.minecraft.tags.BlockTags.TALL_FLOWERS)) return true;
-        if (state.is(net.minecraft.tags.BlockTags.FLOWERS)) return true;
-        if (block == Blocks.TALL_GRASS 
-                || block == Blocks.SHORT_GRASS 
-                || block == Blocks.FERN 
-                || block == Blocks.LARGE_FERN) return true;
-        if (block == Blocks.SUGAR_CANE 
-                || block == Blocks.BAMBOO 
-                || block == Blocks.SWEET_BERRY_BUSH) return true;
         if (state.is(net.minecraft.tags.BlockTags.CLIMBABLE)) return true; // Лианы
-        // Адские лианы и прочая растительность Незера
+        if (block == Blocks.SUGAR_CANE
+                || block == Blocks.BAMBOO
+                || block == Blocks.SWEET_BERRY_BUSH
+                || block == Blocks.BIG_DRIPLEAF
+                || block == Blocks.KELP
+                || block == Blocks.KELP_PLANT) return true;
         net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
         if (id != null) {
             String path = id.getPath();
@@ -250,42 +264,80 @@ public class MobStealthManager {
         return false;
     }
 
-    /** Проверяет наличие блоков растительности (укрытия) на прямой линии между двумя точками. */
+    /** Определяет, относится ли блок к растительности, которая может служить укрытием. */
+    public static boolean isVegetationCover(BlockState state) {
+        return isHeavyVegetationCover(state) || isOneBlockGrassCover(state) || isExtendedNaturalCover(state);
+    }
+
+    private static boolean matchesCoverForPlayer(BlockState state, boolean naturalStealth, boolean maskOfTheWild) {
+        if (isHeavyVegetationCover(state)) return true;
+        if (naturalStealth && isOneBlockGrassCover(state)) return true;
+        if (maskOfTheWild && isExtendedNaturalCover(state)) return true;
+        return false;
+    }
+
+    /** Проверяет наличие подходящих блоков растительности (укрытия) на прямой линии между двумя точками. */
     public static boolean hasVegetationCoverBetween(Level level, Vec3 from, Vec3 to) {
+        return hasVegetationCoverBetween(level, from, to, true, true);
+    }
+
+    public static boolean hasVegetationCoverBetween(Level level, Vec3 from, Vec3 to,
+                                                    boolean naturalStealth, boolean maskOfTheWild) {
         double distance = from.distanceTo(to);
         if (distance < 0.5) return false;
         int samples = (int) Math.ceil(distance / 0.5);
         for (int i = 1; i < samples; i++) {
             Vec3 point = from.lerp(to, (double) i / samples);
             BlockPos pos = BlockPos.containing(point);
-            if (isVegetationCover(level.getBlockState(pos))) {
+            if (matchesCoverForPlayer(level.getBlockState(pos), naturalStealth, maskOfTheWild)) {
                 return true;
             }
         }
         return false;
     }
 
-    /** Проверяет, заслонен ли игрок от взора моба (вода или растительность). */
+    /** Проверяет, заслонен ли игрок от взора моба с учётом расовых особенностей скрытности. */
     public static boolean isPlayerObscuredFrom(ServerPlayer player, Mob mob) {
         // 1. Вода полностью покрывает тело игрока (глаза под водой)
         if (player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
             return true;
         }
-        // 2. Игрок стоит непосредственно внутри высокой травы/кустов (ноги или голова)
         Level level = player.level();
-        BlockPos feetPos = player.blockPosition();
-        BlockPos headPos = feetPos.above();
-        if (isVegetationCover(level.getBlockState(feetPos)) || isVegetationCover(level.getBlockState(headPos))) {
+        boolean naturalStealth = com.dndmod.dndmod.character.RacialTraitsHelper.hasNaturalStealth(player);
+        boolean maskOfTheWild = com.dndmod.dndmod.character.RacialTraitsHelper.hasMaskOfTheWild(player);
+
+        // 2. Лесной эльф (Маскировка в дикой природе): может прятаться во время грозы независимо от биома.
+        if (maskOfTheWild && level.isThundering()) {
             return true;
         }
-        // 3. Линия зрения между глазами моба и телом игрока пересекается растительностью
+
+        // 3. Легконогий полурослик (Естественная скрытность): может прятаться за существами среднего размера и больше.
+        if (naturalStealth) {
+            net.minecraft.world.phys.AABB searchBox = player.getBoundingBox().inflate(2.5);
+            for (net.minecraft.world.entity.LivingEntity other : level.getEntitiesOfClass(
+                    net.minecraft.world.entity.LivingEntity.class, searchBox,
+                    e -> e != player && e != mob && e.isAlive())) {
+                if (com.dndmod.dndmod.character.CreatureSize.get(other).ordinal()
+                        >= com.dndmod.dndmod.character.CreatureSize.MEDIUM.ordinal()) {
+                    return true;
+                }
+            }
+        }
+
+        // 4. Игрок стоит непосредственно внутри подходящей растительности (ноги или голова)
+        BlockPos feetPos = player.blockPosition();
+        BlockPos headPos = feetPos.above();
+        if (matchesCoverForPlayer(level.getBlockState(feetPos), naturalStealth, maskOfTheWild)
+                || matchesCoverForPlayer(level.getBlockState(headPos), naturalStealth, maskOfTheWild)) {
+            return true;
+        }
+
+        // 5. Линия зрения между глазами моба и телом игрока пересекается подходящей растительностью
         Vec3 mobEye = mob.getEyePosition();
         Vec3 playerEye = player.getEyePosition();
         Vec3 playerCenter = player.position().add(0, player.getBbHeight() / 2.0, 0);
-        if (hasVegetationCoverBetween(level, mobEye, playerEye) || hasVegetationCoverBetween(level, mobEye, playerCenter)) {
-            return true;
-        }
-        return false;
+        return hasVegetationCoverBetween(level, mobEye, playerEye, naturalStealth, maskOfTheWild)
+                || hasVegetationCoverBetween(level, mobEye, playerCenter, naturalStealth, maskOfTheWild);
     }
 
     /** Возвращает модификатор Мудрости моба. */

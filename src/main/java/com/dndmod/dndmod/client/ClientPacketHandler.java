@@ -648,4 +648,8 @@ public class ClientPacketHandler {
     public static void handleSyncIdentifyRollResult(com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket packet) {
         com.dndmod.dndmod.client.gui.ClientIdentifyRollOverlay.show(packet);
     }
+
+    public static void handleSyncFearSource(com.dndmod.dndmod.network.packet.SyncFearSourcePacket packet) {
+        ClientInputHandler.updateFearSource(packet.sourceEntityId(), packet.x(), packet.y(), packet.z(), packet.active());
+    }
 }
