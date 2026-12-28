@@ -404,8 +404,8 @@ public class TooltipHelper {
                 case "skill_versatility" -> "Универсальность навыков";
                 case "infernal_legacy" -> "Инфернальное наследие (будет скоро)";
                 case "hellish_resistance" -> "Адское сопротивление";
-                case "cantrip" -> "Фокус (будет скоро)";
-                case "elf_weapon_training" -> "Эльфийское оружие (будет скоро)";
+                case "cantrip" -> "Фокус";
+                case "elf_weapon_training" -> "Эльфийское оружие";
                 case "fleet_of_foot" -> "Быстроногий (+17% скорости)";
                 case "mask_of_the_wild" -> "Маскировка в дикой природе (будет скоро)";
                 case "no_additional_features" -> "Дополнительных особенностей нет";

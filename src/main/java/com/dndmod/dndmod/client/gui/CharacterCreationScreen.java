@@ -1919,8 +1919,8 @@ private void confirm() {
             case "Универсальность навыков" -> "skill_versatility";
             case "Инфернальное наследие (будет скоро)" -> "infernal_legacy";
             case "Адское сопротивление" -> "hellish_resistance";
-            case "Фокус (будет скоро)" -> "cantrip";
-            case "Эльфийское оружие (будет скоро)" -> "elf_weapon_training";
+            case "Фокус" -> "cantrip";
+            case "Эльфийское оружие" -> "elf_weapon_training";
             case "Превосходное тёмное зрение" -> "superior_darkvision";
             case "Чувствительность к солнцу (будет скоро)" -> "sunlight_sensitivity";
             case "Магия дроу (будет скоро)" -> "drow_magic";

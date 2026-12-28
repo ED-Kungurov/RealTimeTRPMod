@@ -279,7 +279,9 @@ public class CharacterSheetScreen extends Screen {
                 DragonAncestry ancestry = DragonAncestry.fromId(ClientCharacterData.dragonAncestry);
                 String colorName = ancestry != DragonAncestry.NONE ? ancestry.getDisplayName().toLowerCase() : Component.translatable("gui.dndmod.sheet.not_chosen").getString();
                 features.add(Component.translatable("gui.dndmod.sheet.dragon_ancestry", colorName).getString());
-                features.add(Component.translatable("gui.dndmod.sheet.breath_soon").getString());
+                // БАГФИКС: В листе персонажа Драконорождённого Оружие дыхания всё ещё было помечено как «будет позже».
+                // ПРИЧИНА: Использовался устаревший ключ gui.dndmod.sheet.breath_soon, хотя способности дыхания по цветам уже реализованы.
+                features.add("Оружие дыхания");
 
                 String dmgName = Component.translatable("gui.dndmod.sheet.none").getString();
                 if (ancestry != DragonAncestry.NONE && ancestry.getDamageType() != null) {

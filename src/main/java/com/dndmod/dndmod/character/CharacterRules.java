@@ -89,14 +89,18 @@ public final class CharacterRules {
         } else if (characterClass == CharacterClass.DRUID) {
             baseResource = level >= 2 ? 2 : 0;
         } else if (characterClass == CharacterClass.CLERIC) {
-            baseResource = level >= 6 ? 2 : 1;
+            // БАГФИКС: Жрец получал 1 заряд Божественного канала уже на 1-м уровне.
+            // ПРИЧИНА: Формула возвращала 1 для всех уровней < 6, хотя по PHB 5e (стр. 58) и ClassFeatureRegistry канал открывается на 2-м уровне.
+            baseResource = level >= 6 ? 2 : (level >= 2 ? 1 : 0);
         } else if (characterClass == CharacterClass.SORCERER) {
             if (level == 1) baseResource = 0;
             else if (level == 2) baseResource = 2;
             else baseResource = level;
         } else if (characterClass == CharacterClass.WARRIOR) {
             if (SubclassIdentifiers.BATTLE_MASTER.equals(characterSubclass)) {
-                baseResource = level >= 3 ? 4 : 0;
+                // БАГФИКС: Мастер боевых искусств не получал 5-ю кость превосходства на 7-м уровне.
+                // ПРИЧИНА: По PHB 5e (стр. 74) на 7-м уровне запас костей превосходства увеличивается с 4 до 5, а проверка учитывала только level >= 3.
+                baseResource = level >= 7 ? 5 : (level >= 3 ? 4 : 0);
             }
         } else if (characterClass == CharacterClass.PALADIN) {
             baseResource = level >= 3 ? 1 : 0;

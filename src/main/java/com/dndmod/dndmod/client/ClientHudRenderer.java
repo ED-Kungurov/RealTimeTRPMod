@@ -468,7 +468,9 @@ public class ClientHudRenderer {
             } else if (characterClass == CharacterClass.DRUID) {
                 baseResource = level >= 2 ? 2 : 0;
             } else if (characterClass == CharacterClass.CLERIC) {
-                baseResource = level >= 6 ? 2 : 1;
+                // БАГФИКС: HUD сдвигал кости превосходства для Жреца 1-го уровня, как будто у него уже есть заряд Божественного канала.
+                // ПРИЧИНА: Локальная проверка дублировала старую формулу без условия level >= 2.
+                baseResource = level >= 6 ? 2 : (level >= 2 ? 1 : 0);
             } else if (characterClass == CharacterClass.SORCERER) {
                 baseResource = level == 1 ? 0 : (level == 2 ? 2 : level);
             } else if (characterClass == CharacterClass.PALADIN) {

@@ -118,6 +118,13 @@ public class WeaponRegistry {
                item == ModItems.DIAMOND_SCIMITAR.get() || item == ModItems.NETHERITE_SCIMITAR.get();
     }
 
+    private static boolean isBardOrRogueSword(Item item) {
+        return item == Items.WOODEN_SWORD || item == Items.STONE_SWORD ||
+               item == Items.IRON_SWORD || item == Items.GOLDEN_SWORD ||
+               item == Items.DIAMOND_SWORD || item == Items.NETHERITE_SWORD ||
+               isShortSword(item) || isRapier(item);
+    }
+
     public static boolean isProficient(Player player, CharacterClass cls, Item item) {
         if (cls == null) return false;
         WeaponCategory cat = getWeaponCategory(item);
@@ -136,10 +143,12 @@ public class WeaponRegistry {
                 classProf = (cat == WeaponCategory.SIMPLE);
                 break;
             case BARD:
-                classProf = (cat == WeaponCategory.SIMPLE) || isSword(item) || isCrossbow(item);
+                // БАГФИКС: Бард и Плут получали владение двуручными мечами и скимитарами.
+                // ПРИЧИНА: Вызов isSword(item) включал TWO_HANDED_SWORD и SCIMITAR, хотя по PHB 5e им доступны только длинный меч, короткий меч и рапира.
+                classProf = (cat == WeaponCategory.SIMPLE) || isBardOrRogueSword(item) || isCrossbow(item);
                 break;
             case ROGUE:
-                classProf = (cat == WeaponCategory.SIMPLE) || isCrossbow(item) || isSword(item);
+                classProf = (cat == WeaponCategory.SIMPLE) || isCrossbow(item) || isBardOrRogueSword(item);
                 break;
             case WIZARD:
             case SORCERER:
