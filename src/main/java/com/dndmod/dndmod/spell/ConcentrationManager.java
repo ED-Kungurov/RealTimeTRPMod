@@ -80,6 +80,7 @@ public final class ConcentrationManager {
 
     private static void cleanupSpellSpecificConcentration(ServerPlayer player, CompoundTag tag, String active) {
         switch (active) {
+            case "beast_sense" -> BeastSenseManager.stopBeastSense(player, false);
             case "moonbeam" -> {
                 MoonbeamSpell.startFadingLightBlocks(player.level(), tag);
                 tag.remove("MoonbeamDuration");

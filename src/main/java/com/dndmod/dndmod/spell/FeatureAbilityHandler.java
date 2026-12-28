@@ -213,6 +213,7 @@ public final class FeatureAbilityHandler {
         DamageRelations.setStatusTick(player, "RageTicks", 1200);
         player.getPersistentData().putInt("RageIdleTicks", 0);
         ConcentrationManager.terminateConcentration(player);
+        com.dndmod.dndmod.character.ClassFeatureMechanicsManager.onRageStart(player, data);
 
         CombatLogManager.logAndSync("Варвар входит в ярость!", player);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),

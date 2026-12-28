@@ -121,7 +121,18 @@ public class AbilityAccessManager {
             return cls == CharacterClass.BARBARIAN && SubclassIdentifiers.BERSERKER.equals(subclass) && level >= 3;
         }
         if ("phantom_eyes".equals(abilityId)) {
-            return cls == CharacterClass.BARBARIAN && level >= 6;
+            // БАГФИКС: Ранее «Призрачный взор» (phantom_eyes) выдавался всем варварам с 6-го уровня.
+            // ПРИЧИНА СБОЯ: В проверке отсутствовало условие подкласса TOTEM_WARRIOR и опции aspect_eagle.
+            return cls == CharacterClass.BARBARIAN
+                    && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
+                    && level >= 6
+                    && hasSubclassOptionStr(subclassOption, "aspect_eagle");
+        }
+        if ("beast_sense".equals(abilityId)
+                && cls == CharacterClass.BARBARIAN
+                && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
+                && level >= 3) {
+            return true;
         }
         if ("war_magic_attack".equals(abilityId)) {
             return cls == CharacterClass.WARRIOR && SubclassIdentifiers.ELDRITCH_KNIGHT.equals(subclass) && level >= 7;
@@ -330,6 +341,15 @@ public class AbilityAccessManager {
             if (RacialTraitsHelper.isRacialInnateSpell(subrace, level, abilityId)) {
                 return true;
             }
+            // Дополнительные тайны магии (Коллегия знаний барда, 6 ур.): любые изученные заклинания до 3-го уровня.
+            if (cls == CharacterClass.BARD && SubclassIdentifiers.COLLEGE_OF_LORE.equals(subclass) && level >= 6 && spell.getLevel() <= 3) {
+                boolean isKnownSecret = SpellSelectionRules.isCantrip(spell)
+                        ? (knownCantrips != null && knownCantrips.contains(spell.getId()))
+                        : (knownSpells != null && knownSpells.contains(spell.getId()));
+                if (isKnownSecret) {
+                    return true;
+                }
+            }
             return false;
         }
 
@@ -432,6 +452,14 @@ public class AbilityAccessManager {
             return true;
         }
 
+        // Искатель духов (Тотемный воин, 3 ур.): ритуальное «Животные чувства».
+        if ("beast_sense".equals(abilityId)
+                && cls == CharacterClass.BARBARIAN
+                && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
+                && level >= 3) {
+            return true;
+        }
+
         // Для обычных заклинаний и заговоров проверяем, что они изучены и квота > 0 (или -1 для подготавливающих классов)
         if (SpellSelectionRules.isCantrip(spell)) {
             if ("light".equals(spell.getId()) && cls == CharacterClass.CLERIC && SubclassIdentifiers.LIGHT_DOMAIN.equals(subclass)) {
@@ -455,6 +483,18 @@ public class AbilityAccessManager {
         }
 
         return true;
+    }
+
+    private static boolean hasSubclassOptionStr(String options, String target) {
+        if (options == null || options.isEmpty() || target == null || target.isEmpty()) {
+            return false;
+        }
+        for (String s : options.split(",")) {
+            if (target.equals(s.trim())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isManeuverAvailable(CharacterClass cls, String subclass, int level, String abilityId,

@@ -127,7 +127,15 @@ public final class ConditionHandler {
         }
 
         AbilityType stat = chooseStrongerStrOrDex(player);
-        SaveCheckResult result = rollEntitySavingThrow(player, stat, dc);
+        if (stat == AbilityType.STRENGTH) {
+            player.getPersistentData().putBoolean("DndAspectBearBreakout", true);
+        }
+        SaveCheckResult result;
+        try {
+            result = rollEntitySavingThrow(player, stat, dc);
+        } finally {
+            player.getPersistentData().remove("DndAspectBearBreakout");
+        }
 
         String statShort = stat == AbilityType.STRENGTH ? "(STR)" : "(DEX)";
         String logMsg = "[Опутан] Попытка вырваться из пут [" + player.getName().getString() + "]: "
@@ -204,6 +212,11 @@ public final class ConditionHandler {
             return;
         }
         var effect = event.getEffectInstance().getEffect();
+        // Бездумная ярость (Берсерк, 6 ур.): иммунитет к испугу и очарованию во время ярости.
+        if (com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isImmuneWhileRaging(event.getEntity(), effect)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+            return;
+        }
         // Наследие фей (эльф / полуэльф): иммунитет к магическому усыплению (кровать работает как обычно).
         if (effect.is(ModEffects.SLEEP)
                 && event.getEntity() instanceof net.minecraft.world.entity.player.Player player

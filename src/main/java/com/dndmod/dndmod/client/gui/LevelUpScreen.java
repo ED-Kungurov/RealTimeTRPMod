@@ -89,6 +89,39 @@ public class LevelUpScreen extends Screen {
         return list;
     }
 
+    private java.util.List<Skill> getEligibleTigerSkills() {
+        java.util.List<Skill> pool = java.util.List.of(Skill.ACROBATICS, Skill.ATHLETICS, Skill.SURVIVAL, Skill.STEALTH);
+        java.util.List<Skill> list = new java.util.ArrayList<>();
+        for (Skill s : pool) {
+            if (!ClientCharacterData.hasProficiency(s)) {
+                list.add(s);
+            }
+        }
+        list.sort((a, b) -> a.getDisplayName().compareTo(b.getDisplayName()));
+        return list;
+    }
+
+    private java.util.List<com.dndmod.dndmod.spell.Spell> getAvailableMagicalSecretsSpells() {
+        java.util.List<com.dndmod.dndmod.spell.Spell> list = new java.util.ArrayList<>();
+        for (com.dndmod.dndmod.spell.Spell spell : com.dndmod.dndmod.spell.SpellRegistry.getRegisteredSpells().values()) {
+            if (spell instanceof com.dndmod.dndmod.spell.FeatureSpell) continue;
+            if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd
+                    && (dd.isFeatureLike() || dd.isPassiveFeature())) {
+                continue;
+            }
+            if (spell.getLevel() < 0 || spell.getLevel() > 3) continue;
+            var allowed = spell.getAllowedClasses();
+            if (allowed == null || allowed.isEmpty()) continue;
+            if (allowed.size() == 1 && allowed.contains(CharacterClass.PALADIN)) continue;
+            if (spell.getLevel() == 0 && ClientCharacterData.knownCantrips.contains(spell.getId())) continue;
+            if (spell.getLevel() > 0 && ClientCharacterData.knownSpells.contains(spell.getId())) continue;
+            list.add(spell);
+        }
+        list.sort(java.util.Comparator.comparingInt(com.dndmod.dndmod.spell.Spell::getLevel)
+                .thenComparing(com.dndmod.dndmod.spell.Spell::getName));
+        return list;
+    }
+
     private java.util.List<Skill> getEligibleExpertiseSkills() {
         java.util.List<Skill> list = new java.util.ArrayList<>();
         for (Skill s : Skill.values()) {
@@ -315,7 +348,11 @@ public class LevelUpScreen extends Screen {
                     chosenSkillIds.add(s.getId());
                 }
                 java.util.List<String> chosenSpells = new java.util.ArrayList<>();
-                if (ClientCharacterData.characterClass == com.dndmod.dndmod.character.CharacterClass.WIZARD) {
+                String subForSend = selectedSubclass.isEmpty() ? ClientCharacterData.characterSubclass : selectedSubclass;
+                boolean isLoreSecretsSend = (ClientCharacterData.characterClass == CharacterClass.BARD
+                        && (ClientCharacterData.level + 1) == 6
+                        && SubclassIdentifiers.COLLEGE_OF_LORE.equals(subForSend));
+                if (ClientCharacterData.characterClass == com.dndmod.dndmod.character.CharacterClass.WIZARD || isLoreSecretsSend) {
                     if (!selectedSpell1.isEmpty()) {
                         chosenSpells.add(selectedSpell1);
                     }
@@ -503,10 +540,20 @@ public class LevelUpScreen extends Screen {
 
         String finalSub = selectedSubclass.isEmpty() ? ClientCharacterData.characterSubclass : selectedSubclass;
         boolean needsLoreSkills = (ClientCharacterData.characterClass == CharacterClass.BARD && targetLevelForExpertise == 3 && SubclassIdentifiers.COLLEGE_OF_LORE.equals(finalSub));
+        boolean needsTigerSkills = (ClientCharacterData.characterClass == CharacterClass.BARBARIAN
+                && targetLevelForExpertise == 6
+                && SubclassIdentifiers.TOTEM_WARRIOR.equals(finalSub)
+                && "aspect_tiger".equals(selectedSubclassOption));
         boolean loreSkillsComplete = true;
         if (needsLoreSkills) {
             java.util.List<Skill> eligibleLoreSkills = getEligibleLoreSkills();
             int expectedCount = Math.min(3, eligibleLoreSkills.size());
+            if (selectedNewSkills.size() != expectedCount) {
+                loreSkillsComplete = false;
+            }
+        } else if (needsTigerSkills) {
+            java.util.List<Skill> eligibleTigerSkills = getEligibleTigerSkills();
+            int expectedCount = Math.min(2, eligibleTigerSkills.size());
             if (selectedNewSkills.size() != expectedCount) {
                 loreSkillsComplete = false;
             }
@@ -536,7 +583,9 @@ public class LevelUpScreen extends Screen {
                 int targetLvl = lastHasPendingASI ? ClientCharacterData.level : (ClientCharacterData.level + 1);
                 boolean nextLevelHasSubclassOption = (ClientCharacterData.characterClass == CharacterClass.RANGER &&
                 ((SubclassIdentifiers.HUNTER.equals(finalSub) && (targetLvl == 3 || targetLvl == 7)) ||
-                (SubclassIdentifiers.BEAST_MASTER.equals(finalSub) && targetLvl == 3)));
+                (SubclassIdentifiers.BEAST_MASTER.equals(finalSub) && targetLvl == 3)))
+                || (ClientCharacterData.characterClass == CharacterClass.BARBARIAN
+                && SubclassIdentifiers.TOTEM_WARRIOR.equals(finalSub) && targetLvl == 6);
                 boolean needsSubclassOptionSelection = nextLevelHasSubclassOption && (selectedSubclassOption.isEmpty() || selectedSubclassOption.equals("none"));
 
                 boolean nextLevelHasArtisanTool = (targetLvl == 3
@@ -578,8 +627,13 @@ public class LevelUpScreen extends Screen {
                     active = false;
                 }
                 boolean spellsComplete = true;
-                if (ClientCharacterData.characterClass == CharacterClass.WIZARD) {
-                    java.util.List<com.dndmod.dndmod.spell.Spell> availableSpells = getAvailableWizardSpells(targetLvl);
+                boolean isLoreSecrets = (ClientCharacterData.characterClass == CharacterClass.BARD
+                        && targetLvl == 6
+                        && SubclassIdentifiers.COLLEGE_OF_LORE.equals(finalSub));
+                if (ClientCharacterData.characterClass == CharacterClass.WIZARD || isLoreSecrets) {
+                    java.util.List<com.dndmod.dndmod.spell.Spell> availableSpells = isLoreSecrets
+                            ? getAvailableMagicalSecretsSpells()
+                            : getAvailableWizardSpells(targetLvl);
                     int neededSpells = Math.min(2, availableSpells.size());
                     if (neededSpells == 1) {
                         if (selectedSpell1.isEmpty()) {
@@ -636,6 +690,8 @@ public class LevelUpScreen extends Screen {
         int expertiseTitleY = -1;
         int[] expertiseRowYOffsets = new int[0];
         boolean showLoreSkillSelection;
+        boolean isTigerSkillSelection;
+        int requiredExtraSkillCount;
         java.util.List<Skill> eligibleLoreSkills;
         int loreSkillsTitleY = -1;
         int[] loreSkillsRowYOffsets = new int[0];
@@ -696,7 +752,9 @@ public class LevelUpScreen extends Screen {
         m.finalSubClass = selectedSubclass.isEmpty() ? ClientCharacterData.characterSubclass : selectedSubclass;
         m.nextLevelHasSubclassOption = (ClientCharacterData.characterClass == CharacterClass.RANGER &&
         ((SubclassIdentifiers.HUNTER.equals(m.finalSubClass) && (m.targetLevel == 3 || m.targetLevel == 7)) ||
-        (SubclassIdentifiers.BEAST_MASTER.equals(m.finalSubClass) && m.targetLevel == 3)));
+        (SubclassIdentifiers.BEAST_MASTER.equals(m.finalSubClass) && m.targetLevel == 3)))
+        || (ClientCharacterData.characterClass == CharacterClass.BARBARIAN
+        && SubclassIdentifiers.TOTEM_WARRIOR.equals(m.finalSubClass) && m.targetLevel == 6);
 
         if (SubclassIdentifiers.HUNTER.equals(m.finalSubClass)) {
             m.subOptionIds = m.targetLevel == 3 ?
@@ -704,6 +762,8 @@ public class LevelUpScreen extends Screen {
             java.util.List.of("multiattack_defense", "escape_the_horde", "steel_will");
         } else if (SubclassIdentifiers.BEAST_MASTER.equals(m.finalSubClass) && m.targetLevel == 3) {
             m.subOptionIds = java.util.List.of("beast_companion_wolf", "beast_companion_phantom");
+        } else if (SubclassIdentifiers.TOTEM_WARRIOR.equals(m.finalSubClass) && m.targetLevel == 6) {
+            m.subOptionIds = java.util.List.of("aspect_wolf", "aspect_bear", "aspect_eagle", "aspect_elk", "aspect_tiger");
         }
 
         if (!m.subOptionIds.isEmpty()) {
@@ -789,8 +849,15 @@ public class LevelUpScreen extends Screen {
         }
 
         String finalSub = selectedSubclass.isEmpty() ? ClientCharacterData.characterSubclass : selectedSubclass;
-        m.showLoreSkillSelection = (ClientCharacterData.characterClass == CharacterClass.BARD && m.targetLevel == 3 && SubclassIdentifiers.COLLEGE_OF_LORE.equals(finalSub));
-        m.eligibleLoreSkills = getEligibleLoreSkills();
+        boolean loreSkillsMode = (ClientCharacterData.characterClass == CharacterClass.BARD && m.targetLevel == 3 && SubclassIdentifiers.COLLEGE_OF_LORE.equals(finalSub));
+        boolean tigerSkillsMode = (ClientCharacterData.characterClass == CharacterClass.BARBARIAN
+                && m.targetLevel == 6
+                && SubclassIdentifiers.TOTEM_WARRIOR.equals(finalSub)
+                && "aspect_tiger".equals(selectedSubclassOption));
+        m.isTigerSkillSelection = tigerSkillsMode;
+        m.showLoreSkillSelection = loreSkillsMode || tigerSkillsMode;
+        m.eligibleLoreSkills = tigerSkillsMode ? getEligibleTigerSkills() : getEligibleLoreSkills();
+        m.requiredExtraSkillCount = tigerSkillsMode ? Math.min(2, m.eligibleLoreSkills.size()) : Math.min(3, m.eligibleLoreSkills.size());
         if (m.showLoreSkillSelection && !m.eligibleLoreSkills.isEmpty()) {
             m.loreSkillsTitleY = currentY;
             currentY += 14;
@@ -832,9 +899,16 @@ public class LevelUpScreen extends Screen {
             }
         }
 
-        m.showSpellSelection = !hasPending && ClientCharacterData.characterClass == com.dndmod.dndmod.character.CharacterClass.WIZARD;
+        boolean isLoreSecretsLayout = !hasPending
+                && ClientCharacterData.characterClass == CharacterClass.BARD
+                && m.targetLevel == 6
+                && SubclassIdentifiers.COLLEGE_OF_LORE.equals(finalSub);
+        m.showSpellSelection = (!hasPending && ClientCharacterData.characterClass == com.dndmod.dndmod.character.CharacterClass.WIZARD)
+                || isLoreSecretsLayout;
         if (m.showSpellSelection) {
-            m.availableWizardSpells = getAvailableWizardSpells(m.targetLevel);
+            m.availableWizardSpells = isLoreSecretsLayout
+                    ? getAvailableMagicalSecretsSpells()
+                    : getAvailableWizardSpells(m.targetLevel);
             m.neededSpells = Math.min(2, m.availableWizardSpells.size());
             if (m.neededSpells > 0) {
                 m.spellSelectionTitleY = currentY;
@@ -908,7 +982,12 @@ public class LevelUpScreen extends Screen {
                     String id = m.subOptionIds.get(i);
                     int screenRowY = m.subclassOptionRowYOffsets[i] + innerTop - (int) scrollAmount;
                     if (mouseX >= x + 25 && mouseX <= x + panelW - 25 && mouseY >= screenRowY && mouseY <= screenRowY + 18) {
-                        selectedSubclassOption = id;
+                        if (!id.equals(selectedSubclassOption)) {
+                            selectedSubclassOption = id;
+                            if (!"aspect_tiger".equals(id)) {
+                                selectedNewSkills.clear();
+                            }
+                        }
                         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                         updateButtonsActive();
                         return true;
@@ -973,7 +1052,7 @@ public class LevelUpScreen extends Screen {
                     if (mouseX >= x + 25 && mouseX <= x + panelW - 25 && mouseY >= screenRowY && mouseY <= screenRowY + 18) {
                         if (selectedNewSkills.contains(skill)) {
                             selectedNewSkills.remove(skill);
-                        } else if (selectedNewSkills.size() < 3) {
+                        } else if (selectedNewSkills.size() < m.requiredExtraSkillCount) {
                             selectedNewSkills.add(skill);
                         }
                         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
@@ -1241,7 +1320,12 @@ public class LevelUpScreen extends Screen {
         if (m.nextLevelHasSubclassOption) {
             int renderTitleY = innerTop + m.subclassOptionTitleY - (int) scrollAmount;
             if (renderTitleY >= innerTop - 14 && renderTitleY <= innerBottom) {
-                String titleText = m.targetLevel == 3 ? "Выберите добычу охотника:" : "Выберите оборонительную тактику:";
+                Component titleText = (ClientCharacterData.characterClass == CharacterClass.BARBARIAN
+                        && SubclassIdentifiers.TOTEM_WARRIOR.equals(m.finalSubClass))
+                        ? Component.translatable("gui.dndmod.levelup.choose_aspect_of_the_beast")
+                        : (m.targetLevel == 3
+                                ? Component.translatable("gui.dndmod.levelup.choose_hunters_prey")
+                                : Component.translatable("gui.dndmod.levelup.choose_defensive_tactics"));
                 g.drawString(font, titleText, x + 15, renderTitleY, COL_TITLE, false);
             }
 
@@ -1363,8 +1447,11 @@ public class LevelUpScreen extends Screen {
         if (m.showLoreSkillSelection && !m.eligibleLoreSkills.isEmpty()) {
             int renderLoreTitleY = innerTop + m.loreSkillsTitleY - (int) scrollAmount;
             if (renderLoreTitleY >= innerTop - 14 && renderLoreTitleY <= innerBottom) {
-                int leftToSelect = 3 - selectedNewSkills.size();
-                g.drawString(font, "Выберите навыки (осталось: " + leftToSelect + "):", x + 15, renderLoreTitleY, COL_TITLE, false);
+                int leftToSelect = m.requiredExtraSkillCount - selectedNewSkills.size();
+                Component loreTitle = m.isTigerSkillSelection
+                        ? Component.translatable("gui.dndmod.levelup.choose_tiger_skills", leftToSelect)
+                        : Component.translatable("gui.dndmod.levelup.choose_skills", leftToSelect);
+                g.drawString(font, loreTitle, x + 15, renderLoreTitleY, COL_TITLE, false);
             }
 
             for (int i = 0; i < m.eligibleLoreSkills.size(); i++) {
@@ -1480,7 +1567,9 @@ public class LevelUpScreen extends Screen {
         if (m.showSpellSelection && m.neededSpells > 0) {
             int renderTitleY = innerTop + m.spellSelectionTitleY - (int) scrollAmount;
             if (renderTitleY >= innerTop - 14 && renderTitleY <= innerBottom) {
-                String title = Component.translatable("gui.dndmod.levelup.select_spells", m.neededSpells).getString();
+                String title = (ClientCharacterData.characterClass == CharacterClass.BARD && m.targetLevel == 6)
+                        ? Component.translatable("gui.dndmod.levelup.choose_magical_secrets", m.neededSpells).getString()
+                        : Component.translatable("gui.dndmod.levelup.select_spells", m.neededSpells).getString();
                 g.drawString(font, title, x + 15, renderTitleY, COL_TITLE, false);
             }
 

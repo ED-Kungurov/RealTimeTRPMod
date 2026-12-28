@@ -71,6 +71,18 @@ public final class ClientDarkvisionController {
         boolean hasRacialOrFeature = ClientCharacterData.characterCreated
                 && (ClientCharacterData.characterSubrace.hasDarkvision() || ClientCharacterData.thirdEyeState == 1);
 
+        if (ClientBeastSenseController.isActive()) {
+            if (ClientBeastSenseController.hasTargetDarkvision()) {
+                mode = 1.0f;
+                clearDistance = 10.0f;
+                maxDistance = 22.0f;
+                floorBrightness = 0.58f;
+            } else {
+                mode = 0.0f;
+            }
+            return;
+        }
+
         if (hasDevilSight) {
             mode = 2.0f;
             clearDistance = 20.0f;
@@ -87,6 +99,12 @@ public final class ClientDarkvisionController {
             clearDistance = 10.0f;
             maxDistance = 22.0f;
             floorBrightness = 0.58f;
+        } else if (ClientCharacterData.characterCreated && ClientCharacterData.hasSubclassOption("aspect_eagle")) {
+            // Аспект Орла: тусклое освещение не мешает восприятию и обзору на дальних дистанциях.
+            mode = 1.0f;
+            clearDistance = 24.0f;
+            maxDistance = 48.0f;
+            floorBrightness = 0.42f;
         } else {
             mode = 0.0f;
         }

@@ -521,6 +521,13 @@ public class WeaponManager {
                         && com.dndmod.dndmod.character.RacialTraitsHelper.hasFeyAncestry(player)) {
                     rollType = RollType.ADVANTAGE;
                 }
+
+                // Аспект Медведя (Тотемный воин, 6 ур.): преимущество на проверки Силы при освобождении от пут.
+                if (ability == com.dndmod.dndmod.character.AbilityType.STRENGTH
+                        && player.getPersistentData().getBoolean("DndAspectBearBreakout")
+                        && data.hasSubclassOption("aspect_bear")) {
+                    rollType = RollType.ADVANTAGE;
+                }
             }
 
             if (isSpell && hasAuraOfWarding(player)) {

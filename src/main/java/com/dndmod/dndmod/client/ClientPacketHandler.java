@@ -666,4 +666,10 @@ public class ClientPacketHandler {
     public static void handleSyncFearSource(com.dndmod.dndmod.network.packet.SyncFearSourcePacket packet) {
         ClientInputHandler.updateFearSource(packet.sourceEntityId(), packet.x(), packet.y(), packet.z(), packet.active());
     }
+
+    public static void handleSyncBeastSense(com.dndmod.dndmod.network.packet.SyncBeastSensePacket packet) {
+        ClientBeastSenseController.update(
+                packet.targetEntityId(), packet.active(),
+                packet.targetBlind(), packet.targetDeaf(), packet.targetDarkvision());
+    }
 }

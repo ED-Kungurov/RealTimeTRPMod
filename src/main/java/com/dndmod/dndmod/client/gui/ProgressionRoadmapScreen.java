@@ -1055,7 +1055,7 @@ public class ProgressionRoadmapScreen extends Screen {
             case DEFENSIVE_TACTICS -> List.of("escape_the_horde", "steel_will", "multiattack_defense");
             case RANGER_COMPANION -> List.of("beast_companion_wolf", "beast_companion_phantom");
             case TOTEM_SPIRIT -> List.of("totem_spirit_bear", "totem_spirit_eagle", "totem_spirit_wolf");
-            case ASPECT_OF_THE_BEAST -> List.of("aspect_bear", "aspect_eagle", "aspect_wolf");
+            case ASPECT_OF_THE_BEAST -> List.of("aspect_wolf", "aspect_bear", "aspect_eagle", "aspect_elk", "aspect_tiger");
             case FIGHTING_STYLE, ADDITIONAL_FIGHTING_STYLE -> {
                 CharacterClass cls = ClientCharacterData.characterClass;
                 if (cls == CharacterClass.PALADIN) {

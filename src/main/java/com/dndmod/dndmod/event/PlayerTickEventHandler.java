@@ -78,11 +78,14 @@ public class PlayerTickEventHandler {
         }
 
         if (!data.isCharacterCreated()) {
+            com.dndmod.dndmod.character.ClassFeatureMechanicsManager.applyAspectBearModifiers(player, data);
             if (hpAttr != null) {
                 hpAttr.setBaseValue(20.0);
             }
             return;
         }
+
+        com.dndmod.dndmod.character.ClassFeatureMechanicsManager.applyAspectBearModifiers(player, data);
 
         // Set base max HP to calculated D&D value
         if (hpAttr != null) {
@@ -1106,6 +1109,7 @@ public class PlayerTickEventHandler {
             if ("spirit_guardians".equals(sp.getPersistentData().getString("ActiveConcentrationSpell"))) {
                 handleSpiritGuardiansActive(sp);
             }
+            com.dndmod.dndmod.spell.BeastSenseManager.tickServer(sp);
 
             // Rage Ticks logic
             boolean wasRageEndedThisTick = false;
@@ -1140,6 +1144,7 @@ public class PlayerTickEventHandler {
             }
 
             if (wasRageEndedThisTick) {
+                com.dndmod.dndmod.character.ClassFeatureMechanicsManager.onRageEnd(sp);
                 if (sp.getPersistentData().getBoolean("FrenzyActive")) {
                     sp.getPersistentData().remove("FrenzyActive");
                     // БАГФИКС: Окончание Бешенства могло бесконечно поднимать ExhaustionLevel выше максимума (6).
@@ -3873,6 +3878,7 @@ public class PlayerTickEventHandler {
             if (serverPlayer.getPersistentData().getBoolean("IsControllingClone")) {
                 com.dndmod.dndmod.entity.TrickeryCloneEntity.removeCloneControl(serverPlayer, true);
             }
+            com.dndmod.dndmod.spell.BeastSenseManager.stopBeastSense(serverPlayer, false);
         }
     }
 

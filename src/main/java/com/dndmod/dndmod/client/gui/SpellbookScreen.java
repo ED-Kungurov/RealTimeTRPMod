@@ -238,6 +238,7 @@ public class SpellbookScreen extends Screen {
                 if (spell.getLevel() > 0 && !isCreative && cls != null) {
                     boolean bypassSlotCheck = (spell.getId().equals("false_life") && cls == CharacterClass.WARLOCK && ClientCharacterData.eldritchInvocations.contains("fiendish_vigor"))
                             || (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddF && ddF.isFeatureLike())
+                            || ("beast_sense".equals(spell.getId()) && cls == CharacterClass.BARBARIAN && com.dndmod.dndmod.character.SubclassIdentifiers.TOTEM_WARRIOR.equals(ClientCharacterData.characterSubclass) && ClientCharacterData.level >= 3)
                             || com.dndmod.dndmod.character.RacialTraitsHelper.isRacialInnateSpell(ClientCharacterData.characterSubrace, ClientCharacterData.level, spell.getId());
                     if (!bypassSlotCheck && ClientCharacterData.getMaxSpellSlots(spell.getLevel()) <= 0) {
                         continue;

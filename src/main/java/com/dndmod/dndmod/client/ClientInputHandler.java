@@ -857,6 +857,8 @@ public class ClientInputHandler {
             blockMovement = true;
         } else if ("creeper".equals(activeShape) && ClientModEvents.creeperFuseTicks > 0) {
             blockMovement = true;
+        } else if (ClientBeastSenseController.isActive()) {
+            blockMovement = true;
         }
 
         if (!ModEffects.isIncapacitated(player)) {

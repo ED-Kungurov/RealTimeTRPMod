@@ -483,6 +483,11 @@ public class CharacterData {
             hasDisadv = true;
         }
 
+        // Аспект Медведя (Тотемный воин, 6 ур.): преимущество на проверки Атлетики (толкать, тянуть, поднимать, ломать).
+        if (skill == Skill.ATHLETICS && hasSubclassOption("aspect_bear")) {
+            hasAdv = true;
+        }
+
         com.dndmod.dndmod.weapon.RollType rollType = (hasAdv && hasDisadv)
                 ? com.dndmod.dndmod.weapon.RollType.NORMAL
                 : (hasAdv ? com.dndmod.dndmod.weapon.RollType.ADVANTAGE

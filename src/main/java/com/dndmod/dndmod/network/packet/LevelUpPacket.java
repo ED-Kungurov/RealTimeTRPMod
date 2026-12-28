@@ -229,6 +229,21 @@ public record LevelUpPacket(
                             if (count >= 3) break;
                         }
                     }
+                } else if (nextLevel == 6
+                        && data.getCharacterClass() == CharacterClass.BARBARIAN
+                        && SubclassIdentifiers.TOTEM_WARRIOR.equals(sub)
+                        && "aspect_tiger".equals(packet.subclassOption())) {
+                    java.util.Set<Skill> tigerPool = java.util.Set.of(
+                            Skill.ACROBATICS, Skill.ATHLETICS, Skill.SURVIVAL, Skill.STEALTH);
+                    int count = 0;
+                    for (String sId : packet.chosenSkills()) {
+                        Skill skill = Skill.fromId(sId);
+                        if (skill != null && tigerPool.contains(skill) && !data.hasProficiency(skill)) {
+                            data.getSkillProficiencies().add(skill);
+                            count++;
+                            if (count >= 2) break;
+                        }
+                    }
                 }
             }
             if (packet.chosenCantrips() != null) {
@@ -250,8 +265,40 @@ public record LevelUpPacket(
             }
 
             if (packet.chosenSpells() != null) {
+                String subForSpells = (packet.subclass() != null && !packet.subclass().isEmpty()) ? packet.subclass() : data.getCharacterSubclass();
+                boolean isLoreSecrets = (data.getCharacterClass() == CharacterClass.BARD
+                        && nextLevel == 6
+                        && SubclassIdentifiers.COLLEGE_OF_LORE.equals(subForSpells));
+                int secretsAdded = 0;
                 for (String s : packet.chosenSpells()) {
-                    if (s != null && !s.isEmpty() && !s.equals("none") && !data.getKnownSpells().contains(s)) {
+                    if (s == null || s.isEmpty() || s.equals("none")) continue;
+                    com.dndmod.dndmod.spell.Spell spObj = com.dndmod.dndmod.spell.SpellRegistry.getSpell(s);
+                    if (isLoreSecrets) {
+                        if (secretsAdded >= 2 || spObj == null || spObj instanceof com.dndmod.dndmod.spell.FeatureSpell) continue;
+                        if (spObj instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd && (dd.isFeatureLike() || dd.isPassiveFeature())) continue;
+                        if (spObj.getLevel() < 0 || spObj.getLevel() > 3) continue;
+                        var allowed = spObj.getAllowedClasses();
+                        if (allowed == null || allowed.isEmpty()
+                                || (allowed.size() == 1 && allowed.contains(CharacterClass.PALADIN))) {
+                            continue;
+                        }
+                        if (spObj.getLevel() == 0) {
+                            if (!data.getKnownCantrips().contains(s)) {
+                                data.getKnownCantrips().add(s);
+                                secretsAdded++;
+                            }
+                        } else {
+                            if (!data.getKnownSpells().contains(s)) {
+                                data.getKnownSpells().add(s);
+                                secretsAdded++;
+                            }
+                        }
+                    } else if (spObj != null && spObj.getLevel() == 0) {
+                        // БАГФИКС: Ранее заговоры (уровень 0), переданные в chosenSpells, ошибочно добавлялись в knownSpells вместо knownCantrips.
+                        if (!data.getKnownCantrips().contains(s)) {
+                            data.getKnownCantrips().add(s);
+                        }
+                    } else if (!data.getKnownSpells().contains(s)) {
                         data.getKnownSpells().add(s);
                     }
                 }

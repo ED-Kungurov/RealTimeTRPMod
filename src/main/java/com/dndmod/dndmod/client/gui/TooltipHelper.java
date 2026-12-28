@@ -349,7 +349,7 @@ public class TooltipHelper {
         }
 
         // Try to match subclass options
-        String[] optIds = {"horde_breaker", "giant_slayer", "colossus_slayer", "multiattack_defense", "escape_the_horde", "steel_will", "beast_companion_wolf", "beast_companion_phantom", "totem_spirit_bear", "totem_spirit_eagle", "totem_spirit_wolf", "aspect_bear", "aspect_eagle", "aspect_wolf"};
+        String[] optIds = {"horde_breaker", "giant_slayer", "colossus_slayer", "multiattack_defense", "escape_the_horde", "steel_will", "beast_companion_wolf", "beast_companion_phantom", "totem_spirit_bear", "totem_spirit_eagle", "totem_spirit_wolf", "aspect_bear", "aspect_eagle", "aspect_wolf", "aspect_elk", "aspect_tiger"};
         for (String optId : optIds) {
             String ruName = switch (optId) {
                 case "horde_breaker" -> "Сокрушитель орд";
@@ -366,6 +366,8 @@ public class TooltipHelper {
                 case "aspect_bear" -> "Аспект Медведя";
                 case "aspect_eagle" -> "Аспект Орла";
                 case "aspect_wolf" -> "Аспект Волка";
+                case "aspect_elk" -> "Аспект Лося";
+                case "aspect_tiger" -> "Аспект Тигра";
                 default -> "";
             };
             String enName = net.minecraft.network.chat.Component.translatable("subclass_option.dndmod." + optId).getString();

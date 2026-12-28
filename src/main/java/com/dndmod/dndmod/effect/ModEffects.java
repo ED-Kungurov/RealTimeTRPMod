@@ -74,6 +74,9 @@ public class ModEffects {
 
     public static boolean canSee(net.minecraft.world.entity.LivingEntity entity) {
         if (entity == null) return false;
+        if (entity.getPersistentData().getBoolean("DndBeastSenseBlindBody")) {
+            return false;
+        }
         if (entity instanceof net.minecraft.world.entity.monster.warden.Warden) {
             return false;
         }
@@ -82,6 +85,9 @@ public class ModEffects {
 
     public static boolean canHear(net.minecraft.world.entity.LivingEntity entity) {
         if (entity == null) return false;
+        if (entity.getPersistentData().getBoolean("DndBeastSenseBlindBody")) {
+            return false;
+        }
         return !entity.hasEffect(DEAFENED);
     }
 

@@ -507,5 +507,12 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncFearSourcePacket.CODEC,
                 com.dndmod.dndmod.network.packet.SyncFearSourcePacket::handle
         );
+
+        // Сервер → Клиент: синхронизация камеры и чувств для «Животных чувств» (Beast Sense)
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncBeastSensePacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncBeastSensePacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncBeastSensePacket::handle
+        );
     }
 }

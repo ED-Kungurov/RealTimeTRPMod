@@ -404,6 +404,23 @@ public class CharacterSheetScreen extends Screen {
                             } else {
                                 classFeatures.add(f.getDisplayName());
                             }
+                        } else if (f.getType() == ClassFeatureType.ASPECT_OF_THE_BEAST) {
+                            String currentOptions = ClientCharacterData.subclassOption;
+                            String foundOption = "";
+                            if (currentOptions != null && !currentOptions.isEmpty()) {
+                                for (String opt : currentOptions.split(",")) {
+                                    if (opt.equals("aspect_wolf") || opt.equals("aspect_bear") || opt.equals("aspect_eagle")
+                                            || opt.equals("aspect_elk") || opt.equals("aspect_tiger")) {
+                                        foundOption = opt;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!foundOption.isEmpty()) {
+                                classFeatures.add(f.getDisplayName() + ": " + Component.translatable("subclass_option.dndmod." + foundOption).getString());
+                            } else {
+                                classFeatures.add(f.getDisplayName());
+                            }
                         } else if (f.getType() == ClassFeatureType.ELDRITCH_INVOCATIONS) {
                             if (addedTypes.contains(ClassFeatureType.ELDRITCH_INVOCATIONS)) {
                                 continue;

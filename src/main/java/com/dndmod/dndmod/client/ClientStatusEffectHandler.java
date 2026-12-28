@@ -271,11 +271,14 @@ public class ClientStatusEffectHandler {
                 mc.player.getPersistentData().remove("ParalyzedPitch");
             }
 
-            if (mc.player.hasEffect(ModEffects.DEAFENED)) {
+            if (ClientBeastSenseController.isActive()) {
+                ClientModEvents.soundMultiplier = ClientBeastSenseController.isTargetDeaf() ? 0.0f : 1.0f;
+            } else if (mc.player.hasEffect(ModEffects.DEAFENED)) {
                 ClientModEvents.soundMultiplier = 0.0f;
             } else if (ClientModEvents.soundMultiplier < 1.0f) {
                 ClientModEvents.soundMultiplier = Math.min(1.0f, ClientModEvents.soundMultiplier + 0.02f);
             }
+            ClientBeastSenseController.tick(mc);
 
             String activeShape = mc.player.getPersistentData().getString("ActiveWildShape");
             if ("creeper".equals(activeShape)) {
@@ -371,7 +374,8 @@ public class ClientStatusEffectHandler {
                 lastSpyglassHpTargetId = -1;
                 spyglassHpSyncCooldown = 0;
             } else {
-                Entity target = ClientHudRenderer.getEntityLookTarget(mc, 64.0D);
+                double lookRange = ClientCharacterData.hasSubclassOption("aspect_eagle") ? 128.0D : 64.0D;
+                Entity target = ClientHudRenderer.getEntityLookTarget(mc, lookRange);
                 if (target != null) {
                     UUID uuid = target.getUUID();
                     if (!ClientCharacterData.successfulAnalyses.contains(uuid)

@@ -574,6 +574,13 @@ public final class CombatLogFormatter {
         out = out.replace("Починка вышла неполной.", "Repair was only partial.");
         out = out.replace("Увеличена стоимость последующей работы.", "Prior work penalty increased.");
         out = out.replace("Потрачена дополнительная единица материала.", "An extra unit of repair material was consumed.");
+        out = out.replace("Связь с оружием: привязано ", "Weapon Bond: bonded ");
+        out = out.replace("Связь с оружием: призвано ", "Weapon Bond: summoned ");
+        out = out.replace("Связь с оружием: привязанное оружие не найдено.", "Weapon Bond: bonded weapon not found.");
+        out = out.replace("Бездумная ярость приостанавливает эффекты испуга и очарования!", "Mindless Rage suspends frightened and charmed effects!");
+        out = out.replace("Ярость закончилась — приостановленные эффекты возвращаются!", "Rage ended — suspended effects return!");
+        out = out.replace("Животные чувства: связь установлена с ", "Beast Sense: linked to ");
+        out = out.replace("Животные чувства: связь прервана, возврат в тело.", "Beast Sense: link broken, returning to body.");
         out = out.replace("Навык:", "Skill:");
         out = out.replace("Модификатор:", "Modifier:");
         out = out.replace("Бонус мастерства:", "Proficiency Bonus:");

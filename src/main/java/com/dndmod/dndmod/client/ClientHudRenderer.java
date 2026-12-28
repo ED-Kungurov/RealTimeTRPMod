@@ -166,7 +166,8 @@ public class ClientHudRenderer {
         boolean usingSpyglass = (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.SPYGLASS)) || ClientModEvents.isPhantomEyesActive;
         if (!usingSpyglass) return;
 
-        Entity target = getEntityLookTarget(mc, 64.0D);
+        double lookRange = ClientCharacterData.hasSubclassOption("aspect_eagle") ? 128.0D : 64.0D;
+        Entity target = getEntityLookTarget(mc, lookRange);
         if (target == null) return;
 
         UUID uuid = target.getUUID();
