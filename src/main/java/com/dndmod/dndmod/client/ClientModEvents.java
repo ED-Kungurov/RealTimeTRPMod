@@ -32,6 +32,32 @@ public class ClientModEvents {
     public static String hoveredSpellId = null;
     public static int creativeHoldWProgress = 0;
 
+    public static int identifyHoldWProgress = 0;
+    public static int identifyHoveredContainerId = -1;
+    public static int identifyHoveredSlotIndex = -1;
+    public static boolean identifyHoveredIsPlayerInv = false;
+    public static int identifySendCooldownTicks = 0;
+    public static final java.util.Map<String, Long> itemIdCooldowns = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void updateItemIdCooldown(String key, long expiryGameTime) {
+        if (key == null || key.isEmpty()) {
+            return;
+        }
+        if (expiryGameTime <= 0L) {
+            itemIdCooldowns.remove(key);
+        } else {
+            itemIdCooldowns.put(key, expiryGameTime);
+        }
+    }
+
+    public static long getItemIdCooldownExpiry(net.minecraft.world.item.ItemStack stack) {
+        String key = com.dndmod.dndmod.item.ItemIdentificationManager.getSingleCooldownKey(stack);
+        if (key.isEmpty()) {
+            return 0L;
+        }
+        return itemIdCooldowns.getOrDefault(key, 0L);
+    }
+
     public static double transitionStartX = 0;
     public static double transitionStartY = 0;
     public static double transitionStartZ = 0;
@@ -57,6 +83,13 @@ public class ClientModEvents {
         creeperFuseTicks = 0;
         hoveredSpellId = null;
         creativeHoldWProgress = 0;
+        identifyHoldWProgress = 0;
+        identifyHoveredContainerId = -1;
+        identifyHoveredSlotIndex = -1;
+        identifyHoveredIsPlayerInv = false;
+        identifySendCooldownTicks = 0;
+        itemIdCooldowns.clear();
+        com.dndmod.dndmod.client.gui.ClientIdentifyRollOverlay.reset();
         transitionStartTime = 0;
         soundMultiplier = 1.0f;
         ClientStatusEffectHandler.reset();

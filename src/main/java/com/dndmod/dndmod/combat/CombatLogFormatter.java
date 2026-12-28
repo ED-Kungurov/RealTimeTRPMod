@@ -526,6 +526,24 @@ public final class CombatLogFormatter {
         out = out.replace("Бешенство закончилось. Вы получили 1 степень истощения!", "Frenzy ended. You gained 1 level of exhaustion!");
         out = out.replace("(текущая степень: ", "(current level: ");
         out = out.replace("(Текущая степень: ", "(Current level: ");
+        out = out.replace("Изучение предмета:", "Examining item:");
+        out = out.replace("Неопознанный глиняный черепок", "Unidentified Pottery Sherd");
+        out = out.replace("Навык: Магия", "Skill: Arcana");
+        out = out.replace("Навык: Медицина", "Skill: Medicine");
+        out = out.replace("Навык: История", "Skill: History");
+        out = out.replace("Навык: Выступление", "Skill: Performance");
+        out = out.replace("Навык:", "Skill:");
+        out = out.replace("Модификатор:", "Modifier:");
+        out = out.replace("Бонус мастерства:", "Proficiency Bonus:");
+        out = out.replace("Бонус освоенности:", "Familiarity Bonus:");
+        out = out.replace("(1к6)", "(1d6)");
+        out = out.replace("Итого:", "Total:");
+        out = out.replace("(СЛ полного раскрытия: ", "(Full reveal DC: ");
+        out = out.replace("Раскрыто новых зачарований:", "Newly revealed enchantments:");
+        out = out.replace("(всего известно: ", "(total known: ");
+        out = out.replace("Новых зачарований не раскрыто. (Всего известно: ", "No new enchantments revealed. (Total known: ");
+        out = out.replace("Предмет опознан!", "Item identified!");
+        out = out.replace("Не удалось опознать предмет.", "Failed to identify item.");
         out = out.replace("Воин совершает удар боевой магии!", "Fighter makes a War Magic strike!");
         out = out.replace("Варвар совершает безрассудную атаку!", "Barbarian makes a Reckless Attack!");
         out = out.replace("Проверка Волны дикой магии от Потока хаоса: d20 = ",

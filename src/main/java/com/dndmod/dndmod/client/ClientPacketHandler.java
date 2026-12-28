@@ -195,6 +195,8 @@ public class ClientPacketHandler {
         ClientCharacterData.successfulAnalyses.addAll(packet.successAnalyses());
         ClientCharacterData.failedAnalyses.clear();
         ClientCharacterData.failedAnalyses.addAll(packet.failAnalyses());
+        ClientCharacterData.knownLoreItems.clear();
+        ClientCharacterData.knownLoreItems.addAll(packet.knownLoreItems());
 
         ClientCharacterData.characterBackground = CharacterBackground.fromId(packet.backgroundName());
         ClientCharacterData.skillProficiencies.clear();
@@ -272,6 +274,8 @@ public class ClientPacketHandler {
                 clientData.getSuccessfulAnalyses().addAll(packet.successAnalyses());
                 clientData.getFailedAnalyses().clear();
                 clientData.getFailedAnalyses().addAll(packet.failAnalyses());
+                clientData.getKnownLoreItems().clear();
+                clientData.getKnownLoreItems().addAll(packet.knownLoreItems());
                 clientData.setCharacterBackground(com.dndmod.dndmod.character.CharacterBackground.fromId(packet.backgroundName()));
                 clientData.getSkillProficiencies().clear();
                 for (String sId : packet.skillProficiencies()) {
@@ -635,5 +639,13 @@ public class ClientPacketHandler {
         if (Minecraft.getInstance().screen instanceof com.dndmod.dndmod.client.gui.CharacterCreationScreen ccs) {
             ccs.onWorldRulesSynced();
         }
+    }
+
+    public static void handleSyncItemIdCooldown(com.dndmod.dndmod.network.packet.SyncItemIdCooldownPacket packet) {
+        ClientModEvents.updateItemIdCooldown(packet.cooldownKey(), packet.expiryGameTime());
+    }
+
+    public static void handleSyncIdentifyRollResult(com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket packet) {
+        com.dndmod.dndmod.client.gui.ClientIdentifyRollOverlay.show(packet);
     }
 }

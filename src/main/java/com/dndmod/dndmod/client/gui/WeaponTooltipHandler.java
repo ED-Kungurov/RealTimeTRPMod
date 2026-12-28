@@ -25,7 +25,9 @@ public class WeaponTooltipHandler {
         if (event.getItemStack().isEmpty()) return;
 
         ItemStack stack = event.getItemStack();
-        DamageType damageType = DamageType.getItemDamageType(stack);
+        // БАГФИКС: Строка «Тип урона» в тултипе оружия выдавала скрытые стихийные чары (Огонь, Молния, Яд, Излучение).
+        // ПРИЧИНА: WeaponTooltipHandler вызывал боевой DamageType.getItemDamageType без фильтрации по раскрытым чарам.
+        DamageType damageType = DamageType.getRevealedItemDamageType(stack);
         WeaponProperties properties = WeaponStatsRegistry.getStats(stack.getItem());
         List<Component> tooltip = event.getToolTip();
 

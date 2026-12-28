@@ -91,7 +91,7 @@ public class WrittenSpellScrollItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         Spell spell = getStoredSpell(stack);
-        if (spell != null) {
+        if (spell != null && ItemIdentificationManager.isIdentified(stack)) {
             Component spellName = (spell instanceof DataDrivenSpell)
                     ? Component.literal(spell.getName())
                     : Component.translatable("spell.dndmod." + spell.getId());
@@ -126,6 +126,11 @@ public class WrittenSpellScrollItem extends Item {
         }
 
         boolean creative = sp.isCreative();
+        if (!creative && !ItemIdentificationManager.isIdentified(stack)) {
+            level.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                    SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 0.9f);
+            return InteractionResultHolder.fail(stack);
+        }
         int spellLvl = spell.getLevel();
         // В креативе разрешаем добавлять в книгу любое заклинание и заговор для отладки и песочницы.
         if (!creative) {

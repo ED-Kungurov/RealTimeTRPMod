@@ -33,6 +33,7 @@ public class CharacterData {
     private boolean relentlessEnduranceUsed = false;
     private final java.util.Set<java.util.UUID> successfulAnalyses = new java.util.HashSet<>();
     private final java.util.Set<java.util.UUID> failedAnalyses = new java.util.HashSet<>();
+    private final java.util.Set<String> knownLoreItems = new java.util.LinkedHashSet<>();
     private CharacterBackground characterBackground = CharacterBackground.SOLDIER;
     private final java.util.Set<Skill> skillProficiencies = new java.util.HashSet<>();
     private final java.util.Set<Skill> expertiseSkills = new java.util.HashSet<>();
@@ -227,6 +228,20 @@ public class CharacterData {
         failedAnalyses.clear();
     }
 
+    public java.util.Set<String> getKnownLoreItems() {
+        return knownLoreItems;
+    }
+
+    public boolean knowsLoreItem(String itemId) {
+        return itemId != null && knownLoreItems.contains(itemId);
+    }
+
+    public void addKnownLoreItem(String itemId) {
+        if (itemId != null && !itemId.isEmpty()) {
+            knownLoreItems.add(itemId);
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Геттеры и сеттеры
     // -------------------------------------------------------------------------
@@ -378,11 +393,34 @@ public class CharacterData {
         );
     }
 
+    public record SkillCheckResult(
+            int total,
+            int d20Roll,
+            int abilityMod,
+            int profBonus,
+            int extraBonus,
+            boolean critSuccess,
+            boolean critFailure,
+            boolean success,
+            com.dndmod.dndmod.weapon.D20RollResult rollResult
+    ) {}
+
     public boolean rollSkillCheck(Skill skill, int dc, net.minecraft.server.level.ServerPlayer player) {
         return rollSkillCheck(skill, dc, player, com.dndmod.dndmod.weapon.RollType.NORMAL);
     }
 
     public boolean rollSkillCheck(Skill skill, int dc, net.minecraft.server.level.ServerPlayer player, com.dndmod.dndmod.weapon.RollType customRollType) {
+        return rollSkillCheckDetailed(skill, dc, player, customRollType, 0, null, true).success();
+    }
+
+    public SkillCheckResult rollSkillCheckDetailed(
+            Skill skill,
+            int dc,
+            net.minecraft.server.level.ServerPlayer player,
+            com.dndmod.dndmod.weapon.RollType customRollType,
+            int extraBonusDieSides,
+            String extraBonusLabel,
+            boolean logToCombatLog) {
         // БАГФИКС: Ранее помеха от невладения броней применялась только при rollType == NORMAL (не компенсируя преимущество),
         // и отсутствовали помеха на Скрытность от тяжелой брони и помеха на проверки характеристик от Отравления.
         // ПРИЧИНА: Проверки rollType выполнялись последовательно через if (rollType == NORMAL) без раздельного учета преимуществ и помех.
@@ -456,7 +494,9 @@ public class CharacterData {
                 hasJackOfAllTrades = true;
             }
         }
-        int total = roll + abilityMod + profBonus;
+        int extraBonus = extraBonusDieSides > 0 ? com.dndmod.dndmod.weapon.WeaponManager.roll(extraBonusDieSides) : 0;
+        int total = roll + abilityMod + profBonus + extraBonus;
+        boolean resourceSpent = false;
 
         boolean success;
         if (rollResult.isCritSuccess()) {
@@ -468,12 +508,13 @@ public class CharacterData {
         }
 
         if (!success && hasFeature(ClassFeatureType.PORTENT) && !portentRolls.isEmpty()) {
-            int newRoll = checkAndApplyPortent(player, roll, abilityMod + profBonus, dc, rollResult.isCritFailure());
+            int newRoll = checkAndApplyPortent(player, roll, abilityMod + profBonus + extraBonus, dc, rollResult.isCritFailure());
             if (newRoll != -1) {
                 roll = newRoll;
-                total = roll + abilityMod + profBonus;
+                total = roll + abilityMod + profBonus + extraBonus;
                 success = true;
                 rollResult = rollResult.withPortentRoll(newRoll);
+                resourceSpent = true;
             }
         }
 
@@ -486,44 +527,62 @@ public class CharacterData {
                 darkOnesLuckPrevTotal = total;
                 total += darkOnesLuckBonus;
                 success = (total >= dc);
+                resourceSpent = true;
             }
         }
 
-        // Build English display names for abilities
-        String abilityName = switch (skill.getAbilityType()) {
-            case STRENGTH -> "Strength";
-            case DEXTERITY -> "Dexterity";
-            case CONSTITUTION -> "Constitution";
-            case INTELLIGENCE -> "Intelligence";
-            case WISDOM -> "Wisdom";
-            case CHARISMA -> "Charisma";
-        };
+        if (logToCombatLog) {
+            // Build English display names for abilities
+            String abilityName = switch (skill.getAbilityType()) {
+                case STRENGTH -> "Strength";
+                case DEXTERITY -> "Dexterity";
+                case CONSTITUTION -> "Constitution";
+                case INTELLIGENCE -> "Intelligence";
+                case WISDOM -> "Wisdom";
+                case CHARISMA -> "Charisma";
+            };
 
-        StringBuilder sb = new StringBuilder();
-        sb.append(skill.getEnglishName()).append(" Check\n");
-        sb.append("d20: ").append(rollResult.getFormattedRolls()).append("\n");
-        sb.append(abilityName).append(" Modifier: ").append(abilityMod >= 0 ? "+" + abilityMod : String.valueOf(abilityMod)).append("\n");
-        if (isProficient) {
-            sb.append("Proficiency Bonus: +").append(profBonus).append("\n");
-        } else if (hasRemarkableAthlete) {
-            sb.append("Remarkable Athlete Bonus: +").append(profBonus).append("\n");
-        } else if (hasJackOfAllTrades) {
-            sb.append("Jack of All Trades Bonus: +").append(profBonus).append("\n");
+            StringBuilder sb = new StringBuilder();
+            sb.append(skill.getEnglishName()).append(" Check\n");
+            sb.append("d20: ").append(rollResult.getFormattedRolls()).append("\n");
+            sb.append(abilityName).append(" Modifier: ").append(abilityMod >= 0 ? "+" + abilityMod : String.valueOf(abilityMod)).append("\n");
+            if (isProficient) {
+                sb.append("Proficiency Bonus: +").append(profBonus).append("\n");
+            } else if (hasRemarkableAthlete) {
+                sb.append("Remarkable Athlete Bonus: +").append(profBonus).append("\n");
+            } else if (hasJackOfAllTrades) {
+                sb.append("Jack of All Trades Bonus: +").append(profBonus).append("\n");
+            }
+            if (extraBonus > 0 && extraBonusLabel != null && !extraBonusLabel.isEmpty()) {
+                sb.append(extraBonusLabel).append(": +").append(extraBonus).append(" (1d").append(extraBonusDieSides).append(")\n");
+            }
+            if (darkOnesLuckBonus > 0) {
+                sb.append("Result: ").append(darkOnesLuckPrevTotal).append("\n");
+                sb.append("Dark One's Own Luck: +").append(darkOnesLuckBonus).append(" (1d10)\n");
+                sb.append("New Result: ").append(total).append("\n");
+            } else {
+                sb.append("Result: ").append(total).append("\n");
+            }
+            sb.append("DC: ").append(dc).append("\n");
+            sb.append(success ? "Success" : "Failure");
+
+            com.dndmod.dndmod.combat.CombatLogManager.logAndSync(sb.toString(), player);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(this));
+        } else if (resourceSpent) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(this));
         }
-        if (darkOnesLuckBonus > 0) {
-            sb.append("Result: ").append(darkOnesLuckPrevTotal).append("\n");
-            sb.append("Dark One's Own Luck: +").append(darkOnesLuckBonus).append(" (1d10)\n");
-            sb.append("New Result: ").append(total).append("\n");
-        } else {
-            sb.append("Result: ").append(total).append("\n");
-        }
-        sb.append("DC: ").append(dc).append("\n");
-        sb.append(success ? "Success" : "Failure");
 
-        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(sb.toString(), player);
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, com.dndmod.dndmod.network.packet.SyncCharacterPacket.from(this));
-
-        return success;
+        return new SkillCheckResult(
+                total,
+                roll,
+                abilityMod,
+                profBonus,
+                extraBonus,
+                rollResult.isCritSuccess(),
+                rollResult.isCritFailure(),
+                success,
+                rollResult
+        );
     }
 
     // -------------------------------------------------------------------------
@@ -562,6 +621,12 @@ public class CharacterData {
             failTag.add(net.minecraft.nbt.StringTag.valueOf(uuid.toString()));
         }
         tag.put("failAnalyses", failTag);
+
+        net.minecraft.nbt.ListTag loreTag = new net.minecraft.nbt.ListTag();
+        for (String itemId : knownLoreItems) {
+            loreTag.add(net.minecraft.nbt.StringTag.valueOf(itemId));
+        }
+        tag.put("knownLoreItems", loreTag);
 
         tag.putString("background", characterBackground.getId());
         net.minecraft.nbt.ListTag skillList = new net.minecraft.nbt.ListTag();
@@ -691,6 +756,17 @@ public class CharacterData {
             net.minecraft.nbt.ListTag failList = tag.getList("failAnalyses", net.minecraft.nbt.Tag.TAG_STRING);
             for (int i = 0; i < failList.size(); i++) {
                 try { failedAnalyses.add(java.util.UUID.fromString(failList.getString(i))); } catch (Exception e) {}
+            }
+        }
+
+        knownLoreItems.clear();
+        if (tag.contains("knownLoreItems", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag loreList = tag.getList("knownLoreItems", net.minecraft.nbt.Tag.TAG_STRING);
+            for (int i = 0; i < loreList.size(); i++) {
+                String id = loreList.getString(i);
+                if (!id.isEmpty()) {
+                    knownLoreItems.add(id);
+                }
             }
         }
 
@@ -883,6 +959,8 @@ public class CharacterData {
         this.successfulAnalyses.addAll(other.successfulAnalyses);
         this.failedAnalyses.clear();
         this.failedAnalyses.addAll(other.failedAnalyses);
+        this.knownLoreItems.clear();
+        this.knownLoreItems.addAll(other.knownLoreItems);
         this.characterBackground = other.characterBackground;
         this.skillProficiencies.clear();
         this.skillProficiencies.addAll(other.skillProficiencies);
@@ -963,6 +1041,7 @@ public class CharacterData {
         this.relentlessEnduranceUsed = false;
         this.successfulAnalyses.clear();
         this.failedAnalyses.clear();
+        this.knownLoreItems.clear();
         java.util.Arrays.fill(this.currentSpellSlots, 0);
     }
 

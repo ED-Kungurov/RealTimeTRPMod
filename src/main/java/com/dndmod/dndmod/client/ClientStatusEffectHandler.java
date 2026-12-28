@@ -123,9 +123,22 @@ public class ClientStatusEffectHandler {
         Minecraft mc = Minecraft.getInstance();
         ClientPacketHandler.tickToastQueue();
 
-        if (mc.screen instanceof CreativeModeInventoryScreen) {
+        if (ClientModEvents.identifySendCooldownTicks > 0) {
+            ClientModEvents.identifySendCooldownTicks--;
+        }
+
+        // БАГФИКС: Удержание [W] при вводе текста в поле поиска креатива или переименования в наковальне
+        // случайно запускало прогресс изучения/добавления.
+        // ПРИЧИНА: Ранее состояние клавиши W опрашивалось через GLFW напрямую без проверки фокуса EditBox.
+        boolean isTypingInEditBox = mc.screen != null
+                && mc.screen.getFocused() instanceof net.minecraft.client.gui.components.EditBox editBox
+                && editBox.canConsumeInput();
+
+        boolean handledCreativeSpellHold = false;
+        if (!isTypingInEditBox && mc.screen instanceof CreativeModeInventoryScreen) {
             String hovered = ClientModEvents.hoveredSpellId;
             if (hovered != null) {
+                handledCreativeSpellHold = true;
                 if (!hovered.equals(lastHoveredSpellId)) {
                     ClientModEvents.creativeHoldWProgress = 0;
                     lastHoveredSpellId = hovered;
@@ -160,6 +173,77 @@ public class ClientStatusEffectHandler {
             ClientModEvents.hoveredSpellId = null;
         }
         ClientModEvents.hoveredSpellId = null;
+
+        if (!isTypingInEditBox
+                && !handledCreativeSpellHold
+                && ClientCharacterData.characterCreated
+                && ClientModEvents.identifySendCooldownTicks <= 0
+                && mc.player != null
+                && mc.level != null
+                && mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> containerScreen) {
+            net.minecraft.world.inventory.Slot hoveredSlot = containerScreen.getSlotUnderMouse();
+            boolean eligibleSlot = hoveredSlot != null
+                    && hoveredSlot.hasItem()
+                    && !(hoveredSlot instanceof net.minecraft.world.inventory.MerchantResultSlot)
+                    && !(hoveredSlot instanceof net.minecraft.world.inventory.ResultSlot)
+                    && (!(mc.screen instanceof CreativeModeInventoryScreen)
+                    || hoveredSlot.container instanceof net.minecraft.world.entity.player.Inventory);
+
+            if (eligibleSlot) {
+                ItemStack stack = hoveredSlot.getItem();
+                com.dndmod.dndmod.item.ItemIdentificationManager.AttemptState state =
+                        com.dndmod.dndmod.item.ItemIdentificationManager.getAttemptState(
+                                mc.player, stack, mc.level.getGameTime(),
+                                ClientModEvents.getItemIdCooldownExpiry(stack),
+                                ClientCharacterData.knownLoreItems);
+
+                if (state == com.dndmod.dndmod.item.ItemIdentificationManager.AttemptState.READY
+                        || state == com.dndmod.dndmod.item.ItemIdentificationManager.AttemptState.READY_FAMILIAR) {
+                    boolean isPlayerInv = hoveredSlot.container instanceof net.minecraft.world.entity.player.Inventory;
+                    int slotIdx = isPlayerInv ? hoveredSlot.getContainerSlot() : hoveredSlot.index;
+                    int containerId = containerScreen.getMenu().containerId;
+
+                    if (ClientModEvents.identifyHoveredContainerId != containerId
+                            || ClientModEvents.identifyHoveredSlotIndex != slotIdx
+                            || ClientModEvents.identifyHoveredIsPlayerInv != isPlayerInv) {
+                        ClientModEvents.identifyHoldWProgress = 0;
+                        ClientModEvents.identifyHoveredContainerId = containerId;
+                        ClientModEvents.identifyHoveredSlotIndex = slotIdx;
+                        ClientModEvents.identifyHoveredIsPlayerInv = isPlayerInv;
+                    }
+
+                    long window = mc.getWindow().getWindow();
+                    boolean wPressed = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_W) == GLFW.GLFW_PRESS;
+                    if (wPressed) {
+                        ClientModEvents.identifyHoldWProgress++;
+                        if (ClientModEvents.identifyHoldWProgress >= 40) {
+                            PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.IdentifyItemPacket(
+                                    containerId, slotIdx, isPlayerInv));
+                            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+                            ClientModEvents.identifyHoldWProgress = 0;
+                            ClientModEvents.identifySendCooldownTicks = 10;
+                        }
+                    } else {
+                        ClientModEvents.identifyHoldWProgress = 0;
+                    }
+                } else {
+                    ClientModEvents.identifyHoldWProgress = 0;
+                    ClientModEvents.identifyHoveredContainerId = -1;
+                    ClientModEvents.identifyHoveredSlotIndex = -1;
+                    ClientModEvents.identifyHoveredIsPlayerInv = false;
+                }
+            } else {
+                ClientModEvents.identifyHoldWProgress = 0;
+                ClientModEvents.identifyHoveredContainerId = -1;
+                ClientModEvents.identifyHoveredSlotIndex = -1;
+                ClientModEvents.identifyHoveredIsPlayerInv = false;
+            }
+        } else {
+            ClientModEvents.identifyHoldWProgress = 0;
+            ClientModEvents.identifyHoveredContainerId = -1;
+            ClientModEvents.identifyHoveredSlotIndex = -1;
+            ClientModEvents.identifyHoveredIsPlayerInv = false;
+        }
 
         if (mc.player != null && mc.level != null) {
             if (mc.player.hasEffect(ModEffects.PARALYZED)
@@ -319,6 +403,7 @@ public class ClientStatusEffectHandler {
         ClientSpellTargetingManager.clientTick();
         ClientAttackRollData.tick();
         ClientSavingThrowData.tick();
+        com.dndmod.dndmod.client.gui.ClientIdentifyRollOverlay.tick();
 
         if (ClientModEvents.featherFallOverlayTicks > 0) ClientModEvents.featherFallOverlayTicks--;
         if (ClientModEvents.invisibilityOverlayTicks > 0) ClientModEvents.invisibilityOverlayTicks--;

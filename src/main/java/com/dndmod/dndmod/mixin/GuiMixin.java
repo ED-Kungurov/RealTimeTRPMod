@@ -51,4 +51,16 @@ public class GuiMixin {
         }
         return original.call(list, index);
     }
+
+    @WrapOperation(
+        method = "renderSelectedItemName(Lnet/minecraft/client/gui/GuiGraphics;I)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;getHoverName()Lnet/minecraft/network/chat/Component;")
+    )
+    private net.minecraft.network.chat.Component wrapSelectedItemHoverName(ItemStack stack, Operation<net.minecraft.network.chat.Component> original) {
+        if (com.dndmod.dndmod.item.ItemIdentificationManager.isHiddenPotterySherd(
+                stack, com.dndmod.dndmod.client.ClientCharacterData.knownLoreItems)) {
+            return net.minecraft.network.chat.Component.translatable("item.dndmod.unknown_pottery_sherd");
+        }
+        return original.call(stack);
+    }
 }

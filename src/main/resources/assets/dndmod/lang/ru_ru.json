@@ -2347,5 +2347,16 @@
   "racial_feature.dndmod.drow_magic": "Магия дроу (будет скоро)",
   "racial_feature_desc.dndmod.drow_magic": "Врождённая магия дроу: Пляшущие огоньки, Огонь фей и Тьма с ростом уровня (будет добавлено позже).",
   "racial_feature.dndmod.drow_weapon_training": "Владение оружием дроу",
-  "racial_feature_desc.dndmod.drow_weapon_training": "Владение рапирой, коротким мечом и арбалетом."
+  "racial_feature_desc.dndmod.drow_weapon_training": "Владение рапирой, коротким мечом и арбалетом.",
+  "item.dndmod.unknown_pottery_sherd": "Неопознанный глиняный черепок",
+  "tooltip.dndmod.identify.hold_w": "Зажмите [W], чтобы изучить (%s)",
+  "tooltip.dndmod.identify.hold_w_familiar": "Зажмите [W], чтобы изучить глубже (%s, преим. +1к6)",
+  "tooltip.dndmod.identify.no_effect": "Без эффектов",
+  "hud.dndmod.analysis_failed": "Анализ прошёл неудачно.",
+  "hud.dndmod.identify.roll_line": "%s: %s (%s)",
+  "hud.dndmod.identify.bonus_d6": "+%s (1к6)",
+  "hud.dndmod.identify.enchant_revealed": "Раскрыто чар: +%s (%s/%s)",
+  "hud.dndmod.identify.enchant_none": "Новых чар не раскрыто (%s/%s)",
+  "hud.dndmod.identify.single_success": "Опознано! (СЛ %s)",
+  "hud.dndmod.identify.single_fail": "Провал (СЛ %s)"
 }

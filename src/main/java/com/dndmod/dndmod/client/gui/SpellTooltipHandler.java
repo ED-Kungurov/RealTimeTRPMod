@@ -105,6 +105,9 @@ public class SpellTooltipHandler {
                 tooltip.add(Component.translatable("message.dndmod.scroll_empty").withStyle(ChatFormatting.GRAY));
                 return;
             }
+            if (!com.dndmod.dndmod.item.ItemIdentificationManager.isIdentified(stack)) {
+                return;
+            }
             SpellDefinition def = (spell instanceof DataDrivenSpell dd) ? dd.getDefinition() : null;
             Component displayName = (def != null)
                     ? Component.literal(spell.getName())

@@ -479,5 +479,26 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.WorldRulesActionPacket.CODEC,
                 com.dndmod.dndmod.network.packet.WorldRulesActionPacket::handle
         );
+
+        // Клиент → Сервер: запрос на изучение/опознавание предмета (удержание W)
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.IdentifyItemPacket.TYPE,
+                com.dndmod.dndmod.network.packet.IdentifyItemPacket.CODEC,
+                com.dndmod.dndmod.network.packet.IdentifyItemPacket::handle
+        );
+
+        // Сервер → Клиент: синхронизация кулдауна повторного изучения предмета
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncItemIdCooldownPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncItemIdCooldownPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncItemIdCooldownPacket::handle
+        );
+
+        // Сервер → Клиент: отображение результата броска опознавания предмета
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket::handle
+        );
     }
 }

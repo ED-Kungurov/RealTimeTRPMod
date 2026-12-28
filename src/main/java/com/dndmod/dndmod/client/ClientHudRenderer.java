@@ -971,7 +971,9 @@ public class ClientHudRenderer {
             int boxY = height / 2 - boxHeight / 2;
             guiGraphics.fill(boxX, boxY, boxX + boxWidth, boxY + boxHeight, 0xF0101010);
             guiGraphics.renderOutline(boxX, boxY, boxWidth, boxHeight, 0xFF2E2E2E);
-            guiGraphics.drawString(mc.font, "Анализ прошёл неудачно.", boxX + 6, boxY + 5, 0xFFD80000, true);
+            // БАГФИКС: Сообщение о провале анализа подзорной трубой было захардкожено на русском в HUD.
+            // ПРИЧИНА: Строка передавалась литералом вместо Component.translatable.
+            guiGraphics.drawString(mc.font, Component.translatable("hud.dndmod.analysis_failed"), boxX + 6, boxY + 5, 0xFFD80000, true);
             return;
         }
 

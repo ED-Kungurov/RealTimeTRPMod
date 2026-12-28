@@ -85,6 +85,18 @@ public enum DamageType {
     }
 
     public static DamageType getItemDamageType(ItemStack stack) {
+        return getItemDamageTypeInternal(stack, false);
+    }
+
+    /**
+     * Возвращает тип урона предмета только с учётом раскрытых зачарований (для тултипов).
+     * В бою по-прежнему используется {@link #getItemDamageType(ItemStack)}, чтобы скрытые чары продолжали работать.
+     */
+    public static DamageType getRevealedItemDamageType(ItemStack stack) {
+        return getItemDamageTypeInternal(stack, true);
+    }
+
+    private static DamageType getItemDamageTypeInternal(ItemStack stack, boolean onlyRevealed) {
         if (stack.isEmpty())
             return DamageType.BLUDGEONING;
         Item item = stack.getItem();
@@ -93,6 +105,9 @@ public enum DamageType {
         ItemEnchantments enchants = stack.getEnchantments();
         if (enchants != null) {
             for (Holder<Enchantment> holder : enchants.keySet()) {
+                if (onlyRevealed && !com.dndmod.dndmod.item.ItemIdentificationManager.isEnchantmentRevealed(stack, holder)) {
+                    continue;
+                }
                 if (holder.is(Enchantments.BANE_OF_ARTHROPODS)) {
                     return DamageType.POISON;
                 }

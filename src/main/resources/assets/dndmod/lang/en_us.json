@@ -2347,5 +2347,16 @@
   "racial_feature.dndmod.drow_magic": "Drow Magic (coming soon)",
   "racial_feature_desc.dndmod.drow_magic": "Innate drow spellcasting: Dancing Lights, Faerie Fire, and Darkness as you level up (coming soon).",
   "racial_feature.dndmod.drow_weapon_training": "Drow Weapon Training",
-  "racial_feature_desc.dndmod.drow_weapon_training": "Proficiency with rapiers, shortswords, and crossbows."
+  "racial_feature_desc.dndmod.drow_weapon_training": "Proficiency with rapiers, shortswords, and crossbows.",
+  "item.dndmod.unknown_pottery_sherd": "Unidentified Pottery Sherd",
+  "tooltip.dndmod.identify.hold_w": "Hold [W] to examine (%s)",
+  "tooltip.dndmod.identify.hold_w_familiar": "Hold [W] to examine closer (%s, Adv. +1d6)",
+  "tooltip.dndmod.identify.no_effect": "No Effects",
+  "hud.dndmod.analysis_failed": "Analysis failed.",
+  "hud.dndmod.identify.roll_line": "%s: %s (%s)",
+  "hud.dndmod.identify.bonus_d6": "+%s (1d6)",
+  "hud.dndmod.identify.enchant_revealed": "Revealed enchantments: +%s (%s/%s)",
+  "hud.dndmod.identify.enchant_none": "No new enchantments revealed (%s/%s)",
+  "hud.dndmod.identify.single_success": "Identified! (DC %s)",
+  "hud.dndmod.identify.single_fail": "Failed (DC %s)"
 }
