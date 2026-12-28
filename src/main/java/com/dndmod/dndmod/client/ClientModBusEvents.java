@@ -155,6 +155,31 @@ public class ClientModBusEvents {
             case "ice_knife": return 0.32F;
             case "thunderwave": return 0.33F;
             case "crown_of_madness": return 0.34F;
+            case "far_step": return 0.35F;
+            case "ice_storm": return 0.36F;
+            case "shatter": return 0.37F;
+            case "druidcraft": return 0.38F;
+            case "bless": return 0.39F;
+            case "healing_word": return 0.40F;
+            case "false_life": return 0.41F;
+            case "longstrider": return 0.42F;
+            case "heat_metal": return 0.43F;
+            case "vampiric_touch": return 0.44F;
+            case "water_walk": return 0.45F;
+            case "water_breathing": return 0.46F;
+            case "gaseous_form": return 0.47F;
+            case "blight": return 0.48F;
+            case "hail_of_thorns": return 0.49F;
+            case "spirit_guardians": return 0.50F;
+            case "mass_cure_wounds": return 0.51F;
+            case "thunderous_smite": return 0.52F;
+            case "freedom_of_movement": return 0.53F;
+            case "beacon_of_hope": return 0.54F;
+            case "crusaders_mantle": return 0.55F;
+            case "ice_shield": return 0.56F;
+            case "darkness": return 0.57F;
+            case "faerie_fire": return 0.58F;
+            case "hellish_rebuke": return 0.59F;
             default: {
                 com.dndmod.dndmod.spell.Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                 if (spell != null && !spell.getIconPreset().isEmpty() && !spellId.equals(spell.getIconPreset())) {
@@ -171,6 +196,8 @@ public class ClientModBusEvents {
             case "cloak_of_shadows": return 0.01F;
             case "invoke_duplicity": return 0.02F;
             case "divine_punishment": return 0.03F;
+            case "turn_undead": return 0.04F;
+            case "preserve_life": return 0.05F;
             default: return 0.0F;
         }
     }

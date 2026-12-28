@@ -18,7 +18,13 @@ public final class SpellEditorPresets {
             "dancing_lights", "death_ward", "enlarge", "fire_shield", "greater_invisibility",
             "invisibility", "jump", "light", "lightning_arrow", "lightning_bolt", "mending",
             "mislead", "moonbeam", "polymorph", "reduce", "sacred_flame", "shield",
-            "spider_climb", "stoneskin", "divine_punishment"
+            "spider_climb", "stoneskin", "divine_punishment",
+            "poison_spray", "thorn_whip", "vicious_mockery", "burning_hands", "cure_wounds",
+            "feather_fall", "hunters_mark", "ice_knife", "thunderwave", "crown_of_madness",
+            "far_step", "ice_storm", "shatter", "druidcraft", "bless",
+            "healing_word", "false_life", "longstrider", "heat_metal", "vampiric_touch",
+            "water_walk", "water_breathing", "gaseous_form", "blight", "hail_of_thorns",
+            "spirit_guardians", "mass_cure_wounds", "thunderous_smite", "freedom_of_movement", "beacon_of_hope"
     );
 
     public static final List<String> EXECUTION_MODES = List.of(
