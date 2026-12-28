@@ -182,7 +182,7 @@ public final class BlockPaletteCatalog {
     private static final List<String> DICE_STR = List.of("1", "4", "6", "8", "10", "12", "20", "classDie");
     private static final List<String> HEAL_DICE_STR = List.of("4", "6", "8", "10", "12", "classDie");
     private static final List<String> BUFF_TYPES = List.of("AC_BONUS", "RESISTANCE", "VULNERABILITY", "IMMUNITY", "ADVANTAGE");
-    private static final List<String> MOVE_TYPES = List.of("KNOCKBACK", "PULL", "TELEPORT", "DASH");
+    private static final List<String> MOVE_TYPES = List.of("KNOCKBACK", "PULL", "TELEPORT", "TELEPORT_OR_SWAP", "DASH");
     private static final List<String> SPECIAL_MOVES = List.of("SPIDER_CLIMB", "WATER_WALK", "GASEOUS_FORM", "SLOW_FALL");
     private static final List<String> WORLD_ACTIONS = List.of("REPAIR_HAND", "GROW_PLANTS", "DISARM", "PREVENT_HEAL", "CLONE_DECOY");
     private static final List<String> ANCHORS = List.of("CASTER", "TARGET", "POINT");
@@ -310,7 +310,10 @@ public final class BlockPaletteCatalog {
             ScriptBlock.EFF_DISPEL_MAGIC,
             ScriptBlock.EFF_REVIVIFY,
             ScriptBlock.EFF_WEAPON_BOND,
-            ScriptBlock.EFF_BEAST_SENSE
+            ScriptBlock.EFF_BEAST_SENSE,
+            ScriptBlock.EFF_CONJURE_ITEM,
+            ScriptBlock.EFF_HYPNOTIC_GAZE,
+            ScriptBlock.EFF_REDIRECT_ATTACK
     );
 
     private static final Map<String, BlockMeta> METAS = new LinkedHashMap<>();
@@ -1034,6 +1037,41 @@ public final class BlockPaletteCatalog {
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.EFF_WEAPON_BOND).param("mode", "AUTO")));
 
+        reg(new BlockMeta(ScriptBlock.EFF_CONJURE_ITEM, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_conjure_item",
+                List.of(
+                        pText("itemId", "gui.dndmod.studio.p.item"),
+                        pExpr("seconds", "gui.dndmod.studio.p.seconds"),
+                        pExpr("lightLevel", "gui.dndmod.studio.p.light_level"),
+                        pBool("vanishOnDrop", "gui.dndmod.studio.p.vanish_on_drop"),
+                        pBool("spectralTint", "gui.dndmod.studio.p.spectral_tint")
+                ),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_CONJURE_ITEM)
+                        .param("itemId", "minecraft:flint_and_steel")
+                        .param("seconds", "60")
+                        .param("lightLevel", "6")
+                        .param("vanishOnDrop", "true")
+                        .param("spectralTint", "true")));
+
+        reg(new BlockMeta(ScriptBlock.EFF_HYPNOTIC_GAZE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_hypnotic_gaze",
+                List.of(
+                        pExpr("seconds", "gui.dndmod.studio.p.seconds"),
+                        pExpr("maxDistBlocks", "gui.dndmod.studio.p.max_dist")
+                ),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_HYPNOTIC_GAZE)
+                        .param("seconds", "12")
+                        .param("maxDistBlocks", "5")));
+
+        reg(new BlockMeta(ScriptBlock.EFF_REDIRECT_ATTACK, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_redirect_attack",
+                List.of(pExpr("maxRangeBlocks", "gui.dndmod.studio.p.max_dist")),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_REDIRECT_ATTACK)
+                        .param("maxRangeBlocks", "15")));
+
         reg(new BlockMeta(ScriptBlock.EFF_BEAST_SENSE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
                 "gui.dndmod.studio.blk.eff_beast_sense",
                 List.of(
@@ -1364,6 +1402,9 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_REVIVIFY, "gui.dndmod.studio.blk.eff_revivify", "revive");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_WEAPON_BOND, "gui.dndmod.studio.blk.eff_weapon_bond", "bond");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_BEAST_SENSE, "gui.dndmod.studio.blk.eff_beast_sense", "sense");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_CONJURE_ITEM, "gui.dndmod.studio.blk.eff_conjure_item", "item");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_HYPNOTIC_GAZE, "gui.dndmod.studio.blk.eff_hypnotic_gaze", "gaze");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_REDIRECT_ATTACK, "gui.dndmod.studio.blk.eff_redirect_attack", "redir");
 
         // SOUND
         addItem(PaletteCategory.SOUND, ScriptBlock.SFX_PLAY, "gui.dndmod.studio.blk.sfx_play", "sfx");

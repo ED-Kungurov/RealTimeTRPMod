@@ -982,6 +982,9 @@ public final class CustomSpellRuntimeManager {
                     castLevel = spentLevel;
                 }
                 customSpell.executeTriggeredReaction(defender, attacker, castLevel);
+                if (com.dndmod.dndmod.character.WizardSchoolMechanicsManager.consumeReactionAbortedNoTarget()) {
+                    return false;
+                }
                 return true;
             }
             return false;

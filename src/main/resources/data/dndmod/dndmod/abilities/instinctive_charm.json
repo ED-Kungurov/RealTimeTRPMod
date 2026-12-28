@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "instinctive_charm",
+  "nameRu": "Инстинктивное очарование",
+  "nameEn": "Instinctive Charm",
+  "descriptionRu": "Реакцией, когда видимое существо в пределах 15 блоков атакует вас (и в досягаемости есть другая цель), заставьте его пройти спасбросок Мудрости против СЛ ваших заклинаний волшебника. При провале атакующий очаровывается и перенаправляет атаку на ближайшее другое существо. При успехе он невосприимчив до долгого отдыха.",
+  "descriptionEn": "As a reaction when a creature you can see within 15 blocks attacks you (and another creature is within reach), force a Wisdom save against your wizard spell save DC. On a failure, it is charmed and redirects the attack to the nearest other creature. On a success, it is immune until you finish a long rest.",
+  "iconPreset": "",
+  "school": "ENCHANTMENT",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": true,
+  "castingStat": "INTELLIGENCE",
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_enchantment"
+  ],
+  "minLevel": 6,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "NONE",
+    "rangeFeet": 45.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": false,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "ic_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          { "uid": "ic_kind", "type": "TAG_ABILITY_KIND", "params": { "kind": "CLASS_ABILITY" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_ct", "type": "TAG_CAST_TIME", "params": { "castTime": "REACTION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_sch", "type": "TAG_SCHOOL", "params": { "school": "ENCHANTMENT" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_eye", "type": "TAG_REQUIRES_SIGHT", "params": {}, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_stat", "type": "TAG_CASTING_STAT", "params": { "stat": "INTELLIGENCE" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_cls", "type": "TAG_CLASS", "params": { "classId": "wizard" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_sub", "type": "TAG_SUBCLASS", "params": { "subclassId": "school_of_enchantment" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_lvl", "type": "TAG_MIN_LEVEL", "params": { "level": "6" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ic_ak", "type": "TAG_AUTO_KNOWN", "params": {}, "slots": {}, "children": [], "elseChildren": [] }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "ic_eff",
+        "type": "EFF_REDIRECT_ATTACK",
+        "params": {
+          "maxRangeBlocks": "15"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  },
+  "runtime": {
+    "executionMode": "REACTION_TRIGGER",
+    "reactionCondition": "ON_ATTACKED"
+  }
+}

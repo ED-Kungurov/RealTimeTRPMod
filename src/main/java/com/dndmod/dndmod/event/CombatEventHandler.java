@@ -1749,6 +1749,10 @@ public class CombatEventHandler {
             }
             var preAttackRes = com.dndmod.dndmod.combat.ReactionManager.resolvePreAttackReactions(
                     player, target, !isRangedProjectileAttack, hasDisadvantage);
+            if (preAttackRes.attackRedirected()) {
+                event.setCanceled(true);
+                return;
+            }
             if (preAttackRes.imposedDisadvantage()) {
                 hasDisadvantage = true;
             }
@@ -5134,6 +5138,10 @@ public class CombatEventHandler {
             var preAttackRes = com.dndmod.dndmod.combat.ReactionManager.resolvePreAttackReactions(
                     attacker, target, !isMobRanged,
                     rollType == com.dndmod.dndmod.weapon.RollType.DISADVANTAGE);
+            if (preAttackRes.attackRedirected()) {
+                event.setCanceled(true);
+                return;
+            }
             if (preAttackRes.imposedDisadvantage()) {
                 if ("protection".equals(preAttackRes.reactionId())) {
                     isProtectionApplied = true;

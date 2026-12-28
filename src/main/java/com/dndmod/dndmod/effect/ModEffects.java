@@ -102,6 +102,7 @@ public class ModEffects {
                 || entity.hasEffect(UNCONSCIOUS)
                 || entity.hasEffect(SLEEP)
                 || entity.hasEffect(INCAPACITATED)
+                || entity.getPersistentData().getInt(com.dndmod.dndmod.character.WizardSchoolMechanicsManager.KEY_HYPNOTIC_TICKS) > 0
                 || entity.getPersistentData().contains("PetrifiedTicks");
     }
 

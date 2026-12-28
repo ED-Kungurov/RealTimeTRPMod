@@ -44,6 +44,7 @@ public class ModCommands {
                                     pTag.putBoolean("DragonBreathUsed", false);
                                     pTag.putBoolean("NaturalRecoveryUsed", false);
                                     com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.clearAll(player);
+                                    com.dndmod.dndmod.character.WizardSchoolMechanicsManager.clearLongRestImmunities(player);
                                     // BUGFIX: Фикс нежелательного открытия GUI книги заклинаний при /dnd recreate
                                     // ПРИЧИНА: SyncHotbarsPacket при обработке на клиенте открывает SpellbookScreen.
                                     // Удаление NBT-тегов на сервере очищает хотбары без вызова ответа открытием GUI.

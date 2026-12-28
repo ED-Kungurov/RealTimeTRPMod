@@ -149,19 +149,27 @@ public final class CustomAbilityResourceManager {
         }
     }
 
-    public static void restorePool(ServerPlayer player, String poolKeyOrId, int amount) {
-        if (player == null || amount <= 0) return;
+    public static boolean restorePool(ServerPlayer player, String poolKeyOrId, int amount) {
+        if (player == null || amount <= 0) return false;
         CompoundTag root = getRoot(player, false);
-        if (root == null) return;
+        if (root == null) return false;
         String clean = sanitizeKey(poolKeyOrId != null ? poolKeyOrId : "");
+        boolean restoredAny = false;
         for (String key : root.getAllKeys()) {
             if (key.equals("pool:" + clean) || key.equals("ability:" + clean) || key.equals(poolKeyOrId)) {
                 CompoundTag entry = root.getCompound(key);
-                entry.putInt("spent", Math.max(0, entry.getInt("spent") - amount));
-                entry.putLong("readyAtTick", 0L);
-                root.put(key, entry);
+                int prevSpent = entry.getInt("spent");
+                long prevReady = entry.getLong("readyAtTick");
+                int newSpent = Math.max(0, prevSpent - amount);
+                if (newSpent != prevSpent || prevReady != 0L) {
+                    entry.putInt("spent", newSpent);
+                    entry.putLong("readyAtTick", 0L);
+                    root.put(key, entry);
+                    restoredAny = true;
+                }
             }
         }
+        return restoredAny;
     }
 
     public static void onShortRest(ServerPlayer player) {

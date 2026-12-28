@@ -105,8 +105,12 @@ public final class ReactionManager {
 
     private static final Set<String> BUILTIN_REACTION_IDS = Set.copyOf(DEFAULT_ORDER);
 
-    public record PreAttackResult(boolean imposedDisadvantage, ServerPlayer protector, String reactionId) {
-        public static final PreAttackResult NONE = new PreAttackResult(false, null, "");
+    public record PreAttackResult(boolean imposedDisadvantage, ServerPlayer protector, String reactionId, boolean attackRedirected) {
+        public static final PreAttackResult NONE = new PreAttackResult(false, null, "", false);
+
+        public PreAttackResult(boolean imposedDisadvantage, ServerPlayer protector, String reactionId) {
+            this(imposedDisadvantage, protector, reactionId, false);
+        }
     }
 
     public record PostRollResult(int attackValue, int targetAC, boolean modified) {}
@@ -376,6 +380,7 @@ public final class ReactionManager {
         boolean hasDisadv = alreadyHasDisadvantage;
         ServerPlayer protectorOut = null;
         String triggeredId = "";
+        boolean attackRedirected = false;
 
         // 1) Собственные реакции цели (в порядке её приоритетов)
         if (target instanceof ServerPlayer defender) {
@@ -398,21 +403,25 @@ public final class ReactionManager {
                         }
                     } else if (isCustomReactionSpell(SpellRegistry.getSpell(id))) {
                         if (CustomSpellRuntimeManager.tryTriggerCustomReaction(defender, attacker, id, isMelee, true)) {
+                            LivingEntity redirected = com.dndmod.dndmod.character.WizardSchoolMechanicsManager.consumeLastRedirectedTarget();
                             consumeReaction(defender, id);
                             triggeredId = id;
+                            if (redirected != null) {
+                                attackRedirected = true;
+                            }
                             break;
                         }
                     }
                 }
             }
             // Остаточные активные триггеры, если не сработала реакция выше
-            if (canTakeReaction(defender)) {
+            if (!attackRedirected && canTakeReaction(defender)) {
                 CustomSpellRuntimeManager.onPlayerAttacked(defender, attacker, isMelee);
             }
         }
 
         // 2) Реакции ближайших союзников (Protection / Improved Warding Flare)
-        if (!hasDisadv) {
+        if (!attackRedirected && !hasDisadv) {
             boolean isTargetPlayerOrPet = isPlayerOrPet(target);
             if (isTargetPlayerOrPet) {
                 List<ServerPlayer> nearby = target.level().getEntitiesOfClass(
@@ -447,7 +456,7 @@ public final class ReactionManager {
             }
         }
 
-        return new PreAttackResult(hasDisadv, protectorOut, triggeredId);
+        return new PreAttackResult(hasDisadv, protectorOut, triggeredId, attackRedirected);
     }
 
     private static boolean tryTriggerWardingFlare(ServerPlayer cleric, CharacterData clericData,

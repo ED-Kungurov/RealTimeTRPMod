@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "benign_transposition",
+  "nameRu": "Безопасное перемещение",
+  "nameEn": "Benign Transposition",
+  "descriptionRu": "Действием телепортируйтесь в видимую свободную точку в пределах 30 футов (10 блоков) либо поменяйтесь местами с согласным существом Маленького или Среднего размера. Перезаряжается после долгого отдыха или наложения заклинания школы Вызова 1-го уровня или выше.",
+  "descriptionEn": "As an action, teleport to an unoccupied space you can see within 30 feet (10 blocks), or swap places with a willing Small or Medium creature. Recharges on a long rest or when you cast a Conjuration spell of 1st level or higher.",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": true,
+  "castingStat": "INTELLIGENCE",
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_conjuration"
+  ],
+  "minLevel": 6,
+  "autoKnown": true,
+  "customPools": [
+    {
+      "poolId": "benign_transposition",
+      "maxExpr": "1",
+      "cost": 1,
+      "recharge": "LONG_REST",
+      "cooldownSeconds": 0
+    }
+  ],
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 30.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": false,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "bt_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          { "uid": "bt_kind", "type": "TAG_ABILITY_KIND", "params": { "kind": "CLASS_ABILITY" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_ct", "type": "TAG_CAST_TIME", "params": { "castTime": "ACTION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_sch", "type": "TAG_SCHOOL", "params": { "school": "CONJURATION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_eye", "type": "TAG_REQUIRES_SIGHT", "params": {}, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_cls", "type": "TAG_CLASS", "params": { "classId": "wizard" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_sub", "type": "TAG_SUBCLASS", "params": { "subclassId": "school_of_conjuration" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_lvl", "type": "TAG_MIN_LEVEL", "params": { "level": "6" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "bt_ak", "type": "TAG_AUTO_KNOWN", "params": {}, "slots": {}, "children": [], "elseChildren": [] },
+          {
+            "uid": "bt_pool",
+            "type": "TAG_CUSTOM_POOL",
+            "params": {
+              "poolId": "benign_transposition",
+              "maxExpr": "1",
+              "cost": "1",
+              "recharge": "LONG_REST",
+              "cooldownSeconds": "0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "bt_eff",
+        "type": "EFF_MOVE",
+        "params": {
+          "moveType": "TELEPORT_OR_SWAP",
+          "strength": "1.0",
+          "vertical": "0.0"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  },
+  "runtime": {
+    "executionMode": "INSTANT"
+  }
+}

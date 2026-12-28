@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "minor_conjuration_brush",
+  "nameRu": "Малый вызов: Щётка",
+  "nameEn": "Minor Conjuration: Brush",
+  "descriptionRu": "Действием вы призываете в руку полупрозрачную щётку, излучающую свет (6 ед.). Предмет исчезает через 1 минуту или сразу при выбрасывании.",
+  "descriptionEn": "As an action, conjure a translucent brush in your hand that sheds light (level 6). It vanishes after 1 minute or immediately when dropped.",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "castingStat": "INTELLIGENCE",
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_conjuration"
+  ],
+  "minLevel": 2,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": true,
+    "targetFilter": "SELF"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "mc_br_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          { "uid": "mc_br_kind", "type": "TAG_ABILITY_KIND", "params": { "kind": "CLASS_ABILITY" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "mc_br_ct", "type": "TAG_CAST_TIME", "params": { "castTime": "ACTION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "mc_br_sch", "type": "TAG_SCHOOL", "params": { "school": "CONJURATION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "mc_br_cls", "type": "TAG_CLASS", "params": { "classId": "wizard" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "mc_br_sub", "type": "TAG_SUBCLASS", "params": { "subclassId": "school_of_conjuration" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "mc_br_lvl", "type": "TAG_MIN_LEVEL", "params": { "level": "2" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "mc_br_ak", "type": "TAG_AUTO_KNOWN", "params": {}, "slots": {}, "children": [], "elseChildren": [] }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "mc_br_eff",
+        "type": "EFF_CONJURE_ITEM",
+        "params": {
+          "itemId": "minecraft:brush",
+          "seconds": "60",
+          "lightLevel": "6",
+          "vanishOnDrop": "true",
+          "spectralTint": "true"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  },
+  "runtime": {
+    "executionMode": "INSTANT"
+  }
+}

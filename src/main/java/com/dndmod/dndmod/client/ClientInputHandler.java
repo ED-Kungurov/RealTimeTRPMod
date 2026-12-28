@@ -592,6 +592,19 @@ public class ClientInputHandler {
                             List<Integer> targetEntityIds = ClientSpellTargetingManager.buildCastTargetList();
                             if (!targetEntityIds.isEmpty()) {
                                 dispatchSpellCast(mc, spellId, targetEntityIds, null, ClientModEvents.selectedSpellSlotLevel);
+                            } else if ("benign_transposition".equals(spellId)) {
+                                Spell btSpell = SpellRegistry.getSpell(spellId);
+                                double btRange = btSpell != null ? Spell.getSpellRange(mc.player, btSpell) : 10.0;
+                                HitResult btHit = getSpellHitResult(mc.player, btRange);
+                                BlockPos btPos = null;
+                                if (btHit instanceof BlockHitResult bhr) {
+                                    btPos = bhr.getBlockPos().relative(bhr.getDirection());
+                                }
+                                if (btPos != null) {
+                                    dispatchSpellCast(mc, spellId, List.of(), btPos, ClientModEvents.selectedSpellSlotLevel);
+                                } else {
+                                    mc.player.displayClientMessage(Component.translatable("message.dndmod.no_target"), true);
+                                }
                             } else {
                                 mc.player.displayClientMessage(Component.translatable("message.dndmod.no_target"), true);
                             }

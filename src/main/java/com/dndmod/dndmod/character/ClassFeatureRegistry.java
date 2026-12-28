@@ -316,6 +316,8 @@ public class ClassFeatureRegistry {
                 // Особенности подкласса Волшебника "Школа Воплощения" (School of Evocation)
                 Map<Integer, List<ClassFeature>> evocationSchoolMap = new HashMap<>();
                 evocationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.EVOCATION_SAVANT, Collections.emptyList()));
+                evocationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
                                 .add(new ClassFeature(2, ClassFeatureType.SCULPT_SPELLS, Collections.emptyList()));
                 evocationSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
                                 .add(new ClassFeature(6, ClassFeatureType.POTENT_CANTRIP_WIZARD, Collections.emptyList()));
@@ -326,6 +328,8 @@ public class ClassFeatureRegistry {
                 // Особенности подкласса Волшебника "Школа Некромантии" (School of Necromancy)
                 Map<Integer, List<ClassFeature>> necromancySchoolMap = new HashMap<>();
                 necromancySchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.NECROMANCY_SAVANT, Collections.emptyList()));
+                necromancySchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
                                 .add(new ClassFeature(2, ClassFeatureType.GRIM_HARVEST, Collections.emptyList()));
                 necromancySchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
                                 .add(new ClassFeature(10, ClassFeatureType.INURED_TO_UNDEAD, Collections.emptyList()));
@@ -333,6 +337,8 @@ public class ClassFeatureRegistry {
 
                 // Особенности подкласса Волшебника "Школа Ограждения" (School of Abjuration)
                 Map<Integer, List<ClassFeature>> abjurationSchoolMap = new HashMap<>();
+                abjurationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.ABJURATION_SAVANT, Collections.emptyList()));
                 abjurationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
                                 .add(new ClassFeature(2, ClassFeatureType.ARCANE_WARD, Collections.emptyList()));
                 abjurationSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
@@ -342,12 +348,50 @@ public class ClassFeatureRegistry {
                 // Особенности подкласса Волшебника "Школа Прорицания" (School of Divination)
                 Map<Integer, List<ClassFeature>> divinationSchoolMap = new HashMap<>();
                 divinationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.DIVINATION_SAVANT, Collections.emptyList()));
+                divinationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
                                 .add(new ClassFeature(2, ClassFeatureType.PORTENT, Collections.emptyList()));
                 divinationSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
                                 .add(new ClassFeature(6, ClassFeatureType.EXPERT_DIVINATION, Collections.emptyList()));
                 divinationSchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
                                 .add(new ClassFeature(10, ClassFeatureType.THIRD_EYE, Collections.emptyList()));
                 SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_DIVINATION, divinationSchoolMap);
+
+                // Особенности подкласса Волшебника "Школа Вызова" (School of Conjuration)
+                Map<Integer, List<ClassFeature>> conjurationSchoolMap = new HashMap<>();
+                conjurationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.CONJURATION_SAVANT, Collections.emptyList()));
+                conjurationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.MINOR_CONJURATION, Collections.emptyList()));
+                conjurationSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
+                                .add(new ClassFeature(6, ClassFeatureType.BENIGN_TRANSPOSITION, Collections.emptyList()));
+                conjurationSchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
+                                .add(new ClassFeature(10, ClassFeatureType.FOCUSED_CONJURATION, Collections.emptyList()));
+                SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_CONJURATION, conjurationSchoolMap);
+
+                // Особенности подкласса Волшебника "Школа Очарования" (School of Enchantment)
+                Map<Integer, List<ClassFeature>> enchantmentSchoolMap = new HashMap<>();
+                enchantmentSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.ENCHANTMENT_SAVANT, Collections.emptyList()));
+                enchantmentSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.HYPNOTIC_GAZE, Collections.emptyList()));
+                enchantmentSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
+                                .add(new ClassFeature(6, ClassFeatureType.INSTINCTIVE_CHARM, Collections.emptyList()));
+                enchantmentSchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
+                                .add(new ClassFeature(10, ClassFeatureType.SPLIT_ENCHANTMENT, Collections.emptyList()));
+                SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_ENCHANTMENT, enchantmentSchoolMap);
+
+                // Особенности подкласса Волшебника "Школа Иллюзии" (School of Illusion)
+                Map<Integer, List<ClassFeature>> illusionSchoolMap = new HashMap<>();
+                illusionSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.ILLUSION_SAVANT, Collections.emptyList()));
+                SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_ILLUSION, illusionSchoolMap);
+
+                // Особенности подкласса Волшебника "Школа Преобразования" (School of Transmutation)
+                Map<Integer, List<ClassFeature>> transmutationSchoolMap = new HashMap<>();
+                transmutationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.TRANSMUTATION_SAVANT, Collections.emptyList()));
+                SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION, transmutationSchoolMap);
         }
 
         static {

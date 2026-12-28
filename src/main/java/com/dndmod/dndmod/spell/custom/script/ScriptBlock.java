@@ -104,6 +104,9 @@ public class ScriptBlock {
     public static final String EFF_REVIVIFY = "EFF_REVIVIFY";
     public static final String EFF_WEAPON_BOND = "EFF_WEAPON_BOND";
     public static final String EFF_BEAST_SENSE = "EFF_BEAST_SENSE";
+    public static final String EFF_CONJURE_ITEM = "EFF_CONJURE_ITEM";
+    public static final String EFF_HYPNOTIC_GAZE = "EFF_HYPNOTIC_GAZE";
+    public static final String EFF_REDIRECT_ATTACK = "EFF_REDIRECT_ATTACK";
     public static final String EFF_BUILTIN = "EFF_BUILTIN";
 
     // --- Звук и Визуал ---

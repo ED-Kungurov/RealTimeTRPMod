@@ -735,6 +735,10 @@ public final class ScriptExecutionEngine {
                 double vertical = block.getDouble("vertical", 0.25);
                 if ("TELEPORT".equals(moveType)) {
                     ctx.spell.teleportCasterPublic(ctx.caster, ctx.castPoint);
+                } else if ("TELEPORT_OR_SWAP".equals(moveType)) {
+                    double rangeBlocks = Math.max(1.0, Spell.feetToBlocks(ctx.spell.getRangeFeet()));
+                    com.dndmod.dndmod.character.WizardSchoolMechanicsManager.executeBenignTransposition(
+                            ctx.caster, ctx.spell, ctx.selectedTargets, ctx.castPoint, rangeBlocks);
                 } else if ("DASH".equals(moveType)) {
                     Vec3 dir = ctx.caster.getLookAngle().normalize().scale(Math.max(0.2, strength));
                     ctx.caster.push(dir.x, vertical, dir.z);
@@ -893,6 +897,39 @@ public final class ScriptExecutionEngine {
                 com.dndmod.dndmod.spell.BeastSenseManager.executeBeastSense(
                         ctx.caster, ctx.spell, resolveTargets(ctx, findTargetBlock(block)),
                         ticks, filter, blindBody, mirrorSenses);
+            }
+            case ScriptBlock.EFF_CONJURE_ITEM -> {
+                String itemId = block.getStr("itemId", "minecraft:flint_and_steel");
+                int seconds = Math.max(1, evalInt(ctx, block, "seconds", 60));
+                int lightLevel = Math.max(0, Math.min(15, evalInt(ctx, block, "lightLevel", 6)));
+                boolean vanishOnDrop = block.getBool("vanishOnDrop", true);
+                boolean spectralTint = block.getBool("spectralTint", true);
+                com.dndmod.dndmod.character.WizardSchoolMechanicsManager.conjureItem(
+                        ctx.caster, itemId, seconds, lightLevel, vanishOnDrop, spectralTint);
+            }
+            case ScriptBlock.EFF_HYPNOTIC_GAZE -> {
+                int ticks = Math.max(20, (int) Math.round(evalDouble(ctx, block, "seconds", 12.0) * 20.0));
+                double maxDist = Math.max(1.0, evalDouble(ctx, block, "maxDistBlocks", 5.0));
+                CharacterData cData = CharacterCapability.getCharacterData(ctx.caster);
+                AbilityType dcStat = ctx.spell.resolveCastingAbility(cData);
+                int dc = cData != null ? (8 + cData.getAbilityModifier(dcStat) + cData.getProficiencyBonus()) : 10;
+                for (LivingEntity target : resolveTargets(ctx, findTargetBlock(block))) {
+                    com.dndmod.dndmod.character.WizardSchoolMechanicsManager.executeHypnoticGaze(
+                            ctx.caster, target, ticks, maxDist, dc, ctx.spell.getName());
+                }
+            }
+            case ScriptBlock.EFF_REDIRECT_ATTACK -> {
+                double maxRange = Math.max(1.0, evalDouble(ctx, block, "maxRangeBlocks", 15.0));
+                CharacterData cData = CharacterCapability.getCharacterData(ctx.caster);
+                AbilityType dcStat = ctx.spell.resolveCastingAbility(cData);
+                int dc = cData != null ? (8 + cData.getAbilityModifier(dcStat) + cData.getProficiencyBonus()) : 10;
+                LivingEntity attacker = ctx.eventTarget;
+                if (attacker == null && ctx.selectedTargets != null && !ctx.selectedTargets.isEmpty()) {
+                    attacker = ctx.selectedTargets.get(0);
+                }
+                boolean isMelee = attacker == null || ctx.caster.distanceTo(attacker) <= 4.5;
+                com.dndmod.dndmod.character.WizardSchoolMechanicsManager.executeRedirectAttack(
+                        ctx.caster, attacker, maxRange, dc, isMelee, ctx.spell.getName());
             }
             case ScriptBlock.SFX_PLAY -> executePlaySound(ctx, block);
             case ScriptBlock.VFX_EMIT -> executeEmitVfx(ctx, block);

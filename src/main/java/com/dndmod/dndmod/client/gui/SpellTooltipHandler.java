@@ -133,8 +133,36 @@ public class SpellTooltipHandler {
                 tooltip.add(Component.translatable("tooltip.dndmod.scroll_need_slot_level", spell.getLevel()).withStyle(ChatFormatting.RED));
             } else {
                 tooltip.add(Component.translatable("tooltip.dndmod.scroll_can_scribe").withStyle(ChatFormatting.AQUA));
+                int copyCost = com.dndmod.dndmod.item.WrittenSpellScrollItem.getCopyCostNuggets(
+                        com.dndmod.dndmod.client.ClientCharacterData.characterClass,
+                        com.dndmod.dndmod.client.ClientCharacterData.characterSubclass,
+                        com.dndmod.dndmod.client.ClientCharacterData.level,
+                        spell);
+                if (copyCost > 0) {
+                    int available = mcScroll.player != null
+                            ? com.dndmod.dndmod.item.WrittenSpellScrollItem.countCurrencyInNuggets(mcScroll.player)
+                            : 0;
+                    boolean discounted = com.dndmod.dndmod.item.WrittenSpellScrollItem.hasSavantDiscount(
+                            com.dndmod.dndmod.client.ClientCharacterData.characterClass,
+                            com.dndmod.dndmod.client.ClientCharacterData.characterSubclass,
+                            com.dndmod.dndmod.client.ClientCharacterData.level,
+                            spell);
+                    tooltip.add(Component.translatable(
+                            discounted ? "tooltip.dndmod.scroll_copy_cost_savant" : "tooltip.dndmod.scroll_copy_cost",
+                            copyCost, available
+                    ).withStyle(available >= copyCost ? ChatFormatting.GOLD : ChatFormatting.RED));
+                }
             }
             return;
+        }
+
+        if (com.dndmod.dndmod.character.WizardSchoolMechanicsManager.isConjuredItem(stack)) {
+            net.minecraft.client.Minecraft mcConj = net.minecraft.client.Minecraft.getInstance();
+            long now = mcConj.level != null ? mcConj.level.getGameTime() : 0L;
+            long remainingTicks = com.dndmod.dndmod.character.WizardSchoolMechanicsManager.getConjuredRemainingTicks(stack, now);
+            int remainingSec = Math.max(0, (int) ((remainingTicks + 19L) / 20L));
+            event.getToolTip().add(Component.translatable("tooltip.dndmod.conjured_item", remainingSec)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
         if (stack.is(ModItems.SPELL_SCROLL.get()) || stack.is(ModItems.FIREBALL_SCROLL.get()) || stack.is(ModItems.FIREBOLT_SCROLL.get()) || stack.is(ModItems.MAGIC_MISSILE_SCROLL.get()) || stack.is(ModItems.MISTY_STEP_SCROLL.get()) || stack.is(ModItems.SCORCHING_RAY_SCROLL.get())) {

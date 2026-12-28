@@ -699,6 +699,17 @@ public record CastSpellPacket(
                     }
                 }
 
+                // Безопасное перемещение (Школа Вызова, 6 ур.): перезаряжается при наложении заклинания Вызова 1+ ур.
+                if (spell.getSchool() == com.dndmod.dndmod.spell.MagicSchool.CONJURATION
+                        && spell.getLevel() >= 1
+                        && !(spell instanceof com.dndmod.dndmod.spell.FeatureSpell)
+                        && !(spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddConj && ddConj.isFeatureLike())
+                        && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.BENIGN_TRANSPOSITION)) {
+                    if (com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.restorePool(player, "benign_transposition", 1)) {
+                        com.dndmod.dndmod.combat.CombatLogManager.logAndSync("Безопасное перемещение перезаряжено!", player);
+                    }
+                }
+
                 // Сохраняем вводы движения из пакета в NBT игрока перед вызовом cast() и гарантированно очищаем в finally
                 player.getPersistentData().putFloat("MisleadCastXxa", packet.xxa());
                 player.getPersistentData().putFloat("MisleadCastZza", packet.zza());

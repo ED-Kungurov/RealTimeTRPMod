@@ -157,6 +157,23 @@ public enum ClassFeatureType {
     // Решение: Добавлены типы особенностей MOON_WILD_SHAPE_LVL2, MOON_WILD_SHAPE_LVL4, MOON_WILD_SHAPE_LVL6.
     MOON_WILD_SHAPE_LVL2("moon_wild_shape_lvl2", "Облик Попугая"),
     MOON_WILD_SHAPE_LVL4("moon_wild_shape_lvl4", "Облик Слизня"),
+    // Волшебник: специализации школ (Savant) — 50% скидка на переписывание свитков своей школы (25 вместо 50 кусочков изумруда за ур.)
+    ABJURATION_SAVANT("abjuration_savant", "Мастер ограждения"),
+    CONJURATION_SAVANT("conjuration_savant", "Мастер созидания"),
+    DIVINATION_SAVANT("divination_savant", "Мастер прорицания"),
+    ENCHANTMENT_SAVANT("enchantment_savant", "Мастер очарования"),
+    EVOCATION_SAVANT("evocation_savant", "Мастер воплощения"),
+    ILLUSION_SAVANT("illusion_savant", "Мастер иллюзии"),
+    NECROMANCY_SAVANT("necromancy_savant", "Мастер некромантии"),
+    TRANSMUTATION_SAVANT("transmutation_savant", "Мастер преобразования"),
+    // Волшебник: Школа Вызова
+    MINOR_CONJURATION("minor_conjuration", "Малый вызов"),
+    BENIGN_TRANSPOSITION("benign_transposition", "Безопасное перемещение"),
+    FOCUSED_CONJURATION("focused_conjuration", "Фокусированный вызов"),
+    // Волшебник: Школа Очарования
+    HYPNOTIC_GAZE("hypnotic_gaze", "Гипнотический взгляд"),
+    INSTINCTIVE_CHARM("instinctive_charm", "Инстинктивное очарование"),
+    SPLIT_ENCHANTMENT("split_enchantment", "Усиленное очарование"),
     MOON_WILD_SHAPE_LVL6("moon_wild_shape_lvl6", "Облик Белого Медведя");
 
     private final String id;

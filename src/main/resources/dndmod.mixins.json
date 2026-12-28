@@ -47,6 +47,7 @@
     "MinecraftMixin",
     "EntityGlowMixin",
     "ItemInHandRendererMixin",
+    "ItemRendererMixin",
     "GuiGraphicsMixin",
     "LocalPlayerMixin",
     "HumanoidModelMixin",

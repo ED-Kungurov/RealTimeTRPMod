@@ -51,7 +51,13 @@ public class CrownOfMadnessSpell extends Spell {
     @Override
     public void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel) {
         if (targets.isEmpty()) return;
-        LivingEntity target = targets.get(0);
+        for (LivingEntity target : targets) {
+            if (target == null || !target.isAlive()) continue;
+            castOnSingleTarget(caster, target);
+        }
+    }
+
+    private void castOnSingleTarget(ServerPlayer caster, LivingEntity target) {
 
         if (!isHumanoid(target)) {
             caster.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.dndmod.crown_of_madness_invalid_target"), true);

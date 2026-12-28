@@ -3,12 +3,16 @@ package com.dndmod.dndmod.item;
 import com.dndmod.dndmod.capability.CharacterCapability;
 import com.dndmod.dndmod.character.CharacterClass;
 import com.dndmod.dndmod.character.CharacterData;
+import com.dndmod.dndmod.character.SubclassIdentifiers;
 import com.dndmod.dndmod.combat.CombatLogManager;
 import com.dndmod.dndmod.network.packet.SyncCharacterPacket;
 import com.dndmod.dndmod.spell.FeatureSpell;
+import com.dndmod.dndmod.spell.MagicSchool;
 import com.dndmod.dndmod.spell.Spell;
 import com.dndmod.dndmod.spell.SpellRegistry;
 import com.dndmod.dndmod.spell.custom.DataDrivenSpell;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -32,7 +36,98 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class WrittenSpellScrollItem extends Item {
 
+    public static final int NUGGETS_PER_EMERALD = 9;
+    public static final int BASE_COPY_COST_PER_LEVEL = 50;
+    public static final int SAVANT_COPY_COST_PER_LEVEL = 25;
+
     private final int scrollLevel;
+
+    public static MagicSchool getSavantSchool(String subclass) {
+        if (subclass == null || subclass.isEmpty()) return null;
+        return switch (subclass) {
+            case SubclassIdentifiers.SCHOOL_OF_ABJURATION -> MagicSchool.ABJURATION;
+            case SubclassIdentifiers.SCHOOL_OF_CONJURATION -> MagicSchool.CONJURATION;
+            case SubclassIdentifiers.SCHOOL_OF_DIVINATION -> MagicSchool.DIVINATION;
+            case SubclassIdentifiers.SCHOOL_OF_ENCHANTMENT -> MagicSchool.ENCHANTMENT;
+            case SubclassIdentifiers.SCHOOL_OF_EVOCATION -> MagicSchool.EVOCATION;
+            case SubclassIdentifiers.SCHOOL_OF_ILLUSION -> MagicSchool.ILLUSION;
+            case SubclassIdentifiers.SCHOOL_OF_NECROMANCY -> MagicSchool.NECROMANCY;
+            case SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION -> MagicSchool.TRANSMUTATION;
+            default -> null;
+        };
+    }
+
+    public static boolean hasSavantDiscount(CharacterClass cls, String subclass, int level, Spell spell) {
+        if (cls != CharacterClass.WIZARD || level < 2 || spell == null || spell.getSchool() == null) {
+            return false;
+        }
+        return spell.getSchool() == getSavantSchool(subclass);
+    }
+
+    public static int getCopyCostNuggets(CharacterClass cls, String subclass, int level, Spell spell) {
+        if (spell == null || spell.getLevel() <= 0) {
+            return 0;
+        }
+        int perLevel = hasSavantDiscount(cls, subclass, level, spell)
+                ? SAVANT_COPY_COST_PER_LEVEL
+                : BASE_COPY_COST_PER_LEVEL;
+        return perLevel * spell.getLevel();
+    }
+
+    public static int countCurrencyInNuggets(Player player) {
+        if (player == null) return 0;
+        int total = 0;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.is(ModItems.EMERALD_NUGGET.get())) {
+                total += st.getCount();
+            } else if (st.is(Items.EMERALD)) {
+                total += st.getCount() * NUGGETS_PER_EMERALD;
+            }
+        }
+        return total;
+    }
+
+    /**
+     * Списывает указанную сумму в кусочках изумруда, при необходимости разменивая целые изумруды (1:9) и возвращая сдачу.
+     */
+    public static boolean consumeCurrencyInNuggets(ServerPlayer player, int costNuggets) {
+        if (player == null || costNuggets <= 0) return true;
+        if (countCurrencyInNuggets(player) < costNuggets) {
+            return false;
+        }
+        int remaining = costNuggets;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.is(ModItems.EMERALD_NUGGET.get())) {
+                int take = Math.min(st.getCount(), remaining);
+                st.shrink(take);
+                remaining -= take;
+            }
+        }
+        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            ItemStack st = inv.getItem(i);
+            if (st.is(Items.EMERALD)) {
+                int emeraldsNeeded = (remaining + NUGGETS_PER_EMERALD - 1) / NUGGETS_PER_EMERALD;
+                int take = Math.min(st.getCount(), emeraldsNeeded);
+                st.shrink(take);
+                remaining -= take * NUGGETS_PER_EMERALD;
+            }
+        }
+        int change = -remaining;
+        while (change > 0) {
+            int batch = Math.min(change, 99);
+            ItemStack changeStack = new ItemStack(ModItems.EMERALD_NUGGET.get(), batch);
+            if (!player.getInventory().add(changeStack)) {
+                Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), changeStack);
+            }
+            change -= batch;
+        }
+        player.inventoryMenu.broadcastChanges();
+        return true;
+    }
 
     public WrittenSpellScrollItem(int scrollLevel, Properties properties) {
         super(properties);
@@ -156,6 +251,17 @@ public class WrittenSpellScrollItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
 
+        int copyCost = 0;
+        if (!creative) {
+            copyCost = getCopyCostNuggets(data.getCharacterClass(), data.getCharacterSubclass(), data.getLevel(), spell);
+            if (copyCost > 0 && !consumeCurrencyInNuggets(sp, copyCost)) {
+                level.playSound(null, sp.getX(), sp.getY(), sp.getZ(),
+                        SoundEvents.VILLAGER_NO, SoundSource.PLAYERS, 0.8f, 0.9f);
+                sp.displayClientMessage(Component.translatable("message.dndmod.scroll_not_enough_currency", copyCost), true);
+                return InteractionResultHolder.fail(stack);
+            }
+        }
+
         if (spellLvl == 0) {
             data.getKnownCantrips().add(spell.getId());
         } else {
@@ -179,7 +285,11 @@ public class WrittenSpellScrollItem extends Item {
                 ? Component.literal(spell.getName())
                 : Component.translatable("spell.dndmod." + spell.getId());
         sp.displayClientMessage(Component.translatable("message.dndmod.scroll_scribed", spellName), true);
-        CombatLogManager.logAndSync("Книга заклинаний: записано заклинание «" + spell.getName() + "» (ур. " + spellLvl + ").", sp);
+        if (copyCost > 0) {
+            CombatLogManager.logAndSync("Книга заклинаний: записано заклинание «" + spell.getName() + "» (ур. " + spellLvl + ", потрачено кусочков изумруда: " + copyCost + ").", sp);
+        } else {
+            CombatLogManager.logAndSync("Книга заклинаний: записано заклинание «" + spell.getName() + "» (ур. " + spellLvl + ").", sp);
+        }
 
         return InteractionResultHolder.consume(stack);
     }

@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "hypnotic_gaze",
+  "nameRu": "Гипнотический взгляд",
+  "nameEn": "Hypnotic Gaze",
+  "descriptionRu": "Действием выберите видимое существо в пределах 5 блоков. Если цель может видеть или слышать вас, она проходит спасбросок Мудрости против СЛ ваших заклинаний волшебника, иначе очаровывается до конца вашего следующего хода (скорость 0, недееспособно). Эффект спадает при удалении более чем на 5 блоков, потере видимости/слуха или получении урона. После успеха или окончания эффекта цель невосприимчива до долгого отдыха.",
+  "descriptionEn": "As an action, choose one creature you can see within 5 blocks. If it can see or hear you, it must succeed on a Wisdom save against your wizard spell save DC or be charmed until the end of your next turn (speed 0, incapacitated). Ends if you move more than 5 blocks away, it can no longer see or hear you, or it takes damage. Once it succeeds or the effect ends, it is immune until you finish a long rest.",
+  "iconPreset": "",
+  "school": "ENCHANTMENT",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": true,
+  "castingStat": "INTELLIGENCE",
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_enchantment"
+  ],
+  "minLevel": 2,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 15.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": false,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "hg_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          { "uid": "hg_kind", "type": "TAG_ABILITY_KIND", "params": { "kind": "CLASS_ABILITY" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_ct", "type": "TAG_CAST_TIME", "params": { "castTime": "ACTION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_sch", "type": "TAG_SCHOOL", "params": { "school": "ENCHANTMENT" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_eye", "type": "TAG_REQUIRES_SIGHT", "params": {}, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_stat", "type": "TAG_CASTING_STAT", "params": { "stat": "INTELLIGENCE" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_cls", "type": "TAG_CLASS", "params": { "classId": "wizard" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_sub", "type": "TAG_SUBCLASS", "params": { "subclassId": "school_of_enchantment" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_lvl", "type": "TAG_MIN_LEVEL", "params": { "level": "2" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "hg_ak", "type": "TAG_AUTO_KNOWN", "params": {}, "slots": {}, "children": [], "elseChildren": [] }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "hg_eff",
+        "type": "EFF_HYPNOTIC_GAZE",
+        "params": {
+          "seconds": "12",
+          "maxDistBlocks": "5"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  },
+  "runtime": {
+    "executionMode": "INSTANT"
+  }
+}

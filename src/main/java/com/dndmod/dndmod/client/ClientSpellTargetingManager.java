@@ -96,12 +96,19 @@ public class ClientSpellTargetingManager {
                 && (spell.getAoEShape() == null || spell.getAoESizeFeet() <= 0.0);
 
         Spell.TargetingMode targetingMode = spell != null ? spell.getTargetingMode(ClientCharacterData.level) : Spell.TargetingMode.NONE;
+        boolean isSplitEnchantment = spell != null
+                && ClientCharacterData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SPLIT_ENCHANTMENT)
+                && spell.getSchool() == com.dndmod.dndmod.spell.MagicSchool.ENCHANTMENT
+                && spell.getLevel() >= 1
+                && targetingMode == Spell.TargetingMode.SINGLE
+                && spell.getMaxTargets(selectedSpellSlotLevel, ClientCharacterData.level) == 1
+                && !isSpellAttackResolution(spell);
         if (spell != null && (targetingMode != Spell.TargetingMode.NONE || isTwinned)) {
             selectionMode = true;
-            singleTargetMode = (targetingMode == Spell.TargetingMode.SINGLE) && !isTwinned;
+            singleTargetMode = (targetingMode == Spell.TargetingMode.SINGLE) && !isTwinned && !isSplitEnchantment;
             activeSpell = spell;
             selectedSpellSlotLevel = ClientModEvents.selectedSpellSlotLevel;
-            maxTargets = isTwinned ? 2 : spell.getMaxTargets(selectedSpellSlotLevel, ClientCharacterData.level);
+            maxTargets = (isTwinned || isSplitEnchantment) ? 2 : spell.getMaxTargets(selectedSpellSlotLevel, ClientCharacterData.level);
 
             updateCandidates(mc);
 
@@ -154,6 +161,10 @@ public class ClientSpellTargetingManager {
             if (activeSpell != null) {
                 if (activeSpell.getId().equals("feather_fall") && le.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING)) continue;
                 if ("gaseous_form".equals(activeSpell.getId()) && !(le instanceof net.minecraft.world.entity.player.Player)) continue;
+                if ("benign_transposition".equals(activeSpell.getId())
+                        && !com.dndmod.dndmod.character.WizardSchoolMechanicsManager.isWillingSmallOrMedium(le, mc.player)) {
+                    continue;
+                }
                 if (activeSpell.getId().equals("heat_metal") && !com.dndmod.dndmod.spell.HeatMetalSpell.isMetalArmorWearing(le) && !com.dndmod.dndmod.spell.HeatMetalSpell.isHeatableItem(le.getMainHandItem())) continue;
                 if ("rally".equals(activeSpell.getId())) {
                     boolean isFriendly = false;
@@ -251,6 +262,14 @@ public class ClientSpellTargetingManager {
         if (selectedTargets.size() >= maxTargets) return false;
 
         if (recommendedTargetId != -1) {
+            boolean disallowDuplicate = activeSpell != null
+                    && maxTargets == 2
+                    && !"magic_missile".equals(activeSpell.getId())
+                    && !"scorching_ray".equals(activeSpell.getId())
+                    && !"eldritch_blast".equals(activeSpell.getId());
+            if (disallowDuplicate && selectedTargets.contains(recommendedTargetId)) {
+                return false;
+            }
             selectedTargets.add(recommendedTargetId);
             return true;
         }
@@ -361,6 +380,14 @@ public class ClientSpellTargetingManager {
         candidateEntityIds.clear();
         recommendedTargetId = -1;
         maxTargets = 0;
+    }
+
+    private static boolean isSpellAttackResolution(Spell spell) {
+        if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd
+                && dd.getDefinition() != null && dd.getDefinition().resolution != null) {
+            return "SPELL_ATTACK".equalsIgnoreCase(dd.getDefinition().resolution.type);
+        }
+        return false;
     }
 
     // -------------------------------------------------------------------------

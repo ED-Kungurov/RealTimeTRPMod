@@ -353,6 +353,16 @@ public final class ConcentrationManager {
         CharacterData data = CharacterCapability.getCharacterData(player);
         if (data == null) return;
 
+        Spell spell = SpellRegistry.getSpell(active);
+        String spellName = spell != null ? spell.getName() : active;
+
+        // Фокусированный вызов (Школа Вызова, 10 ур.): концентрация на заклинаниях Вызова не нарушается уроном.
+        if (data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.FOCUSED_CONJURATION)
+                && spell != null && spell.getSchool() == MagicSchool.CONJURATION) {
+            CombatLogManager.logAndSync("Фокусированный вызов: концентрация на «" + spellName + "» не нарушена уроном.", player);
+            return;
+        }
+
         int dc = Math.max(10, (int) Math.floor(damage / 2.0f));
         D20RollResult saveRollResult =
                 WeaponManager.rollSavingThrow(player, AbilityType.CONSTITUTION, DamageType.FORCE, true, dc);
@@ -364,9 +374,6 @@ public final class ConcentrationManager {
         boolean success = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && total >= dc);
 
         WeaponManager.syncSavingThrow(player, saveRollResult, total, success);
-
-        Spell spell = SpellRegistry.getSpell(active);
-        String spellName = spell != null ? spell.getName() : active;
 
         String rollFormatted = saveRollResult.getFormattedRolls();
         if (saveRollResult.isCritSuccess()) rollFormatted += " (Критический успех!)";
