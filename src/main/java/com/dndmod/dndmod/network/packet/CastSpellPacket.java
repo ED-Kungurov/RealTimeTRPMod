@@ -378,6 +378,17 @@ public record CastSpellPacket(
                     useSlot = false;
                 }
 
+                // Перевёртыш (Школа Преобразования, 10 ур.): Превращение на себя без траты ячейки 1 раз за короткий/долгий отдых.
+                boolean isShapechangerFreeSelfCast = false;
+                if ("polymorph".equals(spell.getId())
+                        && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SHAPECHANGER)
+                        && packet.targetEntityIds().size() == 1
+                        && packet.targetEntityIds().get(0) == player.getId()
+                        && !com.dndmod.dndmod.event.HotbarLayoutManager.getPersistedData(player).getBoolean("ShapechangerUsed")) {
+                    isShapechangerFreeSelfCast = true;
+                    useSlot = false;
+                }
+
                 boolean spiritSeekerRitualOnly = !isBeastSenseRecast
                         && "beast_sense".equals(spell.getId())
                         && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SPIRIT_SEEKER)
@@ -598,6 +609,10 @@ public record CastSpellPacket(
                 boolean characterSynced = false;
                 if (racialFreeAvailable && !isCreative && !racialUsedKey.isEmpty()) {
                     player.getPersistentData().putBoolean(racialUsedKey, true);
+                }
+                if (isShapechangerFreeSelfCast && !isCreative) {
+                    com.dndmod.dndmod.event.HotbarLayoutManager.getPersistedData(player).putBoolean("ShapechangerUsed", true);
+                    CombatLogManager.logAndSync("[Умение] Перевёртыш: Превращение применено на себя без траты ячейки (1/отдых).", player);
                 }
                 if ("arcane_recovery".equals(spell.getId()) && !isCreative) {
                     data.setClassResourceCharges(data.getClassResourceCharges() - packet.castLevel());

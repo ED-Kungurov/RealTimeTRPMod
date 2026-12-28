@@ -541,7 +541,7 @@ public abstract class Spell {
                  "water_walk", "water_breathing", "vampiric_touch", "gaseous_form", "stoneskin",
                  "death_ward", "lay_on_hands", "longstrider", "cure_wounds", "healing_word",
                  "spider_climb", "bless", "jump", "crown_of_madness", "beacon_of_hope",
-                 "freedom_of_movement" -> true;
+                 "freedom_of_movement", "polymorph" -> true;
             default -> false;
         };
     }

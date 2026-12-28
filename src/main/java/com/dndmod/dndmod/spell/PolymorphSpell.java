@@ -179,81 +179,86 @@ public class PolymorphSpell extends Spell {
         }
 
         LivingEntity target = targets.get(0);
-        if (target == caster) {
-            caster.displayClientMessage(Component.literal("§cВы не можете наложить Превращение на себя!"), true);
-            return;
-        }
+        // ФИКС БАГА: Ранее PolymorphSpell блокировал применение Превращения на самого себя захардкоженным сообщением.
+        // ПРИЧИНА СБОЯ: Запрет мешал реализации способности «Перевёртыш» (Школа Преобразования, 10 ур.) и добровольному самопревращению по правилам D&D 5e.
+        boolean selfCast = (target == caster);
 
-        // Spell DC
-        CharacterData casterData = CharacterCapability.getCharacterData(caster);
-        int dc = 8;
-        if (casterData != null) {
-            int mod = casterData.getAbilityModifier(SpellRegistry.getSpellcastingAbility(casterData.getCharacterClass()));
-            int prof = casterData.getProficiencyBonus();
-            dc = 8 + mod + prof;
-        }
-
-        // Target rolls Wisdom saving throw
-        boolean saveSucceeded = false;
-        int saveValue = 0;
-        int targetWisMod = 0;
-        int targetProfBonus = 0;
-        String rollFormatted = "";
-
-        boolean hasEldritchStrikeDisadv = WeaponManager.checkAndConsumeEldritchStrike(target, caster);
-        boolean hasMagicalAmbushDisadv = com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isHiddenForMagicalAmbush(caster, target);
-        boolean hasDisadv = hasEldritchStrikeDisadv || hasMagicalAmbushDisadv;
-        String ambushTag = hasMagicalAmbushDisadv ? " [Магическая засада]" : "";
-
-        if (target instanceof ServerPlayer targetPlayer) {
-            if (hasDisadv) {
-                targetPlayer.getPersistentData().putBoolean("EldritchStrikeDisadvantageActive", true);
+        if (!selfCast) {
+            // Spell DC
+            CharacterData casterData = CharacterCapability.getCharacterData(caster);
+            int dc = 8;
+            if (casterData != null) {
+                int mod = casterData.getAbilityModifier(SpellRegistry.getSpellcastingAbility(casterData.getCharacterClass()));
+                int prof = casterData.getProficiencyBonus();
+                dc = 8 + mod + prof;
             }
-            com.dndmod.dndmod.weapon.D20RollResult saveRollResult = WeaponManager.rollSavingThrow(
-                    targetPlayer, AbilityType.WISDOM, DamageType.FORCE, true, dc
-            );
-            int saveRoll = saveRollResult.getFinalRoll();
-            rollFormatted = saveRollResult.getFormattedRolls();
-            CharacterData tData = CharacterCapability.getCharacterData(targetPlayer);
-            if (tData != null) {
-                targetWisMod = tData.getAbilityModifier(AbilityType.WISDOM);
-                if (tData.hasProficiency(com.dndmod.dndmod.character.Skill.WISDOM_SAVE)) {
-                    targetProfBonus = tData.getProficiencyBonus();
+
+            // Target rolls Wisdom saving throw
+            boolean saveSucceeded = false;
+            int saveValue = 0;
+            int targetWisMod = 0;
+            int targetProfBonus = 0;
+            String rollFormatted = "";
+
+            boolean hasEldritchStrikeDisadv = WeaponManager.checkAndConsumeEldritchStrike(target, caster);
+            boolean hasMagicalAmbushDisadv = com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isHiddenForMagicalAmbush(caster, target);
+            boolean hasDisadv = hasEldritchStrikeDisadv || hasMagicalAmbushDisadv;
+            String ambushTag = hasMagicalAmbushDisadv ? " [Магическая засада]" : "";
+
+            if (target instanceof ServerPlayer targetPlayer) {
+                if (hasDisadv) {
+                    targetPlayer.getPersistentData().putBoolean("EldritchStrikeDisadvantageActive", true);
                 }
+                com.dndmod.dndmod.weapon.D20RollResult saveRollResult = WeaponManager.rollSavingThrow(
+                        targetPlayer, AbilityType.WISDOM, DamageType.FORCE, true, dc
+                );
+                int saveRoll = saveRollResult.getFinalRoll();
+                rollFormatted = saveRollResult.getFormattedRolls();
+                CharacterData tData = CharacterCapability.getCharacterData(targetPlayer);
+                if (tData != null) {
+                    targetWisMod = tData.getAbilityModifier(AbilityType.WISDOM);
+                    if (tData.hasProficiency(com.dndmod.dndmod.character.Skill.WISDOM_SAVE)) {
+                        targetProfBonus = tData.getProficiencyBonus();
+                    }
+                }
+                saveValue = saveRoll + targetWisMod + targetProfBonus;
+                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
+            } else {
+                int r1 = WeaponManager.roll(20);
+                int saveRoll = r1;
+                rollFormatted = String.valueOf(r1);
+                if (hasDisadv) {
+                    int r2 = WeaponManager.roll(20);
+                    saveRoll = Math.min(r1, r2);
+                    rollFormatted = saveRoll + " (Помеха: " + r1 + ", " + r2 + ")";
+                }
+                var mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(target);
+                if (mobScores != null) {
+                    targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
+                }
+                saveValue = saveRoll + targetWisMod;
+                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = WeaponManager.checkMobSave(target, AbilityType.WISDOM, saveSucceeded);
             }
-            saveValue = saveRoll + targetWisMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
-            WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
-        } else {
-            int r1 = WeaponManager.roll(20);
-            int saveRoll = r1;
-            rollFormatted = String.valueOf(r1);
-            if (hasDisadv) {
-                int r2 = WeaponManager.roll(20);
-                saveRoll = Math.min(r1, r2);
-                rollFormatted = saveRoll + " (Помеха: " + r1 + ", " + r2 + ")";
-            }
-            var mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(target);
-            if (mobScores != null) {
-                targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
-            }
-            saveValue = saveRoll + targetWisMod;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
-            saveSucceeded = WeaponManager.checkMobSave(target, AbilityType.WISDOM, saveSucceeded);
-        }
 
-        String saveBreakdown = rollFormatted + " + " + targetWisMod + " (Wis) + " + targetProfBonus + " (Prof) = " + saveValue;
+            String saveBreakdown = rollFormatted + " + " + targetWisMod + " (Wis) + " + targetProfBonus + " (Prof) = " + saveValue;
 
-        if (saveSucceeded) {
+            if (saveSucceeded) {
+                String resultMsg = "Превращение: " + target.getName().getString() +
+                        " преуспел в спасброске Мудрости (" + saveBreakdown + " vs СЛ " + dc + "). Заклинание не подействовало." + ambushTag;
+                CombatLogManager.logAndSync(resultMsg, caster);
+                return;
+            }
+
             String resultMsg = "Превращение: " + target.getName().getString() +
-                    " преуспел в спасброске Мудрости (" + saveBreakdown + " vs СЛ " + dc + "). Заклинание не подействовало." + ambushTag;
+                    " провалил спасбросок Мудрости (" + saveBreakdown + " vs СЛ " + dc + ") и превратился в овцу!" + ambushTag;
             CombatLogManager.logAndSync(resultMsg, caster);
-            return;
+        } else {
+            CombatLogManager.logAndSync(
+                    "Превращение: " + caster.getName().getString() + " добровольно превратился в овцу!",
+                    caster);
         }
-
-        String resultMsg = "Превращение: " + target.getName().getString() +
-                " провалил спасбросок Мудрости (" + saveBreakdown + " vs СЛ " + dc + ") и превратился в овцу!" + ambushTag;
-        CombatLogManager.logAndSync(resultMsg, caster);
 
         // Consume material and get color
         // ФИКС БАГА: Превращение расходовало шерсть из инвентаря даже при наличии заклинательной фокусировки.

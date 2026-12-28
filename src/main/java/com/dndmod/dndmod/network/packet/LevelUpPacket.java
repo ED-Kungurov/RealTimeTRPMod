@@ -328,6 +328,14 @@ public record LevelUpPacket(
                 }
             }
 
+            // Перевёртыш (Школа Преобразования, 10 ур.): автоматически добавляем Превращение в книгу заклинаний.
+            if (data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WIZARD
+                    && SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION.equals(data.getCharacterSubclass())
+                    && nextLevel >= 10
+                    && !data.getKnownSpells().contains("polymorph")) {
+                data.getKnownSpells().add("polymorph");
+            }
+
             // Если в мире выбран режим «Кубы», при повышении на уровень >= 2 бросаем кость хитов класса.
             if (nextLevel >= 2 && sp.getServer() != null) {
                 com.dndmod.dndmod.world.WorldCharacterRulesData rules = com.dndmod.dndmod.world.WorldCharacterRulesData.get(sp.getServer());

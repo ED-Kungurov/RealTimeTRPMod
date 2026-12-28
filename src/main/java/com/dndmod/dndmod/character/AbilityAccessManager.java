@@ -332,8 +332,12 @@ public class AbilityAccessManager {
 
             // ФИКС БАГА: Жрецы домена обмана не получали доступ к Превращению (Polymorph).
             // ПРИЧИНА СБОЯ: В AbilityAccessManager отсутствовало правило, разрешающее CLERIC с TRICKERY_DOMAIN выбирать polymorph.
+            // Также Перевёртыш (Школа Преобразования, 10 ур.) автоматически даёт доступ к polymorph.
             if (spell.getId().equals("polymorph")) {
                 if (cls == CharacterClass.CLERIC && SubclassIdentifiers.TRICKERY_DOMAIN.equals(subclass)) allowedByClass = true;
+                if (cls == CharacterClass.WIZARD && SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION.equals(subclass) && level >= 10) {
+                    return true;
+                }
             }
 
             // ФИКС БАГА: Друиды круга земли и жрецы домена смерти не получали доступ к Усыханию (Blight).
@@ -491,6 +495,14 @@ public class AbilityAccessManager {
                 && cls == CharacterClass.BARBARIAN
                 && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
                 && level >= 3) {
+            return true;
+        }
+
+        // Перевёртыш (Школа Преобразования, 10 ур.): «Превращение» всегда в книге заклинаний.
+        if ("polymorph".equals(abilityId)
+                && cls == CharacterClass.WIZARD
+                && SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION.equals(subclass)
+                && level >= 10) {
             return true;
         }
 

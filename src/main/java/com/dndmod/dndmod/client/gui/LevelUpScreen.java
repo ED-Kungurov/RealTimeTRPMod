@@ -65,7 +65,7 @@ public class LevelUpScreen extends Screen {
     private boolean isChoosingSpell2 = false;
 
     public LevelUpScreen(Screen parentSheet) {
-        super(Component.literal("Повышение уровня"));
+        super(Component.translatable("gui.dndmod.levelup.title"));
         this.parentSheet = parentSheet;
     }
 
@@ -289,7 +289,7 @@ public class LevelUpScreen extends Screen {
         }
 
         if (hasPending) {
-            confirmBtn = Button.builder(Component.literal("Подтвердить"), btn -> {
+            confirmBtn = Button.builder(Component.translatable("gui.dndmod.levelup.confirm"), btn -> {
                 if (remainingPoints == 0 && originalBaseScores != null) {
                     int[] newBase = new int[AbilityType.COUNT];
                     for (int i = 0; i < AbilityType.COUNT; i++) {
@@ -313,7 +313,7 @@ public class LevelUpScreen extends Screen {
             this.addRenderableWidget(confirmBtn);
             updateButtonsActive();
         } else {
-            levelUpBtn = Button.builder(Component.literal("Поднять уровень"), btn -> {
+            levelUpBtn = Button.builder(Component.translatable("gui.dndmod.levelup.button"), btn -> {
                 double px = Minecraft.getInstance().player.getX();
                 double py = Minecraft.getInstance().player.getY();
                 double pz = Minecraft.getInstance().player.getZ();
@@ -324,7 +324,7 @@ public class LevelUpScreen extends Screen {
                 (m) -> m.isPreventingPlayerRest(Minecraft.getInstance().player)
                 );
                 if (!monsters.isEmpty()) {
-                    Minecraft.getInstance().player.displayClientMessage(Component.literal("Вы не можете повысить уровень сейчас, рядом находятся монстры"), true);
+                    Minecraft.getInstance().player.displayClientMessage(Component.translatable("gui.dndmod.levelup.monsters_nearby"), true);
                     this.onClose();
                     return;
                 }
@@ -382,7 +382,7 @@ public class LevelUpScreen extends Screen {
             }).pos(cx - 70, y + panelH - 46).size(140, 20).build();
             this.addRenderableWidget(levelUpBtn);
 
-            backBtn = Button.builder(Component.literal("Назад"), btn -> {
+            backBtn = Button.builder(Component.translatable("gui.dndmod.levelup.back"), btn -> {
                 if (parentSheet != null) {
                     Minecraft.getInstance().setScreen(parentSheet);
                 } else {
@@ -437,7 +437,7 @@ public class LevelUpScreen extends Screen {
             list.add(Component.translatable("gui.dndmod.levelup.hp_roll_preview",
                     oldHp, hitDie, AbilityType.formatModifier(conScore)).getString());
         } else if (newHp > oldHp || !pendingASI) {
-            list.add("Макс. здоровье: " + newHp + " (было " + oldHp + ")");
+            list.add(Component.translatable("gui.dndmod.levelup.max_hp", newHp, oldHp).getString());
         }
 
 
@@ -446,7 +446,7 @@ public class LevelUpScreen extends Screen {
             int prevProf = AbilityScores.getProficiencyBonus(prevLvl);
             int currProf = AbilityScores.getProficiencyBonus(targetLevel);
             if (currProf > prevProf) {
-                list.add("Бонус мастерства: +" + currProf + " (был +" + prevProf + ")");
+                list.add(Component.translatable("gui.dndmod.levelup.prof_bonus", currProf, prevProf).getString());
             }
         }
 
@@ -464,9 +464,9 @@ public class LevelUpScreen extends Screen {
             int prev = prevMaxSlots[slotLevel];
             if (curr != prev) {
                 if (prev == 0) {
-                    list.add("Ячейки заклинаний " + slotLevel + " ур: " + curr);
+                    list.add(Component.translatable("gui.dndmod.levelup.spell_slots", slotLevel, curr).getString());
                 } else {
-                    list.add("Ячейки заклинаний " + slotLevel + " ур: " + curr + " (было " + prev + ")");
+                    list.add(Component.translatable("gui.dndmod.levelup.spell_slots_change", slotLevel, curr, prev).getString());
                 }
             }
         }
@@ -484,23 +484,24 @@ public class LevelUpScreen extends Screen {
         int oldChaScore = oldChaBase + racialChaBonus;
         int oldChaMod = AbilityType.modifier(oldChaScore);
 
-        String resourceName = switch (ClientCharacterData.characterClass) {
-            case BARBARIAN -> "Ярость";
-            case DRUID -> "Дикий облик";
-            case CLERIC -> "Божественный канал";
-            case SORCERER -> "Единицы чародейства";
-            case WARRIOR -> SubclassIdentifiers.BATTLE_MASTER.equals(sub) ? "Кости превосходства" : null;
+        String resourceKey = switch (ClientCharacterData.characterClass) {
+            case BARBARIAN -> "gui.dndmod.resource.rage";
+            case DRUID -> "gui.dndmod.resource.wild_shape";
+            case CLERIC -> "gui.dndmod.resource.channel_divinity";
+            case SORCERER -> "gui.dndmod.resource.sorcery_points";
+            case WARRIOR -> SubclassIdentifiers.BATTLE_MASTER.equals(sub) ? "gui.dndmod.resource.superiority_dice" : null;
             default -> null;
         };
 
-        if (resourceName != null) {
+        if (resourceKey != null) {
+            String resourceName = Component.translatable(resourceKey).getString();
             int oldResource = calculateMaxClassResource(ClientCharacterData.characterClass, ClientCharacterData.level, oldChaMod, ClientCharacterData.characterSubclass);
             int newResource = calculateMaxClassResource(ClientCharacterData.characterClass, targetLevel, chaMod, sub);
             if (newResource != oldResource) {
                 if (oldResource == 0) {
-                    list.add(resourceName + ": " + newResource);
+                    list.add(Component.translatable("gui.dndmod.levelup.resource_new", resourceName, newResource).getString());
                 } else {
-                    list.add(resourceName + ": " + newResource + " (было " + oldResource + ")");
+                    list.add(Component.translatable("gui.dndmod.levelup.resource_change", resourceName, newResource, oldResource).getString());
                 }
             }
         }
@@ -1228,20 +1229,22 @@ public class LevelUpScreen extends Screen {
         GuiRenderHelper.renderVanillaPanel(g, x, y, panelW, panelH);
 
 
+        // ФИКС БАГА: Экран повышения уровня смешивал английские переводы и захардкоженные русские строки.
+        // ПРИЧИНА СБОЯ: Заголовки, кнопки, подписи характеристик и списков были написаны литералами на русском вместо Component.translatable.
         if (hasPending) {
-            drawCenter(g, "Повышение характеристик", cx, y + 10, COL_TITLE);
+            drawCenter(g, Component.translatable("gui.dndmod.levelup.asi_title").getString(), cx, y + 10, COL_TITLE);
             int remCol = remainingPoints == 0 ? COL_GREEN : COL_RED;
-            drawCenter(g, "Осталось очков: " + remainingPoints, cx, y + 22, remCol);
+            drawCenter(g, Component.translatable("gui.dndmod.levelup.points_left", remainingPoints).getString(), cx, y + 22, remCol);
         } else {
-            drawCenter(g, "Повышение уровня", cx, y + 10, COL_TITLE);
+            drawCenter(g, Component.translatable("gui.dndmod.levelup.title").getString(), cx, y + 10, COL_TITLE);
             int nextLevel = ClientCharacterData.level + 1;
             boolean nextLevelHasASI = ClassFeatureRegistry.getFeaturesForLevel(ClientCharacterData.characterClass, nextLevel)
             .stream().anyMatch(f -> f.getType() == ClassFeatureType.ABILITY_SCORE_IMPROVEMENT);
             if (nextLevelHasASI) {
                 int remCol = remainingPoints == 0 ? COL_GREEN : COL_RED;
-                drawCenter(g, "Уровень " + ClientCharacterData.level + " → " + nextLevel + " (ASI очков: " + remainingPoints + ")", cx, y + 22, remCol);
+                drawCenter(g, Component.translatable("gui.dndmod.levelup.subtitle_asi", ClientCharacterData.level, nextLevel, remainingPoints).getString(), cx, y + 22, remCol);
             } else {
-                drawCenter(g, "Уровень " + ClientCharacterData.level + " → " + nextLevel, cx, y + 22, COL_GREEN);
+                drawCenter(g, Component.translatable("gui.dndmod.levelup.subtitle", ClientCharacterData.level, nextLevel).getString(), cx, y + 22, COL_GREEN);
             }
         }
 
@@ -1267,13 +1270,13 @@ public class LevelUpScreen extends Screen {
 
         int renderFeaturesTitleY = innerTop + m.featuresTitleY - (int) scrollAmount;
         if (renderFeaturesTitleY >= innerTop - 12 && renderFeaturesTitleY <= innerBottom) {
-            g.drawString(font, "Особенности на " + (hasPending ? "этом" : "новом") + " уровне:", x + 15, renderFeaturesTitleY, COL_TITLE, false);
+            g.drawString(font, Component.translatable(hasPending ? "gui.dndmod.levelup.features_this" : "gui.dndmod.levelup.features_new"), x + 15, renderFeaturesTitleY, COL_TITLE, false);
         }
 
         if (m.features.isEmpty()) {
             int renderEmptyY = innerTop + m.featuresTitleY + 12 - (int) scrollAmount;
             if (renderEmptyY >= innerTop - 12 && renderEmptyY <= innerBottom) {
-                g.drawString(font, "Особых умений нет", x + 25, renderEmptyY, 0x808080, false);
+                g.drawString(font, Component.translatable("gui.dndmod.levelup.no_features"), x + 25, renderEmptyY, 0x808080, false);
             }
         } else {
             for (int i = 0; i < m.features.size(); i++) {
@@ -1299,7 +1302,7 @@ public class LevelUpScreen extends Screen {
         if (m.needsSubclassSelection && m.subclassFeature != null) {
             int renderSubclassTitleY = innerTop + m.subclassTitleY - (int) scrollAmount;
             if (renderSubclassTitleY >= innerTop - 14 && renderSubclassTitleY <= innerBottom) {
-                g.drawString(font, "Выберите подкласс:", x + 15, renderSubclassTitleY, COL_TITLE, false);
+                g.drawString(font, Component.translatable("gui.dndmod.levelup.choose_subclass"), x + 15, renderSubclassTitleY, COL_TITLE, false);
             }
 
             List<String> options = m.subclassFeature.getData();
@@ -1387,13 +1390,13 @@ public class LevelUpScreen extends Screen {
             boolean isAdditional = isAdditionalLevel && (ClientCharacterData.fightingStyle2.equals("none") || ClientCharacterData.fightingStyle2.isEmpty());
 
             if (renderStyleTitleY >= innerTop - 14 && renderStyleTitleY <= innerBottom) {
-                String title;
+                Component title;
                 if (isAdditional) {
-                    title = "Выберите дополнительный боевой стиль:";
+                    title = Component.translatable("gui.dndmod.levelup.choose_additional_style");
                 } else if (ClientCharacterData.fightingStyle.equals("none") || ClientCharacterData.fightingStyle.isEmpty()) {
-                    title = "Выберите боевой стиль:";
+                    title = Component.translatable("gui.dndmod.levelup.choose_style");
                 } else {
-                    title = "Смена боевого стиля:";
+                    title = Component.translatable("gui.dndmod.levelup.change_style");
                 }
                 g.drawString(font, title, x + 15, renderStyleTitleY, COL_TITLE, false);
             }
@@ -1426,7 +1429,7 @@ public class LevelUpScreen extends Screen {
             int renderExpTitleY = innerTop + m.expertiseTitleY - (int) scrollAmount;
             if (renderExpTitleY >= innerTop - 14 && renderExpTitleY <= innerBottom) {
                 int leftToSelect = m.neededExpertiseCount - selectedNewExpertise.size();
-                g.drawString(font, "Выберите компетентность (осталось: " + leftToSelect + "):", x + 15, renderExpTitleY, COL_TITLE, false);
+                g.drawString(font, Component.translatable("gui.dndmod.levelup.choose_expertise", leftToSelect), x + 15, renderExpTitleY, COL_TITLE, false);
             }
 
             for (int i = 0; i < m.eligibleSkills.size(); i++) {
@@ -1473,7 +1476,7 @@ public class LevelUpScreen extends Screen {
             initASI();
             int renderAsiTitleY = innerTop + m.asiTitleY - (int) scrollAmount;
             if (renderAsiTitleY >= innerTop - 14 && renderAsiTitleY <= innerBottom) {
-                g.drawString(font, "Улучшение характеристик:", x + 15, renderAsiTitleY, COL_TITLE, false);
+                g.drawString(font, Component.translatable("gui.dndmod.levelup.asi_section"), x + 15, renderAsiTitleY, COL_TITLE, false);
             }
 
             if (m.asiTypeSelectorY != -1) {
@@ -1486,16 +1489,16 @@ public class LevelUpScreen extends Screen {
                     boolean featHovered = mx >= cx + 5 && mx <= x + panelW - 25 && my >= renderSelY && my <= renderSelY + 18;
 
                     drawScrollableButton(g, x + 25, renderSelY, cx - x - 30, 18,
-                    (asiSel ? "● " : "○ ") + "Характеристики (+2)", true, asiHovered);
+                    (asiSel ? "● " : "○ ") + Component.translatable("gui.dndmod.levelup.asi_option").getString(), true, asiHovered);
                     drawScrollableButton(g, cx + 5, renderSelY, x + panelW - cx - 30, 18,
-                    (featSel ? "● " : "○ ") + "Черта", true, featHovered);
+                    (featSel ? "● " : "○ ") + Component.translatable("gui.dndmod.levelup.feat_option").getString(), true, featHovered);
                 }
             }
 
             if (selectedASISelectionType.equals("feat") && m.featListTitleY != -1) {
                 int renderFeatTitleY = innerTop + m.featListTitleY - (int) scrollAmount;
                 if (renderFeatTitleY >= innerTop - 14 && renderFeatTitleY <= innerBottom) {
-                    g.drawString(font, "Выберите черту:", x + 15, renderFeatTitleY, COL_TITLE, false);
+                    g.drawString(font, Component.translatable("gui.dndmod.levelup.choose_feat"), x + 15, renderFeatTitleY, COL_TITLE, false);
                 }
 
                 for (int i = 0; i < m.availableFeats.size(); i++) {

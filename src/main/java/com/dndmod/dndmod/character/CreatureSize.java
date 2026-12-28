@@ -1,23 +1,20 @@
 package com.dndmod.dndmod.character;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 
 public enum CreatureSize {
-    TINY("Крошечный"),
-    SMALL("Маленький"),
-    MEDIUM("Средний"),
-    LARGE("Большой"),
-    HUGE("Огромный"),
-    GARGANTUAN("Гигантский");
-
-    private final String displayName;
-
-    CreatureSize(String displayName) {
-        this.displayName = displayName;
-    }
+    TINY,
+    SMALL,
+    MEDIUM,
+    LARGE,
+    HUGE,
+    GARGANTUAN;
 
     public String getDisplayName() {
-        return displayName;
+        // ФИКС БАГА: Ранее CreatureSize возвращал захардкоженные русские названия даже на английском клиенте.
+        // ПРИЧИНА СБОЯ: В enum хранилась строка displayName вместо обращения к ключам локализации creature_size.dndmod.*.
+        return Component.translatable("creature_size.dndmod." + name().toLowerCase(java.util.Locale.ROOT)).getString();
     }
 
     public static CreatureSize get(Entity entity) {

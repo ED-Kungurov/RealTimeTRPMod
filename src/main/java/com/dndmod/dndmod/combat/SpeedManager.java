@@ -128,6 +128,10 @@ public final class SpeedManager {
             if (hasLongstrider) {
                 speed += 10;
             }
+            if (com.dndmod.dndmod.character.WizardSchoolMechanicsManager.hasTransmutersStoneBenefit(player, "SPEED")
+                    || (speedAttr != null && speedAttr.getModifier(com.dndmod.dndmod.character.WizardSchoolMechanicsManager.TRANSMUTER_STONE_SPEED_ID) != null)) {
+                speed += 6;
+            }
         }
 
         speed = Math.max(0, speed);

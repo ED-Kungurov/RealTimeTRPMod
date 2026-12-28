@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "transmuters_stone_speed",
+  "nameRu": "Камень преобразования: Скорость",
+  "nameEn": "Transmuter's Stone: Speed",
+  "descriptionRu": "Действием вы создаёте Камень преобразования, увеличивающий скорость носителя на 20% от человеческой (+6 фт.). Создание нового камня испаряет предыдущий.",
+  "descriptionEn": "As an action, create a Transmuter's Stone increasing its carrier's speed by 20% of human speed (+6 ft.). Creating a new stone evaporates any previous one.",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "castingStat": "INTELLIGENCE",
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_transmutation"
+  ],
+  "minLevel": 6,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "SELF",
+    "rangeFeet": 0.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": true,
+    "targetFilter": "SELF"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "ts_sp_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          { "uid": "ts_sp_kind", "type": "TAG_ABILITY_KIND", "params": { "kind": "CLASS_ABILITY" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ts_sp_ct", "type": "TAG_CAST_TIME", "params": { "castTime": "ACTION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ts_sp_sch", "type": "TAG_SCHOOL", "params": { "school": "TRANSMUTATION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ts_sp_cls", "type": "TAG_CLASS", "params": { "classId": "wizard" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ts_sp_sub", "type": "TAG_SUBCLASS", "params": { "subclassId": "school_of_transmutation" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ts_sp_lvl", "type": "TAG_MIN_LEVEL", "params": { "level": "6" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "ts_sp_ak", "type": "TAG_AUTO_KNOWN", "params": {}, "slots": {}, "children": [], "elseChildren": [] }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "ts_sp_eff",
+        "type": "EFF_TRANSMUTERS_STONE",
+        "params": {
+          "benefit": "SPEED"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  },
+  "runtime": {
+    "executionMode": "INSTANT"
+  }
+}

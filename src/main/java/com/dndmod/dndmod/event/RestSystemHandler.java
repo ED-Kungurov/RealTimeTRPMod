@@ -248,6 +248,7 @@ public class RestSystemHandler {
         HotbarLayoutManager.getPersistedData(player).putBoolean("SecondWindUsed", false);
         HotbarLayoutManager.getPersistedData(player).putBoolean("ActionSurgeUsed", false);
         HotbarLayoutManager.getPersistedData(player).putBoolean("DragonBreathUsed", false);
+        HotbarLayoutManager.getPersistedData(player).putBoolean("ShapechangerUsed", false);
         com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.onShortRest(player);
 
         // Restore resources
@@ -355,6 +356,7 @@ public class RestSystemHandler {
         pTag.putBoolean("LayOnHandsUsed", false);
         pTag.putBoolean("DragonBreathUsed", false);
         pTag.putBoolean("NaturalRecoveryUsed", false);
+        pTag.putBoolean("ShapechangerUsed", false);
         com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.onLongRest(player);
         com.dndmod.dndmod.character.RacialTraitsHelper.clearRacialInnateCooldowns(player);
         com.dndmod.dndmod.character.ClassFeatureMechanicsManager.applyInfiltrationExpertiseOnLongRest(player, data);

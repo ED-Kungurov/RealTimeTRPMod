@@ -165,6 +165,19 @@ public class SpellTooltipHandler {
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
+        if (com.dndmod.dndmod.character.WizardSchoolMechanicsManager.isTransmutersStone(stack)) {
+            String benefit = com.dndmod.dndmod.character.WizardSchoolMechanicsManager.getTransmutersStoneBenefit(stack);
+            String elem = com.dndmod.dndmod.character.WizardSchoolMechanicsManager.getTransmutersStoneElement(stack);
+            if ("RESISTANCE".equalsIgnoreCase(benefit) && !elem.isEmpty()) {
+                Component elemComp = Component.translatable("damage_type.dndmod." + elem.toLowerCase(java.util.Locale.ROOT));
+                event.getToolTip().add(Component.translatable("tooltip.dndmod.transmuters_stone.resistance", elemComp)
+                        .withStyle(ChatFormatting.AQUA));
+            } else if (!benefit.isEmpty()) {
+                event.getToolTip().add(Component.translatable("tooltip.dndmod.transmuters_stone." + benefit.toLowerCase(java.util.Locale.ROOT))
+                        .withStyle(ChatFormatting.AQUA));
+            }
+        }
+
         if (stack.is(ModItems.SPELL_SCROLL.get()) || stack.is(ModItems.FIREBALL_SCROLL.get()) || stack.is(ModItems.FIREBOLT_SCROLL.get()) || stack.is(ModItems.MAGIC_MISSILE_SCROLL.get()) || stack.is(ModItems.MISTY_STEP_SCROLL.get()) || stack.is(ModItems.SCORCHING_RAY_SCROLL.get())) {
             List<Component> tooltip = event.getToolTip();
             String spellId = "";

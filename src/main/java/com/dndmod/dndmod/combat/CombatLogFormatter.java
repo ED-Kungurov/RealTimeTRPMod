@@ -562,6 +562,13 @@ public final class CombatLogFormatter {
         out = out.replace("Инстинктивное очарование: атака ", "Instinctive Charm: attack from ");
         out = out.replace("Инстинктивное очарование: ", "Instinctive Charm: ");
         out = out.replace(" перенаправлена на ", " redirected to ");
+        out = out.replace("Собственная иллюзорность: иллюзорная копия приняла удар от ", "Illusory Self: illusory duplicate intercepted the attack from ");
+        out = out.replace(" — атака автоматически промахивается!", " — the attack automatically misses!");
+        out = out.replace("Собственная иллюзорность: ваша атака рассеяла иллюзорную копию ", "Illusory Self: your attack dissipated the illusory duplicate of ");
+        out = out.replace(" (промах)!", " (miss)!");
+        out = out.replace("Камень преобразования создан (", "Transmuter's Stone created (");
+        out = out.replace("Перевёртыш: Превращение применено на себя без траты ячейки (1/отдых).", "Shapechanger: Polymorph cast on self without expending a spell slot (1/rest).");
+        out = out.replace(" добровольно превратился в овцу!", " willingly polymorphed into a sheep!");
         out = out.replace("Бонус инструмента:", "Tool Bonus:");
         out = out.replace("Зельеварка:", "Brewing Stand:");
         out = out.replace("Стол зачарований:", "Enchanting Table:");

@@ -339,6 +339,9 @@ public class DamageRelations {
 
         // 1. Player Racial Resistances
         if (entity instanceof Player player) {
+            if (com.dndmod.dndmod.character.WizardSchoolMechanicsManager.hasTransmutersStoneResistance(player, type)) {
+                return true;
+            }
             boolean hasInuredToUndead = player.level().isClientSide()
                     ? com.dndmod.dndmod.util.ClientBridge.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.INURED_TO_UNDEAD)
                     : (playerData != null && playerData.isCharacterCreated() && playerData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.INURED_TO_UNDEAD));

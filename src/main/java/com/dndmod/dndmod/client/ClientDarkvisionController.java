@@ -69,7 +69,9 @@ public final class ClientDarkvisionController {
         boolean hasSuperiorDarkvision = ClientCharacterData.characterCreated
                 && ClientCharacterData.characterSubrace.hasSuperiorDarkvision();
         boolean hasRacialOrFeature = ClientCharacterData.characterCreated
-                && (ClientCharacterData.characterSubrace.hasDarkvision() || ClientCharacterData.thirdEyeState == 1);
+                && (ClientCharacterData.characterSubrace.hasDarkvision()
+                        || ClientCharacterData.thirdEyeState == 1
+                        || com.dndmod.dndmod.character.WizardSchoolMechanicsManager.hasTransmutersStoneBenefit(mc.player, "DARKVISION"));
 
         if (ClientBeastSenseController.isActive()) {
             if (ClientBeastSenseController.hasTargetDarkvision()) {

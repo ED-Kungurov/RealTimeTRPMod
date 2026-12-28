@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "illusory_self",
+  "nameRu": "Собственная иллюзорность",
+  "nameEn": "Illusory Self",
+  "descriptionRu": "Реакцией, когда существо совершает по вам удачный бросок атаки (включая критический), вы создаёте иллюзорную копию между атакующим и собой. Атака автоматически промахивается и уничтожает иллюзию. Восстанавливается после короткого или долгого отдыха.",
+  "descriptionEn": "As a reaction when a creature makes an attack roll that hits you (including a critical hit), interpose an illusory duplicate between the attacker and yourself. The attack automatically misses and dissipates the illusion. Recharges on a short or long rest.",
+  "iconPreset": "",
+  "school": "ILLUSION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "castingStat": "INTELLIGENCE",
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_illusion"
+  ],
+  "minLevel": 10,
+  "autoKnown": true,
+  "customPools": [
+    {
+      "poolId": "illusory_self",
+      "maxExpr": "1",
+      "cost": 1,
+      "recharge": "SHORT_REST",
+      "cooldownSeconds": 0
+    }
+  ],
+  "targeting": {
+    "mode": "NONE",
+    "rangeFeet": 0.0,
+    "aoeShape": "NONE",
+    "aoeSizeFeet": 0.0,
+    "maxTargets": 1,
+    "includeCaster": false,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "is_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          { "uid": "is_kind", "type": "TAG_ABILITY_KIND", "params": { "kind": "CLASS_ABILITY" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_ct", "type": "TAG_CAST_TIME", "params": { "castTime": "REACTION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_sch", "type": "TAG_SCHOOL", "params": { "school": "ILLUSION" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_stat", "type": "TAG_CASTING_STAT", "params": { "stat": "INTELLIGENCE" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_cls", "type": "TAG_CLASS", "params": { "classId": "wizard" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_sub", "type": "TAG_SUBCLASS", "params": { "subclassId": "school_of_illusion" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_lvl", "type": "TAG_MIN_LEVEL", "params": { "level": "10" }, "slots": {}, "children": [], "elseChildren": [] },
+          { "uid": "is_ak", "type": "TAG_AUTO_KNOWN", "params": {}, "slots": {}, "children": [], "elseChildren": [] },
+          {
+            "uid": "is_pool",
+            "type": "TAG_CUSTOM_POOL",
+            "params": {
+              "poolId": "illusory_self",
+              "maxExpr": "1",
+              "cost": "1",
+              "recharge": "SHORT_REST",
+              "cooldownSeconds": "0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "is_eff",
+        "type": "EFF_ILLUSORY_SELF",
+        "params": {},
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  },
+  "runtime": {
+    "executionMode": "REACTION_TRIGGER",
+    "reactionCondition": "ON_HIT_ROLL"
+  }
+}

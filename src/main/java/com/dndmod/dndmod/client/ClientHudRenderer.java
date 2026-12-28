@@ -1023,7 +1023,9 @@ public class ClientHudRenderer {
         guiGraphics.drawString(mc.font, target.getName().getString(), boxX + 6, textY, 0xFFFFCC00, true);
         textY += 12;
 
-        guiGraphics.drawString(mc.font, "Опасность: " + MobDangerRating.getCR(target), boxX + 6, textY, 0xFFE0E0E0, true);
+        // ФИКС БАГА: Интерфейс подзорной трубы смешивал английские и захардкоженные русские строки.
+        // ПРИЧИНА СБОЯ: Подписи danger/AC/HP/size/footer выводились строковыми литералами вместо Component.translatable.
+        guiGraphics.drawString(mc.font, Component.translatable("gui.dndmod.spyglass.cr", MobDangerRating.getCR(target)), boxX + 6, textY, 0xFFE0E0E0, true);
         textY += 10;
 
         int ac = 10;
@@ -1033,7 +1035,7 @@ public class ClientHudRenderer {
         } else if (target instanceof LivingEntity livingTarget) {
             ac = 10 + livingTarget.getArmorValue();
         }
-        guiGraphics.drawString(mc.font, "Класс Брони (AC): " + ac, boxX + 6, textY, 0xFFE0E0E0, true);
+        guiGraphics.drawString(mc.font, Component.translatable("gui.dndmod.spyglass.ac", ac), boxX + 6, textY, 0xFFE0E0E0, true);
         textY += 10;
 
         int curHp = 0, maxHp = 0, tempHp = 0;
@@ -1050,14 +1052,14 @@ public class ClientHudRenderer {
             curHp = target.getPersistentData().contains("CrystalHP") ? target.getPersistentData().getInt("CrystalHP") : 50;
             maxHp = 50;
         }
-        String hpText = tempHp > 0
-                ? "Здоровье: " + curHp + " (+" + tempHp + ") / " + maxHp
-                : "Здоровье: " + curHp + " / " + maxHp;
+        Component hpText = tempHp > 0
+                ? Component.translatable("gui.dndmod.spyglass.hp_temp", curHp, tempHp, maxHp)
+                : Component.translatable("gui.dndmod.spyglass.hp", curHp, maxHp);
         guiGraphics.drawString(mc.font, hpText, boxX + 6, textY, 0xFFE0E0E0, true);
         textY += 10;
 
         CreatureSize size = CreatureSize.get(target);
-        guiGraphics.drawString(mc.font, "Размер: " + size.getDisplayName(), boxX + 6, textY, 0xFFE0E0E0, true);
+        guiGraphics.drawString(mc.font, Component.translatable("gui.dndmod.spyglass.size", size.getDisplayName()), boxX + 6, textY, 0xFFE0E0E0, true);
         textY += 10;
 
         guiGraphics.fill(boxX + 6, textY + 2, boxX + boxWidth - 6, textY + 3, 0xFF3E3E3E);
@@ -1096,7 +1098,7 @@ public class ClientHudRenderer {
 
         guiGraphics.fill(boxX + 6, textY + 2, boxX + boxWidth - 6, textY + 3, 0xFF3E3E3E);
         textY += 6;
-        for (FormattedCharSequence line : mc.font.split(Component.literal("После добавления умений нужно переделать."), boxWidth - 12)) {
+        for (FormattedCharSequence line : mc.font.split(Component.translatable("gui.dndmod.spyglass.footer_wip"), boxWidth - 12)) {
             guiGraphics.drawString(mc.font, line, boxX + 6, textY, 0xFF808080, true);
             textY += 9;
         }

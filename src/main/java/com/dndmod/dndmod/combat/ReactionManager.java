@@ -113,7 +113,11 @@ public final class ReactionManager {
         }
     }
 
-    public record PostRollResult(int attackValue, int targetAC, boolean modified) {}
+    public record PostRollResult(int attackValue, int targetAC, boolean modified, boolean forcedMiss) {
+        public PostRollResult(int attackValue, int targetAC, boolean modified) {
+            this(attackValue, targetAC, modified, false);
+        }
+    }
 
     private ReactionManager() {
     }
@@ -557,15 +561,16 @@ public final class ReactionManager {
             int targetAC,
             boolean isCritSuccess
     ) {
-        if (isCritSuccess || attacker == null || target == null || attacker.level().isClientSide()) {
-            return new PostRollResult(attackValue, targetAC, false);
+        if (attacker == null || target == null || attacker.level().isClientSide()) {
+            return new PostRollResult(attackValue, targetAC, false, false);
         }
 
         // Тихая очистка истекшего CombatInspirationDice
         cleanupExpiredCombatInspiration(target);
 
-        if (attackValue < targetAC) {
-            return new PostRollResult(attackValue, targetAC, false);
+        boolean hits = isCritSuccess || attackValue >= targetAC;
+        if (!hits) {
+            return new PostRollResult(attackValue, targetAC, false, false);
         }
 
         boolean modified = false;
@@ -575,7 +580,7 @@ public final class ReactionManager {
             CharacterData defData = CharacterCapability.getCharacterData(defender);
             if (defData != null && defData.isCharacterCreated() && canTakeReaction(defender)) {
                 for (String id : getEnabledReactionsInPriority(defender, defData)) {
-                    if ("shield".equals(id)) {
+                    if (!isCritSuccess && "shield".equals(id)) {
                         if (defender.getPersistentData().getInt("ShieldSpellTicks") <= 0
                                 && attackValue < targetAC + 5
                                 && consumeLowestSpellSlot(defender, defData, 1) > 0) {
@@ -591,27 +596,31 @@ public final class ReactionManager {
                             }
                             break;
                         }
-                    } else if ("cutting_words".equals(id)) {
+                    } else if (!isCritSuccess && "cutting_words".equals(id)) {
                         int newAtk = tryApplyCuttingWords(defender, defData, attacker, target, attackValue, targetAC);
                         if (newAtk != attackValue) {
                             attackValue = newAtk;
                             modified = true;
                             break;
                         }
-                    } else if ("combat_inspiration_ac".equals(id)) {
+                    } else if (!isCritSuccess && "combat_inspiration_ac".equals(id)) {
                         int newAc = tryApplyCombatInspirationAC(defender, defData, attacker, targetAC);
                         if (newAc != targetAC) {
                             targetAC = newAc;
                             modified = true;
                             break;
                         }
+                    } else if (CustomSpellRuntimeManager.tryTriggerCustomHitRollReaction(defender, attacker, id)) {
+                        // «Собственная иллюзорность» и другие реакции ON_HIT_ROLL срабатывают даже против крит. попадания
+                        consumeReaction(defender, id);
+                        return new PostRollResult(attackValue, targetAC, true, true);
                     }
                 }
             }
         }
 
         // 2) Если всё ещё попадание — проверяем дружественных бардов в 30 блоках для «Острого словца»
-        if (attackValue >= targetAC && attacker.level() instanceof ServerLevel serverLevel) {
+        if (!isCritSuccess && attackValue >= targetAC && attacker.level() instanceof ServerLevel serverLevel) {
             ServerPlayer bestBard = null;
             double bestDist = 30.0;
             for (ServerPlayer other : serverLevel.players()) {

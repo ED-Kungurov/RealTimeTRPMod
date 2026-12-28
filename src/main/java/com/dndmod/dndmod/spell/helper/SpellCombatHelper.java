@@ -173,7 +173,9 @@ public final class SpellCombatHelper {
                     case WISDOM -> Skill.WISDOM_SAVE;
                     case CHARISMA -> Skill.CHARISMA_SAVE;
                 };
-                if (targetData.hasProficiency(saveSkill)) {
+                boolean stoneConProf = stat == AbilityType.CONSTITUTION
+                        && com.dndmod.dndmod.character.WizardSchoolMechanicsManager.hasTransmutersStoneBenefit(targetPlayer, "CON_SAVE");
+                if (targetData.hasProficiency(saveSkill) || stoneConProf) {
                     targetProfBonus = targetData.getProficiencyBonus();
                 }
                 if (stat == AbilityType.DEXTERITY && targetData.hasFeature(ClassFeatureType.EVASION)) {

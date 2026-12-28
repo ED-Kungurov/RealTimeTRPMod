@@ -993,6 +993,51 @@ public final class CustomSpellRuntimeManager {
         }
     }
 
+    /**
+     * Запускает кастомную реакцию фазы «после броска атаки» (ON_HIT_ROLL, например «Собственная иллюзорность»).
+     * Возвращает true, если атака автоматически промахнулась и ресурс реакции был израсходован.
+     */
+    public static boolean tryTriggerCustomHitRollReaction(ServerPlayer defender, LivingEntity attacker, String spellId) {
+        if (defender == null || attacker == null || spellId == null || !defender.isAlive() || IN_CUSTOM_EFFECT.get()) {
+            return false;
+        }
+        IN_CUSTOM_EFFECT.set(Boolean.TRUE);
+        try {
+            DataDrivenSpell customSpell = resolveCustomSpell(spellId);
+            if (customSpell == null || customSpell.getDefinition() == null
+                    || customSpell.getDefinition().runtime == null
+                    || !"REACTION_TRIGGER".equalsIgnoreCase(customSpell.getDefinition().runtime.executionMode)) {
+                return false;
+            }
+            SpellDefinition.RuntimeSpec rt = customSpell.getDefinition().runtime;
+            String cond = rt.reactionCondition != null ? rt.reactionCondition.toUpperCase(Locale.ROOT) : "";
+            if (!"ON_HIT_ROLL".equals(cond)) {
+                return false;
+            }
+            CharacterData data = CharacterCapability.getCharacterData(defender);
+            if (data == null || !data.isCharacterCreated()) {
+                return false;
+            }
+            if (!CustomAbilityResourceManager.canSpendAll(defender, data, customSpell)) {
+                return false;
+            }
+            int castLevel = Math.max(0, customSpell.getLevel());
+            if (castLevel > 0) {
+                int spentLevel = com.dndmod.dndmod.combat.ReactionManager.consumeLowestSpellSlot(defender, data, castLevel);
+                if (spentLevel <= 0) return false;
+                castLevel = spentLevel;
+            }
+            customSpell.executeTriggeredReaction(defender, attacker, castLevel);
+            if (com.dndmod.dndmod.character.WizardSchoolMechanicsManager.consumeIllusorySelfForcedMiss()) {
+                CustomAbilityResourceManager.spendAll(defender, data, customSpell);
+                return true;
+            }
+            return false;
+        } finally {
+            IN_CUSTOM_EFFECT.set(Boolean.FALSE);
+        }
+    }
+
     private static void processReactionEvent(ServerPlayer defender, LivingEntity attacker, boolean isMelee, boolean preAttack) {
         if (defender == null || attacker == null || !defender.isAlive() || IN_CUSTOM_EFFECT.get()) return;
         IN_CUSTOM_EFFECT.set(Boolean.TRUE);

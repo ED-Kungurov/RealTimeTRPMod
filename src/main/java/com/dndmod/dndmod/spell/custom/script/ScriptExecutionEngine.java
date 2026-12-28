@@ -931,6 +931,17 @@ public final class ScriptExecutionEngine {
                 com.dndmod.dndmod.character.WizardSchoolMechanicsManager.executeRedirectAttack(
                         ctx.caster, attacker, maxRange, dc, isMelee, ctx.spell.getName());
             }
+            case ScriptBlock.EFF_ILLUSORY_SELF -> {
+                LivingEntity attacker = ctx.eventTarget;
+                if (attacker == null && ctx.selectedTargets != null && !ctx.selectedTargets.isEmpty()) {
+                    attacker = ctx.selectedTargets.get(0);
+                }
+                com.dndmod.dndmod.character.WizardSchoolMechanicsManager.executeIllusorySelf(ctx.caster, attacker);
+            }
+            case ScriptBlock.EFF_TRANSMUTERS_STONE -> {
+                String benefit = block.getStr("benefit", "DARKVISION");
+                com.dndmod.dndmod.character.WizardSchoolMechanicsManager.createTransmutersStone(ctx.caster, benefit);
+            }
             case ScriptBlock.SFX_PLAY -> executePlaySound(ctx, block);
             case ScriptBlock.VFX_EMIT -> executeEmitVfx(ctx, block);
         }

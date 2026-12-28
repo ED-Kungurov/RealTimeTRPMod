@@ -306,7 +306,9 @@ public class WeaponManager {
         if (data == null || !data.isCharacterCreated()) return 0;
         int mod = data.getAbilityModifier(ability);
         com.dndmod.dndmod.character.Skill saveSkill = getSavingThrowSkill(ability);
-        if (saveSkill != null && data.hasProficiency(saveSkill)) {
+        boolean stoneConProf = ability == com.dndmod.dndmod.character.AbilityType.CONSTITUTION
+                && com.dndmod.dndmod.character.WizardSchoolMechanicsManager.hasTransmutersStoneBenefit(player, "CON_SAVE");
+        if ((saveSkill != null && data.hasProficiency(saveSkill)) || stoneConProf) {
             mod += data.getProficiencyBonus();
         }
         return mod;

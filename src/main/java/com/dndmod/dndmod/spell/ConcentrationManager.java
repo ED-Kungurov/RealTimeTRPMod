@@ -369,7 +369,8 @@ public final class ConcentrationManager {
 
         int saveRoll = saveRollResult.getFinalRoll();
         int conMod = data.getAbilityModifier(AbilityType.CONSTITUTION);
-        int profBonus = data.hasProficiency(Skill.CONSTITUTION_SAVE) ? data.getProficiencyBonus() : 0;
+        boolean stoneConProf = com.dndmod.dndmod.character.WizardSchoolMechanicsManager.hasTransmutersStoneBenefit(player, "CON_SAVE");
+        int profBonus = (data.hasProficiency(Skill.CONSTITUTION_SAVE) || stoneConProf) ? data.getProficiencyBonus() : 0;
         int total = saveRoll + conMod + profBonus;
         boolean success = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && total >= dc);
 

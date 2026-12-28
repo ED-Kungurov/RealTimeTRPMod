@@ -107,6 +107,8 @@ public class ScriptBlock {
     public static final String EFF_CONJURE_ITEM = "EFF_CONJURE_ITEM";
     public static final String EFF_HYPNOTIC_GAZE = "EFF_HYPNOTIC_GAZE";
     public static final String EFF_REDIRECT_ATTACK = "EFF_REDIRECT_ATTACK";
+    public static final String EFF_ILLUSORY_SELF = "EFF_ILLUSORY_SELF";
+    public static final String EFF_TRANSMUTERS_STONE = "EFF_TRANSMUTERS_STONE";
     public static final String EFF_BUILTIN = "EFF_BUILTIN";
 
     // --- Звук и Визуал ---

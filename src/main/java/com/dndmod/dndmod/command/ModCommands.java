@@ -43,6 +43,7 @@ public class ModCommands {
                                     pTag.putBoolean("LayOnHandsUsed", false);
                                     pTag.putBoolean("DragonBreathUsed", false);
                                     pTag.putBoolean("NaturalRecoveryUsed", false);
+                                    pTag.putBoolean("ShapechangerUsed", false);
                                     com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.clearAll(player);
                                     com.dndmod.dndmod.character.WizardSchoolMechanicsManager.clearLongRestImmunities(player);
                                     // BUGFIX: Фикс нежелательного открытия GUI книги заклинаний при /dnd recreate

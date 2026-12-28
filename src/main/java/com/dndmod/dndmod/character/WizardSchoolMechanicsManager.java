@@ -76,9 +76,22 @@ public final class WizardSchoolMechanicsManager {
     public static final ResourceLocation HYPNOTIC_GAZE_SPEED_ID =
             ResourceLocation.fromNamespaceAndPath(DnDMod.MOD_ID, "hypnotic_gaze_speed");
 
+    public static final String KEY_TRANSMUTER_STONE = "DndTransmuterStone";
+    public static final String KEY_TRANSMUTER_STONE_OWNER = "DndTransmuterStoneOwner";
+    public static final String KEY_TRANSMUTER_STONE_UID = "DndTransmuterStoneUid";
+    public static final String KEY_TRANSMUTER_STONE_BENEFIT = "DndTransmuterStoneBenefit";
+    public static final String KEY_TRANSMUTER_STONE_ELEMENT = "DndTransmuterStoneElement";
+    public static final String KEY_ACTIVE_STONE_UID = "DndActiveTransmuterStoneUid";
+    public static final ResourceLocation TRANSMUTER_STONE_SPEED_ID =
+            ResourceLocation.fromNamespaceAndPath(DnDMod.MOD_ID, "transmuter_stone_speed");
+    private static final List<String> TRANSMUTER_RESIST_ELEMENTS =
+            List.of("THUNDER", "ACID", "FIRE", "COLD", "LIGHTNING");
+    private static final java.util.Map<UUID, UUID> ACTIVE_STONE_UID_BY_OWNER = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static final ThreadLocal<Boolean> REDIRECTING_ATTACK = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private static final ThreadLocal<LivingEntity> LAST_REDIRECTED_TARGET = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> REACTION_ABORTED_NO_TARGET = ThreadLocal.withInitial(() -> Boolean.FALSE);
+    private static final ThreadLocal<Boolean> ILLUSORY_SELF_FORCED_MISS = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private WizardSchoolMechanicsManager() {}
 
@@ -210,6 +223,7 @@ public final class WizardSchoolMechanicsManager {
         long now = sp.level().getGameTime();
         boolean removedAny = false;
         boolean discoveredAny = false;
+        boolean removedStaleStone = false;
         CharacterData data = CharacterCapability.getCharacterData(sp);
         boolean trackDiscovery = data != null && data.isCharacterCreated()
                 && data.getDiscoveredConjurationItems().size() < TRACKABLE_CONJURATION_ITEMS.size();
@@ -219,6 +233,9 @@ public final class WizardSchoolMechanicsManager {
             if (isExpiredConjuredItem(st, now)) {
                 inv.setItem(i, ItemStack.EMPTY);
                 removedAny = true;
+            } else if (isStaleTransmutersStone(st, sp.getServer())) {
+                inv.setItem(i, ItemStack.EMPTY);
+                removedStaleStone = true;
             } else if (trackDiscovery && !st.isEmpty() && !isConjuredItem(st)) {
                 String trackedId = TRACKABLE_CONJURATION_ITEMS.get(st.getItem());
                 if (trackedId != null && data.markConjurationItemDiscovered(trackedId)) {
@@ -235,6 +252,9 @@ public final class WizardSchoolMechanicsManager {
         if (isExpiredConjuredItem(carried, now)) {
             sp.containerMenu.setCarried(ItemStack.EMPTY);
             removedAny = true;
+        } else if (isStaleTransmutersStone(carried, sp.getServer())) {
+            sp.containerMenu.setCarried(ItemStack.EMPTY);
+            removedStaleStone = true;
         } else if (trackDiscovery && !carried.isEmpty() && !isConjuredItem(carried)) {
             String trackedId = TRACKABLE_CONJURATION_ITEMS.get(carried.getItem());
             if (trackedId != null && data.markConjurationItemDiscovered(trackedId)) {
@@ -244,6 +264,19 @@ public final class WizardSchoolMechanicsManager {
                             "[Умение] Малый вызов: открыт призыв предмета " + carried.getHoverName().getString() + ".",
                             sp);
                 }
+            }
+        }
+        if (removedStaleStone) {
+            sp.inventoryMenu.broadcastChanges();
+        }
+        // Камень преобразования: +20% от базовой скорости человека (0.10 * 0.20 = +0.02, т.е. +6 футов)
+        AttributeInstance moveSpeedAttr = sp.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (moveSpeedAttr != null) {
+            if (hasTransmutersStoneBenefit(sp, "SPEED")) {
+                moveSpeedAttr.addOrUpdateTransientModifier(new AttributeModifier(
+                        TRANSMUTER_STONE_SPEED_ID, 0.02, AttributeModifier.Operation.ADD_VALUE));
+            } else if (moveSpeedAttr.getModifier(TRANSMUTER_STONE_SPEED_ID) != null) {
+                moveSpeedAttr.removeModifier(TRANSMUTER_STONE_SPEED_ID);
             }
         }
         if (discoveredAny) {
@@ -295,6 +328,12 @@ public final class WizardSchoolMechanicsManager {
         if (!(event.getEntity() instanceof ItemEntity itemEntity)) return;
         ItemStack stack = itemEntity.getItem();
         if (isConjuredItem(stack) && isVanishOnDrop(stack)) {
+            itemEntity.discard();
+            event.setCanceled(true);
+            return;
+        }
+        // Камень преобразования можно передавать и выбрасывать, удаляются только устаревшие копии.
+        if (isStaleTransmutersStone(stack, event.getLevel().getServer())) {
             itemEntity.discard();
             event.setCanceled(true);
         }
@@ -647,6 +686,226 @@ public final class WizardSchoolMechanicsManager {
             REDIRECTING_ATTACK.set(Boolean.FALSE);
         }
         return true;
+    }
+
+    // =========================================================================
+    // 5. СОБСТВЕННАЯ ИЛЛЮЗОРНОСТЬ (Школа Иллюзии, 10 ур. — реакция)
+    // =========================================================================
+
+    public static boolean consumeIllusorySelfForcedMiss() {
+        boolean forced = Boolean.TRUE.equals(ILLUSORY_SELF_FORCED_MISS.get());
+        ILLUSORY_SELF_FORCED_MISS.set(Boolean.FALSE);
+        return forced;
+    }
+
+    /**
+     * Создаёт иллюзорного двойника между атакующим и волшебником: атака автоматически промахивается
+     * (включая критическое попадание) и уничтожает иллюзию.
+     */
+    public static boolean executeIllusorySelf(ServerPlayer defender, LivingEntity attacker) {
+        ILLUSORY_SELF_FORCED_MISS.set(Boolean.FALSE);
+        if (defender == null || !defender.isAlive() || attacker == null || attacker == defender) {
+            return false;
+        }
+        ILLUSORY_SELF_FORCED_MISS.set(Boolean.TRUE);
+        ServerLevel level = defender.serverLevel();
+        Vec3 mid = defender.position().add(attacker.position()).scale(0.5);
+        level.sendParticles(ParticleTypes.WITCH, mid.x, defender.getY() + 1.0, mid.z, 18, 0.35, 0.55, 0.35, 0.06);
+        level.sendParticles(ParticleTypes.POOF, mid.x, defender.getY() + 1.0, mid.z, 10, 0.25, 0.45, 0.25, 0.02);
+        level.playSound(null, mid.x, defender.getY() + 1.0, mid.z,
+                SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.9F, 1.25F);
+        CombatLogManager.logAndSync(
+                "[Умение] Собственная иллюзорность: иллюзорная копия приняла удар от " + attacker.getName().getString() + " — атака автоматически промахивается!",
+                defender);
+        if (attacker instanceof ServerPlayer spAtk) {
+            CombatLogManager.logAndSync(
+                    "[Умение] Собственная иллюзорность: ваша атака рассеяла иллюзорную копию " + defender.getName().getString() + " (промах)!",
+                    spAtk);
+        }
+        return true;
+    }
+
+    // =========================================================================
+    // 6. КАМЕНЬ ПРЕОБРАЗОВАНИЯ (Школа Преобразования, 6 ур.)
+    // =========================================================================
+
+    public static boolean isTransmutersStone(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        return cd != null && cd.copyTag().getBoolean(KEY_TRANSMUTER_STONE);
+    }
+
+    public static String getTransmutersStoneBenefit(ItemStack stack) {
+        if (!isTransmutersStone(stack)) return "";
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        return cd != null ? cd.copyTag().getString(KEY_TRANSMUTER_STONE_BENEFIT) : "";
+    }
+
+    public static String getTransmutersStoneElement(ItemStack stack) {
+        if (!isTransmutersStone(stack)) return "";
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        return cd != null ? cd.copyTag().getString(KEY_TRANSMUTER_STONE_ELEMENT) : "";
+    }
+
+    public static boolean hasTransmutersStoneBenefit(Player player, String benefit) {
+        if (player == null || benefit == null || benefit.isEmpty()) return false;
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (benefit.equalsIgnoreCase(getTransmutersStoneBenefit(st))) {
+                return true;
+            }
+        }
+        if (player.containerMenu != null && benefit.equalsIgnoreCase(getTransmutersStoneBenefit(player.containerMenu.getCarried()))) {
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean hasTransmutersStoneResistance(Player player, com.dndmod.dndmod.weapon.DamageType type) {
+        if (player == null || type == null) return false;
+        String targetElem = type.name();
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if ("RESISTANCE".equalsIgnoreCase(getTransmutersStoneBenefit(st))
+                    && targetElem.equalsIgnoreCase(getTransmutersStoneElement(st))) {
+                return true;
+            }
+        }
+        if (player.containerMenu != null) {
+            ItemStack carried = player.containerMenu.getCarried();
+            if ("RESISTANCE".equalsIgnoreCase(getTransmutersStoneBenefit(carried))
+                    && targetElem.equalsIgnoreCase(getTransmutersStoneElement(carried))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isStaleTransmutersStone(ItemStack stack, net.minecraft.server.MinecraftServer server) {
+        if (!isTransmutersStone(stack)) return false;
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        if (cd == null) return false;
+        CompoundTag tag = cd.copyTag();
+        if (!tag.hasUUID(KEY_TRANSMUTER_STONE_OWNER) || !tag.hasUUID(KEY_TRANSMUTER_STONE_UID)) {
+            return false;
+        }
+        UUID ownerUuid = tag.getUUID(KEY_TRANSMUTER_STONE_OWNER);
+        UUID stoneUid = tag.getUUID(KEY_TRANSMUTER_STONE_UID);
+        UUID activeUid = ACTIVE_STONE_UID_BY_OWNER.get(ownerUuid);
+        if (activeUid == null && server != null) {
+            ServerPlayer owner = server.getPlayerList().getPlayer(ownerUuid);
+            if (owner != null) {
+                CompoundTag pTag = HotbarLayoutManager.getPersistedData(owner);
+                if (pTag.hasUUID(KEY_ACTIVE_STONE_UID)) {
+                    activeUid = pTag.getUUID(KEY_ACTIVE_STONE_UID);
+                    ACTIVE_STONE_UID_BY_OWNER.put(ownerUuid, activeUid);
+                }
+            }
+        }
+        return activeUid != null && !activeUid.equals(stoneUid);
+    }
+
+    public static void createTransmutersStone(ServerPlayer caster, String benefitRaw) {
+        if (caster == null) return;
+        String normalized = benefitRaw == null ? "DARKVISION" : benefitRaw.trim().toUpperCase(java.util.Locale.ROOT);
+        if ("RANDOM_RESISTANCE".equals(normalized)) {
+            normalized = "RESISTANCE";
+        }
+        String element = "";
+        if ("RESISTANCE".equals(normalized)) {
+            element = TRANSMUTER_RESIST_ELEMENTS.get(caster.getRandom().nextInt(TRANSMUTER_RESIST_ELEMENTS.size()));
+        } else if (!"DARKVISION".equals(normalized) && !"SPEED".equals(normalized) && !"CON_SAVE".equals(normalized)) {
+            normalized = "DARKVISION";
+        }
+
+        UUID ownerUuid = caster.getUUID();
+        UUID newUid = UUID.randomUUID();
+        ACTIVE_STONE_UID_BY_OWNER.put(ownerUuid, newUid);
+        HotbarLayoutManager.getPersistedData(caster).putUUID(KEY_ACTIVE_STONE_UID, newUid);
+
+        // Испаряем все предыдущие Камни преобразования этого владельца у онлайн-игроков и в загруженных чанках
+        removePreviousTransmuterStones(caster.getServer(), ownerUuid, newUid);
+
+        // TODO: Заменить временную текстуру/модель ванильного алмаза (Items.DIAMOND) на кастомный ассет Камня преобразования.
+        ItemStack stack = new ItemStack(net.minecraft.world.item.Items.DIAMOND, 1);
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean(KEY_TRANSMUTER_STONE, true);
+        tag.putUUID(KEY_TRANSMUTER_STONE_OWNER, ownerUuid);
+        tag.putUUID(KEY_TRANSMUTER_STONE_UID, newUid);
+        tag.putString(KEY_TRANSMUTER_STONE_BENEFIT, normalized);
+        if (!element.isEmpty()) {
+            tag.putString(KEY_TRANSMUTER_STONE_ELEMENT, element);
+        }
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.dndmod.transmuters_stone"));
+
+        if (caster.getMainHandItem().isEmpty()) {
+            caster.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        } else if (!caster.getInventory().add(stack)) {
+            caster.drop(stack, false);
+        }
+        caster.inventoryMenu.broadcastChanges();
+
+        caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 0.95F);
+        caster.serverLevel().sendParticles(ParticleTypes.ENCHANT,
+                caster.getX(), caster.getY() + 1.0, caster.getZ(),
+                18, 0.35, 0.35, 0.35, 0.12);
+
+        String benefitDetail = element.isEmpty() ? normalized : (normalized + ":" + element);
+        CombatLogManager.logAndSync(
+                "[Умение] Камень преобразования создан (" + benefitDetail + ").", caster);
+    }
+
+    private static void removePreviousTransmuterStones(net.minecraft.server.MinecraftServer server,
+                                                       UUID ownerUuid, UUID keepUid) {
+        if (server == null) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            boolean changed = false;
+            var inv = player.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                ItemStack st = inv.getItem(i);
+                if (isOwnedTransmuterStoneOtherThan(st, ownerUuid, keepUid)) {
+                    inv.setItem(i, ItemStack.EMPTY);
+                    changed = true;
+                }
+            }
+            ItemStack carried = player.containerMenu.getCarried();
+            if (isOwnedTransmuterStoneOtherThan(carried, ownerUuid, keepUid)) {
+                player.containerMenu.setCarried(ItemStack.EMPTY);
+                changed = true;
+            }
+            if (changed) {
+                player.inventoryMenu.broadcastChanges();
+            }
+        }
+        for (ServerLevel sl : server.getAllLevels()) {
+            for (var entity : sl.getAllEntities()) {
+                if (entity instanceof ItemEntity itemEntity
+                        && isOwnedTransmuterStoneOtherThan(itemEntity.getItem(), ownerUuid, keepUid)) {
+                    sl.sendParticles(ParticleTypes.POOF,
+                            itemEntity.getX(), itemEntity.getY() + 0.25, itemEntity.getZ(),
+                            6, 0.15, 0.15, 0.15, 0.02);
+                    itemEntity.discard();
+                }
+            }
+        }
+    }
+
+    private static boolean isOwnedTransmuterStoneOtherThan(ItemStack stack, UUID ownerUuid, UUID keepUid) {
+        if (!isTransmutersStone(stack)) return false;
+        CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+        if (cd == null) return false;
+        CompoundTag tag = cd.copyTag();
+        if (!tag.hasUUID(KEY_TRANSMUTER_STONE_OWNER) || !ownerUuid.equals(tag.getUUID(KEY_TRANSMUTER_STONE_OWNER))) {
+            return false;
+        }
+        if (!tag.hasUUID(KEY_TRANSMUTER_STONE_UID)) {
+            return true;
+        }
+        return !keepUid.equals(tag.getUUID(KEY_TRANSMUTER_STONE_UID));
     }
 
     // =========================================================================

@@ -174,6 +174,14 @@ public enum ClassFeatureType {
     HYPNOTIC_GAZE("hypnotic_gaze", "Гипнотический взгляд"),
     INSTINCTIVE_CHARM("instinctive_charm", "Инстинктивное очарование"),
     SPLIT_ENCHANTMENT("split_enchantment", "Усиленное очарование"),
+    // Волшебник: Школа Иллюзии
+    IMPROVED_MINOR_ILLUSION("improved_minor_illusion", "Улучшенная малая иллюзия"),
+    MALLEABLE_ILLUSIONS("malleable_illusions", "Пластичные иллюзии"),
+    ILLUSORY_SELF("illusory_self", "Собственная иллюзорность"),
+    // Волшебник: Школа Преобразования
+    MINOR_ALCHEMY("minor_alchemy", "Малая алхимия"),
+    TRANSMUTERS_STONE("transmuters_stone", "Камень преобразования"),
+    SHAPECHANGER("shapechanger", "Перевёртыш"),
     MOON_WILD_SHAPE_LVL6("moon_wild_shape_lvl6", "Облик Белого Медведя");
 
     private final String id;

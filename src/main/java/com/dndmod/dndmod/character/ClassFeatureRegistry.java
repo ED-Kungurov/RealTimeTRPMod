@@ -385,12 +385,24 @@ public class ClassFeatureRegistry {
                 Map<Integer, List<ClassFeature>> illusionSchoolMap = new HashMap<>();
                 illusionSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
                                 .add(new ClassFeature(2, ClassFeatureType.ILLUSION_SAVANT, Collections.emptyList()));
+                illusionSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.IMPROVED_MINOR_ILLUSION, Collections.emptyList()));
+                illusionSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
+                                .add(new ClassFeature(6, ClassFeatureType.MALLEABLE_ILLUSIONS, Collections.emptyList()));
+                illusionSchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
+                                .add(new ClassFeature(10, ClassFeatureType.ILLUSORY_SELF, Collections.emptyList()));
                 SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_ILLUSION, illusionSchoolMap);
 
                 // Особенности подкласса Волшебника "Школа Преобразования" (School of Transmutation)
                 Map<Integer, List<ClassFeature>> transmutationSchoolMap = new HashMap<>();
                 transmutationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
                                 .add(new ClassFeature(2, ClassFeatureType.TRANSMUTATION_SAVANT, Collections.emptyList()));
+                transmutationSchoolMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                .add(new ClassFeature(2, ClassFeatureType.MINOR_ALCHEMY, Collections.emptyList()));
+                transmutationSchoolMap.computeIfAbsent(6, k -> new ArrayList<>())
+                                .add(new ClassFeature(6, ClassFeatureType.TRANSMUTERS_STONE, Collections.emptyList()));
+                transmutationSchoolMap.computeIfAbsent(10, k -> new ArrayList<>())
+                                .add(new ClassFeature(10, ClassFeatureType.SHAPECHANGER, Collections.emptyList()));
                 SUBCLASS_FEATURES.put(SubclassIdentifiers.SCHOOL_OF_TRANSMUTATION, transmutationSchoolMap);
         }
 

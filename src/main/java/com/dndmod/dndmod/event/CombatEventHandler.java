@@ -2123,7 +2123,14 @@ public class CombatEventHandler {
             int finalDamage = (int) event.getAmount();
             boolean hit;
             if (rollResult.isCritSuccess()) {
-                hit = true;
+                var postRoll = com.dndmod.dndmod.combat.ReactionManager.resolvePostRollHitReactions(
+                        player, target, attackValue, targetAC, true);
+                if (postRoll.forcedMiss()) {
+                    hit = false;
+                    isCritical = false;
+                } else {
+                    hit = true;
+                }
             } else if (rollResult.isCritFailure()) {
                 hit = false;
             } else {
@@ -2131,7 +2138,7 @@ public class CombatEventHandler {
                         player, target, attackValue, targetAC, false);
                 attackValue = postRoll.attackValue();
                 targetAC = postRoll.targetAC();
-                hit = (attackValue >= targetAC);
+                hit = !postRoll.forcedMiss() && (attackValue >= targetAC);
             }
 
             if (!hit && attackerData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.PORTENT) && !attackerData.getPortentRolls().isEmpty()) {
@@ -5189,7 +5196,9 @@ public class CombatEventHandler {
 
             boolean hit;
             if (rollResult.isCritSuccess()) {
-                hit = true;
+                var postRoll = com.dndmod.dndmod.combat.ReactionManager.resolvePostRollHitReactions(
+                        attacker, target, attackValue, targetAC, true);
+                hit = !postRoll.forcedMiss();
             } else if (rollResult.isCritFailure()) {
                 hit = false;
             } else {
@@ -5197,7 +5206,7 @@ public class CombatEventHandler {
                         attacker, target, attackValue, targetAC, false);
                 attackValue = postRoll.attackValue();
                 targetAC = postRoll.targetAC();
-                hit = (attackValue >= targetAC);
+                hit = !postRoll.forcedMiss() && (attackValue >= targetAC);
             }
 
             if (!hit && target instanceof ServerPlayer targetPlayer) {

@@ -313,7 +313,9 @@ public final class BlockPaletteCatalog {
             ScriptBlock.EFF_BEAST_SENSE,
             ScriptBlock.EFF_CONJURE_ITEM,
             ScriptBlock.EFF_HYPNOTIC_GAZE,
-            ScriptBlock.EFF_REDIRECT_ATTACK
+            ScriptBlock.EFF_REDIRECT_ATTACK,
+            ScriptBlock.EFF_ILLUSORY_SELF,
+            ScriptBlock.EFF_TRANSMUTERS_STONE
     );
 
     private static final Map<String, BlockMeta> METAS = new LinkedHashMap<>();
@@ -1072,6 +1074,20 @@ public final class BlockPaletteCatalog {
                 () -> ScriptBlock.of(ScriptBlock.EFF_REDIRECT_ATTACK)
                         .param("maxRangeBlocks", "15")));
 
+        reg(new BlockMeta(ScriptBlock.EFF_ILLUSORY_SELF, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_illusory_self",
+                List.of(),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_ILLUSORY_SELF)));
+
+        reg(new BlockMeta(ScriptBlock.EFF_TRANSMUTERS_STONE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_transmuters_stone",
+                List.of(pEnum("benefit", "gui.dndmod.studio.p.stone_benefit",
+                        List.of("DARKVISION", "SPEED", "CON_SAVE", "RESISTANCE"))),
+                List.of(), false,
+                () -> ScriptBlock.of(ScriptBlock.EFF_TRANSMUTERS_STONE)
+                        .param("benefit", "DARKVISION")));
+
         reg(new BlockMeta(ScriptBlock.EFF_BEAST_SENSE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
                 "gui.dndmod.studio.blk.eff_beast_sense",
                 List.of(
@@ -1405,6 +1421,8 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_CONJURE_ITEM, "gui.dndmod.studio.blk.eff_conjure_item", "item");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_HYPNOTIC_GAZE, "gui.dndmod.studio.blk.eff_hypnotic_gaze", "gaze");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_REDIRECT_ATTACK, "gui.dndmod.studio.blk.eff_redirect_attack", "redir");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_ILLUSORY_SELF, "gui.dndmod.studio.blk.eff_illusory_self", "ill");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_TRANSMUTERS_STONE, "gui.dndmod.studio.blk.eff_transmuters_stone", "stone");
 
         // SOUND
         addItem(PaletteCategory.SOUND, ScriptBlock.SFX_PLAY, "gui.dndmod.studio.blk.sfx_play", "sfx");
