@@ -31,8 +31,9 @@ runData/
 **/src/generated/**/.cache/
 screenshots/
 saves/
-world/
-world_*/
+/world/
+/world_*/
+!**/src/**/world/
 crash-reports/
 logs/
 *.log
