@@ -1,5 +1,6 @@
 package com.dndmod.dndmod.client.gui.creation;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -198,7 +199,7 @@ public final class CreationThemeRenderer {
         if (assignment != null) {
             float vis = mgr.getDecorVisibility(assignment);
             if (vis > 0.05f) {
-                int frameIdx = mgr.getCurrentFrameIndex(stableKey, assignment.sprite.frames.length);
+                int frameIdx = mgr.getCurrentFrameIndex(stableKey, assignment.sprite.frameCount);
                 drawDecorSprite(g, assignment.sprite, frameIdx, x, y, w, h, vis);
             }
         }
@@ -259,7 +260,7 @@ public final class CreationThemeRenderer {
         if (assignment != null) {
             float vis = mgr.getDecorVisibility(assignment);
             if (vis > 0.05f) {
-                int frameIdx = mgr.getCurrentFrameIndex(stableKey, assignment.sprite.frames.length);
+                int frameIdx = mgr.getCurrentFrameIndex(stableKey, assignment.sprite.frameCount);
                 drawDecorSprite(g, assignment.sprite, frameIdx, x, y, w, h, vis);
             }
         }
@@ -269,16 +270,17 @@ public final class CreationThemeRenderer {
                                         int x, int y, int w, int h, float alphaMult) {
         int ax = sprite.getAnchorX(x, w);
         int ay = sprite.getAnchorY(y, h);
-        int[][] frame = sprite.frames[Math.max(0, Math.min(sprite.frames.length - 1, frameIdx))];
-        for (int py = 0; py < frame.length; py++) {
-            int[] row = frame[py];
-            for (int px = 0; px < row.length; px++) {
-                int argb = row[px];
-                if (argb == 0) continue;
-                int finalCol = withAlpha(argb, alphaMult);
-                if (((finalCol >>> 24) & 0xFF) <= 12) continue;
-                g.fill(ax + px, ay + py, ax + px + 1, ay + py + 1, finalCol);
-            }
+        int f = Math.max(0, Math.min(sprite.frameCount - 1, frameIdx));
+        RenderSystem.enableBlend();
+        if (alphaMult < 0.99f) {
+            g.setColor(1.0f, 1.0f, 1.0f, alphaMult);
+        }
+        g.blit(sprite.sheetTexture, ax, ay,
+                (float) (f * sprite.cellW), (float) sprite.rowY,
+                sprite.cellW, sprite.cellH,
+                RaceUiDecorType.SHEET_W, RaceUiDecorType.SHEET_H);
+        if (alphaMult < 0.99f) {
+            g.setColor(1.0f, 1.0f, 1.0f, 1.0f);
         }
     }
 

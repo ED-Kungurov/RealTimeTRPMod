@@ -413,13 +413,19 @@ public class CharacterCreationScreen extends Screen {
         buildWidgets();
     }
 
+    private final List<String> stepSignatureCandidates = new ArrayList<>();
+
     private ThemedCreationButton createThemedButton(String stableKey, Component label, int x, int y, int w, int h, Button.OnPress onPress) {
+        if (w >= 70 && !stableKey.startsWith("tab_") && !"next".equals(stableKey)) {
+            stepSignatureCandidates.add(stableKey);
+        }
         return new ThemedCreationButton(stableKey, x, y, w, h, label, onPress, themeManager);
     }
 
     private void buildWidgets() {
         // Сохраняем имя перед пересозданием (поле убрано)
         this.clearWidgets();
+        stepSignatureCandidates.clear();
 
         List<Integer> visible = getVisibleSteps();
         int currentIdx = visible.indexOf(currentStep);
@@ -511,6 +517,11 @@ public class CharacterCreationScreen extends Screen {
             progressBtn.active = (selectedClass != null);
             this.addRenderableWidget(progressBtn);
         }
+
+        if (stepSignatureCandidates.isEmpty()) {
+            stepSignatureCandidates.add("next");
+        }
+        themeManager.setStepSignatureCandidates(currentStep, stepSignatureCandidates);
     }
 
     // =====================================================================
