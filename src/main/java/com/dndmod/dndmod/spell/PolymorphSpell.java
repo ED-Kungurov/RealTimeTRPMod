@@ -200,7 +200,15 @@ public class PolymorphSpell extends Spell {
         int targetProfBonus = 0;
         String rollFormatted = "";
 
+        boolean hasEldritchStrikeDisadv = WeaponManager.checkAndConsumeEldritchStrike(target, caster);
+        boolean hasMagicalAmbushDisadv = com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isHiddenForMagicalAmbush(caster, target);
+        boolean hasDisadv = hasEldritchStrikeDisadv || hasMagicalAmbushDisadv;
+        String ambushTag = hasMagicalAmbushDisadv ? " [Магическая засада]" : "";
+
         if (target instanceof ServerPlayer targetPlayer) {
+            if (hasDisadv) {
+                targetPlayer.getPersistentData().putBoolean("EldritchStrikeDisadvantageActive", true);
+            }
             com.dndmod.dndmod.weapon.D20RollResult saveRollResult = WeaponManager.rollSavingThrow(
                     targetPlayer, AbilityType.WISDOM, DamageType.FORCE, true, dc
             );
@@ -217,8 +225,14 @@ public class PolymorphSpell extends Spell {
             saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
             WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
         } else {
-            int saveRoll = WeaponManager.roll(20);
-            rollFormatted = String.valueOf(saveRoll);
+            int r1 = WeaponManager.roll(20);
+            int saveRoll = r1;
+            rollFormatted = String.valueOf(r1);
+            if (hasDisadv) {
+                int r2 = WeaponManager.roll(20);
+                saveRoll = Math.min(r1, r2);
+                rollFormatted = saveRoll + " (Помеха: " + r1 + ", " + r2 + ")";
+            }
             var mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(target);
             if (mobScores != null) {
                 targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
@@ -232,13 +246,13 @@ public class PolymorphSpell extends Spell {
 
         if (saveSucceeded) {
             String resultMsg = "Превращение: " + target.getName().getString() +
-                    " преуспел в спасброске Мудрости (" + saveBreakdown + " vs СЛ " + dc + "). Заклинание не подействовало.";
+                    " преуспел в спасброске Мудрости (" + saveBreakdown + " vs СЛ " + dc + "). Заклинание не подействовало." + ambushTag;
             CombatLogManager.logAndSync(resultMsg, caster);
             return;
         }
 
         String resultMsg = "Превращение: " + target.getName().getString() +
-                " провалил спасбросок Мудрости (" + saveBreakdown + " vs СЛ " + dc + ") и превратился в овцу!";
+                " провалил спасбросок Мудрости (" + saveBreakdown + " vs СЛ " + dc + ") и превратился в овцу!" + ambushTag;
         CombatLogManager.logAndSync(resultMsg, caster);
 
         // Consume material and get color

@@ -443,14 +443,72 @@ public class WeaponManager {
         return false;
     }
 
+    public static double getPaladinAuraRadius(CharacterData data) {
+        return (data != null && data.getLevel() >= 18) ? 30.0 : 10.0;
+    }
+
+    public static boolean hasAuraOfDevotion(net.minecraft.world.entity.LivingEntity entity) {
+        if (entity == null || entity.level() == null) return false;
+        net.minecraft.world.phys.AABB area = entity.getBoundingBox().inflate(30.0);
+        for (Player p : entity.level().getEntitiesOfClass(Player.class, area)) {
+            CharacterData paladinData = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(p);
+            if (paladinData == null || !paladinData.isCharacterCreated()
+                    || !paladinData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.AURA_OF_DEVOTION)) {
+                continue;
+            }
+            if (!p.isAlive()
+                    || p.getPersistentData().getBoolean("IsInDeathSaves")
+                    || p.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
+                    || p.hasEffect(com.dndmod.dndmod.effect.ModEffects.SLEEP)) {
+                continue;
+            }
+            double radius = getPaladinAuraRadius(paladinData);
+            if (entity.distanceToSqr(p) > radius * radius) {
+                continue;
+            }
+            boolean isFriendly = entity == p
+                    || entity.isAlliedTo(p)
+                    || (entity instanceof net.minecraft.world.entity.TamableAnimal ta
+                        && ta.isTame() && p.getUUID().equals(ta.getOwnerUUID()))
+                    || (entity instanceof net.minecraft.world.entity.npc.AbstractVillager)
+                    || (entity instanceof Player && p.getTeam() == null && entity.getTeam() == null);
+            if (isFriendly) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isImmuneToCharmed(net.minecraft.world.entity.LivingEntity entity) {
+        if (entity == null) return false;
+        if (hasAuraOfDevotion(entity)) return true;
+        if (com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isImmuneWhileRaging(
+                entity, com.dndmod.dndmod.effect.ModEffects.CHARMED)) {
+            return true;
+        }
+        if (entity instanceof Player p) {
+            CharacterData data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(p);
+            if (data != null && data.isCharacterCreated()
+                    && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.NATURES_WARD)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static D20RollResult rollSavingThrowInternal(Player player, com.dndmod.dndmod.character.AbilityType ability, DamageType damageType, boolean isSpell) {
         com.dndmod.dndmod.character.CharacterData data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(player);
-        RollType rollType = RollType.NORMAL;
+        // БАГФИКС: Ранее EldritchStrikeDisadvantageActive отменял проверку всех преимуществ через ветку else if,
+        // из-за чего преимущество (например, Стальная воля, Храбрый, Наследие фей) и помеха не компенсировали друг друга.
+        // ПРИЧИНА: Использование одного переменного rollType и взаимоисключающей цепочки if / else if вместо раздельных флагов hasAdv/hasDisadv.
+        boolean hasAdv = false;
+        boolean hasDisadv = false;
 
         if (ability == com.dndmod.dndmod.character.AbilityType.WISDOM && player.getPersistentData().getBoolean("BeaconOfHopeActive")) {
-            rollType = RollType.ADVANTAGE;
-        } else if (player.getPersistentData().getBoolean("TidesOfChaosActive")) {
-            rollType = RollType.ADVANTAGE;
+            hasAdv = true;
+        }
+        if (player.getPersistentData().getBoolean("TidesOfChaosActive")) {
+            hasAdv = true;
             player.getPersistentData().remove("TidesOfChaosActive");
             player.getPersistentData().putBoolean("TidesOfChaosUsed", true);
             if (player instanceof ServerPlayer serverPlayer) {
@@ -468,99 +526,95 @@ public class WeaponManager {
             if (ability == com.dndmod.dndmod.character.AbilityType.STRENGTH
                     || ability == com.dndmod.dndmod.character.AbilityType.DEXTERITY
                     || ability == com.dndmod.dndmod.character.AbilityType.CONSTITUTION) {
-                rollType = RollType.ADVANTAGE;
+                hasAdv = true;
             }
         }
 
         if (player.getPersistentData().getBoolean("EldritchStrikeDisadvantageActive")) {
-            rollType = RollType.DISADVANTAGE;
+            hasDisadv = true;
             player.getPersistentData().remove("EldritchStrikeDisadvantageActive");
-        } else if (data != null && data.isCharacterCreated()) {
+        }
+
+        if (data != null && data.isCharacterCreated()) {
             if (ability == com.dndmod.dndmod.character.AbilityType.STRENGTH) {
                 if (player.getPersistentData().getInt("RageTicks") > 0) {
-                    rollType = RollType.ADVANTAGE;
+                    hasAdv = true;
                 } else if (player.getPersistentData().getBoolean("EnlargedBySpell")) {
-                    rollType = RollType.ADVANTAGE;
+                    hasAdv = true;
                 } else if (player.getPersistentData().getBoolean("ReducedBySpell")) {
-                    rollType = RollType.DISADVANTAGE;
+                    hasDisadv = true;
                 }
             }
 
-            if (rollType == RollType.NORMAL && player.getPersistentData().getBoolean("CheckingSlownessSavingThrow") && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.LANDS_STRIDE)) {
-                rollType = RollType.ADVANTAGE;
-            } else if (ability == com.dndmod.dndmod.character.AbilityType.DEXTERITY && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.DANGER_SENSE) && com.dndmod.dndmod.effect.ModEffects.canSee(player) && com.dndmod.dndmod.effect.ModEffects.canHear(player)) {
-                rollType = RollType.ADVANTAGE;
-            } else {
-                com.dndmod.dndmod.character.CharacterRace race = data.getCharacterRace();
-                com.dndmod.dndmod.character.CharacterSubrace subrace = data.getCharacterSubrace();
+            if (player.getPersistentData().getBoolean("CheckingSlownessSavingThrow") && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.LANDS_STRIDE)) {
+                hasAdv = true;
+            }
+            if (ability == com.dndmod.dndmod.character.AbilityType.DEXTERITY && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.DANGER_SENSE) && com.dndmod.dndmod.effect.ModEffects.canSee(player) && com.dndmod.dndmod.effect.ModEffects.canHear(player)) {
+                hasAdv = true;
+            }
 
-                // Дварфы (Горный и Холмовой) и Коренастый полурослик имеют преимущество при спасбросках от яда (POISON)
-                if (damageType == DamageType.POISON) {
-                    if (race == com.dndmod.dndmod.character.CharacterRace.DWARF ||
-                        subrace == com.dndmod.dndmod.character.CharacterSubrace.STOUT_HALFLING) {
-                        rollType = RollType.ADVANTAGE;
-                    }
-                }
+            com.dndmod.dndmod.character.CharacterRace race = data.getCharacterRace();
+            com.dndmod.dndmod.character.CharacterSubrace subrace = data.getCharacterSubrace();
 
-                // Гномья хитрость (Gnome Cunning): преимущество на спасброски Интеллекта, Мудрости, Харизмы против магии
-                if (isSpell && race == com.dndmod.dndmod.character.CharacterRace.GNOME &&
-                    (ability == com.dndmod.dndmod.character.AbilityType.INTELLIGENCE ||
-                     ability == com.dndmod.dndmod.character.AbilityType.WISDOM ||
-                     ability == com.dndmod.dndmod.character.AbilityType.CHARISMA)) {
-                    rollType = RollType.ADVANTAGE;
+            // Дварфы (Горный и Холмовой) и Коренастый полурослик имеют преимущество при спасбросках от яда (POISON)
+            if (damageType == DamageType.POISON) {
+                if (race == com.dndmod.dndmod.character.CharacterRace.DWARF ||
+                    subrace == com.dndmod.dndmod.character.CharacterSubrace.STOUT_HALFLING) {
+                    hasAdv = true;
                 }
+            }
 
-                // Храбрый (полурослик): преимущество на спасброски от состояния «Испуган».
-                if (player.getPersistentData().getBoolean("DndSaveVsFrightened")
-                        && com.dndmod.dndmod.character.RacialTraitsHelper.hasBrave(player)) {
-                    rollType = RollType.ADVANTAGE;
-                }
+            // Гномья хитрость (Gnome Cunning): преимущество на спасброски Интеллекта, Мудрости, Харизмы против магии
+            if (isSpell && race == com.dndmod.dndmod.character.CharacterRace.GNOME &&
+                (ability == com.dndmod.dndmod.character.AbilityType.INTELLIGENCE ||
+                 ability == com.dndmod.dndmod.character.AbilityType.WISDOM ||
+                 ability == com.dndmod.dndmod.character.AbilityType.CHARISMA)) {
+                hasAdv = true;
+            }
 
-                // Наследие фей (эльф / полуэльф): преимущество на спасброски от состояния «Очарован».
-                if (player.getPersistentData().getBoolean("DndSaveVsCharmed")
-                        && com.dndmod.dndmod.character.RacialTraitsHelper.hasFeyAncestry(player)) {
-                    rollType = RollType.ADVANTAGE;
-                }
+            // Храбрый (полурослик) / Стальная воля (охотник, 7 ур.): преимущество на спасброски от состояния «Испуган».
+            if (player.getPersistentData().getBoolean("DndSaveVsFrightened")
+                    && (com.dndmod.dndmod.character.RacialTraitsHelper.hasBrave(player)
+                        || data.hasSubclassOption("steel_will"))) {
+                hasAdv = true;
+            }
 
-                // Аспект Медведя (Тотемный воин, 6 ур.): преимущество на проверки Силы при освобождении от пут.
-                if (ability == com.dndmod.dndmod.character.AbilityType.STRENGTH
-                        && player.getPersistentData().getBoolean("DndAspectBearBreakout")
-                        && data.hasSubclassOption("aspect_bear")) {
-                    rollType = RollType.ADVANTAGE;
-                }
+            // Наследие фей (эльф / полуэльф): преимущество на спасброски от состояния «Очарован».
+            if (player.getPersistentData().getBoolean("DndSaveVsCharmed")
+                    && com.dndmod.dndmod.character.RacialTraitsHelper.hasFeyAncestry(player)) {
+                hasAdv = true;
+            }
+
+            // Аспект Медведя (Тотемный воин, 6 ур.): преимущество на проверки Силы при освобождении от пут.
+            if (ability == com.dndmod.dndmod.character.AbilityType.STRENGTH
+                    && player.getPersistentData().getBoolean("DndAspectBearBreakout")
+                    && data.hasSubclassOption("aspect_bear")) {
+                hasAdv = true;
             }
 
             if (isSpell && hasAuraOfWarding(player)) {
-                rollType = RollType.ADVANTAGE;
+                hasAdv = true;
             }
 
             // Apply non-proficient armor disadvantage on Strength or Dexterity saving throws
             if (com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, data.getCharacterClass()) &&
                 (ability == com.dndmod.dndmod.character.AbilityType.STRENGTH || ability == com.dndmod.dndmod.character.AbilityType.DEXTERITY)) {
-                if (rollType == RollType.ADVANTAGE) {
-                    rollType = RollType.NORMAL; // Cancel out
-                } else {
-                    rollType = RollType.DISADVANTAGE;
-                }
+                hasDisadv = true;
             }
         }
 
         if (player.getPersistentData().getInt("ExhaustionLevel") >= 3) {
-            if (rollType == RollType.ADVANTAGE) {
-                rollType = RollType.NORMAL;
-            } else {
-                rollType = RollType.DISADVANTAGE;
-            }
+            hasDisadv = true;
         }
 
         if (player.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED)
                 && ability == com.dndmod.dndmod.character.AbilityType.DEXTERITY) {
-            if (rollType == RollType.ADVANTAGE) {
-                rollType = RollType.NORMAL;
-            } else {
-                rollType = RollType.DISADVANTAGE;
-            }
+            hasDisadv = true;
         }
+
+        RollType rollType = (hasAdv && hasDisadv)
+                ? RollType.NORMAL
+                : (hasAdv ? RollType.ADVANTAGE : (hasDisadv ? RollType.DISADVANTAGE : RollType.NORMAL));
 
         rollType = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.applyCustomSaveModifiers(player, rollType);
 

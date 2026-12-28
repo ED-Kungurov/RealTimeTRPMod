@@ -77,7 +77,14 @@ public class TurnUndeadSpell extends Spell {
 
             if (canSee || canHear) {
                 // Wisdom saving throw against Cleric Spell Save DC
-                boolean saveSucceeded = TurnTheUnholySpell.rollWisdomSave(undead, caster, dc, false);
+                // БАГФИКС: Изгнание нежити накладывает испуг, но не устанавливало DndSaveVsFrightened.
+                boolean saveSucceeded;
+                undead.getPersistentData().putBoolean("DndSaveVsFrightened", true);
+                try {
+                    saveSucceeded = TurnTheUnholySpell.rollWisdomSave(undead, caster, dc, false);
+                } finally {
+                    undead.getPersistentData().remove("DndSaveVsFrightened");
+                }
                 if (!saveSucceeded) {
                     affectedCount++;
 

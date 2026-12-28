@@ -147,11 +147,11 @@ public class ClientCharacterData {
     }
 
     public static boolean hasArtisanTool(ArtisanTool tool) {
-        return CharacterRules.hasArtisanTool(characterRace, characterSubrace, artisanTools, tool);
+        return CharacterRules.hasArtisanTool(characterRace, characterSubrace, characterClass, characterSubclass, level, artisanTools, tool);
     }
 
     public static java.util.Set<ArtisanTool> getEffectiveArtisanTools() {
-        return CharacterRules.getEffectiveArtisanTools(characterRace, characterSubrace, artisanTools);
+        return CharacterRules.getEffectiveArtisanTools(characterRace, characterSubrace, characterClass, characterSubclass, level, artisanTools);
     }
 
     public static int getSuperiorityDieSize() {

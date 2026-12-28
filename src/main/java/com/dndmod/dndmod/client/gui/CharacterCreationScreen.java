@@ -637,7 +637,7 @@ public class CharacterCreationScreen extends Screen {
     // =====================================================================
 
     private void buildArtisanToolStep() {
-        ArtisanTool[] tools = ArtisanTool.values();
+        ArtisanTool[] tools = ArtisanTool.selectableValues();
         java.util.Set<ArtisanTool> racialTools = CharacterRules.getRacialArtisanTools(selectedRace, selectedSubrace);
         if (selectedArtisanTool != null && racialTools.contains(selectedArtisanTool)) {
             selectedArtisanTool = null;

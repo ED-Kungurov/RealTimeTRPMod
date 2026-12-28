@@ -357,6 +357,7 @@ public class RestSystemHandler {
         pTag.putBoolean("NaturalRecoveryUsed", false);
         com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.onLongRest(player);
         com.dndmod.dndmod.character.RacialTraitsHelper.clearRacialInnateCooldowns(player);
+        com.dndmod.dndmod.character.ClassFeatureMechanicsManager.applyInfiltrationExpertiseOnLongRest(player, data);
 
         net.minecraft.nbt.CompoundTag rootTag = player.getPersistentData();
         rootTag.remove(com.dndmod.dndmod.util.NbtKeys.SHORT_REST_COOLDOWN_UNTIL);

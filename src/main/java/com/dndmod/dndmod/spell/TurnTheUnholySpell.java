@@ -64,7 +64,15 @@ public class TurnTheUnholySpell extends Spell {
         for (LivingEntity undead : undeadList) {
             // Check line of sight and see/hear check (V or H)
             if (undead.hasLineOfSight(caster) && (com.dndmod.dndmod.effect.ModEffects.canSee(undead) || com.dndmod.dndmod.effect.ModEffects.canHear(undead))) {
-                boolean saveSucceeded = rollWisdomSave(undead, caster, dc, false);
+                // БАГФИКС: Спасбросок от Изгнания нечистого не помечался как бросок от испуга (DndSaveVsFrightened).
+                // ПРИЧИНА: Без этого флага особенности Храбрый (полурослик) и Стальная воля (охотник) не давали преимущество.
+                boolean saveSucceeded;
+                undead.getPersistentData().putBoolean("DndSaveVsFrightened", true);
+                try {
+                    saveSucceeded = rollWisdomSave(undead, caster, dc, false);
+                } finally {
+                    undead.getPersistentData().remove("DndSaveVsFrightened");
+                }
                 if (!saveSucceeded) {
                     undead.getPersistentData().putInt("TurnedTicks", 1200); // 1 minute
                     undead.getPersistentData().putUUID("TurnedCasterUuid", caster.getUUID());
@@ -102,9 +110,17 @@ public class TurnTheUnholySpell extends Spell {
         boolean saveSucceeded;
 
         boolean hasEldritchStrikeDisadv = WeaponManager.checkAndConsumeEldritchStrike(target, caster);
-        boolean isDisadvantage = forceDisadv || hasEldritchStrikeDisadv;
+        boolean hasMagicalAmbushDisadv = caster != null
+                && com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isHiddenForMagicalAmbush(caster, target);
+        boolean isDisadvantage = forceDisadv || hasEldritchStrikeDisadv || hasMagicalAmbushDisadv;
+        String ambushTag = hasMagicalAmbushDisadv ? " [Магическая засада]" : "";
 
         if (target instanceof ServerPlayer targetPlayer) {
+            // БАГФИКС: Ранее помеха (от Магической засады, Мистического удара или типа существа) игнорировалась для игроков.
+            // ПРИЧИНА: isDisadvantage использовался только в ветке мобов и не передавался в WeaponManager.rollSavingThrow.
+            if (isDisadvantage) {
+                targetPlayer.getPersistentData().putBoolean("EldritchStrikeDisadvantageActive", true);
+            }
             D20RollResult saveRollResult = WeaponManager.rollSavingThrow(targetPlayer, AbilityType.WISDOM, null, true, dc);
             saveRoll = saveRollResult.getFinalRoll();
             rollFormatted = saveRollResult.getFormattedRolls();
@@ -123,7 +139,7 @@ public class TurnTheUnholySpell extends Spell {
 
             String logMsg = "Спасбросок Мудрости [" + target.getName().getString() + "]: " + rollFormatted +
                     " + " + targetWisMod + " (Wis) + " + targetProfBonus + " (Prof) = " + saveValue + " vs СЛ " + dc + " -> " +
-                    (saveSucceeded ? "Успех" : "Провал");
+                    (saveSucceeded ? "Успех" : "Провал") + ambushTag;
             CombatLogManager.logAndSync(logMsg, caster);
             CombatLogManager.logAndSync(logMsg, targetPlayer);
         } else {
@@ -149,7 +165,7 @@ public class TurnTheUnholySpell extends Spell {
             String auraStr = auraBonus > 0 ? " + " + auraBonus + " (Аура защиты)" : "";
             String logMsg = "Спасбросок Мудрости [" + target.getName().getString() + "]: " + rollFormatted +
                     " + " + targetWisMod + " (Wis)" + auraStr + " = " + saveValue + " vs СЛ " + dc + " -> " +
-                    (saveSucceeded ? "Успех" : "Провал");
+                    (saveSucceeded ? "Успех" : "Провал") + ambushTag;
             CombatLogManager.logAndSync(logMsg, caster);
         }
         return saveSucceeded;

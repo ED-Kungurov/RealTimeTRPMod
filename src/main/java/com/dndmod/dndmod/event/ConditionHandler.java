@@ -179,6 +179,20 @@ public final class ConditionHandler {
         SpeedManager.tickStandUpPenalty(living);
         updatePronePose(living);
         tickCobwebRestraint(living);
+        if (living.tickCount % 10 == 0
+                && (living.hasEffect(ModEffects.CHARMED) || living.getPersistentData().getInt("CrownOfMadnessTicks") > 0)
+                && WeaponManager.hasAuraOfDevotion(living)) {
+            living.removeEffect(ModEffects.CHARMED);
+            living.getPersistentData().remove("CharmedSource");
+            if (living.getPersistentData().getInt("CrownOfMadnessTicks") > 0) {
+                living.getPersistentData().remove("CrownOfMadnessTicks");
+                living.getPersistentData().remove("CrownOfMadnessCaster");
+                if (living instanceof ServerPlayer charmedSp) {
+                    PacketDistributor.sendToPlayer(charmedSp,
+                            new com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket(charmedSp.getId(), 0, ""));
+                }
+            }
+        }
         if (living instanceof ServerPlayer sp) {
             tickIceSlip(sp);
         }
@@ -214,6 +228,11 @@ public final class ConditionHandler {
         var effect = event.getEffectInstance().getEffect();
         // Бездумная ярость (Берсерк, 6 ур.): иммунитет к испугу и очарованию во время ярости.
         if (com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isImmuneWhileRaging(event.getEntity(), effect)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+            return;
+        }
+        // Аура преданности (Паладин клятвы преданности, 7 ур.): иммунитет к очарованию в радиусе 10 (30 с 18 ур.) блоков.
+        if (effect.is(ModEffects.CHARMED) && WeaponManager.hasAuraOfDevotion(event.getEntity())) {
             event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
             return;
         }

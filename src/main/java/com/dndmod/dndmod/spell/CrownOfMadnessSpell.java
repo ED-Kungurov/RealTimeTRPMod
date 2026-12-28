@@ -58,6 +58,18 @@ public class CrownOfMadnessSpell extends Spell {
             return;
         }
 
+        // БАГФИКС: Корона безумия накладывала NBT-состояние CrownOfMadnessTicks даже при иммунитете к очарованию
+        // (например, Аура преданности паладина, Бездумная ярость берсерка, Покровительство природы друида/паладина).
+        // ПРИЧИНА: Заклинание не проверяло иммунитет к CHARMED до вызова applyCrownOfMadness.
+        if (com.dndmod.dndmod.weapon.WeaponManager.isImmuneToCharmed(target)) {
+            String immuneMsg = "Аура преданности защищает " + target.getName().getString() + " от очарования.";
+            CombatLogManager.logAndSync(immuneMsg, caster);
+            if (target instanceof ServerPlayer tp) {
+                CombatLogManager.logAndSync(immuneMsg, tp);
+            }
+            return;
+        }
+
         // Caster DC
         com.dndmod.dndmod.character.CharacterData casterData = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(caster);
         int dc = 8;
@@ -68,6 +80,11 @@ public class CrownOfMadnessSpell extends Spell {
             dc = 8 + spellcastingMod + prof;
         }
 
+        boolean hasEldritchStrikeDisadv = com.dndmod.dndmod.weapon.WeaponManager.checkAndConsumeEldritchStrike(target, caster);
+        boolean hasMagicalAmbushDisadv = com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isHiddenForMagicalAmbush(caster, target);
+        boolean hasDisadv = hasEldritchStrikeDisadv || hasMagicalAmbushDisadv;
+        String ambushTag = hasMagicalAmbushDisadv ? " [Магическая засада]" : "";
+
         boolean saveSucceeded;
         int saveRoll;
         int saveValue;
@@ -75,44 +92,58 @@ public class CrownOfMadnessSpell extends Spell {
         int targetProfBonus = 0;
         String rollFormatted;
 
-        if (target instanceof net.minecraft.world.entity.player.Player targetPlayer) {
-            com.dndmod.dndmod.weapon.D20RollResult saveRollResult = com.dndmod.dndmod.weapon.WeaponManager.rollSavingThrow(targetPlayer, com.dndmod.dndmod.character.AbilityType.WISDOM, null, true, dc);
-            saveRoll = saveRollResult.getFinalRoll();
-            rollFormatted = saveRollResult.getFormattedRolls();
-            com.dndmod.dndmod.character.CharacterData targetData = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(targetPlayer);
-            if (targetData != null) {
-                targetWisMod = targetData.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
-                if (targetData.hasProficiency(com.dndmod.dndmod.character.Skill.WISDOM_SAVE)) {
-                    targetProfBonus = targetData.getProficiencyBonus();
+        target.getPersistentData().putBoolean("DndSaveVsCharmed", true);
+        try {
+            if (target instanceof net.minecraft.world.entity.player.Player targetPlayer) {
+                if (hasDisadv) {
+                    targetPlayer.getPersistentData().putBoolean("EldritchStrikeDisadvantageActive", true);
                 }
-            }
-            saveValue = saveRoll + targetWisMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
-        } else {
-            saveRoll = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
-            rollFormatted = String.valueOf(saveRoll);
-            if (saveRoll == 20) rollFormatted += " (Критический успех!)";
-            else if (saveRoll == 1) rollFormatted += " (Критический провал!)";
+                com.dndmod.dndmod.weapon.D20RollResult saveRollResult = com.dndmod.dndmod.weapon.WeaponManager.rollSavingThrow(targetPlayer, com.dndmod.dndmod.character.AbilityType.WISDOM, null, true, dc);
+                saveRoll = saveRollResult.getFinalRoll();
+                rollFormatted = saveRollResult.getFormattedRolls();
+                com.dndmod.dndmod.character.CharacterData targetData = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(targetPlayer);
+                if (targetData != null) {
+                    targetWisMod = targetData.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
+                    if (targetData.hasProficiency(com.dndmod.dndmod.character.Skill.WISDOM_SAVE)) {
+                        targetProfBonus = targetData.getProficiencyBonus();
+                    }
+                }
+                saveValue = saveRoll + targetWisMod + targetProfBonus;
+                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+            } else {
+                int r1 = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
+                saveRoll = r1;
+                rollFormatted = String.valueOf(r1);
+                if (hasDisadv) {
+                    int r2 = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
+                    saveRoll = Math.min(r1, r2);
+                    rollFormatted = saveRoll + " (Помеха: " + r1 + ", " + r2 + ")";
+                }
+                if (saveRoll == 20) rollFormatted += " (Критический успех!)";
+                else if (saveRoll == 1) rollFormatted += " (Критический провал!)";
 
-            com.dndmod.dndmod.character.MobAbilityScores mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(target);
-            if (mobScores != null) {
-                targetWisMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
+                com.dndmod.dndmod.character.MobAbilityScores mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(target);
+                if (mobScores != null) {
+                    targetWisMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
+                }
+                saveValue = saveRoll + targetWisMod;
+                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
             }
-            saveValue = saveRoll + targetWisMod;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+        } finally {
+            target.getPersistentData().remove("DndSaveVsCharmed");
         }
 
         String logMsg;
         if (saveSucceeded) {
-            logMsg = String.format("Spell [Crown of madness]: %s преуспел в спасброске Мудрости (Мудрость: %s + %d + %d = %d vs СЛ %d). Эффект проигнорирован.",
-                    target.getName().getString(), rollFormatted, targetWisMod, targetProfBonus, saveValue, dc);
+            logMsg = String.format("Spell [Crown of madness]: %s преуспел в спасброске Мудрости (Мудрость: %s + %d + %d = %d vs СЛ %d). Эффект проигнорирован.%s",
+                    target.getName().getString(), rollFormatted, targetWisMod, targetProfBonus, saveValue, dc, ambushTag);
             CombatLogManager.logAndSync(logMsg, caster);
             if (target instanceof ServerPlayer targetPlayer) {
                 CombatLogManager.logAndSync(logMsg, targetPlayer);
             }
         } else {
-            logMsg = String.format("Spell [Crown of madness]: %s провалил спасбросок Мудрости (Мудрость: %s + %d + %d = %d vs СЛ %d). На цель наложена Корона безумия.",
-                    target.getName().getString(), rollFormatted, targetWisMod, targetProfBonus, saveValue, dc);
+            logMsg = String.format("Spell [Crown of madness]: %s провалил спасбросок Мудрости (Мудрость: %s + %d + %d = %d vs СЛ %d). На цель наложена Корона безумия.%s",
+                    target.getName().getString(), rollFormatted, targetWisMod, targetProfBonus, saveValue, dc, ambushTag);
             CombatLogManager.logAndSync(logMsg, caster);
             if (target instanceof ServerPlayer targetPlayer) {
                 CombatLogManager.logAndSync(logMsg, targetPlayer);

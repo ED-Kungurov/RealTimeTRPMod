@@ -62,7 +62,14 @@ public class TurnTheFaithlessSpell extends Spell {
         for (LivingEntity undead : undeadList) {
             // Check line of sight and hearing check (H)
             if (undead.hasLineOfSight(caster) && com.dndmod.dndmod.effect.ModEffects.canHear(undead)) {
-                boolean saveSucceeded = TurnTheUnholySpell.rollWisdomSave(undead, caster, dc, false);
+                // БАГФИКС: Изгнание неверных накладывает испуг, но не устанавливало DndSaveVsFrightened.
+                boolean saveSucceeded;
+                undead.getPersistentData().putBoolean("DndSaveVsFrightened", true);
+                try {
+                    saveSucceeded = TurnTheUnholySpell.rollWisdomSave(undead, caster, dc, false);
+                } finally {
+                    undead.getPersistentData().remove("DndSaveVsFrightened");
+                }
                 if (!saveSucceeded) {
                     undead.getPersistentData().putInt("TurnedTicks", 1200); // 1 minute
                     undead.getPersistentData().putUUID("TurnedCasterUuid", caster.getUUID());

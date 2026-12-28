@@ -539,6 +539,12 @@ public final class CombatLogFormatter {
         out = out.replace("Инструмент: Инструменты каллиграфа", "Tool: Calligrapher's Supplies");
         out = out.replace("Инструмент: Инструменты кузнеца", "Tool: Smith's Tools");
         out = out.replace("Инструмент: Инструменты ремонтника", "Tool: Tinker's Tools");
+        out = out.replace("Инструмент: Инструменты отравителя", "Tool: Poisoner's Kit");
+        out = out.replace("[Магическая засада]", "[Magical Ambush]");
+        out = out.replace("Мастер проникновения: новая легенда подготовлена (жителей рядом: ",
+                "Infiltration Expertise: false identity established (nearby villagers: ");
+        out = out.replace("Аура преданности защищает ", "Aura of Devotion protects ");
+        out = out.replace(" от очарования.", " from being charmed.");
         out = out.replace("Бонус инструмента:", "Tool Bonus:");
         out = out.replace("Зельеварка:", "Brewing Stand:");
         out = out.replace("Стол зачарований:", "Enchanting Table:");

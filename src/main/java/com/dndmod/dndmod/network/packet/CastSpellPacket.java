@@ -118,6 +118,9 @@ public record CastSpellPacket(
                 // ПРИЧИНА СБОЯ: Каст заклинания вызывал безусловный breakInvisibilityForTarget(player). Для Mislead это снимало невидимость,
                 // что автоматически прерывало концентрацию и удаляло клона до вызова метода cast().
                 // РЕШЕНИЕ: Вызываем breakInvisibilityForTarget только если кастуемое заклинание не является "mislead".
+                // Фиксируем состояние скрытности/невидимости для Магической засады ДО снятия невидимости/стелса.
+                CharacterData preCastData = CharacterCapability.getCharacterData(player);
+                com.dndmod.dndmod.character.ClassFeatureMechanicsManager.captureMagicalAmbushSnapshot(player, preCastData);
                 if (!"mislead".equals(packet.spellId())) {
                     SpellRegistry.breakInvisibilityForTarget(player);
                     player.getPersistentData().remove("DndStealthActiveRoll");

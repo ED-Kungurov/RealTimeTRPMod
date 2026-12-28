@@ -60,7 +60,15 @@ public class AbjureEnemySpell extends Spell {
 
         boolean forceDisadv = isFiendOrUndead(target);
 
-        boolean saveSucceeded = TurnTheUnholySpell.rollWisdomSave(target, caster, dc, forceDisadv);
+        // БАГФИКС: Порицание врага накладывает испуг, но не устанавливало DndSaveVsFrightened для проверок преимуществ.
+        // ПРИЧИНА: Из-за отсутствия флага Храбрый и Стальная воля не работали против этого заклинания.
+        boolean saveSucceeded;
+        target.getPersistentData().putBoolean("DndSaveVsFrightened", true);
+        try {
+            saveSucceeded = TurnTheUnholySpell.rollWisdomSave(target, caster, dc, forceDisadv);
+        } finally {
+            target.getPersistentData().remove("DndSaveVsFrightened");
+        }
 
         if (saveSucceeded) {
             // Particles and sounds for successful save

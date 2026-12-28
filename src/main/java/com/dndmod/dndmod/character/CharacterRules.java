@@ -173,9 +173,29 @@ public final class CharacterRules {
         return tools;
     }
 
+    /**
+     * Автоматические владения инструментами (расовые + классовые/подклассовые).
+     * - Плут (Убийца, 3 ур.): Инструменты отравителя (Poisoner's Kit).
+     */
+    public static Set<ArtisanTool> getAutomaticArtisanTools(CharacterRace race, CharacterSubrace subrace,
+                                                            CharacterClass cls, String subclass, int level) {
+        java.util.EnumSet<ArtisanTool> tools = java.util.EnumSet.copyOf(getRacialArtisanTools(race, subrace));
+        if (cls == CharacterClass.ROGUE && SubclassIdentifiers.ASSASSIN.equals(subclass) && level >= 3) {
+            tools.add(ArtisanTool.POISONERS_KIT);
+        }
+        return tools;
+    }
+
     public static Set<ArtisanTool> getEffectiveArtisanTools(CharacterRace race, CharacterSubrace subrace,
                                                             java.util.Collection<ArtisanTool> chosen) {
-        java.util.Set<ArtisanTool> effective = new java.util.LinkedHashSet<>(getRacialArtisanTools(race, subrace));
+        return getEffectiveArtisanTools(race, subrace, null, "", 0, chosen);
+    }
+
+    public static Set<ArtisanTool> getEffectiveArtisanTools(CharacterRace race, CharacterSubrace subrace,
+                                                            CharacterClass cls, String subclass, int level,
+                                                            java.util.Collection<ArtisanTool> chosen) {
+        java.util.Set<ArtisanTool> effective = new java.util.LinkedHashSet<>(
+                getAutomaticArtisanTools(race, subrace, cls, subclass, level));
         if (chosen != null) {
             effective.addAll(chosen);
         }
@@ -184,8 +204,14 @@ public final class CharacterRules {
 
     public static boolean hasArtisanTool(CharacterRace race, CharacterSubrace subrace,
                                          java.util.Collection<ArtisanTool> chosen, ArtisanTool tool) {
+        return hasArtisanTool(race, subrace, null, "", 0, chosen, tool);
+    }
+
+    public static boolean hasArtisanTool(CharacterRace race, CharacterSubrace subrace,
+                                         CharacterClass cls, String subclass, int level,
+                                         java.util.Collection<ArtisanTool> chosen, ArtisanTool tool) {
         if (tool == null) return false;
-        if (getRacialArtisanTools(race, subrace).contains(tool)) return true;
+        if (getAutomaticArtisanTools(race, subrace, cls, subclass, level).contains(tool)) return true;
         return chosen != null && chosen.contains(tool);
     }
 }

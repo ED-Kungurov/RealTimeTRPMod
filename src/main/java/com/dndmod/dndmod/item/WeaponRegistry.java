@@ -103,6 +103,12 @@ public class WeaponRegistry {
                item == ModItems.DIAMOND_SCIMITAR.get() || item == ModItems.NETHERITE_SCIMITAR.get();
     }
 
+    public static boolean isLongSword(Item item) {
+        return item == Items.WOODEN_SWORD || item == Items.STONE_SWORD ||
+               item == Items.IRON_SWORD || item == Items.GOLDEN_SWORD ||
+               item == Items.DIAMOND_SWORD || item == Items.NETHERITE_SWORD;
+    }
+
     public static boolean isShortSword(Item item) {
         return item == ModItems.IRON_SHORT_SWORD.get() || item == ModItems.GOLDEN_SHORT_SWORD.get() ||
                item == ModItems.DIAMOND_SHORT_SWORD.get() || item == ModItems.NETHERITE_SHORT_SWORD.get();
@@ -175,12 +181,15 @@ public class WeaponRegistry {
                 }
                 
                 com.dndmod.dndmod.character.CharacterRace race = data.getCharacterRace();
+                // БАГФИКС: Высшие и лесные эльфы получали владение двуручными мечами и рапирами через isSword(item),
+                // а дроу не имели владения скимитарами.
+                // ПРИЧИНА: Отсутствовала проверка isLongSword/isScimitar для расового владения оружием эльфов.
                 if (data.getCharacterSubrace() == com.dndmod.dndmod.character.CharacterSubrace.DROW) {
-                    if (isRapier(item) || isShortSword(item) || isCrossbow(item)) {
+                    if (isRapier(item) || isShortSword(item) || isScimitar(item) || isCrossbow(item)) {
                         return true;
                     }
                 } else if (race == com.dndmod.dndmod.character.CharacterRace.ELF) {
-                    if (isSword(item) || isBow(item)) {
+                    if (isLongSword(item) || isShortSword(item) || isScimitar(item) || isBow(item)) {
                         return true;
                     }
                 }

@@ -370,6 +370,10 @@ public class MobStealthManager {
                 hasAdv = true;
             }
         }
+        // Высокая скрытность (Вор, 9 ур.): преимущество на проверки Ловкости (Скрытность).
+        if (data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SUPREME_SNEAK)) {
+            hasAdv = true;
+        }
         if (player.getPersistentData().getInt("ExhaustionLevel") >= 1) {
             hasDisadv = true;
         }

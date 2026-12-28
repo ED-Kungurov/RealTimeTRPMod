@@ -197,7 +197,20 @@ public final class ArtisanCraftManager {
                 && changedSlots.stream().allMatch(i -> isWaterPotion(beforePotions[i]));
 
         int dc = isUpgrade ? 14 : (isBaseBrew ? 10 : 12);
-        ArtisanTool tool = ArtisanTool.ALCHEMISTS_SUPPLIES;
+        boolean isPoisonBrew = changedSlots.stream().anyMatch(i -> isPoisonOrHarmingPotion(items.get(i)));
+        ArtisanTool tool;
+        if (isPoisonBrew) {
+            // При варке яда/мгновенного урона приоритет у инструментов отравителя, без двойного сложения БМ с алхимиком.
+            if (data.hasArtisanTool(ArtisanTool.POISONERS_KIT)) {
+                tool = ArtisanTool.POISONERS_KIT;
+            } else if (data.hasArtisanTool(ArtisanTool.ALCHEMISTS_SUPPLIES)) {
+                tool = ArtisanTool.ALCHEMISTS_SUPPLIES;
+            } else {
+                tool = ArtisanTool.POISONERS_KIT;
+            }
+        } else {
+            tool = ArtisanTool.ALCHEMISTS_SUPPLIES;
+        }
         Skill skill = Skill.MEDICINE;
         boolean hasTool = data.hasArtisanTool(tool);
         ArtisanRollResult roll = rollArtisanCheck(player, data, skill, tool, dc);
@@ -311,6 +324,17 @@ public final class ArtisanCraftManager {
                 || ing.is(Items.GUNPOWDER)
                 || ing.is(Items.DRAGON_BREATH)
                 || ing.is(Items.FERMENTED_SPIDER_EYE);
+    }
+
+    private static boolean isPoisonOrHarmingPotion(ItemStack stack) {
+        PotionContents pc = stack.get(DataComponents.POTION_CONTENTS);
+        if (pc == null || pc.potion().isEmpty()) return false;
+        Holder<Potion> potion = pc.potion().get();
+        return potion.equals(Potions.POISON)
+                || potion.equals(Potions.LONG_POISON)
+                || potion.equals(Potions.STRONG_POISON)
+                || potion.equals(Potions.HARMING)
+                || potion.equals(Potions.STRONG_HARMING);
     }
 
     private static boolean isWaterPotion(ItemStack stack) {
@@ -942,6 +966,7 @@ public final class ArtisanCraftManager {
             case CALLIGRAPHERS_SUPPLIES -> "Инструменты каллиграфа";
             case SMITHS_TOOLS -> "Инструменты кузнеца";
             case TINKERS_TOOLS -> "Инструменты ремонтника";
+            case POISONERS_KIT -> "Инструменты отравителя";
         };
         String verdictRu = roll.isCritSuccess() ? "Крит. успех!"
                 : (roll.isCritFail() ? "Крит. провал!" : (roll.success() ? "Успех!" : "Провал."));

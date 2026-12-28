@@ -1,6 +1,7 @@
 package com.dndmod.dndmod.character;
 
 import com.dndmod.dndmod.DnDMod;
+import com.dndmod.dndmod.ai.MobStealthManager;
 import com.dndmod.dndmod.capability.CharacterCapability;
 import com.dndmod.dndmod.combat.CombatLogManager;
 import com.dndmod.dndmod.effect.ModEffects;
@@ -20,12 +21,18 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.gossip.GossipContainer;
+import net.minecraft.world.entity.ai.gossip.GossipType;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.item.AxeItem;
@@ -42,7 +49,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Централизованный обработчик перенесённых классовых и подклассовых механик:
@@ -443,5 +453,138 @@ public final class ClassFeatureMechanicsManager {
         } else if (event.isDismounting()) {
             updateElkMountSpeed(horse, false);
         }
+    }
+
+    // =========================================================================
+    // 4. МАГИЧЕСКАЯ ЗАСАДА (Мистический ловкач, 9 ур.)
+    // =========================================================================
+
+    private record AmbushSnapshot(long gameTime, boolean wasInvisible, boolean hadStealthRoll, int stealthRoll) {}
+
+    private static final Map<UUID, AmbushSnapshot> MAGICAL_AMBUSH_SNAPSHOTS = new ConcurrentHashMap<>();
+
+    /**
+     * Фиксирует состояние скрытности/невидимости прямо перед снятием стелса при касте заклинания,
+     * чтобы последующие спасброски заклинания корректно учитывали Магическую засаду.
+     */
+    public static void captureMagicalAmbushSnapshot(ServerPlayer caster, CharacterData data) {
+        if (caster == null) return;
+        if (data == null || !data.isCharacterCreated() || !data.hasFeature(ClassFeatureType.MAGICAL_AMBUSH)) {
+            MAGICAL_AMBUSH_SNAPSHOTS.remove(caster.getUUID());
+            return;
+        }
+        boolean wasInvisible = caster.hasEffect(MobEffects.INVISIBILITY) || caster.isInvisible();
+        CompoundTag tag = caster.getPersistentData();
+        boolean hadStealth = caster.isShiftKeyDown() && tag.contains("DndStealthActiveRoll");
+        int stealthRoll = hadStealth ? tag.getInt("DndStealthActiveRoll") : 0;
+        if (wasInvisible || hadStealth) {
+            MAGICAL_AMBUSH_SNAPSHOTS.put(
+                    caster.getUUID(),
+                    new AmbushSnapshot(caster.level().getGameTime(), wasInvisible, hadStealth, stealthRoll)
+            );
+        } else {
+            MAGICAL_AMBUSH_SNAPSHOTS.remove(caster.getUUID());
+        }
+    }
+
+    public static void clearMagicalAmbushSnapshot(UUID casterUuid) {
+        if (casterUuid != null) {
+            MAGICAL_AMBUSH_SNAPSHOTS.remove(casterUuid);
+        }
+    }
+
+    public static boolean isHiddenForMagicalAmbush(ServerPlayer caster, LivingEntity target) {
+        if (caster == null || target == null || target == caster) return false;
+        CharacterData data = CharacterCapability.getCharacterData(caster);
+        if (data == null || !data.isCharacterCreated() || !data.hasFeature(ClassFeatureType.MAGICAL_AMBUSH)) {
+            return false;
+        }
+        long now = caster.level().getGameTime();
+        AmbushSnapshot snap = MAGICAL_AMBUSH_SNAPSHOTS.get(caster.getUUID());
+        boolean wasInvisible;
+        boolean hadStealth;
+        int stealthRoll;
+        if (snap != null && (now - snap.gameTime()) <= 5L && (now - snap.gameTime()) >= 0L) {
+            wasInvisible = snap.wasInvisible();
+            hadStealth = snap.hadStealthRoll();
+            stealthRoll = snap.stealthRoll();
+        } else {
+            if (snap != null) {
+                MAGICAL_AMBUSH_SNAPSHOTS.remove(caster.getUUID());
+            }
+            wasInvisible = caster.hasEffect(MobEffects.INVISIBILITY) || caster.isInvisible();
+            CompoundTag tag = caster.getPersistentData();
+            hadStealth = caster.isShiftKeyDown() && tag.contains("DndStealthActiveRoll");
+            stealthRoll = hadStealth ? tag.getInt("DndStealthActiveRoll") : 0;
+        }
+
+        if (wasInvisible) {
+            return true;
+        }
+        if (target instanceof Mob mob) {
+            if (MobStealthManager.isForceIgnoring(mob, caster)) {
+                return true;
+            }
+            if (hadStealth) {
+                int passivePerception = 10 + MobStealthManager.getMobWisdomModifier(mob);
+                if (stealthRoll >= passivePerception
+                        && (MobStealthManager.isPlayerObscuredFrom(caster, mob)
+                            || (!MobStealthManager.isInFOV(mob, caster) && mob.getTarget() != caster))) {
+                    return true;
+                }
+            }
+        } else if (target instanceof ServerPlayer targetPlayer) {
+            if (hadStealth) {
+                CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
+                int passivePerception = 10 + (targetData != null ? targetData.getSkillModifier(Skill.PERCEPTION) : 0);
+                if (stealthRoll >= passivePerception && !targetPlayer.hasLineOfSight(caster)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // =========================================================================
+    // 5. МАСТЕР ПРОНИКНОВЕНИЯ (Убийца, 9 ур.)
+    // =========================================================================
+
+    public static void applyInfiltrationExpertiseOnLongRest(ServerPlayer player, CharacterData data) {
+        if (player == null || data == null || !data.isCharacterCreated()
+                || !data.hasFeature(ClassFeatureType.INFILTRATION_EXPERTISE)) {
+            return;
+        }
+        List<Villager> villagers = player.serverLevel().getEntitiesOfClass(
+                Villager.class, player.getBoundingBox().inflate(48.0), LivingEntity::isAlive);
+        if (villagers.isEmpty()) {
+            return;
+        }
+
+        UUID playerUuid = player.getUUID();
+        for (Villager villager : villagers) {
+            GossipContainer gossips = villager.getGossips();
+            gossips.remove(playerUuid, GossipType.MAJOR_NEGATIVE);
+            gossips.remove(playerUuid, GossipType.MINOR_NEGATIVE);
+            int currentMinorPos = gossips.getReputation(playerUuid, t -> t == GossipType.MINOR_POSITIVE);
+            if (currentMinorPos < 25) {
+                int addVal = Math.min(10, 25 - currentMinorPos);
+                gossips.add(playerUuid, GossipType.MINOR_POSITIVE, addVal);
+            }
+        }
+
+        List<IronGolem> golems = player.serverLevel().getEntitiesOfClass(
+                IronGolem.class, player.getBoundingBox().inflate(48.0), LivingEntity::isAlive);
+        for (IronGolem golem : golems) {
+            if (playerUuid.equals(golem.getPersistentAngerTarget()) || golem.getTarget() == player) {
+                golem.stopBeingAngry();
+                golem.setTarget(null);
+            }
+        }
+
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.VILLAGER_CELEBRATE, SoundSource.PLAYERS, 0.5F, 1.05F);
+        CombatLogManager.logAndSync(
+                "[Умение] Мастер проникновения: новая легенда подготовлена (жителей рядом: " + villagers.size() + ").",
+                player);
     }
 }

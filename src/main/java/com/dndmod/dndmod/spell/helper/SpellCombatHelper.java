@@ -140,7 +140,9 @@ public final class SpellCombatHelper {
                                                         String spellLabel) {
         AbilityType stat = saveStat != null ? saveStat : AbilityType.DEXTERITY;
         boolean hasEldritchStrikeDisadv = caster != null && WeaponManager.checkAndConsumeEldritchStrike(target, caster);
-        boolean effectiveDisadvantage = forceDisadvantage || hasEldritchStrikeDisadv;
+        boolean hasMagicalAmbushDisadv = caster != null
+                && com.dndmod.dndmod.character.ClassFeatureMechanicsManager.isHiddenForMagicalAmbush(caster, target);
+        boolean effectiveDisadvantage = forceDisadvantage || hasEldritchStrikeDisadv || hasMagicalAmbushDisadv;
 
         boolean saveSucceeded;
         int saveRoll;
@@ -226,9 +228,10 @@ public final class SpellCombatHelper {
         String statusLabel = isSculpted
                 ? "Авто-успех (Построение заклинаний)"
                 : (saveSucceeded ? "Успех" : "Провал");
+        String ambushTag = hasMagicalAmbushDisadv ? " [Магическая засада]" : "";
         String saveLog = "Спасбросок [" + spellLabel + " -> " + target.getName().getString() + "]: " + rollFormatted
                 + " + " + targetMod + " (" + stat.name() + ") + " + targetProfBonus + " (Prof) = " + saveValue
-                + " vs СЛ " + dc + " -> " + statusLabel;
+                + " vs СЛ " + dc + " -> " + statusLabel + ambushTag;
         if (caster != null) {
             CombatLogManager.logAndSync(saveLog, caster);
         }

@@ -593,7 +593,7 @@ public class LevelUpScreen extends Screen {
                         && SubclassIdentifiers.BATTLE_MASTER.equals(finalSub));
                 boolean hasUnownedArtisanTool = false;
                 if (nextLevelHasArtisanTool) {
-                    for (ArtisanTool t : ArtisanTool.values()) {
+                    for (ArtisanTool t : ArtisanTool.selectableValues()) {
                         if (!ClientCharacterData.hasArtisanTool(t)) {
                             hasUnownedArtisanTool = true;
                             break;
@@ -791,7 +791,7 @@ public class LevelUpScreen extends Screen {
         if (m.nextLevelHasArtisanTool) {
             m.artisanToolTitleY = currentY;
             currentY += 14;
-            ArtisanTool[] tools = ArtisanTool.values();
+            ArtisanTool[] tools = ArtisanTool.selectableValues();
             m.artisanToolRowYOffsets = new int[tools.length];
             for (int i = 0; i < tools.length; i++) {
                 m.artisanToolRowYOffsets[i] = currentY;
@@ -996,7 +996,7 @@ public class LevelUpScreen extends Screen {
             }
 
             if (m.nextLevelHasArtisanTool) {
-                ArtisanTool[] tools = ArtisanTool.values();
+                ArtisanTool[] tools = ArtisanTool.selectableValues();
                 for (int i = 0; i < tools.length; i++) {
                     ArtisanTool tool = tools[i];
                     int screenRowY = m.artisanToolRowYOffsets[i] + innerTop - (int) scrollAmount;
@@ -1357,7 +1357,7 @@ public class LevelUpScreen extends Screen {
                 g.drawString(font, Component.translatable("gui.dndmod.levelup.choose_artisan_tool"), x + 15, renderTitleY, COL_TITLE, false);
             }
 
-            ArtisanTool[] tools = ArtisanTool.values();
+            ArtisanTool[] tools = ArtisanTool.selectableValues();
             for (int i = 0; i < tools.length; i++) {
                 ArtisanTool tool = tools[i];
                 int renderRowY = innerTop + m.artisanToolRowYOffsets[i] - (int) scrollAmount;

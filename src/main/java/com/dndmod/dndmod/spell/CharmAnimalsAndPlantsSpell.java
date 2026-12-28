@@ -69,8 +69,18 @@ public class CharmAnimalsAndPlantsSpell extends Spell {
             // Проверка видимости: существо должно видеть жреца (у него нет слепоты, и есть линия взора)
             boolean canSee = entity.hasLineOfSight(caster) && com.dndmod.dndmod.effect.ModEffects.canSee(entity);
             if (canSee) {
+                if (com.dndmod.dndmod.weapon.WeaponManager.isImmuneToCharmed(entity)) {
+                    CombatLogManager.logAndSync("Аура преданности защищает " + entity.getName().getString() + " от очарования.", caster);
+                    continue;
+                }
                 // Wisdom saving throw against Cleric Spell Save DC
-                boolean saveSucceeded = TurnTheUnholySpell.rollWisdomSave(entity, caster, dc, false);
+                boolean saveSucceeded;
+                entity.getPersistentData().putBoolean("DndSaveVsCharmed", true);
+                try {
+                    saveSucceeded = TurnTheUnholySpell.rollWisdomSave(entity, caster, dc, false);
+                } finally {
+                    entity.getPersistentData().remove("DndSaveVsCharmed");
+                }
                 if (!saveSucceeded) {
                     affectedCount++;
 

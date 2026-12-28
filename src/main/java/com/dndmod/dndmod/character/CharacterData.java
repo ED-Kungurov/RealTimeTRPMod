@@ -254,11 +254,11 @@ public class CharacterData {
     }
 
     public boolean hasArtisanTool(ArtisanTool tool) {
-        return CharacterRules.hasArtisanTool(characterRace, characterSubrace, artisanTools, tool);
+        return CharacterRules.hasArtisanTool(characterRace, characterSubrace, characterClass, characterSubclass, level, artisanTools, tool);
     }
 
     public java.util.Set<ArtisanTool> getEffectiveArtisanTools() {
-        return CharacterRules.getEffectiveArtisanTools(characterRace, characterSubrace, artisanTools);
+        return CharacterRules.getEffectiveArtisanTools(characterRace, characterSubrace, characterClass, characterSubclass, level, artisanTools);
     }
 
     // -------------------------------------------------------------------------
@@ -485,6 +485,11 @@ public class CharacterData {
 
         // Аспект Медведя (Тотемный воин, 6 ур.): преимущество на проверки Атлетики (толкать, тянуть, поднимать, ломать).
         if (skill == Skill.ATHLETICS && hasSubclassOption("aspect_bear")) {
+            hasAdv = true;
+        }
+
+        // Высокая скрытность (Вор, 9 ур.): преимущество на проверки Ловкости (Скрытность).
+        if (skill == Skill.STEALTH && hasFeature(ClassFeatureType.SUPREME_SNEAK)) {
             hasAdv = true;
         }
 
