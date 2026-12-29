@@ -25,14 +25,16 @@ public final class PolyhedralDiceMesh {
         public final float[] u;
         public final float[] v;
         public final Vector3f normal;
+        public final float planeDist;
         public final int value;
         public final Quaternionf targetRotation;
 
-        Face(Vector3f[] vertices, float[] u, float[] v, Vector3f normal, int value, Quaternionf targetRotation) {
+        Face(Vector3f[] vertices, float[] u, float[] v, Vector3f normal, float planeDist, int value, Quaternionf targetRotation) {
             this.vertices = vertices;
             this.u = u;
             this.v = v;
             this.normal = normal;
+            this.planeDist = planeDist;
             this.value = value;
             this.targetRotation = targetRotation;
         }
@@ -346,7 +348,8 @@ public final class PolyhedralDiceMesh {
         }
 
         Quaternionf targetQ = quatFromBasisRows(right, up, n);
-        return new Face(verts, uArr, vArr, n, value, targetQ);
+        float planeDist = n.dot(verts[0]);
+        return new Face(verts, uArr, vArr, n, planeDist, value, targetQ);
     }
 
     private static Quaternionf quatFromBasisRows(Vector3f right, Vector3f up, Vector3f normal) {

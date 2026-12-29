@@ -178,7 +178,9 @@ public class ClientInputHandler {
         }
 
         if (event.getButton() == 0 && event.getAction() == 1) {
-            if (ClientDeathSaveData.active && handleDeathSaveClick()) {
+            if (ClientDeathSaveData.active
+                    && (mc.screen == null || mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen)
+                    && handleDeathSaveClick()) {
                 event.setCanceled(true);
             }
         }
@@ -197,7 +199,9 @@ public class ClientInputHandler {
     @SubscribeEvent
     public static void onScreenMouseButtonPre(ScreenEvent.MouseButtonPressed.Pre event) {
         if (event.getButton() != 0) return;
-        if (ClientDeathSaveData.active && handleDeathSaveClick()) {
+        if (ClientDeathSaveData.active
+                && event.getScreen() instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen
+                && handleDeathSaveClick()) {
             event.setCanceled(true);
         }
     }

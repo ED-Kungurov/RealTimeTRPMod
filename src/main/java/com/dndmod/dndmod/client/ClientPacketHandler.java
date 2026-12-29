@@ -445,16 +445,26 @@ public class ClientPacketHandler {
         com.dndmod.dndmod.client.ClientDeathSaveData.failures = packet.failures();
         
         if (packet.active() && newLen > oldLen && packet.rolls() != null) {
-            com.dndmod.dndmod.client.ClientDeathSaveData.animationTicks[newLen - 1] = 0;
+            long nowMs = net.minecraft.Util.getMillis();
+            for (int i = 0; i < newLen - 1 && i < 5; i++) {
+                if (com.dndmod.dndmod.client.ClientDeathSaveData.rollStartMs[i] == 0L) {
+                    com.dndmod.dndmod.client.ClientDeathSaveData.rollStartMs[i] = nowMs - 2000L;
+                }
+            }
+            if (newLen - 1 < 5) {
+                com.dndmod.dndmod.client.ClientDeathSaveData.animationTicks[newLen - 1] = 0;
+                com.dndmod.dndmod.client.ClientDeathSaveData.rollStartMs[newLen - 1] = nowMs;
+            }
         }
 
         Minecraft mc = Minecraft.getInstance();
         if (packet.active() && !wasActive) {
-            if (!(mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen)) {
+            if (mc.screen == null) {
                 mc.setScreen(new com.dndmod.dndmod.client.gui.DeathSaveChatScreen());
             }
         } else if (!packet.active() && wasActive) {
             com.dndmod.dndmod.client.ClientDeathSaveData.lastSentRollCount = 0;
+            java.util.Arrays.fill(com.dndmod.dndmod.client.ClientDeathSaveData.rollStartMs, 0L);
             if (mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen) {
                 mc.setScreen(null);
             }

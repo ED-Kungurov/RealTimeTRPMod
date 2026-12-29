@@ -10,7 +10,12 @@ public class DeathSaveChatScreen extends ChatScreen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == 256) {
-            return super.keyPressed(keyCode, scanCode, modifiers);
+            // ФИКС БАГА: Во время спасбросков от смерти нельзя было открыть меню паузы.
+            // ПРИЧИНА СБОЯ: Esc закрывал DeathSaveChatScreen, но сразу переоткрывался либо оставлял игрока без меню паузы.
+            if (this.minecraft != null) {
+                this.minecraft.pauseGame(false);
+            }
+            return true;
         }
 
         if (!this.minecraft.getChatStatus().isChatAllowed(this.minecraft.isLocalServer())) {

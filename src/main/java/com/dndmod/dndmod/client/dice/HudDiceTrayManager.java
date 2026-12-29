@@ -187,11 +187,12 @@ public final class HudDiceTrayManager {
             int rim = resolveRimColor(roll.outcome, d.role(), elapsed);
 
             long dieElapsed = Math.max(0L, elapsed - i * STAGGER_MS);
+            float goldAmount = computeSuccessGoldAmount(roll.outcome, d.role(), dieElapsed, DiceRollAnimation.SETTLE_MS);
             DiceRollAnimation.Pose pose = DiceRollAnimation.computeRollPose(type, d.value(), dieElapsed, radius, roll.seedBase + i * 13);
             Dice3DRenderer.renderDie(
                     g, type, d.value(),
                     curX + pose.offsetX(), centerY + pose.offsetY(),
-                    radius, pose.rotation(), dieAlpha, dim, rim, DiceSkin.DEFAULT_BLUE
+                    radius, pose.rotation(), dieAlpha, dim, rim, goldAmount, DiceSkin.DEFAULT_BLUE
             );
             float nextGap = (i + 1 < roll.dice.size())
                     ? (radius + (roll.dice.get(i + 1).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius) + HUD_GAP)
@@ -219,11 +220,12 @@ public final class HudDiceTrayManager {
             int rim = resolveRimColor(roll.outcome, d.role(), elapsed);
 
             long dieElapsed = Math.max(0L, elapsed - i * STAGGER_MS);
+            float goldAmount = computeSuccessGoldAmount(roll.outcome, d.role(), dieElapsed, DiceRollAnimation.SETTLE_MS);
             DiceRollAnimation.Pose pose = DiceRollAnimation.computeRollPose(type, d.value(), dieElapsed, radius, roll.seedBase + i * 13);
             Dice3DRenderer.renderDie(
                     g, type, d.value(),
                     curX + pose.offsetX(), centerY + pose.offsetY(),
-                    radius, pose.rotation(), dieAlpha, dim, rim, DiceSkin.DEFAULT_BLUE
+                    radius, pose.rotation(), dieAlpha, dim, rim, goldAmount, DiceSkin.DEFAULT_BLUE
             );
             float prevGap = (i - 1 >= 0)
                     ? (radius + (roll.dice.get(i - 1).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius) + HUD_GAP)
@@ -243,5 +245,25 @@ public final class HudDiceTrayManager {
      */
     public static int resolveRimColor(int outcome, int role, long elapsedMs) {
         return 0;
+    }
+
+    /**
+     * Мягкая золотая подсветка цифры на лицевой стороне при успешном броске (при провале — 0, остаётся чёрной).
+     */
+    public static float computeSuccessGoldAmount(int outcome, int role, long elapsedMs, long settleMs) {
+        if (role != DiceRollVisual.ROLE_PRIMARY) {
+            return 0.0f;
+        }
+        boolean isCrit = (outcome == DiceRollVisual.OUTCOME_CRIT_SUCCESS);
+        boolean isSuccess = isCrit || (outcome == DiceRollVisual.OUTCOME_SUCCESS);
+        if (!isSuccess) {
+            return 0.0f;
+        }
+        long start = Math.round(settleMs * 0.72f);
+        if (elapsedMs <= start) {
+            return 0.0f;
+        }
+        float t = Math.min(1.0f, (elapsedMs - start) / (float) Math.max(1L, settleMs - start));
+        return t * (isCrit ? 0.95f : 0.85f);
     }
 }

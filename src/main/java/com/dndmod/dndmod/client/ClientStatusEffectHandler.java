@@ -587,7 +587,12 @@ public class ClientStatusEffectHandler {
         }
 
         if (ClientDeathSaveData.active) {
-            if (ClientDeathSaveData.rolls != null) {
+            // После закрытия меню паузы (mc.screen == null) сразу возвращаем чат спасбросков от смерти
+            if (mc.screen == null) {
+                mc.setScreen(new com.dndmod.dndmod.client.gui.DeathSaveChatScreen());
+            }
+            boolean canAdvance = !mc.isPaused() && (mc.screen == null || mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen);
+            if (canAdvance && ClientDeathSaveData.rolls != null) {
                 for (int i = 0; i < ClientDeathSaveData.rolls.length; i++) {
                     if (ClientDeathSaveData.animationTicks[i] < 100) {
                         ClientDeathSaveData.animationTicks[i]++;
@@ -601,6 +606,7 @@ public class ClientStatusEffectHandler {
             }
         } else {
             Arrays.fill(ClientDeathSaveData.animationTicks, 9999);
+            Arrays.fill(ClientDeathSaveData.rollStartMs, 0L);
             ClientDeathSaveData.lastSentRollCount = 0;
         }
 

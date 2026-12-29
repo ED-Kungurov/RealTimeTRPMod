@@ -48,6 +48,11 @@ public record WorldRulesActionPacket(byte action, int mode) implements CustomPac
                     WorldCharacterRulesData.syncToPlayer(sp);
                     return;
                 }
+                // ФИКС БАГА: Кнопка «Roll 4d6» при первом нажатии не запускала бросок сразу.
+                // ПРИЧИНА СБОЯ: tryLockMode() отправлял промежуточный SyncWorldRulesPacket с пустым пулом
+                // до вызова getOrGenerateCreationRolls(), из-за чего клиент сбрасывал pendingPackToTrigger.
+                // РЕШЕНИЕ: Сначала генерируем пул 4к6×6, затем фиксируем режим и синхронизируем один раз.
+                rules.getOrGenerateCreationRolls(sp.getUUID());
                 if (!rules.isLocked()) {
                     // Хост автоматически фиксирует режим «Кубы» перед первым броском, чтобы нельзя было переключиться на квоту после неудачного броска.
                     if (!rules.tryLockMode(sp, WorldCharacterRulesData.MODE_DICE)) {
@@ -55,7 +60,6 @@ public record WorldRulesActionPacket(byte action, int mode) implements CustomPac
                         return;
                     }
                 }
-                rules.getOrGenerateCreationRolls(sp.getUUID());
                 WorldCharacterRulesData.syncToPlayer(sp);
             }
         });

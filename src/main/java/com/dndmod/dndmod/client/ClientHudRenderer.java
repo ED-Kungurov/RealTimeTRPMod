@@ -843,6 +843,10 @@ public class ClientHudRenderer {
 
     private static void renderDeathSavesOverlay(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null && !(mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen)) {
+            ClientDeathSaveData.shiftStartTimesForPause(net.minecraft.Util.getMillis(), mc.isPaused());
+            return;
+        }
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
         g.fill(0, 0, width, height, 0xCC050505);
@@ -853,21 +857,26 @@ public class ClientHudRenderer {
         Component titleComp = Component.translatable("gui.dndmod.death_saves.title");
         g.drawString(mc.font, titleComp, centerX - mc.font.width(titleComp) / 2, centerY - 56, 0xFFFFCC00, true);
 
+        long nowMs = net.minecraft.Util.getMillis();
+        ClientDeathSaveData.shiftStartTimesForPause(nowMs, mc.isPaused());
+
         int numRolls = ClientDeathSaveData.rolls == null ? 0 : ClientDeathSaveData.rolls.length;
         for (int i = 0; i < 5; i++) {
             int slotX = (i < 3) ? centerX + (i - 1) * 58 : centerX + (i == 3 ? -29 : 29);
             int slotY = (i < 3) ? centerY + 6 : centerY + 56;
-            int left = slotX - 18;
-            int top = slotY - 18;
 
             if (i >= numRolls) {
-                g.fill(left, top, left + 36, top + 36, 0x60101520);
-                g.renderOutline(left, top, 36, 36, 0x40FFFFFF);
-                g.drawString(mc.font, "•", slotX - mc.font.width("•") / 2, slotY - 4, 0xFF777777, true);
+                // ФИКС БАГА: Убраны старые серые квадраты и рамки пустых слотов спасбросков от смерти.
+                g.drawString(mc.font, "•", slotX - mc.font.width("•") / 2, slotY - 4, 0x90AAAAAA, true);
             } else {
                 int val = ClientDeathSaveData.rolls[i];
-                int ticks = ClientDeathSaveData.animationTicks[i];
-                long elapsedMs = Math.min(2000L, Math.max(0L, ticks * 50L));
+                // ФИКС БАГА: Раньше elapsedMs считался как Math.min(2000, ticks * 50) — из-за этого анимация
+                // шла с частотой 20 FPS и полностью замирала через 2 секунды без idle-покачивания.
+                // РЕШЕНИЕ: Используем высокоточное время Util.getMillis() - ClientDeathSaveData.rollStartMs[i].
+                if (ClientDeathSaveData.rollStartMs[i] == 0L) {
+                    ClientDeathSaveData.rollStartMs[i] = nowMs;
+                }
+                long elapsedMs = Math.max(0L, nowMs - ClientDeathSaveData.rollStartMs[i]);
                 int outcome = val == 20
                         ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS
                         : (val == 1
@@ -875,8 +884,9 @@ public class ClientHudRenderer {
                                 : (val >= 11
                                         ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
                                         : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL));
-                int rim = com.dndmod.dndmod.client.dice.HudDiceTrayManager.resolveRimColor(
-                        outcome, com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_PRIMARY, elapsedMs);
+                float goldAmount = com.dndmod.dndmod.client.dice.HudDiceTrayManager.computeSuccessGoldAmount(
+                        outcome, com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_PRIMARY,
+                        elapsedMs, com.dndmod.dndmod.client.dice.DiceRollAnimation.SETTLE_MS);
                 float radius = 19.5f;
                 com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
                         com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
@@ -891,7 +901,8 @@ public class ClientHudRenderer {
                         pose.rotation(),
                         1.0f,
                         1.0f,
-                        rim,
+                        0,
+                        goldAmount,
                         com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
                 );
             }

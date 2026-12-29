@@ -263,9 +263,12 @@ public class CharacterCreationScreen extends Screen {
             diceRollConfirmed = false;
             java.util.Arrays.fill(packRolled, false);
             java.util.Arrays.fill(packRollStartMs, 0L);
-            pendingPackToTrigger = -1;
-        } else if (!wasPoolReady && pendingPackToTrigger >= 0 && pendingPackToTrigger < 6) {
-            // Запускаем медленную 3D-анимацию именно той пачки 4к6, которую нажал игрок
+            // Не сбрасываем pendingPackToTrigger, пока не пришёл пул от сервера (кроме явного переключения в квоту)
+            if (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_QUOTA) {
+                pendingPackToTrigger = -1;
+            }
+        } else if (pendingPackToTrigger >= 0 && pendingPackToTrigger < 6) {
+            // Запускаем медленную 3D-анимацию именно той пачки 4к6, которую нажал игрок с первого клика
             packRolled[pendingPackToTrigger] = true;
             packRollStartMs[pendingPackToTrigger] = net.minecraft.Util.getMillis();
             pendingPackToTrigger = -1;
@@ -2134,42 +2137,48 @@ private void confirm() {
             int gapX = 6;
             int gapY = 5;
             long nowMs = net.minecraft.Util.getMillis();
+            // Проход 1: рисуем все фоновые подложки ячеек до любых 3D-кубов (без вмешательства blend-состояния)
             for (int p = 0; p < 6; p++) {
                 int col = p % 2;
                 int row = p / 2;
                 int cx0 = gridStartX + col * (cellW + gapX);
                 int cy0 = gridStartY + row * (cellH + gapY);
                 CreationThemeRenderer.renderTextPanel(g, themeManager, "panel_dice_pack_" + p, cx0, cy0, cellW, cellH);
-
-                if (packRolled[p] && ClientCharacterData.hasPendingRolledPool) {
-                    long elapsed = Math.max(0L, nowMs - packRollStartMs[p]);
-                    int cxCenter = cx0 + cellW / 2;
-                    int cyCenter = cy0 + 18;
-                    for (int k = 0; k < 4; k++) {
-                        int val = ClientCharacterData.pendingRolledDiceFlat[p * 4 + k];
-                        boolean dropped = (k == 3);
-                        float dx = (k - 1.5f) * 23.0f;
-                        float radius = dropped ? 7.6f : 8.6f;
-                        boolean showDropDim = dropped && elapsed >= 1350L;
-                        float dim = showDropDim ? 0.45f : 1.0f;
-                        float dieAlpha = showDropDim ? 0.65f : 1.0f;
-                        long dieElapsed = Math.max(0L, elapsed - k * 100L);
-                        com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
-                                com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
-                                        com.dndmod.dndmod.client.dice.DieType.D6, val, dieElapsed,
-                                        com.dndmod.dndmod.client.dice.DiceRollAnimation.CREATION_SETTLE_MS,
-                                        radius, 900 + p * 41 + k * 13);
-                        com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
-                                g, com.dndmod.dndmod.client.dice.DieType.D6, val,
-                                cxCenter + dx + pose.offsetX(), cyCenter + pose.offsetY(),
-                                radius, pose.rotation(), dieAlpha, dim, 0,
-                                com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
-                        );
-                    }
-                    if (elapsed >= 1350L) {
-                        String sumStr = String.valueOf(ClientCharacterData.pendingRolledScores[p]);
-                        drawCenter(g, sumStr, cxCenter, cy0 + 34, panelHiCol);
-                    }
+            }
+            // Проход 2: рисуем 3D-кубы 4к6 и суммы для уже брошенных пачек
+            for (int p = 0; p < 6; p++) {
+                if (!packRolled[p] || !ClientCharacterData.hasPendingRolledPool) continue;
+                int col = p % 2;
+                int row = p / 2;
+                int cx0 = gridStartX + col * (cellW + gapX);
+                int cy0 = gridStartY + row * (cellH + gapY);
+                long elapsed = Math.max(0L, nowMs - packRollStartMs[p]);
+                int cxCenter = cx0 + cellW / 2;
+                int cyCenter = cy0 + 18;
+                for (int k = 0; k < 4; k++) {
+                    int val = ClientCharacterData.pendingRolledDiceFlat[p * 4 + k];
+                    boolean dropped = (k == 3);
+                    float dx = (k - 1.5f) * 23.0f;
+                    float radius = dropped ? 7.6f : 8.6f;
+                    boolean showDropDim = dropped && elapsed >= 1350L;
+                    float dim = showDropDim ? 0.45f : 1.0f;
+                    float dieAlpha = showDropDim ? 0.65f : 1.0f;
+                    long dieElapsed = Math.max(0L, elapsed - k * 100L);
+                    com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                            com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
+                                    com.dndmod.dndmod.client.dice.DieType.D6, val, dieElapsed,
+                                    com.dndmod.dndmod.client.dice.DiceRollAnimation.CREATION_SETTLE_MS,
+                                    radius, 900 + p * 41 + k * 13);
+                    com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                            g, com.dndmod.dndmod.client.dice.DieType.D6, val,
+                            cxCenter + dx + pose.offsetX(), cyCenter + pose.offsetY(),
+                            radius, pose.rotation(), dieAlpha, dim, 0,
+                            com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                    );
+                }
+                if (elapsed >= 1350L) {
+                    String sumStr = String.valueOf(ClientCharacterData.pendingRolledScores[p]);
+                    drawCenter(g, sumStr, cxCenter, cy0 + 34, panelHiCol);
                 }
             }
             return;

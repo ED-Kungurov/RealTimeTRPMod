@@ -44,7 +44,7 @@ public final class DiceRollAnimation {
                 Math.abs(a2) < 0.25f ? 0.56f : a2,
                 a3
         ).normalize();
-        float startAngleDeg = 105.0f + hashUnit(seed * 71 + 3) * 25.0f;
+        float startAngleDeg = 63.0f + hashUnit(seed * 71 + 3) * 15.0f;
         float angleRad = (float) Math.toRadians(startAngleDeg) * easedRem;
         Quaternionf spinOffset = new Quaternionf().fromAxisAngleRad(axis, angleRad);
 
@@ -53,10 +53,10 @@ public final class DiceRollAnimation {
 
         // Затухающие к 0 отклонения и покачивание: при полной остановке куб ровно перпендикулярен камере
         float offX = (float) Math.sin(sec * 1.6f + phase * 1.37f) * (radius * 0.045f) * easedRem;
-        float offY = (float) Math.sin(sec * 1.35f + phase) * (radius * 0.045f);
+        float offY = (float) Math.sin(sec * 1.55f + phase) * (radius * 0.045f);
 
-        float swayPitch = (float) Math.toRadians(Math.sin(sec * 1.9f + phase) * 5.5) * easedRem;
-        float swayYaw = (float) Math.toRadians(Math.cos(sec * 1.45f + phase * 0.8f) * 7.5) * easedRem;
+        float swayPitch = (float) Math.toRadians(Math.sin(sec * 1.9f + phase) * 3.5) * easedRem;
+        float swayYaw = (float) Math.toRadians(Math.cos(sec * 1.45f + phase * 0.8f) * 4.5) * easedRem;
         Quaternionf sway = new Quaternionf().rotateY(swayYaw).rotateX(swayPitch);
 
         Quaternionf finalRot = new Quaternionf(sway).mul(spinOffset).mul(target);
@@ -70,8 +70,8 @@ public final class DiceRollAnimation {
         float sec = timeMs * 0.001f;
         float phase = hashUnit(seed * 61 + 11) * (float) (Math.PI * 2.0);
 
-        // Строго перпендикулярная грань и спокойное медленное покачивание вверх-вниз
-        float offY = (float) Math.sin(sec * 1.25f + phase) * (radius * 0.055f);
+        // Строго перпендикулярная грань и спокойное покачивание вверх-вниз (чуть живее на +15%)
+        float offY = (float) Math.sin(sec * 1.45f + phase) * (radius * 0.055f);
         return new Pose(new Quaternionf(target), 0.0f, offY, 1.0f);
     }
 
