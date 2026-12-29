@@ -723,9 +723,9 @@ public final class AoEEffectEditorOverlay {
                 eff.blockId = "dndmod:frost_wave";
                 eff.spreadMode = "CENTER_OUT";
                 eff.dissolveMode = "CENTER_OUT";
-                eff.expandDurationSec = 0.6;
-                eff.dissolveDelaySec = 0.35;
-                eff.dissolveDurationSec = 0.55;
+                eff.expandDurationSec = 0.95;
+                eff.dissolveDelaySec = 0.90;
+                eff.dissolveDurationSec = 1.10;
                 eff.damageLayerByLayer = true;
                 eff.hollowShellOnly = false;
                 eff.blockDensity = 1.0;

@@ -174,9 +174,9 @@ public class ConeOfColdSpell extends Spell {
         waveSpec.blockId = "dndmod:frost_wave";
         waveSpec.spreadMode = "CENTER_OUT";
         waveSpec.dissolveMode = "CENTER_OUT";
-        waveSpec.expandDurationSec = 0.6;
-        waveSpec.dissolveDelaySec = 0.35;
-        waveSpec.dissolveDurationSec = 0.55;
+        waveSpec.expandDurationSec = 0.95;
+        waveSpec.dissolveDelaySec = 0.90;
+        waveSpec.dissolveDurationSec = 1.10;
         waveSpec.damageLayerByLayer = true;
         waveSpec.onlyInAir = true;
         waveSpec.trailParticleId = "minecraft:snowflake";
