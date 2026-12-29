@@ -16,6 +16,27 @@ public class AbstractContainerMenuMixin {
 
     @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
     private void onClicked(int slotId, int button, ClickType clickType, Player player, CallbackInfo ci) {
+        // Обработка клика по превью-токену динамической продажи в окне торговца (отменяется на клиенте и сервере, исключая дюп).
+        AbstractContainerMenu selfMenu = (AbstractContainerMenu) (Object) this;
+        if (selfMenu instanceof net.minecraft.world.inventory.MerchantMenu merchantMenu
+                && slotId == 2
+                && slotId < selfMenu.slots.size()) {
+            Slot resultSlot = selfMenu.slots.get(2);
+            if (resultSlot != null
+                    && resultSlot.hasItem()
+                    && com.dndmod.dndmod.economy.VillagerAppraisalEngine.isSalePreview(resultSlot.getItem())) {
+                ci.cancel();
+                if (!player.level().isClientSide()
+                        && player instanceof net.minecraft.server.level.ServerPlayer sp
+                        && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE)
+                        && merchantMenu instanceof com.dndmod.dndmod.economy.IMerchantMenuAccess access) {
+                    com.dndmod.dndmod.economy.VillagerAppraisalEngine.executeSale(
+                            sp, merchantMenu, access.dndmod$getTrader(), access::dndmod$refreshSalePreview);
+                }
+                return;
+            }
+        }
+
         if (!player.level().isClientSide()) {
             AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
             if (slotId >= 0 && slotId < menu.slots.size()) {

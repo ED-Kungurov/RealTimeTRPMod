@@ -36,7 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public class WrittenSpellScrollItem extends Item {
 
-    public static final int NUGGETS_PER_EMERALD = 9;
+    public static final int NUGGETS_PER_EMERALD = 10;
     public static final int BASE_COPY_COST_PER_LEVEL = 50;
     public static final int SAVANT_COPY_COST_PER_LEVEL = 25;
 
@@ -115,12 +115,7 @@ public class WrittenSpellScrollItem extends Item {
         for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
             ItemStack st = inv.getItem(i);
             if (CoinPurseItem.isPurse(st)) {
-                int nug = CoinPurseItem.getNuggets(st);
-                if (nug > 0) {
-                    int take = Math.min(nug, remaining);
-                    CoinPurseItem.setCounts(st, CoinPurseItem.getEmeralds(st), nug - take);
-                    remaining -= take;
-                }
+                remaining -= CoinPurseItem.extractCurrencyRaw(st, false, remaining);
             }
         }
         for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
@@ -135,13 +130,9 @@ public class WrittenSpellScrollItem extends Item {
         for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
             ItemStack st = inv.getItem(i);
             if (CoinPurseItem.isPurse(st)) {
-                int em = CoinPurseItem.getEmeralds(st);
-                if (em > 0) {
-                    int emeraldsNeeded = (remaining + NUGGETS_PER_EMERALD - 1) / NUGGETS_PER_EMERALD;
-                    int take = Math.min(em, emeraldsNeeded);
-                    CoinPurseItem.setCounts(st, em - take, CoinPurseItem.getNuggets(st));
-                    remaining -= take * NUGGETS_PER_EMERALD;
-                }
+                int emeraldsNeeded = (remaining + NUGGETS_PER_EMERALD - 1) / NUGGETS_PER_EMERALD;
+                int taken = CoinPurseItem.extractCurrencyRaw(st, true, emeraldsNeeded);
+                remaining -= taken * NUGGETS_PER_EMERALD;
             }
         }
         int change = -remaining;

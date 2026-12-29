@@ -13,6 +13,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
@@ -23,18 +24,27 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Кошель — аналог мешка (Bundle), но исключительно для валюты:
- * обычных изумрудов (Items.EMERALD) и кусочков изумруда (ModItems.EMERALD_NUGGET).
- * Хранит до 1 000 000 000 единиц каждого типа валюты без переполнения int.
+ * Кошель — аналог мешка (Bundle) с 6 реальными слотами для валюты (до 99 шт. в каждом слоте):
+ * обычные изумруды (Items.EMERALD) и кусочки изумруда (ModItems.EMERALD_NUGGET).
+ * Общая сумма нигде не выводится — при наведении отображается сетка 3×2 как у мешка.
  */
 public class CoinPurseItem extends Item {
 
-    public static final String KEY_EMERALDS = "PurseEmeralds";
-    public static final String KEY_NUGGETS = "PurseNuggets";
-    public static final int MAX_PER_TYPE = 1_000_000_000;
-    private static final int MAX_DROPPED_STACKS = 64;
+    public static final int MAX_SLOTS = 6;
+    public static final int MAX_PER_SLOT = 99;
+
+    public static final byte TYPE_EMPTY = 0;
+    public static final byte TYPE_EMERALD = 1;
+    public static final byte TYPE_NUGGET = 2;
+
+    public static final String KEY_SLOT_TYPES = "PurseSlotTypes";
+    public static final String KEY_SLOT_COUNTS = "PurseSlotCounts";
+    // Ключи старого формата для плавной миграции существующих кошелей в 6 слотов.
+    private static final String LEGACY_KEY_EMERALDS = "PurseEmeralds";
+    private static final String LEGACY_KEY_NUGGETS = "PurseNuggets";
 
     public CoinPurseItem(Properties properties) {
         super(properties);
@@ -56,79 +66,200 @@ public class CoinPurseItem extends Item {
         return isEmerald(stack) || isEmeraldNugget(stack);
     }
 
-    public static int getEmeralds(ItemStack purse) {
-        if (!isPurse(purse)) return 0;
-        CustomData cd = purse.get(DataComponents.CUSTOM_DATA);
-        return cd == null ? 0 : Math.max(0, cd.copyTag().getInt(KEY_EMERALDS));
+    private static final class SlotData {
+        final byte[] types = new byte[MAX_SLOTS];
+        final int[] counts = new int[MAX_SLOTS];
     }
 
-    public static int getNuggets(ItemStack purse) {
-        if (!isPurse(purse)) return 0;
+    private static SlotData readSlots(ItemStack purse) {
+        SlotData data = new SlotData();
+        if (!isPurse(purse)) return data;
         CustomData cd = purse.get(DataComponents.CUSTOM_DATA);
-        return cd == null ? 0 : Math.max(0, cd.copyTag().getInt(KEY_NUGGETS));
+        if (cd == null) return data;
+        CompoundTag tag = cd.copyTag();
+        if (tag.contains(KEY_SLOT_TYPES, 7) && tag.contains(KEY_SLOT_COUNTS, 11)) {
+            byte[] savedTypes = tag.getByteArray(KEY_SLOT_TYPES);
+            int[] savedCounts = tag.getIntArray(KEY_SLOT_COUNTS);
+            for (int i = 0; i < MAX_SLOTS; i++) {
+                byte t = i < savedTypes.length ? savedTypes[i] : TYPE_EMPTY;
+                int c = i < savedCounts.length ? savedCounts[i] : 0;
+                if ((t == TYPE_EMERALD || t == TYPE_NUGGET) && c > 0) {
+                    data.types[i] = t;
+                    data.counts[i] = Math.min(MAX_PER_SLOT, c);
+                } else {
+                    data.types[i] = TYPE_EMPTY;
+                    data.counts[i] = 0;
+                }
+            }
+            return data;
+        }
+        // Миграция со старых счётчиков (PurseEmeralds / PurseNuggets) в 6 слотов по 99.
+        int legacyEm = Math.max(0, tag.getInt(LEGACY_KEY_EMERALDS));
+        int legacyNug = Math.max(0, tag.getInt(LEGACY_KEY_NUGGETS));
+        int idx = 0;
+        while (legacyEm > 0 && idx < MAX_SLOTS) {
+            int put = Math.min(MAX_PER_SLOT, legacyEm);
+            data.types[idx] = TYPE_EMERALD;
+            data.counts[idx] = put;
+            legacyEm -= put;
+            idx++;
+        }
+        while (legacyNug > 0 && idx < MAX_SLOTS) {
+            int put = Math.min(MAX_PER_SLOT, legacyNug);
+            data.types[idx] = TYPE_NUGGET;
+            data.counts[idx] = put;
+            legacyNug -= put;
+            idx++;
+        }
+        return data;
     }
 
-    public static void setCounts(ItemStack purse, int emeralds, int nuggets) {
+    private static void writeSlots(ItemStack purse, SlotData data) {
         if (!isPurse(purse)) return;
         CustomData cd = purse.get(DataComponents.CUSTOM_DATA);
         CompoundTag tag = cd != null ? cd.copyTag() : new CompoundTag();
-        tag.putInt(KEY_EMERALDS, Math.max(0, Math.min(MAX_PER_TYPE, emeralds)));
-        tag.putInt(KEY_NUGGETS, Math.max(0, Math.min(MAX_PER_TYPE, nuggets)));
+        tag.remove(LEGACY_KEY_EMERALDS);
+        tag.remove(LEGACY_KEY_NUGGETS);
+        tag.putByteArray(KEY_SLOT_TYPES, data.types.clone());
+        tag.putIntArray(KEY_SLOT_COUNTS, data.counts.clone());
         purse.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
+    public static List<ItemStack> getSlotStacks(ItemStack purse) {
+        SlotData data = readSlots(purse);
+        List<ItemStack> result = new ArrayList<>(MAX_SLOTS);
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if (data.types[i] == TYPE_EMERALD && data.counts[i] > 0) {
+                result.add(new ItemStack(Items.EMERALD, data.counts[i]));
+            } else if (data.types[i] == TYPE_NUGGET && data.counts[i] > 0) {
+                result.add(new ItemStack(ModItems.EMERALD_NUGGET.get(), data.counts[i]));
+            } else {
+                result.add(ItemStack.EMPTY);
+            }
+        }
+        return result;
+    }
+
+    /** Внутренний серверный подсчёт изумрудов (игроку напрямую не показывается). */
+    public static int getEmeralds(ItemStack purse) {
+        SlotData data = readSlots(purse);
+        int sum = 0;
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if (data.types[i] == TYPE_EMERALD) {
+                sum += data.counts[i];
+            }
+        }
+        return sum;
+    }
+
+    /** Внутренний серверный подсчёт кусочков изумруда (игроку напрямую не показывается). */
+    public static int getNuggets(ItemStack purse) {
+        SlotData data = readSlots(purse);
+        int sum = 0;
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if (data.types[i] == TYPE_NUGGET) {
+                sum += data.counts[i];
+            }
+        }
+        return sum;
+    }
+
     /**
-     * Переносит валюту из source в purse, уменьшая source. Возвращает количество добавленных единиц.
+     * Добавляет валюту из source в 6 слотов кошеля (сначала добивает неполные стаки того же типа, затем пустые слоты).
+     * Возвращает фактически помещённое количество.
      */
     public static int addCurrency(ItemStack purse, ItemStack source) {
         if (!isPurse(purse) || !isCurrency(source)) return 0;
-        boolean emerald = isEmerald(source);
-        int emeralds = getEmeralds(purse);
-        int nuggets = getNuggets(purse);
-        int current = emerald ? emeralds : nuggets;
-        int space = MAX_PER_TYPE - current;
-        if (space <= 0) return 0;
-        int toAdd = Math.min(space, source.getCount());
-        if (toAdd <= 0) return 0;
-        if (emerald) {
-            setCounts(purse, emeralds + toAdd, nuggets);
-        } else {
-            setCounts(purse, emeralds, nuggets + toAdd);
+        byte targetType = isEmerald(source) ? TYPE_EMERALD : TYPE_NUGGET;
+        SlotData data = readSlots(purse);
+        int remaining = source.getCount();
+        int inserted = 0;
+
+        for (int i = 0; i < MAX_SLOTS && remaining > 0; i++) {
+            if (data.types[i] == targetType && data.counts[i] < MAX_PER_SLOT) {
+                int space = MAX_PER_SLOT - data.counts[i];
+                int add = Math.min(space, remaining);
+                data.counts[i] += add;
+                remaining -= add;
+                inserted += add;
+            }
         }
-        source.shrink(toAdd);
-        return toAdd;
+        for (int i = 0; i < MAX_SLOTS && remaining > 0; i++) {
+            if (data.types[i] == TYPE_EMPTY || data.counts[i] <= 0) {
+                int add = Math.min(MAX_PER_SLOT, remaining);
+                data.types[i] = targetType;
+                data.counts[i] = add;
+                remaining -= add;
+                inserted += add;
+            }
+        }
+
+        if (inserted > 0) {
+            source.shrink(inserted);
+            writeSlots(purse, data);
+        }
+        return inserted;
     }
 
     /**
-     * Извлекает до maxCount (не более одного стака) изумрудов или кусочков из кошеля.
+     * Извлекает до maxCount (может брать сразу из нескольких слотов) и возвращает точное количество.
+     */
+    public static int extractCurrencyRaw(ItemStack purse, boolean emerald, int maxCount) {
+        if (!isPurse(purse) || maxCount <= 0) return 0;
+        byte targetType = emerald ? TYPE_EMERALD : TYPE_NUGGET;
+        SlotData data = readSlots(purse);
+        int remaining = maxCount;
+        int takenTotal = 0;
+
+        // Сначала забираем из неполных стаков (снизу вверх по размеру), чтобы полные стаки 99 оставались аккуратными.
+        for (int pass = 0; pass < 2 && remaining > 0; pass++) {
+            for (int i = MAX_SLOTS - 1; i >= 0 && remaining > 0; i--) {
+                if (data.types[i] != targetType || data.counts[i] <= 0) continue;
+                boolean isPartial = data.counts[i] < MAX_PER_SLOT;
+                if ((pass == 0 && !isPartial) || (pass == 1 && isPartial)) continue;
+                int take = Math.min(data.counts[i], remaining);
+                data.counts[i] -= take;
+                if (data.counts[i] <= 0) {
+                    data.types[i] = TYPE_EMPTY;
+                    data.counts[i] = 0;
+                }
+                remaining -= take;
+                takenTotal += take;
+            }
+        }
+
+        if (takenTotal > 0) {
+            writeSlots(purse, data);
+        }
+        return takenTotal;
+    }
+
+    /**
+     * Извлекает до одного стака (максимум 99 шт.) указанного типа валюты.
      */
     public static ItemStack extractCurrency(ItemStack purse, boolean emerald, int maxCount) {
         if (!isPurse(purse) || maxCount <= 0) return ItemStack.EMPTY;
-        int emeralds = getEmeralds(purse);
-        int nuggets = getNuggets(purse);
-        int available = emerald ? emeralds : nuggets;
-        if (available <= 0) return ItemStack.EMPTY;
-        Item item = emerald ? Items.EMERALD : ModItems.EMERALD_NUGGET.get();
-        int take = Math.min(Math.min(available, maxCount), item.getDefaultMaxStackSize());
-        if (take <= 0) return ItemStack.EMPTY;
-        if (emerald) {
-            setCounts(purse, emeralds - take, nuggets);
-        } else {
-            setCounts(purse, emeralds, nuggets - take);
-        }
-        return new ItemStack(item, take);
+        int clamped = Math.min(maxCount, MAX_PER_SLOT);
+        int taken = extractCurrencyRaw(purse, emerald, clamped);
+        if (taken <= 0) return ItemStack.EMPTY;
+        return new ItemStack(emerald ? Items.EMERALD : ModItems.EMERALD_NUGGET.get(), taken);
     }
 
     /**
-     * Извлекает следующий доступный стак (сначала изумруды, затем кусочки).
+     * Извлекает последний непустой слот целиком (LIFO, как у ванильного мешка).
      */
     public static ItemStack extractNextStack(ItemStack purse) {
         if (!isPurse(purse)) return ItemStack.EMPTY;
-        if (getEmeralds(purse) > 0) {
-            return extractCurrency(purse, true, Items.EMERALD.getDefaultMaxStackSize());
-        }
-        if (getNuggets(purse) > 0) {
-            return extractCurrency(purse, false, ModItems.EMERALD_NUGGET.get().getDefaultMaxStackSize());
+        SlotData data = readSlots(purse);
+        for (int i = MAX_SLOTS - 1; i >= 0; i--) {
+            if ((data.types[i] == TYPE_EMERALD || data.types[i] == TYPE_NUGGET) && data.counts[i] > 0) {
+                Item item = data.types[i] == TYPE_EMERALD ? Items.EMERALD : ModItems.EMERALD_NUGGET.get();
+                int count = data.counts[i];
+                data.types[i] = TYPE_EMPTY;
+                data.counts[i] = 0;
+                writeSlots(purse, data);
+                return new ItemStack(item, count);
+            }
         }
         return ItemStack.EMPTY;
     }
@@ -195,8 +326,8 @@ public class CoinPurseItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack purse = player.getItemInHand(hand);
-        if (!level.isClientSide()) {
-            if (player.isShiftKeyDown()) {
+        if (player.isShiftKeyDown()) {
+            if (!level.isClientSide()) {
                 ItemStack extracted = extractNextStack(purse);
                 if (!extracted.isEmpty()) {
                     if (!player.getInventory().add(extracted)) {
@@ -208,38 +339,20 @@ public class CoinPurseItem extends Item {
                             0.8F, 0.8F + level.getRandom().nextFloat() * 0.4F);
                     return InteractionResultHolder.sidedSuccess(purse, false);
                 }
+                return InteractionResultHolder.pass(purse);
             }
-            player.displayClientMessage(
-                    Component.translatable("message.dndmod.coin_purse.balance", getEmeralds(purse), getNuggets(purse))
-                            .withStyle(ChatFormatting.GREEN),
-                    true);
+            return InteractionResultHolder.sidedSuccess(purse, true);
         }
-        return InteractionResultHolder.sidedSuccess(purse, level.isClientSide());
+        return InteractionResultHolder.pass(purse);
     }
 
     @Override
     public void onDestroyed(ItemEntity itemEntity) {
-        ItemStack purse = itemEntity.getItem();
-        int emeralds = getEmeralds(purse);
-        int nuggets = getNuggets(purse);
-        if (emeralds <= 0 && nuggets <= 0) {
-            return;
-        }
         List<ItemStack> drops = new ArrayList<>();
-        int stacksAdded = 0;
-        int emMax = Items.EMERALD.getDefaultMaxStackSize();
-        while (emeralds > 0 && stacksAdded < MAX_DROPPED_STACKS) {
-            int count = Math.min(emeralds, emMax);
-            drops.add(new ItemStack(Items.EMERALD, count));
-            emeralds -= count;
-            stacksAdded++;
-        }
-        int nugMax = ModItems.EMERALD_NUGGET.get().getDefaultMaxStackSize();
-        while (nuggets > 0 && stacksAdded < MAX_DROPPED_STACKS) {
-            int count = Math.min(nuggets, nugMax);
-            drops.add(new ItemStack(ModItems.EMERALD_NUGGET.get(), count));
-            nuggets -= count;
-            stacksAdded++;
+        for (ItemStack stack : getSlotStacks(itemEntity.getItem())) {
+            if (!stack.isEmpty()) {
+                drops.add(stack);
+            }
         }
         if (!drops.isEmpty()) {
             ItemUtils.onContainerDestroyed(itemEntity, drops);
@@ -247,14 +360,15 @@ public class CoinPurseItem extends Item {
     }
 
     @Override
+    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
+        return Optional.of(new CoinPurseTooltip(getSlotStacks(stack)));
+    }
+
+    @Override
     public void appendHoverText(ItemStack stack, TooltipContext context,
                                 List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("tooltip.dndmod.coin_purse.desc")
                 .withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("tooltip.dndmod.coin_purse.emeralds", getEmeralds(stack))
-                .withStyle(ChatFormatting.GREEN));
-        tooltipComponents.add(Component.translatable("tooltip.dndmod.coin_purse.nuggets", getNuggets(stack))
-                .withStyle(ChatFormatting.DARK_GREEN));
         tooltipComponents.add(Component.translatable("tooltip.dndmod.coin_purse.hint")
                 .withStyle(ChatFormatting.DARK_GRAY));
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);

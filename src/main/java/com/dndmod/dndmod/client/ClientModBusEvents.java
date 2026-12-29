@@ -15,6 +15,15 @@ public class ClientModBusEvents {
         modEventBus.addListener(ClientInputHandler::registerKeyMappings);
         modEventBus.addListener(ClientModBusEvents::clientSetup);
         modEventBus.addListener(ClientModBusEvents::registerClientExtensions);
+        modEventBus.addListener(ClientModBusEvents::registerTooltipComponents);
+    }
+
+    private static void registerTooltipComponents(
+            net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(
+                com.dndmod.dndmod.item.CoinPurseTooltip.class,
+                com.dndmod.dndmod.client.gui.ClientCoinPurseTooltip::new
+        );
     }
 
     private static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {

@@ -63,18 +63,11 @@ public final class CoinPurseHandler {
         for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
             ItemStack candidate = inv.getItem(i);
             if (!CoinPurseItem.isPurse(candidate)) continue;
-            int avail = emerald ? CoinPurseItem.getEmeralds(candidate) : CoinPurseItem.getNuggets(candidate);
-            if (avail <= 0) continue;
-            int take = Math.min(avail, remaining);
-            int curEm = CoinPurseItem.getEmeralds(candidate);
-            int curNug = CoinPurseItem.getNuggets(candidate);
-            if (emerald) {
-                CoinPurseItem.setCounts(candidate, curEm - take, curNug);
-            } else {
-                CoinPurseItem.setCounts(candidate, curEm, curNug - take);
+            int taken = CoinPurseItem.extractCurrencyRaw(candidate, emerald, remaining);
+            if (taken > 0) {
+                extractedTotal += taken;
+                remaining -= taken;
             }
-            extractedTotal += take;
-            remaining -= take;
         }
         return extractedTotal;
     }
