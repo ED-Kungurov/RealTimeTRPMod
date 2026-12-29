@@ -31,7 +31,9 @@ import java.util.Map;
 public final class Dice3DRenderer {
 
     private static final float CAMERA_DIST = 4.2f;
-    private static final float SPACE_UV_SCALE = 1.0f / 220.0f;
+    // ФИКС БАГА: при масштабе 1/220f компактный HUD-куб (17 GUI-ед.) видел лишь крошечный участок 39×39 px
+    // текстуры космоса и выглядел почти однотонным. Масштаб 1/68f показывает вихри туманности даже на мелких кубах.
+    private static final float SPACE_UV_SCALE = 1.0f / 68.0f;
     private static final float TAU = (float) (Math.PI * 2.0);
     private static final Vector3f LIGHT_DIR = new Vector3f(-0.38f, 0.68f, 0.82f).normalize();
     private static final Map<ResourceLocation, Integer> CONFIGURED_TEX_IDS = new HashMap<>();
@@ -379,15 +381,22 @@ public final class Dice3DRenderer {
         if (starAlphaScale <= 0.01f) {
             return;
         }
+        // ФИКС БАГА: звёзды почти не попадали в HUD-кубы (radius 7.2..9.0 GUI-ед.) и кубы комбат-лога (4.3..5.0),
+        // а попавшие растягивались в огромные квадраты.
+        // ПРИЧИНА СБОЯ: сетка и радиусы звёзд задавались в GUI-единицах (cell = 14.5), которые умножаются
+        // на guiScale (3x..4x), превращая одну звезду в блок 8–12 физ. пикселей.
+        // РЕШЕНИЕ: переводим шаг сетки и размеры звёзд в физические пиксели монитора (через invGui = 1 / guiScale),
+        // не привязывая их к radius/center/rotation, чтобы космос оставался абсолютно неподвижным.
+        double guiScale = Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale());
+        float invGui = (float) (1.0 / guiScale);
+        float radiusPhys = (float) (radius * guiScale);
         float tSec = Util.getMillis() * 0.001f;
-        float rScale = Math.max(0.55f, Math.min(1.65f, radius / 26.0f));
         BufferBuilder starBuf = null;
 
-        int layerCount = radius >= 7.0f ? 2 : 1;
-        for (int layer = 0; layer < layerCount; layer++) {
+        for (int layer = 0; layer < 2; layer++) {
             boolean primary = (layer == 0);
-            float cell = primary ? (radius < 8.0f ? 7.5f : 14.5f) : 8.8f;
-            float occ = primary ? 0.74f : 0.65f;
+            float cell = (primary ? 10.5f : 6.0f) * invGui;
+            float occ = primary ? 0.78f : 0.70f;
 
             int gx0 = (int) Math.floor(minX / cell) - 1;
             int gx1 = (int) Math.ceil(maxX / cell) + 1;
@@ -404,11 +413,10 @@ public final class Dice3DRenderer {
 
                     float starX = (gx + 0.14f + 0.72f * hash01(h1)) * cell;
                     float starY = (gy + 0.14f + 0.72f * hash01(h2)) * cell;
-                    float baseR = primary ? (0.68f + 0.42f * hash01(h3)) : (0.42f + 0.26f * hash01(h3));
-                    float sr = baseR * rScale;
-                    float margin = Math.min(sr * 0.7f, radius * 0.08f);
+                    float coreHalf = (primary ? (0.55f + 0.35f * hash01(h3)) : (0.42f + 0.20f * hash01(h3))) * invGui;
+                    float clipPad = coreHalf + 0.35f * invGui;
 
-                    if (!isInsideAnyFace(starX, starY, margin, visFaceCount, visSx, visSy, visCount, visInX, visInY)) {
+                    if (!isStarInsideSilhouette(starX, starY, clipPad, visFaceCount, visSx, visSy, visCount, visInX, visInY)) {
                         continue;
                     }
 
@@ -430,24 +438,23 @@ public final class Dice3DRenderer {
                         starBuf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
                     }
 
-                    // Мягкое внешнее свечение
-                    float glowR = sr * (primary ? 2.05f : 1.60f);
-                    int glowA = Math.max(0, Math.min(255, Math.round(bright * (primary ? 96.0f : 68.0f) * starAlphaScale)));
-                    emitQuad(starBuf, mat, starX - glowR, starY - glowR, starX + glowR, starY + glowR, tr, tg, tb, glowA);
+                    // Мягкое внешнее свечение в физических пикселях
+                    float glowHalf = coreHalf * (primary ? 1.95f : 1.45f);
+                    int glowA = Math.max(0, Math.min(255, Math.round(bright * (primary ? 82.0f : 52.0f) * starAlphaScale)));
+                    emitQuad(starBuf, mat, starX - glowHalf, starY - glowHalf, starX + glowHalf, starY + glowHalf, tr, tg, tb, glowA);
 
-                    // Тонкие 4-лучевые крестики на самых ярких звёздах
-                    if (primary && radius >= 10.0f && bright > 0.72f) {
-                        float armLen = glowR * 1.45f;
-                        float armHalf = Math.max(0.22f, sr * 0.22f);
+                    // Тонкие 4-лучевые крестики на самых ярких звёздах крупных кубов
+                    if (primary && radiusPhys >= 20.0f && bright > 0.72f) {
+                        float armLen = coreHalf * 2.6f;
+                        float armHalf = 0.42f * invGui;
                         int armA = Math.max(0, Math.min(255, Math.round(bright * 145.0f * starAlphaScale)));
                         emitQuad(starBuf, mat, starX - armLen, starY - armHalf, starX + armLen, starY + armHalf, tr, tg, tb, armA);
                         emitQuad(starBuf, mat, starX - armHalf, starY - armLen, starX + armHalf, starY + armLen, tr, tg, tb, armA);
                     }
 
-                    // Яркая сердцевина звезды
-                    float coreR = sr * 0.90f;
+                    // Точечная яркая сердцевина звезды
                     int coreA = Math.max(0, Math.min(255, Math.round(bright * 255.0f * starAlphaScale)));
-                    emitQuad(starBuf, mat, starX - coreR, starY - coreR, starX + coreR, starY + coreR, tr, tg, tb, coreA);
+                    emitQuad(starBuf, mat, starX - coreHalf, starY - coreHalf, starX + coreHalf, starY + coreHalf, tr, tg, tb, coreA);
                 }
             }
         }
@@ -467,8 +474,22 @@ public final class Dice3DRenderer {
         buf.addVertex(mat, x1, y0, 0.0f).setColor(r, g, b, a);
     }
 
-    private static boolean isInsideAnyFace(
-            float x, float y, float margin, int visFaceCount,
+    // ФИКС БАГА: старый тест isInsideAnyFace с отступом margin отрезал до ~70% звёзд на внутренних
+    // общих рёбрах граней d20/d12. 5-точечная проверка по объединению всех видимых граней (margin = 0)
+    // оставляет звёзды на стыках граней, но строго отсекает их по внешнему золотому силуэту куба.
+    private static boolean isStarInsideSilhouette(
+            float x, float y, float clipPad, int visFaceCount,
+            float[][] visSx, float[][] visSy, int[] visCount,
+            float[][] visInX, float[][] visInY) {
+        return isPointInsideAnyFace(x, y, visFaceCount, visSx, visSy, visCount, visInX, visInY)
+                && isPointInsideAnyFace(x + clipPad, y, visFaceCount, visSx, visSy, visCount, visInX, visInY)
+                && isPointInsideAnyFace(x - clipPad, y, visFaceCount, visSx, visSy, visCount, visInX, visInY)
+                && isPointInsideAnyFace(x, y + clipPad, visFaceCount, visSx, visSy, visCount, visInX, visInY)
+                && isPointInsideAnyFace(x, y - clipPad, visFaceCount, visSx, visSy, visCount, visInX, visInY);
+    }
+
+    private static boolean isPointInsideAnyFace(
+            float x, float y, int visFaceCount,
             float[][] visSx, float[][] visSy, int[] visCount,
             float[][] visInX, float[][] visInY) {
         for (int fi = 0; fi < visFaceCount; fi++) {
@@ -476,7 +497,7 @@ public final class Dice3DRenderer {
             boolean inside = true;
             for (int i = 0; i < count; i++) {
                 float d = (x - visSx[fi][i]) * visInX[fi][i] + (y - visSy[fi][i]) * visInY[fi][i];
-                if (d < margin) {
+                if (d < 0.0f) {
                     inside = false;
                     break;
                 }
