@@ -2610,8 +2610,6 @@
   "gui.dndmod.lockpick.hint_skip": "Click LMB to skip",
   "gui.dndmod.lockpick.hint_continue": "Click LMB to continue",
   "item.dndmod.coin_purse": "Coin Purse",
-  "tooltip.dndmod.coin_purse.desc": "6 slots for emeralds and emerald nuggets (up to 99 per slot). Auto-collects on pickup and Shift+LMB.",
-  "tooltip.dndmod.coin_purse.hint": "Right-click to insert/take; Shift+RMB in hand pops a stack; Shift-click trade to fill payment",
   "gui.dndmod.trade.sell_for": "Sell for %s",
   "gui.dndmod.trade.cannot_afford": "Merchant lacks coins",
   "gui.dndmod.trade.price_both": "%s E %s EN",
@@ -2626,7 +2624,8 @@
   "gui.dndmod.trade.factor_unidentified": "Has unidentified traits (reduced price)",
   "gui.dndmod.trade.factor_demand": "Market demand: %s%%",
   "gui.dndmod.trade.budget_left": "Merchant coins: %s",
-  "gui.dndmod.trade.click_to_sell": "Click to sell (paid directly to purse/inventory)",
   "gui.dndmod.trade.cross_too_cheap": "Value below 1 EN — merchant won't buy",
-  "gui.dndmod.trade.cross_out_of_money": "Merchant lacks coins (budget: %s). Wait for restock."
+  "gui.dndmod.trade.cross_out_of_money": "Merchant lacks coins (budget: %s). Wait for restock.",
+  "gui.dndmod.trade.factor_rep_good": "Villager reputation: %s%%",
+  "gui.dndmod.trade.factor_rep_bad": "Villager reputation: %s%%"
 }

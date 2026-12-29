@@ -18,7 +18,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
@@ -393,16 +392,6 @@ public class CoinPurseItem extends Item {
             return Optional.empty();
         }
         return Optional.of(new CoinPurseTooltip(filled));
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context,
-                                List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("tooltip.dndmod.coin_purse.desc")
-                .withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("tooltip.dndmod.coin_purse.hint")
-                .withStyle(ChatFormatting.DARK_GRAY));
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
 
     private static void playRemoveSound(Player player) {

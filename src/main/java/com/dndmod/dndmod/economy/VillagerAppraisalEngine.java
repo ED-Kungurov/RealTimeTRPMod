@@ -99,6 +99,7 @@ public final class VillagerAppraisalEngine {
             double exactUnitEn,
             float profMult,
             float biomeMult,
+            float repMult,
             float satMult,
             int revealedEnchants,
             boolean hasUnidentifiedPenalty
@@ -117,6 +118,7 @@ public final class VillagerAppraisalEngine {
             int remainingBudgetEn,
             float profMult,
             float biomeMult,
+            float repMult,
             float satMult,
             int revealedEnchants,
             boolean hasUnidentifiedPenalty
@@ -179,7 +181,7 @@ public final class VillagerAppraisalEngine {
     public static UnitAppraisal computeUnitPriceEn(ServerPlayer player, Merchant merchant,
                                                    ItemStack stack, ServerLevel level, BlockPos pos) {
         if (isForbiddenToSell(stack)) {
-            return new UnitAppraisal(0.0, 1.0F, 1.0F, 1.0F, 0, false);
+            return new UnitAppraisal(0.0, 1.0F, 1.0F, 1.0F, 1.0F, 0, false);
         }
 
         CharacterData cData = CharacterCapability.getCharacterData(player);
@@ -258,6 +260,7 @@ public final class VillagerAppraisalEngine {
 
         float profMult = computeProfessionMultiplier(merchant, stack);
         float biomeMult = computeBiomeMultiplier(merchant, stack);
+        float repMult = computeReputationMultiplier(player, merchant);
 
         String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         EconomyMarketData market = EconomyMarketData.get(level.getServer());
@@ -265,8 +268,23 @@ public final class VillagerAppraisalEngine {
         int wSold = market.getWorldSold(itemId);
         float satMult = (float) (EconomyMarketData.getVillageMultiplier(vSold) * EconomyMarketData.getWorldMultiplier(wSold));
 
-        double exactUnit = Math.max(0.0, baseEn * profMult * biomeMult * satMult);
-        return new UnitAppraisal(exactUnit, profMult, biomeMult, satMult, revealedCount, hasUnidentifiedPenalty);
+        double exactUnit = Math.max(0.0, baseEn * profMult * biomeMult * repMult * satMult);
+        return new UnitAppraisal(exactUnit, profMult, biomeMult, repMult, satMult, revealedCount, hasUnidentifiedPenalty);
+    }
+
+    private static float computeReputationMultiplier(ServerPlayer player, Merchant merchant) {
+        if (!(merchant instanceof Villager villager) || player == null) {
+            return 1.0F;
+        }
+        int rep = villager.getPlayerReputation(player);
+        float mult = (rep < 0)
+                ? Math.max(0.50F, 1.0F + rep * 0.005F)
+                : Math.min(1.30F, 1.0F + rep * 0.003F);
+        var heroEffect = player.getEffect(net.minecraft.world.effect.MobEffects.HERO_OF_THE_VILLAGE);
+        if (heroEffect != null) {
+            mult = Math.min(1.50F, mult + 0.10F + 0.05F * heroEffect.getAmplifier());
+        }
+        return mult;
     }
 
     private static int computeGenericBaseValueEn(ItemStack stack) {
@@ -453,7 +471,7 @@ public final class VillagerAppraisalEngine {
         boolean sellable0 = u0.exactUnitEn() > 0.0;
         boolean sellable1 = u1.exactUnitEn() > 0.0;
         if (!sellable0 && !sellable1) {
-            return new AppraisalResult(false, false, BLOCK_NONE, 0, 0, 0, 0, 0, budget, 1.0F, 1.0F, 1.0F, 0, false);
+            return new AppraisalResult(false, false, BLOCK_NONE, 0, 0, 0, 0, 0, budget, 1.0F, 1.0F, 1.0F, 1.0F, 0, false);
         }
 
         int total0 = sellable0 ? slot0.getCount() : 0;
@@ -465,6 +483,7 @@ public final class VillagerAppraisalEngine {
         UnitAppraisal main = sellable0 ? u0 : u1;
         float profMult = (sellable0 && sellable1) ? Math.max(u0.profMult(), u1.profMult()) : main.profMult();
         float biomeMult = (sellable0 && sellable1) ? Math.max(u0.biomeMult(), u1.biomeMult()) : main.biomeMult();
+        float repMult = main.repMult();
         float satMult = (sellable0 && sellable1) ? Math.min(u0.satMult(), u1.satMult()) : main.satMult();
         int revealed = (sellable0 ? u0.revealedEnchants() : 0) + (sellable1 ? u1.revealedEnchants() : 0);
         boolean unid = u0.hasUnidentifiedPenalty() || u1.hasUnidentifiedPenalty();
@@ -472,7 +491,7 @@ public final class VillagerAppraisalEngine {
         // Если после всех метрик итоговая стоимость меньше 1 EN — житель ничего не даёт и ставится красный крест.
         if (Math.floor(rawTotal + 1e-6) < 1.0) {
             return new AppraisalResult(true, false, BLOCK_PRICE_TOO_LOW, 0, 0, 0, total0, total1,
-                    budget, profMult, biomeMult, satMult, revealed, unid);
+                    budget, profMult, biomeMult, repMult, satMult, revealed, unid);
         }
 
         int consume0 = 0;
@@ -503,11 +522,11 @@ public final class VillagerAppraisalEngine {
         int payout = Math.min(budget, (int) Math.floor(val0 + val1 + 1e-6));
         if (payout < 1 || (consume0 == 0 && consume1 == 0)) {
             return new AppraisalResult(true, false, BLOCK_OUT_OF_MONEY, 0, 0, 0, total0, total1,
-                    budget, profMult, biomeMult, satMult, revealed, unid);
+                    budget, profMult, biomeMult, repMult, satMult, revealed, unid);
         }
 
         return new AppraisalResult(true, true, BLOCK_NONE, payout, consume0, consume1, total0, total1,
-                budget, profMult, biomeMult, satMult, revealed, unid);
+                budget, profMult, biomeMult, repMult, satMult, revealed, unid);
     }
 
     public static ItemStack createSalePreviewStack(AppraisalResult res) {
@@ -560,6 +579,13 @@ public final class VillagerAppraisalEngine {
             lore.add(Component.translatable("gui.dndmod.trade.factor_biome_penalty", Math.round(res.biomeMult() * 100))
                     .withStyle(ChatFormatting.GOLD));
         }
+        if (res.repMult() > 1.02F) {
+            lore.add(Component.translatable("gui.dndmod.trade.factor_rep_good", Math.round(res.repMult() * 100))
+                    .withStyle(ChatFormatting.GREEN));
+        } else if (res.repMult() < 0.98F) {
+            lore.add(Component.translatable("gui.dndmod.trade.factor_rep_bad", Math.round(res.repMult() * 100))
+                    .withStyle(ChatFormatting.RED));
+        }
         if (res.revealedEnchants() > 0) {
             lore.add(Component.translatable("gui.dndmod.trade.factor_enchants", res.revealedEnchants())
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -572,10 +598,6 @@ public final class VillagerAppraisalEngine {
                 .withStyle(ChatFormatting.GRAY));
         lore.add(Component.translatable("gui.dndmod.trade.budget_left", formatPrice(res.remainingBudgetEn()))
                 .withStyle(res.remainingBudgetEn() > 0 ? ChatFormatting.GOLD : ChatFormatting.RED));
-        if (res.canAfford()) {
-            lore.add(Component.translatable("gui.dndmod.trade.click_to_sell")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
 
         stack.set(DataComponents.LORE, new ItemLore(lore));
         return stack;
@@ -623,6 +645,18 @@ public final class VillagerAppraisalEngine {
         }
 
         EconomyMarketData.spendBudgetEn(merchant, res.payoutEn());
+        if (merchant instanceof Villager villager && merchant instanceof IVillagerEconomyAccess access) {
+            int xpGain = Math.max(1, Math.min(25, (int) Math.round(res.payoutEn() / 5.0)));
+            access.dndmod$rewardDynamicSaleXp(player, xpGain);
+            player.sendMerchantOffers(
+                    menu.containerId,
+                    villager.getOffers(),
+                    villager.getVillagerData().getLevel(),
+                    villager.getVillagerXp(),
+                    villager.showProgressBar(),
+                    villager.canRestock()
+            );
+        }
         deliverCurrency(player, res.payoutEn());
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 merchant.getNotifyTradeSound(), SoundSource.NEUTRAL, 0.9F, 1.0F);
