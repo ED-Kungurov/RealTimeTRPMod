@@ -60,5 +60,38 @@ public class AbstractContainerMenuMixin {
                 }
             }
         }
+
+        // Shift+ЛКМ по изумрудам или кусочкам в сундуках/контейнерах сразу складывает их в Кошель.
+        if (!player.level().isClientSide() && clickType == ClickType.QUICK_MOVE && button == 0) {
+            AbstractContainerMenu menu = (AbstractContainerMenu) (Object) this;
+            if (slotId >= 0 && slotId < menu.slots.size()) {
+                Slot slot = menu.slots.get(slotId);
+                if (slot != null
+                        && !(slot.container instanceof Inventory)
+                        && !(menu instanceof net.minecraft.world.inventory.MerchantMenu)
+                        && !(slot instanceof net.minecraft.world.inventory.MerchantResultSlot)
+                        && !(slot instanceof net.minecraft.world.inventory.ResultSlot)
+                        && slot.hasItem()
+                        && slot.mayPickup(player)
+                        && com.dndmod.dndmod.item.CoinPurseItem.isCurrency(slot.getItem())) {
+                    net.minecraft.world.item.ItemStack slotStack = slot.getItem();
+                    int inserted = com.dndmod.dndmod.item.CoinPurseHandler.tryInsertIntoPlayerPurse(player, slotStack);
+                    if (inserted > 0) {
+                        slot.setChanged();
+                        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                                net.minecraft.sounds.SoundEvents.BUNDLE_INSERT,
+                                net.minecraft.sounds.SoundSource.PLAYERS,
+                                0.8F, 0.8F + player.level().getRandom().nextFloat() * 0.4F);
+                        if (slotStack.isEmpty()) {
+                            slot.setByPlayer(net.minecraft.world.item.ItemStack.EMPTY);
+                            menu.broadcastChanges();
+                            ci.cancel();
+                            return;
+                        }
+                        menu.broadcastChanges();
+                    }
+                }
+            }
+        }
     }
 }

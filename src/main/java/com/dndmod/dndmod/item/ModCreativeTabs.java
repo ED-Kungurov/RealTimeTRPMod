@@ -26,6 +26,7 @@ public class ModCreativeTabs {
                         // 1. Static items
                         output.accept(ModItems.DIAMOND_NUGGET.get());
                         output.accept(ModItems.EMERALD_NUGGET.get());
+                        output.accept(ModItems.COIN_PURSE.get());
                         output.accept(ModItems.BRILLIANT_DUST.get());
                         output.accept(ModItems.BEAR_TOOTH.get());
                         output.accept(ModItems.WOLF_WOOL.get());

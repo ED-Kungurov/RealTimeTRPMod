@@ -62,6 +62,7 @@ public class DnDMod {
             event.accept(com.dndmod.dndmod.item.ModItems.PILLAGER_MAGIC_WAND.get());
             event.accept(com.dndmod.dndmod.item.ModItems.VILLAGER_MAGIC_WAND.get());
             event.accept(com.dndmod.dndmod.item.ModItems.SPELLBOOK.get());
+            event.accept(com.dndmod.dndmod.item.ModItems.COIN_PURSE.get());
             event.accept(com.dndmod.dndmod.item.ModItems.WOLF_WOOL_NECKPLACE.get());
             event.accept(com.dndmod.dndmod.item.ModItems.BEAR_TOOTH_NECKPLACE.get());
             event.accept(com.dndmod.dndmod.item.ModItems.MEMBRANE_NECKLESS.get());

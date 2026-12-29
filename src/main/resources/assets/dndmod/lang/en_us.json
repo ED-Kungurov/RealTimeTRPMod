@@ -2608,5 +2608,11 @@
   "gui.dndmod.lockpick.math": "%s (die) %s %s = %s",
   "gui.dndmod.lockpick.success": "SUCCESS!",
   "gui.dndmod.lockpick.hint_skip": "Click LMB to skip",
-  "gui.dndmod.lockpick.hint_continue": "Click LMB to continue"
+  "gui.dndmod.lockpick.hint_continue": "Click LMB to continue",
+  "item.dndmod.coin_purse": "Coin Purse",
+  "tooltip.dndmod.coin_purse.desc": "Stores emeralds and emerald nuggets. Automatically collects currency on pickup and Shift+LMB.",
+  "tooltip.dndmod.coin_purse.emeralds": "Emeralds: %s",
+  "tooltip.dndmod.coin_purse.nuggets": "Emerald Nuggets: %s",
+  "tooltip.dndmod.coin_purse.hint": "Right-click in inventory to insert/take; Shift-click trade to fill payment",
+  "message.dndmod.coin_purse.balance": "Coin Purse: %s emeralds, %s nuggets"
 }

@@ -24,6 +24,7 @@
     "AbstractContainerMenuMixin",
     "EnchantmentMenuMixin",
     "MerchantResultSlotMixin",
+    "MerchantMenuMixin",
     "AnvilMenuMixin",
     "ItemCombinerMenuMixin",
     "BrewingStandBlockEntityMixin",
@@ -58,6 +59,7 @@
     "LivingEntityRendererMixin",
     "CustomHeadLayerMixin",
     "MouseHandlerMixin",
+    "MerchantScreenMixin",
     "ShaderInstanceMixin"
   ],
   "injectors": {

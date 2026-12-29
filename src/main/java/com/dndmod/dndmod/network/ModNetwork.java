@@ -514,5 +514,12 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncBeastSensePacket.CODEC,
                 com.dndmod.dndmod.network.packet.SyncBeastSensePacket::handle
         );
+
+        // Клиент → Сервер: добор изумрудов/кусочков из Кошеля при Shift-клике по сделке торговца
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.MerchantPursePayPacket.TYPE,
+                com.dndmod.dndmod.network.packet.MerchantPursePayPacket.CODEC,
+                com.dndmod.dndmod.network.packet.MerchantPursePayPacket::handle
+        );
     }
 }

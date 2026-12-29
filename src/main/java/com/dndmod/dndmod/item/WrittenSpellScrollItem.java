@@ -84,13 +84,18 @@ public class WrittenSpellScrollItem extends Item {
                 total += st.getCount();
             } else if (st.is(Items.EMERALD)) {
                 total += st.getCount() * NUGGETS_PER_EMERALD;
+            } else if (CoinPurseItem.isPurse(st)) {
+                long purseTotal = (long) CoinPurseItem.getNuggets(st)
+                        + (long) CoinPurseItem.getEmeralds(st) * NUGGETS_PER_EMERALD;
+                total = (int) Math.min(Integer.MAX_VALUE, (long) total + purseTotal);
             }
         }
         return total;
     }
 
     /**
-     * Списывает указанную сумму в кусочках изумруда, при необходимости разменивая целые изумруды (1:9) и возвращая сдачу.
+     * Списывает указанную сумму в кусочках изумруда (сначала свободные в инвентаре, затем из Кошеля),
+     * при необходимости разменивая целые изумруды (1:9) и возвращая сдачу (приоритетно в Кошель).
      */
     public static boolean consumeCurrencyInNuggets(ServerPlayer player, int costNuggets) {
         if (player == null || costNuggets <= 0) return true;
@@ -109,6 +114,17 @@ public class WrittenSpellScrollItem extends Item {
         }
         for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
             ItemStack st = inv.getItem(i);
+            if (CoinPurseItem.isPurse(st)) {
+                int nug = CoinPurseItem.getNuggets(st);
+                if (nug > 0) {
+                    int take = Math.min(nug, remaining);
+                    CoinPurseItem.setCounts(st, CoinPurseItem.getEmeralds(st), nug - take);
+                    remaining -= take;
+                }
+            }
+        }
+        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            ItemStack st = inv.getItem(i);
             if (st.is(Items.EMERALD)) {
                 int emeraldsNeeded = (remaining + NUGGETS_PER_EMERALD - 1) / NUGGETS_PER_EMERALD;
                 int take = Math.min(st.getCount(), emeraldsNeeded);
@@ -116,11 +132,24 @@ public class WrittenSpellScrollItem extends Item {
                 remaining -= take * NUGGETS_PER_EMERALD;
             }
         }
+        for (int i = 0; i < inv.getContainerSize() && remaining > 0; i++) {
+            ItemStack st = inv.getItem(i);
+            if (CoinPurseItem.isPurse(st)) {
+                int em = CoinPurseItem.getEmeralds(st);
+                if (em > 0) {
+                    int emeraldsNeeded = (remaining + NUGGETS_PER_EMERALD - 1) / NUGGETS_PER_EMERALD;
+                    int take = Math.min(em, emeraldsNeeded);
+                    CoinPurseItem.setCounts(st, em - take, CoinPurseItem.getNuggets(st));
+                    remaining -= take * NUGGETS_PER_EMERALD;
+                }
+            }
+        }
         int change = -remaining;
         while (change > 0) {
             int batch = Math.min(change, 99);
             ItemStack changeStack = new ItemStack(ModItems.EMERALD_NUGGET.get(), batch);
-            if (!player.getInventory().add(changeStack)) {
+            CoinPurseHandler.tryInsertIntoPlayerPurse(player, changeStack);
+            if (!changeStack.isEmpty() && !player.getInventory().add(changeStack)) {
                 Containers.dropItemStack(player.level(), player.getX(), player.getY(), player.getZ(), changeStack);
             }
             change -= batch;

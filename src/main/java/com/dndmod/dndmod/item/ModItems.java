@@ -213,6 +213,10 @@ public class ModItems {
             () -> new Item(new Item.Properties().stacksTo(99))
     );
 
+    public static final DeferredHolder<Item, CoinPurseItem> COIN_PURSE = ITEMS.register("coin_purse",
+            () -> new CoinPurseItem(new Item.Properties().stacksTo(1))
+    );
+
     public static final DeferredHolder<Item, Item> BRILLIANT_DUST = ITEMS.register("brilliant_dust",
             () -> new Item(new Item.Properties())
     );

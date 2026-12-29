@@ -2608,5 +2608,11 @@
   "gui.dndmod.lockpick.math": "%s (куб) %s %s = %s",
   "gui.dndmod.lockpick.success": "УСПЕХ!",
   "gui.dndmod.lockpick.hint_skip": "Нажмите ЛКМ для пропуска",
-  "gui.dndmod.lockpick.hint_continue": "Нажмите ЛКМ для продолжения"
+  "gui.dndmod.lockpick.hint_continue": "Нажмите ЛКМ для продолжения",
+  "item.dndmod.coin_purse": "Кошель",
+  "tooltip.dndmod.coin_purse.desc": "Хранит изумруды и кусочки изумруда. Автоматически собирает монеты при подборе и Shift+ЛКМ.",
+  "tooltip.dndmod.coin_purse.emeralds": "Изумруды: %s",
+  "tooltip.dndmod.coin_purse.nuggets": "Кусочки изумруда: %s",
+  "tooltip.dndmod.coin_purse.hint": "ПКМ в инвентаре — положить/достать; Shift+клик по торгу — перенести в оплату",
+  "message.dndmod.coin_purse.balance": "В кошеле: %s изумр., %s кус."
 }
