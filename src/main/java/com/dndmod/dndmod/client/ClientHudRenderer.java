@@ -903,7 +903,7 @@ public class ClientHudRenderer {
                         1.0f,
                         0,
                         goldAmount,
-                        com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                        com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
                 );
             }
         }

@@ -231,7 +231,7 @@ public class CombatLogScreen extends Screen {
                                     g, dtype, d.value(),
                                     dx + pose.offsetX(), dy + pose.offsetY(),
                                     radius, pose.rotation(), dieAlpha, dim, 0,
-                                    com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                                    com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
                             );
                             dx += (radius * 2.0f) + 3.5f;
                         }

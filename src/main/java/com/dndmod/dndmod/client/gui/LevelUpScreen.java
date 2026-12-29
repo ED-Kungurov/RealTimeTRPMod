@@ -1285,7 +1285,7 @@ public class LevelUpScreen extends Screen {
                     g, dieType, hpRollValue,
                     cxHp + pose.offsetX(), cyHp + pose.offsetY() - 6.0f,
                     radius * pose.scale(), pose.rotation(), 1.0f, 1.0f, rim,
-                    com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                    com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
             );
             if (elapsed >= 720L) {
                 int gained = Math.max(1, hpRollValue + hpRollConMod);
