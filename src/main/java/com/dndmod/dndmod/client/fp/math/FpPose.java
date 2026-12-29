@@ -8,17 +8,8 @@ import org.joml.Vector3f;
 /**
  * 6-DOF + Scale аддитивная поза (локальные координаты вида для правой руки;
  * для левой оси X, RY, RZ зеркалятся через sideSign).
- * Поддерживает кратчайшую дугу SLERP через Quaternionf (Punchy! Standard v2).
  */
 public final class FpPose {
-    private static final float DEG2RAD = (float) (Math.PI / 180.0);
-    private static final float RAD2DEG = (float) (180.0 / Math.PI);
-
-    // Повторно используемые буферы без аллокаций в рендер-цикле
-    private static final Quaternionf Q_A = new Quaternionf();
-    private static final Quaternionf Q_B = new Quaternionf();
-    private static final Vector3f EULER_OUT = new Vector3f();
-
     public float tx, ty, tz;
     public float rx, ry, rz;
     public float sx = 1.0F, sy = 1.0F, sz = 1.0F;
@@ -33,23 +24,6 @@ public final class FpPose {
         this.rx = rx;
         this.ry = ry;
         this.rz = rz;
-    }
-
-    public FpPose copyFrom(FpPose o) {
-        this.tx = o.tx;
-        this.ty = o.ty;
-        this.tz = o.tz;
-        this.rx = o.rx;
-        this.ry = o.ry;
-        this.rz = o.rz;
-        this.sx = o.sx;
-        this.sy = o.sy;
-        this.sz = o.sz;
-        return this;
-    }
-
-    public FpPose copy() {
-        return new FpPose().copyFrom(this);
     }
 
     public FpPose setZero() {
@@ -71,6 +45,27 @@ public final class FpPose {
         return this;
     }
 
+    public FpPose copy() {
+        FpPose p = new FpPose(tx, ty, tz, rx, ry, rz);
+        p.sx = sx;
+        p.sy = sy;
+        p.sz = sz;
+        return p;
+    }
+
+    public FpPose copyFrom(FpPose other) {
+        this.tx = other.tx;
+        this.ty = other.ty;
+        this.tz = other.tz;
+        this.rx = other.rx;
+        this.ry = other.ry;
+        this.rz = other.rz;
+        this.sx = other.sx;
+        this.sy = other.sy;
+        this.sz = other.sz;
+        return this;
+    }
+
     public static void lerpInto(FpPose a, FpPose b, float t, FpPose out) {
         out.tx = a.tx + (b.tx - a.tx) * t;
         out.ty = a.ty + (b.ty - a.ty) * t;
@@ -84,8 +79,7 @@ public final class FpPose {
     }
 
     /**
-     * Позиция и масштаб — lerp, вращение — кратчайшая дуга SLERP через Quaternionf
-     * с double-cover защитой (dot < 0) для предотвращения gimbal lock.
+     * Кватернионный SLERP для плавных 3D-поворотов без gimbal lock (Punchy! 2.5+).
      */
     public static void slerpInto(FpPose a, FpPose b, float t, FpPose out) {
         out.tx = a.tx + (b.tx - a.tx) * t;
@@ -95,15 +89,18 @@ public final class FpPose {
         out.sy = a.sy + (b.sy - a.sy) * t;
         out.sz = a.sz + (b.sz - a.sz) * t;
 
-        Q_A.identity().rotationYXZ(a.ry * DEG2RAD, a.rx * DEG2RAD, a.rz * DEG2RAD);
-        Q_B.identity().rotationYXZ(b.ry * DEG2RAD, b.rx * DEG2RAD, b.rz * DEG2RAD);
-        if (Q_A.dot(Q_B) < 0.0F) {
-            Q_B.set(-Q_B.x, -Q_B.y, -Q_B.z, -Q_B.w);
+        float deg2rad = (float) (Math.PI / 180.0);
+        Quaternionf qa = new Quaternionf().rotationYXZ(a.ry * deg2rad, a.rx * deg2rad, a.rz * deg2rad);
+        Quaternionf qb = new Quaternionf().rotationYXZ(b.ry * deg2rad, b.rx * deg2rad, b.rz * deg2rad);
+        if (qa.dot(qb) < 0.0F) {
+            qb.mul(-1.0F);
         }
-        Q_A.slerp(Q_B, t).getEulerAnglesYXZ(EULER_OUT);
-        out.rx = EULER_OUT.x * RAD2DEG;
-        out.ry = EULER_OUT.y * RAD2DEG;
-        out.rz = EULER_OUT.z * RAD2DEG;
+        qa.slerp(qb, t);
+        Vector3f euler = qa.getEulerAnglesYXZ(new Vector3f());
+        float rad2deg = (float) (180.0 / Math.PI);
+        out.rx = euler.x * rad2deg;
+        out.ry = euler.y * rad2deg;
+        out.rz = euler.z * rad2deg;
     }
 
     public void applyTo(PoseStack poseStack, float sideSign, float pivotX, float pivotY, float pivotZ) {

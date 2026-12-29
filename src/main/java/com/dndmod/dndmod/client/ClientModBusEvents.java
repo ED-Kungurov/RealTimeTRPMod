@@ -27,18 +27,26 @@ public class ClientModBusEvents {
     }
 
     private static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
-        // Анимация 1-го лица лютни перенесена из старого голого sin-трансформа в Punchy! v2
-        // (FpHandRenderHandler + FpLuteAnimator с видимыми 3D-руками и 3-фазным переходом Start/Loop/End).
-        // Здесь остаётся только двуручная поза 3-го лица во время игры.
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public boolean applyForgeHandTransform(
+                    com.mojang.blaze3d.vertex.PoseStack poseStack,
+                    net.minecraft.client.player.LocalPlayer player,
+                    net.minecraft.world.entity.HumanoidArm arm,
+                    net.minecraft.world.item.ItemStack itemInHand,
+                    float partialTick,
+                    float equipProcess,
+                    float swingProcess) {
+                // Багфикс: старая синусоидальная анимация без 3D-рук заменена на Punchy! 2.5+ (CALM SLE)
+                // с видимыми обеими руками и хватом за гриф в FpHandRenderHandler / FpLuteController.
+                return false;
+            }
+
             @Override
             public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(
                     net.minecraft.world.entity.LivingEntity entityLiving,
                     net.minecraft.world.InteractionHand hand,
                     net.minecraft.world.item.ItemStack itemStack) {
-                if (entityLiving != null && entityLiving.isUsingItem() && entityLiving.getUseItem() == itemStack) {
-                    return net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD;
-                }
                 return net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
             }
         }, com.dndmod.dndmod.item.ModItems.LUTE.get());
@@ -206,7 +214,6 @@ public class ClientModBusEvents {
     }
 
     private static void registerReloadListeners(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(com.dndmod.dndmod.client.fp.data.FpClipLoader.INSTANCE);
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
             PetrifiedTextureRegistry.reset();
             CustomIconRegistry.reset();

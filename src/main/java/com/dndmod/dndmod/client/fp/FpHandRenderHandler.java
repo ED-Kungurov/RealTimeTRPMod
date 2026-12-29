@@ -5,7 +5,6 @@ import com.dndmod.dndmod.character.ClassFeatureType;
 import com.dndmod.dndmod.client.ClientCharacterData;
 import com.dndmod.dndmod.client.fp.math.DeltaTimeTracker;
 import com.dndmod.dndmod.client.fp.math.FpPose;
-import com.dndmod.dndmod.item.LuteItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -39,11 +38,13 @@ public final class FpHandRenderHandler {
         DeltaTimeTracker.beginFrame();
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
+            float dt = DeltaTimeTracker.dt();
             FpAnimationManager.get().updateFrame(
                     player,
-                    DeltaTimeTracker.dt(),
+                    dt,
                     event.getPartialTick().getGameTimeDeltaPartialTick(false)
             );
+            FpLuteController.get().updateFrame(player, dt);
         }
     }
 
@@ -57,49 +58,23 @@ public final class FpHandRenderHandler {
         if (!player.getPersistentData().getString("ActiveWildShape").isEmpty()) {
             return;
         }
-
-        InteractionHand hand = event.getHand();
-        ItemStack stack = event.getItemStack();
-        FpAnimationManager mgr = FpAnimationManager.get();
-
-        // Подавляем пустую основную руку во время двуручной игры на лютне из левого слота
-        if (mgr.lute().shouldSuppressEmptyMainHand(player, hand, stack)) {
-            event.setCanceled(true);
+        // Лютня барда (CALM SLE, видимые 3D-руки, без модификации камеры) перехватывается до проверок
+        // isUsingItem() и SNEAK_ATTACK, чтобы работать для любого класса и во время игры (ПКМ).
+        if (FpLuteController.get().tryRenderHand(event, player)) {
             return;
         }
-
-        // 3D-лютня барда (Punchy! v2): спокойное удержание за гриф в покое и двуручная игра при ПКМ
-        if (stack.getItem() instanceof LuteItem) {
-            HumanoidArm arm = (hand == InteractionHand.MAIN_HAND)
-                    ? player.getMainArm()
-                    : player.getMainArm().getOpposite();
-            float equipDrop = event.getEquipProgress() * -0.45F;
-            mgr.sampleCalmProceduralInto(ARM_POSE);
-            event.setCanceled(true);
-            mgr.lute().render(
-                    event.getPoseStack(),
-                    event.getMultiBufferSource(),
-                    event.getPackedLight(),
-                    player,
-                    hand,
-                    arm,
-                    stack,
-                    equipDrop,
-                    ARM_POSE
-            );
-            return;
-        }
-
         if (player.isUsingItem()) {
             return;
         }
         if (!ClientCharacterData.characterCreated || !ClientCharacterData.hasFeature(ClassFeatureType.SNEAK_ATTACK)) {
             return;
         }
+        ItemStack stack = event.getItemStack();
         if (FpSneakAttackState.resolveStyle(stack) == FpSneakAttackState.SneakWeaponStyle.NONE) {
             return;
         }
 
+        InteractionHand hand = event.getHand();
         HumanoidArm arm = (hand == InteractionHand.MAIN_HAND)
                 ? player.getMainArm()
                 : player.getMainArm().getOpposite();
@@ -112,6 +87,7 @@ public final class FpHandRenderHandler {
 
         // Базовое положение плеча/предплечья в пространстве камеры + 6-слойная поза Punchy!
         // Приподнято до (0.50, -0.38, -0.78), чтобы видимая 3D-рука и кулак всегда оставались в кадре.
+        FpAnimationManager mgr = FpAnimationManager.get();
         mgr.sampleArmPoseInto(hand, stack, ARM_POSE);
         float equipDrop = event.getEquipProgress() * -0.55F;
 

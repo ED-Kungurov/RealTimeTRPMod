@@ -61,11 +61,6 @@ public final class FpAnimationManager {
 
     private final HandState mainHand = new HandState();
     private final HandState offHand = new HandState();
-    private final FpLuteAnimator luteAnimator = new FpLuteAnimator();
-
-    public FpLuteAnimator lute() {
-        return luteAnimator;
-    }
 
     // Общие процедурные пружины L2/L3 (LIGHT профиль для фехтовального оружия)
     private final SecondOrderSpring swayYawSpring = new SecondOrderSpring(6.0F, 0.65F, 1.4F, 0.0F);
@@ -129,13 +124,12 @@ public final class FpAnimationManager {
         float strafe = (float) (vel.x * rightX + vel.z * rightZ);
         strafeRollSpring.update(dt, Mth.clamp(-strafe * 22.0F, -6.0F, 6.0F));
 
-        float landingImpact = 0.0F;
         if (!wasOnGround && onGround && lastVy < -0.18F) {
-            landingImpact = Mth.clamp(-lastVy * 1.5F, 0.22F, 1.25F);
-            landingYSpring.addImpulse(-landingImpact * 1.4F);
-            landingPitchSpring.addImpulse(landingImpact * 32.0F);
-            if (landingImpact > 0.70F) {
-                FpCameraFeedbackHandler.addKick(landingImpact * 1.1F, 0.0F, ((swingSeed++ & 1) == 0 ? 1.0F : -1.0F) * landingImpact * 0.55F);
+            float impact = Mth.clamp(-lastVy * 1.5F, 0.22F, 1.25F);
+            landingYSpring.addImpulse(-impact * 1.4F);
+            landingPitchSpring.addImpulse(impact * 32.0F);
+            if (impact > 0.70F) {
+                FpCameraFeedbackHandler.addKick(impact * 1.1F, 0.0F, ((swingSeed++ & 1) == 0 ? 1.0F : -1.0F) * impact * 0.55F);
             }
         }
         wasOnGround = onGround;
@@ -143,10 +137,9 @@ public final class FpAnimationManager {
         landingYSpring.update(dt, 0.0F);
         landingPitchSpring.update(dt, 0.0F);
 
-        // Обновляем обе руки и 3-фазный контроллер 3D-лютни барда (Punchy! v2)
+        // Обновляем обе руки
         updateHand(player, InteractionHand.MAIN_HAND, dt);
         updateHand(player, InteractionHand.OFF_HAND, dt);
-        luteAnimator.update(player, dt, yawVel, pitchVel, horizSpeed, (float) vel.y, landingImpact);
     }
 
     private void updateHand(LocalPlayer player, InteractionHand hand, float dt) {
@@ -276,13 +269,6 @@ public final class FpAnimationManager {
         return 0.0F;
     }
 
-    /**
-     * Спокойный процедурный слой (дыхание, походка, инерция камеры) для неатакующих предметов (лютня барда).
-     */
-    public void sampleCalmProceduralInto(FpPose out) {
-        sampleProceduralCommon(out, 0.0F);
-    }
-
     private void sampleProceduralCommon(FpPose out, float sneakTension) {
         out.setZero();
         float t = DeltaTimeTracker.elapsed();
@@ -323,9 +309,9 @@ public final class FpAnimationManager {
         lastVy = 0.0F;
         walkPhase = 0.0F;
         walkAmp = 0.0F;
-        luteAnimator.reset();
         FpCameraFeedbackHandler.reset();
         FpSneakAttackState.reset();
+        FpLuteController.get().reset();
         DeltaTimeTracker.reset();
     }
 }
