@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,12 +41,18 @@ import java.util.function.Consumer;
  */
 public final class AoEWaveEffectManager {
 
+    // Запись об управляемом блоке: хранит исходный блок мира (до первой волны), текущий блок эффекта
+    // и общий счётчик ссылок. Это исправляет баг пересечения разных волн (например, fire_wave и frost_wave),
+    // когда вторая волна перезаписывала чужой эффект, сохраняла его как "оригинал" или оставляла
+    // зависшие блоки после растворения первой волны.
+    private record ManagedEntry(BlockState original, BlockState currentEffect, int refCount) {}
+
     private static final class WaveLayer {
         final Set<BlockPos> logicalBlocks;
         final List<BlockPos> placeBlocks;
         final int spawnTick;
         final int dissolveTick;
-        final Map<BlockPos, BlockState> placedOriginals = new LinkedHashMap<>();
+        final List<BlockPos> placedPositions = new ArrayList<>();
         boolean spawned = false;
         boolean dissolved = false;
 
@@ -89,21 +96,36 @@ public final class AoEWaveEffectManager {
     }
 
     private static final List<ActiveWave> ACTIVE_WAVES = new CopyOnWriteArrayList<>();
-    private static final Map<ResourceKey<Level>, Map<BlockPos, Integer>> MANAGED_POS_REFCOUNT = new ConcurrentHashMap<>();
+    private static final Map<ResourceKey<Level>, Map<BlockPos, ManagedEntry>> MANAGED_POSITIONS = new ConcurrentHashMap<>();
 
     private AoEWaveEffectManager() {
     }
 
     public static boolean isManagedPos(ResourceKey<Level> dimension, BlockPos pos) {
         if (dimension == null || pos == null) return false;
-        Map<BlockPos, Integer> map = MANAGED_POS_REFCOUNT.get(dimension);
-        return map != null && map.getOrDefault(pos, 0) > 0;
+        Map<BlockPos, ManagedEntry> map = MANAGED_POSITIONS.get(dimension);
+        return map != null && map.containsKey(pos);
     }
 
     public static void startWave(ServerLevel level,
                                  List<Set<BlockPos>> rawLayers,
                                  SpellDefinition.AoEVisualEffectSpec spec,
                                  Consumer<List<LivingEntity>> onLayerEntitiesHit) {
+        startWave(level, rawLayers, spec, onLayerEntitiesHit, null);
+    }
+
+    /**
+     * Запускает послойную AoE-волну с возможностью скрыть визуальные блоки внутри хитбокса
+     * {@code excludeVisualEntity}.
+     * Фикс бага ослепления камеры: у конусов и линий от глаз заклинателя (Cone of Cold, Burning Hands)
+     * первый слой волны иначе ставил непрозрачный блок прямо в камеру игрока. При этом
+     * {@code logicalBlocks} не меняются, поэтому попадания вблизи работают как прежде.
+     */
+    public static void startWave(ServerLevel level,
+                                 List<Set<BlockPos>> rawLayers,
+                                 SpellDefinition.AoEVisualEffectSpec spec,
+                                 Consumer<List<LivingEntity>> onLayerEntitiesHit,
+                                 LivingEntity excludeVisualEntity) {
         if (level == null || rawLayers == null || rawLayers.isEmpty() || spec == null) {
             return;
         }
@@ -117,6 +139,7 @@ public final class AoEWaveEffectManager {
 
         BlockState effectState = resolveBlockState(spec.blockId);
         ParticleOptions trailParticle = resolveParticle(spec.trailParticleId);
+        AABB excludeBox = excludeVisualEntity != null ? excludeVisualEntity.getBoundingBox().inflate(0.35) : null;
 
         int layerCount = ordered.size();
         int expandTicks = Math.max(1, (int) Math.round(Math.max(0.05, spec.expandDurationSec) * 20.0));
@@ -129,6 +152,9 @@ public final class AoEWaveEffectManager {
             Set<BlockPos> logical = ordered.get(i);
             List<BlockPos> place = new ArrayList<>(logical.size());
             for (BlockPos p : logical) {
+                if (excludeBox != null && excludeBox.intersects(p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 1, p.getZ() + 1)) {
+                    continue;
+                }
                 if (density >= 0.999 || deterministicHash01(p) <= density) {
                     place.add(p.immutable());
                 }
@@ -184,7 +210,7 @@ public final class AoEWaveEffectManager {
     }
 
     private static void stepWave(ServerLevel level, ActiveWave wave) {
-        Map<BlockPos, Integer> refMap = MANAGED_POS_REFCOUNT.computeIfAbsent(wave.dimension, d -> new ConcurrentHashMap<>());
+        Map<BlockPos, ManagedEntry> managedMap = MANAGED_POSITIONS.computeIfAbsent(wave.dimension, d -> new ConcurrentHashMap<>());
         Block effectBlock = wave.effectState != null ? wave.effectState.getBlock() : null;
 
         for (WaveLayer layer : wave.layers) {
@@ -193,16 +219,23 @@ public final class AoEWaveEffectManager {
                 if (wave.effectState != null) {
                     for (BlockPos pos : layer.placeBlocks) {
                         BlockState cur = level.getBlockState(pos);
-                        if (!cur.is(effectBlock) && wave.onlyInAir && !cur.isAir() && !cur.canBeReplaced()) {
-                            continue;
-                        }
-                        if (cur.is(effectBlock)) {
-                            layer.placedOriginals.put(pos, Blocks.AIR.defaultBlockState());
+                        ManagedEntry existing = managedMap.get(pos);
+                        if (existing != null) {
+                            // Позиция уже занята другой активной волной (в т.ч. другого типа, например fire_wave + frost_wave):
+                            // сохраняем исходный блок первой волны и лишь увеличиваем refCount.
+                            if (!cur.is(effectBlock)) {
+                                level.setBlock(pos, wave.effectState, 3);
+                            }
+                            managedMap.put(pos, new ManagedEntry(existing.original(), wave.effectState, existing.refCount() + 1));
+                            layer.placedPositions.add(pos);
                         } else {
-                            layer.placedOriginals.put(pos, cur);
+                            if (wave.onlyInAir && !cur.isAir() && !cur.canBeReplaced()) {
+                                continue;
+                            }
+                            managedMap.put(pos, new ManagedEntry(cur, wave.effectState, 1));
                             level.setBlock(pos, wave.effectState, 3);
+                            layer.placedPositions.add(pos);
                         }
-                        refMap.merge(pos, 1, Integer::sum);
                     }
                 }
                 if (wave.trailParticle != null && wave.particlesPerLayer > 0 && !layer.logicalBlocks.isEmpty()) {
@@ -223,47 +256,51 @@ public final class AoEWaveEffectManager {
             }
             if (layer.spawned && !layer.dissolved && wave.ageTicks >= layer.dissolveTick) {
                 layer.dissolved = true;
-                for (Map.Entry<BlockPos, BlockState> entry : layer.placedOriginals.entrySet()) {
-                    BlockPos pos = entry.getKey();
-                    int left = refMap.compute(pos, (k, v) -> (v == null || v <= 1) ? null : (v - 1)) == null ? 0 : 1;
-                    if (left == 0 && effectBlock != null && level.getBlockState(pos).is(effectBlock)) {
-                        level.setBlock(pos, entry.getValue(), 3);
+                for (BlockPos pos : layer.placedPositions) {
+                    ManagedEntry prev = managedMap.get(pos);
+                    if (prev == null) continue;
+                    ManagedEntry next = managedMap.compute(pos, (k, v) -> {
+                        if (v == null || v.refCount() <= 1) return null;
+                        return new ManagedEntry(v.original(), v.currentEffect(), v.refCount() - 1);
+                    });
+                    if (next == null && level.getBlockState(pos).is(prev.currentEffect().getBlock())) {
+                        level.setBlock(pos, prev.original(), 3);
                     }
                 }
-                layer.placedOriginals.clear();
+                layer.placedPositions.clear();
             }
         }
     }
 
     public static void restoreAllAndClear(MinecraftServer server) {
         if (server != null) {
-            for (ActiveWave wave : ACTIVE_WAVES) {
-                ServerLevel level = server.getLevel(wave.dimension);
-                if (level == null || wave.effectState == null) continue;
-                Block effectBlock = wave.effectState.getBlock();
-                for (WaveLayer layer : wave.layers) {
-                    for (Map.Entry<BlockPos, BlockState> entry : layer.placedOriginals.entrySet()) {
-                        BlockPos pos = entry.getKey();
-                        if (level.getBlockState(pos).is(effectBlock)) {
-                            level.setBlock(pos, entry.getValue(), 3);
-                        }
+            for (Map.Entry<ResourceKey<Level>, Map<BlockPos, ManagedEntry>> dimEntry : MANAGED_POSITIONS.entrySet()) {
+                ServerLevel level = server.getLevel(dimEntry.getKey());
+                if (level == null) continue;
+                for (Map.Entry<BlockPos, ManagedEntry> entry : dimEntry.getValue().entrySet()) {
+                    BlockPos pos = entry.getKey();
+                    ManagedEntry managed = entry.getValue();
+                    if (level.getBlockState(pos).is(managed.currentEffect().getBlock())) {
+                        level.setBlock(pos, managed.original(), 3);
                     }
-                    layer.placedOriginals.clear();
                 }
             }
         }
         ACTIVE_WAVES.clear();
-        MANAGED_POS_REFCOUNT.clear();
+        MANAGED_POSITIONS.clear();
     }
 
     private static void releaseRefCounts(ActiveWave wave) {
-        Map<BlockPos, Integer> refMap = MANAGED_POS_REFCOUNT.get(wave.dimension);
-        if (refMap == null) return;
+        Map<BlockPos, ManagedEntry> managedMap = MANAGED_POSITIONS.get(wave.dimension);
+        if (managedMap == null) return;
         for (WaveLayer layer : wave.layers) {
-            for (BlockPos pos : layer.placedOriginals.keySet()) {
-                refMap.compute(pos, (k, v) -> (v == null || v <= 1) ? null : (v - 1));
+            for (BlockPos pos : layer.placedPositions) {
+                managedMap.compute(pos, (k, v) -> {
+                    if (v == null || v.refCount() <= 1) return null;
+                    return new ManagedEntry(v.original(), v.currentEffect(), v.refCount() - 1);
+                });
             }
-            layer.placedOriginals.clear();
+            layer.placedPositions.clear();
         }
     }
 

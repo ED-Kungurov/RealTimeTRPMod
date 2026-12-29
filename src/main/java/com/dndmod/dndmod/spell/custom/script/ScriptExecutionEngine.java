@@ -226,7 +226,11 @@ public final class ScriptExecutionEngine {
                         sizeBlocks, widthBlocks, heightBlocks, angleDeg);
                 if (!layers.isEmpty()) {
                     mechCtx.strVars.put("_aoeWaveStarted", "1");
-                    com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(caster.serverLevel(), layers, aoeEff, null);
+                    boolean exclCaster = "AOE_SELF".equalsIgnoreCase(def.targeting.mode)
+                            && (shape == Spell.AoEShape.CONE || shape == Spell.AoEShape.LINE)
+                            && !def.targeting.includeCaster;
+                    com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
+                            caster.serverLevel(), layers, aoeEff, null, exclCaster ? caster : null);
                 }
             }
         }
@@ -436,6 +440,11 @@ public final class ScriptExecutionEngine {
                         ctx.strVars.put("_aoeWaveStarted", "1");
                         List<Set<BlockPos>> layers = computeAoELayersFromTargetBlock(ctx, targetTag);
                         if (!layers.isEmpty()) {
+                            String shapeStr = targetTag != null ? targetTag.getStr("aoeShape", "SPHERE").trim().toUpperCase(Locale.ROOT) : "SPHERE";
+                            boolean includeCaster = targetTag != null && targetTag.getBool("includeCaster", false);
+                            LivingEntity excludeVis = ("AOE_SELF".equals(targetMode)
+                                    && ("CONE".equals(shapeStr) || "LINE".equals(shapeStr))
+                                    && !includeCaster) ? ctx.caster : null;
                             if (aoeEff.damageLayerByLayer) {
                                 ExecutionContext waveCtx = ctx.forkForSignal();
                                 com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
@@ -445,13 +454,14 @@ public final class ScriptExecutionEngine {
                                             if (!layerTargets.isEmpty()) {
                                                 runSavingThrowLoop(waveCtx.forkForSignal(), layerTargets, 0, block, null);
                                             }
-                                        }
+                                        },
+                                        excludeVis
                                 );
                                 runBlockList(ctx, list, nextIndex, onComplete);
                                 return;
                             } else {
                                 com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
-                                        ctx.caster.serverLevel(), layers, aoeEff, null);
+                                        ctx.caster.serverLevel(), layers, aoeEff, null, excludeVis);
                             }
                         }
                     }

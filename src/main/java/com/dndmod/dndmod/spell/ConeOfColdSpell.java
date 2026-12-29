@@ -168,9 +168,46 @@ public class ConeOfColdSpell extends Spell {
 
         CombatLogManager.logAndSync("Spell Cone of Cold: Конус холода (Спасбросок Телосложения СЛ " + dc + ", Урон " + dice + "d8 = " + baseDmg + ")", caster);
 
-        for (LivingEntity target : aoeTargets) {
-            if (target.getUUID().equals(caster.getUUID())) continue;
+        com.dndmod.dndmod.spell.custom.SpellDefinition.AoEVisualEffectSpec waveSpec =
+                new com.dndmod.dndmod.spell.custom.SpellDefinition.AoEVisualEffectSpec();
+        waveSpec.enabled = true;
+        waveSpec.blockId = "dndmod:frost_wave";
+        waveSpec.spreadMode = "CENTER_OUT";
+        waveSpec.dissolveMode = "CENTER_OUT";
+        waveSpec.expandDurationSec = 0.6;
+        waveSpec.dissolveDelaySec = 0.35;
+        waveSpec.dissolveDurationSec = 0.55;
+        waveSpec.damageLayerByLayer = true;
+        waveSpec.onlyInAir = true;
+        waveSpec.trailParticleId = "minecraft:snowflake";
+        waveSpec.particlesPerLayer = 12;
 
+        List<java.util.Set<BlockPos>> layers = AoEGeometryHelper.calculateAreaLayers(
+                caster.level(), getAoEShape(), origin, direction,
+                Spell.feetToBlocks(getAoESizeFeet()), 0.0, 0.0, 30.0
+        );
+        final int finalBaseDmg = baseDmg;
+        if (!layers.isEmpty()) {
+            // Передаём caster как excludeVisualEntity, чтобы первый слой волны от глаз не ослеплял камеру
+            com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
+                    caster.serverLevel(), layers, waveSpec,
+                    layerTargets -> {
+                        for (LivingEntity target : layerTargets) {
+                            if (target.getUUID().equals(caster.getUUID())) continue;
+                            applyConeOfColdToTarget(caster, target, dc, finalBaseDmg);
+                        }
+                    },
+                    caster
+            );
+        } else {
+            for (LivingEntity target : aoeTargets) {
+                if (target.getUUID().equals(caster.getUUID())) continue;
+                applyConeOfColdToTarget(caster, target, dc, finalBaseDmg);
+            }
+        }
+    }
+
+    private void applyConeOfColdToTarget(ServerPlayer caster, LivingEntity target, int dc, int baseDmg) {
             boolean saveSucceeded;
             int saveRoll;
             int saveValue;
@@ -221,6 +258,9 @@ public class ConeOfColdSpell extends Spell {
                 }
                 saveValue = saveRoll + targetConMod;
                 saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                // Фикс бага: спасброски мобов в ConeOfColdSpell не вызывали checkMobSave, из-за чего
+                // сопротивления магии и легендарные сопротивления боссов игнорировались.
+                saveSucceeded = WeaponManager.checkMobSave(target, AbilityType.CONSTITUTION, saveSucceeded);
             }
 
             boolean isSculpted = Spell.shouldSculpt(target, caster);
@@ -250,6 +290,5 @@ public class ConeOfColdSpell extends Spell {
                 target.getPersistentData().putString("SpellName", getName());
                 target.hurt(caster.damageSources().indirectMagic(caster, caster), (float) finalDmg);
             }
-        }
     }
 }
