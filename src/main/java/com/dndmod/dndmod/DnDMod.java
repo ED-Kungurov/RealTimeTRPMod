@@ -97,9 +97,6 @@ public class DnDMod {
             event.accept(com.dndmod.dndmod.item.ModItems.LIGHT_HAMMER.get());
             event.accept(com.dndmod.dndmod.item.ModItems.QUARTERSTAFF.get());
         }
-        if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.BUILDING_BLOCKS) {
-            event.accept(com.dndmod.dndmod.item.ModItems.ICE_BARRIER.get());
-        }
     }
 
     private void modifyDefaultComponents(net.neoforged.neoforge.event.ModifyDefaultComponentsEvent event) {

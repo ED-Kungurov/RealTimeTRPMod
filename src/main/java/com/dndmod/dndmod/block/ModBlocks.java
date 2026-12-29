@@ -23,6 +23,21 @@ public class ModBlocks {
             )
     );
 
+    // Блок-эффект огненной волны для AoE-заклинаний (не добавляется в креатив)
+    public static final DeferredHolder<Block, FireWaveBlock> FIRE_WAVE = BLOCKS.register("fire_wave",
+            () -> new FireWaveBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.FIRE)
+                    .noOcclusion()
+                    .noCollission()
+                    .replaceable()
+                    .instabreak()
+                    .noLootTable()
+                    .lightLevel(state -> 15)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+            )
+    );
+
     public static void register(IEventBus eventBus) {
         BLOCKS.register(eventBus);
     }

@@ -1,0 +1,91 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "core": "dndmod:block/fire_wave_core",
+    "flame": "dndmod:block/fire_wave",
+    "particle": "dndmod:block/fire_wave"
+  },
+  "elements": [
+    {
+      "name": "core_cube",
+      "from": [2, 2, 2],
+      "to": [14, 14, 14],
+      "shade": false,
+      "faces": {
+        "north": { "uv": [2, 2, 14, 14], "texture": "#core" },
+        "south": { "uv": [2, 2, 14, 14], "texture": "#core" },
+        "west":  { "uv": [2, 2, 14, 14], "texture": "#core" },
+        "east":  { "uv": [2, 2, 14, 14], "texture": "#core" },
+        "up":    { "uv": [2, 2, 14, 14], "texture": "#core" },
+        "down":  { "uv": [2, 2, 14, 14], "texture": "#core" }
+      }
+    },
+    {
+      "name": "cross_a",
+      "from": [0, 0, 8],
+      "to": [16, 16, 8],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+      }
+    },
+    {
+      "name": "cross_b",
+      "from": [0, 0, 8],
+      "to": [16, 16, 8],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": -45 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+      }
+    },
+    {
+      "name": "outer_north",
+      "from": [0, 0, 2],
+      "to": [16, 16, 2],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 2], "axis": "x", "angle": -22.5 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+      }
+    },
+    {
+      "name": "outer_south",
+      "from": [0, 0, 14],
+      "to": [16, 16, 14],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 14], "axis": "x", "angle": 22.5 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+      }
+    },
+    {
+      "name": "outer_west",
+      "from": [2, 0, 0],
+      "to": [2, 16, 16],
+      "shade": false,
+      "rotation": { "origin": [2, 8, 8], "axis": "z", "angle": 22.5 },
+      "faces": {
+        "west": { "uv": [0, 0, 16, 16], "texture": "#flame" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+      }
+    },
+    {
+      "name": "outer_east",
+      "from": [14, 0, 0],
+      "to": [14, 16, 16],
+      "shade": false,
+      "rotation": { "origin": [14, 8, 8], "axis": "z", "angle": -22.5 },
+      "faces": {
+        "west": { "uv": [0, 0, 16, 16], "texture": "#flame" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+      }
+    }
+  ]
+}

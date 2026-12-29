@@ -65,7 +65,6 @@ public class ModCreativeTabs {
                         output.accept(ModItems.CLUB.get());
                         output.accept(ModItems.LIGHT_HAMMER.get());
                         output.accept(ModItems.QUARTERSTAFF.get());
-                        output.accept(ModItems.ICE_BARRIER.get());
 
                         // 2. Dynamic Spells/Features (scrolls/class abilities)
                         for (Spell spell : SpellRegistry.getRegisteredSpells().values()) {

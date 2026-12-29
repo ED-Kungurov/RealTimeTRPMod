@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "dndmod:block/fire_wave"
+    }
+  }
+}
