@@ -39,17 +39,15 @@ public class ModBlocks {
             )
     );
 
-    // Блок-эффект морозной/снежной волны для ледяных AoE-заклинаний (не добавляется в креатив)
+    // Блок-эффект морозной/снежной волны для ледяных AoE-заклинаний (не добавляется в креатив, отбрасывает тени как обычный блок)
     public static final DeferredHolder<Block, FrostWaveBlock> FROST_WAVE = BLOCKS.register("frost_wave",
             () -> new FrostWaveBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.SNOW)
                     .sound(SoundType.POWDER_SNOW)
-                    .noOcclusion()
                     .noCollission()
                     .replaceable()
                     .instabreak()
                     .noLootTable()
-                    .lightLevel(state -> 6)
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)
             )
