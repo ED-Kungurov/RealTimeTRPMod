@@ -35,6 +35,7 @@
   "background.dndmod.urchin": "Urchin",
   "block.dndmod.ice_barrier": "Ice Barrier",
   "block.dndmod.fire_wave": "Fire Wave",
+  "block.dndmod.frost_wave": "Frost Wave",
   "damage_type.dndmod.acid": "Acid",
   "damage_type.dndmod.bludgeoning": "Bludgeoning",
   "damage_type.dndmod.cold": "Cold",

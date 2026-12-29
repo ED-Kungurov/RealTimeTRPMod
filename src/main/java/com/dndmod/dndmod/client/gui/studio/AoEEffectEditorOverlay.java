@@ -50,7 +50,7 @@ public final class AoEEffectEditorOverlay {
                                   int spawnIdx, boolean activeFront, float alpha, BlockPos pos) {}
 
     private static final String[] BLOCK_PRESETS = {
-            "dndmod:fire_wave", "dndmod:ice_barrier", "minecraft:fire",
+            "dndmod:fire_wave", "dndmod:frost_wave", "dndmod:ice_barrier", "minecraft:fire",
             "minecraft:soul_fire", "minecraft:cobweb", "minecraft:light", "NONE"
     };
     private static final String[] SPREAD_MODES = {"CENTER_OUT", "OUTSIDE_IN", "INSTANT", "BOTTOM_UP"};
@@ -60,7 +60,7 @@ public final class AoEEffectEditorOverlay {
             "minecraft:electric_spark", "minecraft:enchant", "minecraft:smoke", "NONE"
     };
     private static final String[] COLOR_SWATCHES = {
-            "#FF7A18", "#38BDF8", "#93C5FD", "#A855F7", "#84CC16", "#FACC15"
+            "#FF7A18", "#D7EFEF", "#38BDF8", "#93C5FD", "#A855F7", "#84CC16", "#FACC15"
     };
     private static final String[] SHAPE_OVERRIDES = {"AUTO", "SPHERE", "CONE", "LINE", "CYLINDER", "CUBE"};
 
@@ -476,6 +476,7 @@ public final class AoEEffectEditorOverlay {
         int curTick = (int) Math.floor(previewTimeSec * 20.0);
         int baseColor = parseHexColor(eff.colorHex, 0xFFFF7A18);
         boolean isFireWave = eff.blockId != null && eff.blockId.contains("fire");
+        boolean isFrostWave = eff.blockId != null && eff.blockId.contains("frost");
         boolean isIce = eff.blockId != null && eff.blockId.contains("ice");
 
         List<ProjectedVoxel> voxels = new ArrayList<>();
@@ -522,11 +523,16 @@ public final class AoEEffectEditorOverlay {
                 float h = (flicker * 0.5f + hashFlick * 0.5f);
                 // Яркая ало-оранжево-жёлтая палитра огня (совпадает с переработанным fire_wave v4, без золотистого оттенка)
                 col = lerpColor(0xFFE04108, v.activeFront ? 0xFFFFF07A : 0xFFFF9D1F, h * 0.78f);
+            } else if (isFrostWave) {
+                float hashFlick = ((v.pos.getX() * 17 + v.pos.getY() * 23 + v.pos.getZ() * 11) & 7) / 7.0f;
+                float h = (flicker * 0.5f + hashFlick * 0.5f);
+                // Палитра рыхлого снега/инея из Minecraft (совпадает с frost_wave)
+                col = lerpColor(0xFFB2D5D5, v.activeFront ? 0xFFFFFFFF : 0xFFECFBFB, h * 0.78f);
             } else if (isIce) {
                 col = lerpColor(0xFF38BDF8, 0xFFE0F2FE, v.activeFront ? 0.65f : 0.30f);
             }
 
-            int fillA = Math.min(235, Math.max(30, Math.round(v.alpha * (isFireWave ? 210 : 185))));
+            int fillA = Math.min(235, Math.max(30, Math.round(v.alpha * (isFireWave || isFrostWave ? 210 : 185))));
             int fillCol = (fillA << 24) | (col & 0x00FFFFFF);
             int topCol = (Math.min(255, fillA + 25) << 24) | (lerpColor(col, 0xFFFFFFFF, 0.35f) & 0x00FFFFFF);
             int rimCol = (Math.min(255, fillA + 30) << 24) | (lerpColor(col, 0xFF000000, 0.35f) & 0x00FFFFFF);
@@ -538,11 +544,15 @@ public final class AoEEffectEditorOverlay {
             VectorRenderer.drawRoundedBorder(g, v.sx - hs, v.sy - hs, v.size, v.size, Math.max(1.0f, v.size * 0.12f), 1.0f,
                     v.activeFront ? 0xEEFFFFFF : rimCol);
 
-            // Дополнительные диагональные языки/грани для fire_wave
+            // Дополнительные диагональные языки/грани для fire_wave и frost_wave
             if (isFireWave) {
                 int flameTip = (Math.min(220, fillA) << 24) | 0xFFF078;
                 VectorRenderer.drawLine(g, v.sx - hs * 1.15f, v.sy - hs * 0.2f, v.sx - hs * 0.7f, v.sy - hs * 1.25f, 1.5f, flameTip);
                 VectorRenderer.drawLine(g, v.sx + hs * 1.15f, v.sy - hs * 0.2f, v.sx + hs * 0.7f, v.sy - hs * 1.25f, 1.5f, flameTip);
+            } else if (isFrostWave) {
+                int frostTip = (Math.min(220, fillA) << 24) | 0xECFBFB;
+                VectorRenderer.drawLine(g, v.sx - hs * 1.15f, v.sy - hs * 0.2f, v.sx - hs * 0.7f, v.sy - hs * 1.25f, 1.5f, frostTip);
+                VectorRenderer.drawLine(g, v.sx + hs * 1.15f, v.sy - hs * 0.2f, v.sx + hs * 0.7f, v.sy - hs * 1.25f, 1.5f, frostTip);
             }
             // Частицы-искры на активном фронте
             if (v.activeFront && eff.particlesPerLayer > 0 && (v.pos.hashCode() & 3) == 0) {
@@ -710,18 +720,18 @@ public final class AoEEffectEditorOverlay {
                 eff.colorHex = "#FF7A18";
             }
             case "frost" -> {
-                eff.blockId = "dndmod:ice_barrier";
+                eff.blockId = "dndmod:frost_wave";
                 eff.spreadMode = "CENTER_OUT";
-                eff.dissolveMode = "OUTSIDE_IN";
-                eff.expandDurationSec = 0.45;
-                eff.dissolveDelaySec = 0.70;
-                eff.dissolveDurationSec = 0.60;
+                eff.dissolveMode = "CENTER_OUT";
+                eff.expandDurationSec = 0.6;
+                eff.dissolveDelaySec = 0.35;
+                eff.dissolveDurationSec = 0.55;
                 eff.damageLayerByLayer = true;
-                eff.hollowShellOnly = true;
-                eff.blockDensity = 0.9;
+                eff.hollowShellOnly = false;
+                eff.blockDensity = 1.0;
                 eff.trailParticleId = "minecraft:snowflake";
                 eff.particlesPerLayer = 12;
-                eff.colorHex = "#38BDF8";
+                eff.colorHex = "#D7EFEF";
             }
             case "lightning" -> {
                 eff.blockId = "NONE";

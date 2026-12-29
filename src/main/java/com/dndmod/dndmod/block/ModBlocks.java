@@ -3,6 +3,7 @@ package com.dndmod.dndmod.block;
 import com.dndmod.dndmod.DnDMod;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -33,6 +34,22 @@ public class ModBlocks {
                     .instabreak()
                     .noLootTable()
                     .lightLevel(state -> 15)
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+            )
+    );
+
+    // Блок-эффект морозной/снежной волны для ледяных AoE-заклинаний (не добавляется в креатив)
+    public static final DeferredHolder<Block, FrostWaveBlock> FROST_WAVE = BLOCKS.register("frost_wave",
+            () -> new FrostWaveBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .sound(SoundType.POWDER_SNOW)
+                    .noOcclusion()
+                    .noCollission()
+                    .replaceable()
+                    .instabreak()
+                    .noLootTable()
+                    .lightLevel(state -> 6)
                     .isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)
             )

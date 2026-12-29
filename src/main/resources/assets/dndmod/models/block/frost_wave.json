@@ -1,0 +1,91 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "core": "dndmod:block/frost_wave_core",
+    "frost": "dndmod:block/frost_wave",
+    "particle": "dndmod:block/frost_wave_core"
+  },
+  "elements": [
+    {
+      "name": "core_cube",
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "shade": false,
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "north" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "south" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "west" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "east" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "up" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "down" }
+      }
+    },
+    {
+      "name": "edge_vert_nw_se",
+      "from": [-8, 0, 8],
+      "to": [24, 16, 8],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": -45 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#frost" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#frost" }
+      }
+    },
+    {
+      "name": "edge_vert_ne_sw",
+      "from": [-8, 0, 8],
+      "to": [24, 16, 8],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#frost" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#frost" }
+      }
+    },
+    {
+      "name": "edge_top_n_bot_s",
+      "from": [0, -8, 8],
+      "to": [16, 24, 8],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "x", "angle": -45 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" },
+        "south": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" }
+      }
+    },
+    {
+      "name": "edge_top_s_bot_n",
+      "from": [0, -8, 8],
+      "to": [16, 24, 8],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "x", "angle": 45 },
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" },
+        "south": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" }
+      }
+    },
+    {
+      "name": "edge_top_w_bot_e",
+      "from": [8, -8, 0],
+      "to": [8, 24, 16],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 45 },
+      "faces": {
+        "west": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" },
+        "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" }
+      }
+    },
+    {
+      "name": "edge_top_e_bot_w",
+      "from": [8, -8, 0],
+      "to": [8, 24, 16],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": -45 },
+      "faces": {
+        "west": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" },
+        "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#frost" }
+      }
+    }
+  ]
+}

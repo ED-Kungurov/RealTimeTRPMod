@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "dndmod:block/frost_wave"
+    }
+  }
+}
