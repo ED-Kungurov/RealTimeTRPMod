@@ -30,14 +30,14 @@ public final class FpAnimationManager {
         return INSTANCE;
     }
 
-    // Эталонные позы хвата относительно кисти (для правой руки; левая зеркалится через sideSign)
-    // Приподняты по Y и выровнены по pitch, чтобы при прицеливании было хорошо видно само лезвие,
-    // а не только край рукояти у нижней границы экрана (фикс по скриншотам от 1-го лица).
-    private static final FpPose REVERSE_GRIP_ARM = new FpPose(-0.08F, 0.34F, -0.04F, 12.0F, -12.0F, 12.0F);
-    private static final FpPose REVERSE_GRIP_ITEM = new FpPose(0.00F, 0.06F, -0.02F, 165.0F, -14.0F, 14.0F);
+    // Эталонные позы хвата относительно кисти (для правой руки; левая зеркалится через sideSign).
+    // Сдвиги tx/ty/tz у *_ITEM обнулены: вращение выполняется строго вокруг реального центра рукояти
+    // item/handheld (FpArmRenderer.HANDHELD_HILT_*), чтобы рукоять не отрывалась от видимой 3D-руки.
+    private static final FpPose REVERSE_GRIP_ARM = new FpPose(-0.06F, 0.30F, -0.04F, 4.0F, -10.0F, 12.0F);
+    private static final FpPose REVERSE_GRIP_ITEM = new FpPose(0.00F, 0.00F, 0.00F, 148.0F, -12.0F, 10.0F);
 
-    private static final FpPose RAPIER_LUNGE_ARM = new FpPose(-0.06F, 0.20F, -0.06F, -8.0F, 12.0F, -8.0F);
-    private static final FpPose RAPIER_LUNGE_ITEM = new FpPose(0.00F, 0.04F, -0.04F, -32.0F, 10.0F, -6.0F);
+    private static final FpPose RAPIER_LUNGE_ARM = new FpPose(-0.05F, 0.10F, -0.05F, -10.0F, 12.0F, -8.0F);
+    private static final FpPose RAPIER_LUNGE_ITEM = new FpPose(0.00F, 0.00F, 0.00F, -48.0F, 10.0F, -6.0F);
 
     private static final class HandState {
         final SecondOrderSpring sneakBlend = new SecondOrderSpring(5.4F, 0.56F, 1.4F, 0.0F);
@@ -45,6 +45,7 @@ public final class FpAnimationManager {
         int comboIndex = 0;
         float comboTimer = 0.0F;
         boolean wasSwinging = false;
+        int lastSwingTime = -1;
         FpSneakAttackState.SneakWeaponStyle lastStyle = FpSneakAttackState.SneakWeaponStyle.NONE;
 
         void reset() {
@@ -53,6 +54,7 @@ public final class FpAnimationManager {
             comboIndex = 0;
             comboTimer = 0.0F;
             wasSwinging = false;
+            lastSwingTime = -1;
             lastStyle = FpSneakAttackState.SneakWeaponStyle.NONE;
         }
     }
@@ -161,9 +163,13 @@ public final class FpAnimationManager {
             }
         }
 
-        // Запуск клипа атаки по фронту взмаха данной руки
+        // Багфикс (пропуск клипа при быстрых повторных ударах):
+        // Ранее проверялось только isThisHandSwinging && !st.wasSwinging. При серии кликов раньше
+        // окончания 6-тикового ванильного взмаха player.swinging остаётся true, а player.swingTime
+        // сбрасывается к 0, из-за чего новый клип атаки не запускался.
         boolean isThisHandSwinging = player.swinging && player.swingingArm == hand;
-        if (isThisHandSwinging && !st.wasSwinging && style != FpSneakAttackState.SneakWeaponStyle.NONE) {
+        boolean newSwing = isThisHandSwinging && (!st.wasSwinging || player.swingTime < st.lastSwingTime);
+        if (newSwing && style != FpSneakAttackState.SneakWeaponStyle.NONE) {
             HumanoidArm arm = (hand == InteractionHand.MAIN_HAND)
                     ? player.getMainArm()
                     : player.getMainArm().getOpposite();
@@ -176,6 +182,7 @@ public final class FpAnimationManager {
             st.comboTimer = 1.1F;
         }
         st.wasSwinging = isThisHandSwinging;
+        st.lastSwingTime = isThisHandSwinging ? player.swingTime : -1;
         st.clipPlayer.update(dt);
     }
 
@@ -240,6 +247,26 @@ public final class FpAnimationManager {
         } else if (style == FpSneakAttackState.SneakWeaponStyle.REVERSE_GRIP) {
             out.addWeighted(REVERSE_GRIP_ITEM, blend);
         }
+    }
+
+    /**
+     * Угол пронации предплечья вокруг продольной оси для естественного положения запястья
+     * при обратном хвате (-28°) и фехтовальной стойке en-garde (+12°).
+     */
+    public float sampleArmPronationDeg(InteractionHand hand, ItemStack stack) {
+        HandState st = stateFor(hand);
+        FpSneakAttackState.SneakWeaponStyle style = FpSneakAttackState.resolveStyle(stack);
+        if (style == FpSneakAttackState.SneakWeaponStyle.NONE) {
+            style = st.lastStyle;
+        }
+        float blend = Mth.clamp(st.sneakBlend.value(), 0.0F, 1.0F);
+        if (style == FpSneakAttackState.SneakWeaponStyle.REVERSE_GRIP) {
+            return -28.0F * blend;
+        }
+        if (style == FpSneakAttackState.SneakWeaponStyle.RAPIER_LUNGE) {
+            return 12.0F * blend;
+        }
+        return 0.0F;
     }
 
     private void sampleProceduralCommon(FpPose out, float sneakTension) {

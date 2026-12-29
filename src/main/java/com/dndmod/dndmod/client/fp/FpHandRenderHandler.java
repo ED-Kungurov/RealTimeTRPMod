@@ -6,10 +6,8 @@ import com.dndmod.dndmod.client.ClientCharacterData;
 import com.dndmod.dndmod.client.fp.math.DeltaTimeTracker;
 import com.dndmod.dndmod.client.fp.math.FpPose;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -72,42 +70,34 @@ public final class FpHandRenderHandler {
                 : player.getMainArm().getOpposite();
         float sideSign = (arm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
 
-        if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer playerRenderer)) {
-            return;
-        }
-
         event.setCanceled(true);
 
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
 
         // Базовое положение плеча/предплечья в пространстве камеры + 6-слойная поза Punchy!
+        // Приподнято до (0.50, -0.38, -0.78), чтобы видимая 3D-рука и кулак всегда оставались в кадре.
         FpAnimationManager mgr = FpAnimationManager.get();
         mgr.sampleArmPoseInto(hand, stack, ARM_POSE);
         float equipDrop = event.getEquipProgress() * -0.55F;
 
-        poseStack.translate(sideSign * 0.52F, -0.50F + equipDrop, -0.72F);
+        poseStack.translate(sideSign * 0.50F, -0.38F + equipDrop, -0.78F);
         ARM_POSE.applyTo(poseStack, sideSign, 0.0F, -0.18F, 0.28F);
 
-        // 1. Видимая 3D-рука игрока со скином и рукавом (Steve / Slim Alex)
-        if (!player.isInvisible()) {
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(sideSign * 92.0F));
-            poseStack.mulPose(Axis.XP.rotationDegrees(45.0F));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(sideSign * -41.0F));
-            poseStack.translate(sideSign * 0.30F, -1.08F, 0.44F);
-            if (arm == HumanoidArm.RIGHT) {
-                playerRenderer.renderRightHand(poseStack, event.getMultiBufferSource(), event.getPackedLight(), player);
-            } else {
-                playerRenderer.renderLeftHand(poseStack, event.getMultiBufferSource(), event.getPackedLight(), player);
-            }
-            poseStack.popPose();
-        }
+        // 1. Видимая 3D-рука игрока со скином и рукавом (Steve / Slim Alex), жёстко привязанная к рукояти
+        float pronationDeg = mgr.sampleArmPronationDeg(hand, stack);
+        FpArmRenderer.renderHandheldArm(poseStack, event.getMultiBufferSource(), event.getPackedLight(), player, arm, pronationDeg);
 
-        // 2. Оружие жёстко привязано к кисти; переворот в обратный хват / en-garde идёт вокруг рукояти
+        // 2. Оружие вращается строго вокруг реального центра рукояти item/handheld (фикс отрыва
+        // рукояти от кулака при перевороте в обратный хват и в фехтовальную стойку en-garde).
         poseStack.pushPose();
         mgr.sampleItemGripPoseInto(hand, stack, ITEM_GRIP_POSE);
-        ITEM_GRIP_POSE.applyTo(poseStack, sideSign, 0.0F, -0.06F, 0.02F);
+        ITEM_GRIP_POSE.applyTo(
+                poseStack, sideSign,
+                FpArmRenderer.HANDHELD_HILT_X,
+                FpArmRenderer.HANDHELD_HILT_Y,
+                FpArmRenderer.HANDHELD_HILT_Z
+        );
 
         ItemDisplayContext ctx = (arm == HumanoidArm.RIGHT)
                 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
