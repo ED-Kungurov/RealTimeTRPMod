@@ -90,19 +90,7 @@ public abstract class EndCrystalMixin extends Entity {
         int targetAC = 14;
         boolean hit = rollResult.isCritSuccess() || (!rollResult.isCritFailure() && attackValue >= targetAC);
 
-        int leftValueLocal = attackValue;
-        int rightValueLocal = -1;
-        if (rollResult.getType() != com.dndmod.dndmod.weapon.RollType.NORMAL) {
-            int r1 = rollResult.getRoll1();
-            int r2 = rollResult.getRoll2();
-            int chosenRoll = rollResult.getFinalRoll();
-            int otherRoll = (chosenRoll == r1) ? r2 : r1;
-            int bonuses = attackMod + prof;
-            leftValueLocal = chosenRoll + bonuses;
-            rightValueLocal = otherRoll + bonuses;
-        }
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
-                new com.dndmod.dndmod.network.packet.SyncAttackRollPacket(leftValueLocal, rightValueLocal, hit));
+        com.dndmod.dndmod.weapon.WeaponManager.sendAttackRollVisual(player, rollResult, hit, null);
 
         String rollDisplay = rollResult.getFormattedRolls();
         if (rollResult.isCritSuccess()) rollDisplay += " (Критический успех!)";

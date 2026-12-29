@@ -605,20 +605,28 @@ public class ClientStatusEffectHandler {
         }
 
         if (ClientLockpickData.active) {
-            if (ClientLockpickData.animationTicks < 100) {
+            if (ClientLockpickData.animationTicks < 18) {
                 ClientLockpickData.animationTicks++;
+            } else {
+                // Автоматически завершаем взлом/приручение после плавной остановки 3D-куба (~0.9с) без отдельного окна
+                PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.FinishLockpickPacket());
+                ClientLockpickData.active = false;
+                ClientLockpickData.animationTicks = 9999;
             }
         } else {
             ClientLockpickData.animationTicks = 9999;
         }
 
         if (ClientFortuneData.active) {
-            if (ClientFortuneData.animationTicks < 140) {
+            if (ClientFortuneData.animationTicks < 26) {
                 ClientFortuneData.animationTicks++;
-            }
-            if (ClientFortuneData.animationTicks == 140 && ClientFortuneData.success) {
+            } else if (ClientFortuneData.success) {
                 PacketDistributor.sendToServer(new RequestNextFortuneRollPacket());
                 ClientFortuneData.animationTicks = 0;
+            } else {
+                PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.FinishFortunePacket());
+                ClientFortuneData.active = false;
+                ClientFortuneData.animationTicks = 9999;
             }
         } else {
             ClientFortuneData.animationTicks = 9999;

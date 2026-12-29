@@ -174,31 +174,40 @@ public class MinigameEventHandler {
             return;
 
         int modifier = data.getSkillModifier(Skill.SLEIGHT_OF_HAND);
-        int roll = player.getRandom().nextInt(20) + 1;
-        boolean success = (roll + modifier) >= dc;
+        int baseRoll = player.getRandom().nextInt(20) + 1;
+        int darkLuckBonus = 0;
+        boolean success = (baseRoll + modifier) >= dc;
 
         if (!success && data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK
                 && com.dndmod.dndmod.character.SubclassIdentifiers.FIEND_PATRON.equals(data.getCharacterSubclass()) && data.getLevel() >= 6) {
             if (!player.getPersistentData().getBoolean("DarkOnesOwnLuckUsed")) {
                 player.getPersistentData().putBoolean("DarkOnesOwnLuckUsed", true);
-                int bonusLuck = player.getRandom().nextInt(10) + 1;
-                int newRoll = roll + bonusLuck;
-                success = (newRoll + modifier) >= dc;
-                String luckLogMsg = "Удача Темнейшего: Проверка Взлома провалена (Итог: " + (roll + modifier)
-                        + " vs DC " + dc + "). Вы добавляете 1d10 к броску! Новый бросок: " + roll + " + " + bonusLuck
-                        + " = " + newRoll + " (Итог: " + (newRoll + modifier) + "). Результат: "
+                darkLuckBonus = player.getRandom().nextInt(10) + 1;
+                int newTotal = baseRoll + darkLuckBonus + modifier;
+                success = newTotal >= dc;
+                String luckLogMsg = "Удача Темнейшего: Проверка Взлома провалена (Итог: " + (baseRoll + modifier)
+                        + " vs DC " + dc + "). Вы добавляете 1d10 к броску! Новый бросок: " + baseRoll + " + " + darkLuckBonus
+                        + " = " + (baseRoll + darkLuckBonus) + " (Итог: " + newTotal + "). Результат: "
                         + (success ? "Успех" : "Провал") + ".";
                 com.dndmod.dndmod.combat.CombatLogManager.logAndSync(luckLogMsg, player);
-                roll = newRoll;
             }
         }
 
-        ServerLockpickState state = new ServerLockpickState(pos, entityId, roll, modifier, dc, success, false, isDoor);
-        ACTIVE_LOCKPICKS.put(player.getUUID(), state);
-        ModEvents.handleD20RollTutorial(player, roll, false);
+        int finalTotal = baseRoll + darkLuckBonus + modifier;
+        String lockLog = (isDoor ? "Проверка Взлома двери" : "Проверка Взлома сундука")
+                + " (Ловкость рук) vs DC " + dc + ". Бросок: " + baseRoll
+                + (darkLuckBonus > 0 ? " + " + darkLuckBonus + " (1d10)" : "")
+                + (modifier >= 0 ? " + " : " - ") + Math.abs(modifier)
+                + " = " + finalTotal + " (" + (success ? "Успех" : "Провал") + ")";
+        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(lockLog, player);
 
+        ServerLockpickState state = new ServerLockpickState(pos, entityId, baseRoll + darkLuckBonus, modifier, dc, success, false, isDoor);
+        ACTIVE_LOCKPICKS.put(player.getUUID(), state);
+        ModEvents.handleD20RollTutorial(player, baseRoll, false);
+
+        sendHudCheckDice(player, baseRoll, darkLuckBonus, success);
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.StartLockpickPacket(pos, entityId,
-                roll, modifier, dc, success, false, isDoor));
+                baseRoll + darkLuckBonus, modifier, dc, success, false, isDoor));
     }
 
     public static void startTamingProcess(ServerPlayer player, net.minecraft.world.entity.Entity target, int dc) {
@@ -207,31 +216,61 @@ public class MinigameEventHandler {
             return;
 
         int modifier = data.getSkillModifier(Skill.ANIMAL_HANDLING);
-        int roll = player.getRandom().nextInt(20) + 1;
-        boolean success = (roll + modifier) >= dc;
+        int baseRoll = player.getRandom().nextInt(20) + 1;
+        int darkLuckBonus = 0;
+        boolean success = (baseRoll + modifier) >= dc;
 
         if (!success && data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK
                 && com.dndmod.dndmod.character.SubclassIdentifiers.FIEND_PATRON.equals(data.getCharacterSubclass()) && data.getLevel() >= 6) {
             if (!player.getPersistentData().getBoolean("DarkOnesOwnLuckUsed")) {
                 player.getPersistentData().putBoolean("DarkOnesOwnLuckUsed", true);
-                int bonusLuck = player.getRandom().nextInt(10) + 1;
-                int newRoll = roll + bonusLuck;
-                success = (newRoll + modifier) >= dc;
-                String luckLogMsg = "Удача Темнейшего: Проверка Приручения провалена (Итог: " + (roll + modifier)
-                        + " vs DC " + dc + "). Вы добавляете 1d10 к броску! Новый бросок: " + roll + " + " + bonusLuck
-                        + " = " + newRoll + " (Итог: " + (newRoll + modifier) + "). Результат: "
+                darkLuckBonus = player.getRandom().nextInt(10) + 1;
+                int newTotal = baseRoll + darkLuckBonus + modifier;
+                success = newTotal >= dc;
+                String luckLogMsg = "Удача Темнейшего: Проверка Приручения провалена (Итог: " + (baseRoll + modifier)
+                        + " vs DC " + dc + "). Вы добавляете 1d10 к броску! Новый бросок: " + baseRoll + " + " + darkLuckBonus
+                        + " = " + (baseRoll + darkLuckBonus) + " (Итог: " + newTotal + "). Результат: "
                         + (success ? "Успех" : "Провал") + ".";
                 com.dndmod.dndmod.combat.CombatLogManager.logAndSync(luckLogMsg, player);
-                roll = newRoll;
             }
         }
 
-        ServerLockpickState state = new ServerLockpickState(null, target.getId(), roll, modifier, dc, success, true);
-        ACTIVE_LOCKPICKS.put(player.getUUID(), state);
-        ModEvents.handleD20RollTutorial(player, roll, false);
+        int finalTotal = baseRoll + darkLuckBonus + modifier;
+        String tameLog = "Проверка Приручения (Уход за животными) vs DC " + dc + ". Бросок: " + baseRoll
+                + (darkLuckBonus > 0 ? " + " + darkLuckBonus + " (1d10)" : "")
+                + (modifier >= 0 ? " + " : " - ") + Math.abs(modifier)
+                + " = " + finalTotal + " (" + (success ? "Успех" : "Провал") + ")";
+        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(tameLog, player);
 
+        ServerLockpickState state = new ServerLockpickState(null, target.getId(), baseRoll + darkLuckBonus, modifier, dc, success, true);
+        ACTIVE_LOCKPICKS.put(player.getUUID(), state);
+        ModEvents.handleD20RollTutorial(player, baseRoll, false);
+
+        sendHudCheckDice(player, baseRoll, darkLuckBonus, success);
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.StartLockpickPacket(null,
-                target.getId(), roll, modifier, dc, success, true, false));
+                target.getId(), baseRoll + darkLuckBonus, modifier, dc, success, true, false));
+    }
+
+    private static void sendHudCheckDice(ServerPlayer player, int baseD20, int darkLuckD10, boolean success) {
+        java.util.List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> dice = new java.util.ArrayList<>(2);
+        dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(
+                20, Math.max(1, Math.min(20, baseD20)), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_PRIMARY));
+        if (darkLuckD10 > 0) {
+            dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(
+                    10, Math.max(1, Math.min(10, darkLuckD10)), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS));
+        }
+        int outcome;
+        if (baseD20 == 20) {
+            outcome = com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS;
+        } else if (baseD20 == 1) {
+            outcome = com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_FAIL;
+        } else {
+            outcome = success
+                    ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                    : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL;
+        }
+        PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY, outcome, false, dice));
     }
 
     public static void handleLockpickFinish(ServerPlayer player) {
@@ -256,12 +295,8 @@ public class MinigameEventHandler {
                         bee.targetSelector.addGoal(1, new CompanionGoals.BeeOwnerHurtByTargetGoal(bee));
                     }
                     player.level().broadcastEntityEvent(target, (byte) 7); // Heart particles
-                    player.displayClientMessage(Component.translatable("message.dndmod.tame_success")
-                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                 } else {
                     player.level().broadcastEntityEvent(target, (byte) 6); // Smoke particles
-                    player.displayClientMessage(Component.translatable("message.dndmod.tame_fail")
-                            .withStyle(net.minecraft.ChatFormatting.RED), true);
                 }
             }
             return;
@@ -278,8 +313,6 @@ public class MinigameEventHandler {
                     doorBlock.setOpen(player, serverLevel, baseState, basePos, true);
                     serverLevel.playSound(null, basePos, net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN,
                             net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.1f);
-                    player.displayClientMessage(Component.translatable("message.dndmod.door_unlocked")
-                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                 }
             }
             return;
@@ -315,8 +348,6 @@ public class MinigameEventHandler {
                         }
                     }
 
-                    player.displayClientMessage(Component.translatable("message.dndmod.chest_unlocked")
-                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                     player.openMenu(rc);
                     WorldInteractionHandler.applyChestInteractionPenalty(player, net.minecraft.world.phys.Vec3.atCenterOf(state.chestPos), 2);
                 }
@@ -324,8 +355,6 @@ public class MinigameEventHandler {
                 net.minecraft.world.entity.Entity entity = player.level().getEntity(state.chestEntityId);
                 if (entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecartContainer mc) {
                     mc.getPersistentData().putBoolean("DndChestUnlocked", true);
-                    player.displayClientMessage(Component.translatable("message.dndmod.minecart_unlocked")
-                            .withStyle(net.minecraft.ChatFormatting.GREEN), true);
                     player.openMenu(mc);
                     WorldInteractionHandler.applyChestInteractionPenalty(player, mc.position(), 2);
                 }
@@ -354,6 +383,11 @@ public class MinigameEventHandler {
 
     public static void startFortuneProcess(ServerPlayer player, net.minecraft.world.item.ItemStack firstDrop,
             int fortuneLevel) {
+        // ФИКС БАГА: При быстром разрушении следующей руды предыдущая сессия Удачи перезаписывалась
+        // в ACTIVE_FORTUNE_ROLLS без выдачи накопленного дропа.
+        if (ACTIVE_FORTUNE_ROLLS.containsKey(player.getUUID())) {
+            handleFortuneFinish(player);
+        }
         CharacterData data = CharacterCapability.getCharacterData(player);
         if (data == null)
             return;
@@ -366,27 +400,28 @@ public class MinigameEventHandler {
         int fortuneBonus = (fortuneLevel == 2) ? 1 : (fortuneLevel == 3 ? 3 : 0);
 
         int dc = 14;
-        int roll = player.getRandom().nextInt(20) + 1;
-        int total = roll + modifier + fortuneBonus;
+        int baseRoll = player.getRandom().nextInt(20) + 1;
+        int darkLuckBonus = 0;
+        int total = baseRoll + modifier + fortuneBonus;
         boolean success = total >= dc;
 
         if (!success && data.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.WARLOCK
                 && com.dndmod.dndmod.character.SubclassIdentifiers.FIEND_PATRON.equals(data.getCharacterSubclass()) && data.getLevel() >= 6) {
             if (!player.getPersistentData().getBoolean("DarkOnesOwnLuckUsed")) {
                 player.getPersistentData().putBoolean("DarkOnesOwnLuckUsed", true);
-                int bonusLuck = player.getRandom().nextInt(10) + 1;
-                int newRoll = roll + bonusLuck;
+                darkLuckBonus = player.getRandom().nextInt(10) + 1;
+                int newRoll = baseRoll + darkLuckBonus;
                 total = newRoll + modifier + fortuneBonus;
                 success = total >= dc;
                 String luckLogMsg = "Удача Темнейшего: Проверка Раскопок провалена (Итог: "
-                        + (roll + modifier + fortuneBonus) + " vs DC " + dc
-                        + "). Вы добавляете 1d10 к броску! Новый бросок: " + roll + " + " + bonusLuck + " = " + newRoll
+                        + (baseRoll + modifier + fortuneBonus) + " vs DC " + dc
+                        + "). Вы добавляете 1d10 к броску! Новый бросок: " + baseRoll + " + " + darkLuckBonus + " = " + newRoll
                         + " (Итог: " + total + "). Результат: " + (success ? "Успех" : "Провал") + ".";
                 com.dndmod.dndmod.combat.CombatLogManager.logAndSync(luckLogMsg, player);
-                roll = newRoll;
             }
         }
 
+        int roll = baseRoll + darkLuckBonus;
         int baseDropCount = firstDrop.getCount();
         int successCount = success ? 1 : 0;
 
@@ -403,14 +438,16 @@ public class MinigameEventHandler {
                 skillName);
 
         ACTIVE_FORTUNE_ROLLS.put(player.getUUID(), state);
-        ModEvents.handleD20RollTutorial(player, roll, false);
+        ModEvents.handleD20RollTutorial(player, baseRoll, false);
 
-        String logMsg = "Проверка Раскопок (" + skillName + ") vs DC " + dc + ". Бросок: " + roll
+        String logMsg = "Проверка Раскопок (" + skillName + ") vs DC " + dc + ". Бросок: " + baseRoll
+                + (darkLuckBonus > 0 ? " + " + darkLuckBonus + " (1d10)" : "")
                 + (modifier >= 0 ? " + " : " - ") + Math.abs(modifier)
                 + (fortuneBonus > 0 ? " + " + fortuneBonus + " (удача)" : "") + " = " + total + " ("
                 + (success ? "Успех" : "Провал") + ")";
         com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, player);
 
+        sendHudCheckDice(player, baseRoll, darkLuckBonus, success);
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.StartFortunePacket(
                 firstDrop,
                 baseDropCount,
@@ -428,8 +465,9 @@ public class MinigameEventHandler {
             return;
 
         state.currentDC += 4;
-        int roll = player.getRandom().nextInt(20) + 1;
-        int total = roll + state.modifier + state.fortuneBonus;
+        int baseRoll = player.getRandom().nextInt(20) + 1;
+        int darkLuckBonus = 0;
+        int total = baseRoll + state.modifier + state.fortuneBonus;
         boolean success = total >= state.currentDC;
 
         if (!success) {
@@ -438,34 +476,36 @@ public class MinigameEventHandler {
                     && com.dndmod.dndmod.character.SubclassIdentifiers.FIEND_PATRON.equals(data.getCharacterSubclass()) && data.getLevel() >= 6) {
                 if (!player.getPersistentData().getBoolean("DarkOnesOwnLuckUsed")) {
                     player.getPersistentData().putBoolean("DarkOnesOwnLuckUsed", true);
-                    int bonusLuck = player.getRandom().nextInt(10) + 1;
-                    int newRoll = roll + bonusLuck;
+                    darkLuckBonus = player.getRandom().nextInt(10) + 1;
+                    int newRoll = baseRoll + darkLuckBonus;
                     total = newRoll + state.modifier + state.fortuneBonus;
                     success = total >= state.currentDC;
                     String luckLogMsg = "Удача Темнейшего: Проверка Раскопок провалена (Итог: "
-                            + (roll + state.modifier + state.fortuneBonus) + " vs DC " + state.currentDC
-                            + "). Вы добавляете 1d10 к броску! Новый бросок: " + roll + " + " + bonusLuck + " = "
+                            + (baseRoll + state.modifier + state.fortuneBonus) + " vs DC " + state.currentDC
+                            + "). Вы добавляете 1d10 к броску! Новый бросок: " + baseRoll + " + " + darkLuckBonus + " = "
                             + newRoll + " (Итог: " + total + "). Результат: " + (success ? "Успех" : "Провал") + ".";
                     com.dndmod.dndmod.combat.CombatLogManager.logAndSync(luckLogMsg, player);
-                    roll = newRoll;
                 }
             }
         }
 
+        int roll = baseRoll + darkLuckBonus;
         if (success) {
             state.successCount += 1;
         }
 
         state.lastRoll = roll;
         state.lastSuccess = success;
-        ModEvents.handleD20RollTutorial(player, roll, false);
+        ModEvents.handleD20RollTutorial(player, baseRoll, false);
 
-        String logMsg = "Проверка Раскопок (" + state.skillName + ") vs DC " + state.currentDC + ". Бросок: " + roll
+        String logMsg = "Проверка Раскопок (" + state.skillName + ") vs DC " + state.currentDC + ". Бросок: " + baseRoll
+                + (darkLuckBonus > 0 ? " + " + darkLuckBonus + " (1d10)" : "")
                 + (state.modifier >= 0 ? " + " : " - ") + Math.abs(state.modifier)
                 + (state.fortuneBonus > 0 ? " + " + state.fortuneBonus + " (удача)" : "") + " = " + total + " ("
                 + (success ? "Успех" : "Провал") + ")";
         com.dndmod.dndmod.combat.CombatLogManager.logAndSync(logMsg, player);
 
+        sendHudCheckDice(player, baseRoll, darkLuckBonus, success);
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncNextFortuneRollPacket(
                 roll,
                 state.currentDC,

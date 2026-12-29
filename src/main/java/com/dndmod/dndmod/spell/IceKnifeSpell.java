@@ -286,21 +286,8 @@ public class IceKnifeSpell extends Spell {
 
             isCritical = rollResult.isCritSuccess();
 
-            // Sync attack roll to client for HUD rendering
-            int leftValue = attackValue;
-            int rightValue = -1;
-            if (rollResult.getType() != com.dndmod.dndmod.weapon.RollType.NORMAL) {
-                int r1 = rollResult.wasLuckyRerolled() ? rollResult.getLuckyRoll1() : rollResult.getRoll1();
-                int r2 = rollResult.wasLuckyRerolled() ? rollResult.getLuckyRoll2() : rollResult.getRoll2();
-                int chosenRoll = rollResult.getFinalRoll() - rollResult.getAuraBonus();
-                int otherRoll = (chosenRoll == r1) ? r2 : r1;
-                
-                int bonuses = rollResult.getAuraBonus() + prof + mod;
-                leftValue = chosenRoll + bonuses;
-                rightValue = otherRoll + bonuses;
-            }
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(caster, 
-                    new com.dndmod.dndmod.network.packet.SyncAttackRollPacket(leftValue, rightValue, isHit));
+            // Sync 3D attack roll to client for HUD rendering (включая доп. кубы Благословения/Вдохновения)
+            com.dndmod.dndmod.weapon.WeaponManager.sendAttackRollVisual(caster, rollResult, isHit, null);
 
             StringBuilder sb = new StringBuilder();
             sb.append("Spell Attack [Ice Knife]: ");

@@ -64,6 +64,37 @@ public class LevelUpScreen extends Screen {
     private boolean isChoosingSpell1 = false;
     private boolean isChoosingSpell2 = false;
 
+    private boolean awaitingHpRoll = false;
+    private boolean showingHpRollAnim = false;
+    private int levelBeforeRoll = -1;
+    private int hpRollDieSides = 8;
+    private int hpRollValue = 1;
+    private int hpRollConMod = 0;
+    private long hpRollStartMs = 0L;
+
+    public boolean isAwaitingHpRoll() {
+        return awaitingHpRoll;
+    }
+
+    public int getLevelBeforeRoll() {
+        return levelBeforeRoll;
+    }
+
+    public void clearAwaitingHpRoll() {
+        this.awaitingHpRoll = false;
+        this.levelBeforeRoll = -1;
+    }
+
+    public void startHpRollAnimation(int dieSides, int rolledValue, int conMod) {
+        this.awaitingHpRoll = false;
+        this.levelBeforeRoll = -1;
+        this.showingHpRollAnim = true;
+        this.hpRollDieSides = Math.max(4, dieSides);
+        this.hpRollValue = Math.max(1, Math.min(this.hpRollDieSides, rolledValue));
+        this.hpRollConMod = conMod;
+        this.hpRollStartMs = net.minecraft.Util.getMillis();
+    }
+
     public LevelUpScreen(Screen parentSheet) {
         super(Component.translatable("gui.dndmod.levelup.title"));
         this.parentSheet = parentSheet;
@@ -360,6 +391,10 @@ public class LevelUpScreen extends Screen {
                         chosenSpells.add(selectedSpell2);
                     }
                 }
+                boolean expectsDiceHpRoll =
+                        ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE
+                                && !lastHasPendingASI
+                                && (ClientCharacterData.level + 1) >= 2;
                 PacketDistributor.sendToServer(new LevelUpPacket(
                         newBase, selectedSubclass, selectedFightingStyle, chosenFeatId, expertiseIds, chosenSkillIds,
                         selectedSubclassOption, chosenSpells, java.util.Collections.emptyList(), "none", "none",
@@ -378,7 +413,15 @@ public class LevelUpScreen extends Screen {
                 isChoosingSpell1 = false;
                 isChoosingSpell2 = false;
                 originalBaseScores = null;
-                this.onClose();
+                if (expectsDiceHpRoll) {
+                    // Ждём SyncCharacterPacket с результатом броска кости хитов, чтобы показать 3D-анимацию куба
+                    levelBeforeRoll = ClientCharacterData.level;
+                    awaitingHpRoll = true;
+                    if (levelUpBtn != null) levelUpBtn.active = false;
+                    if (backBtn != null) backBtn.active = false;
+                } else {
+                    this.onClose();
+                }
             }).pos(cx - 70, y + panelH - 46).size(140, 20).build();
             this.addRenderableWidget(levelUpBtn);
 
@@ -943,6 +986,16 @@ public class LevelUpScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (showingHpRollAnim) {
+            if ((net.minecraft.Util.getMillis() - hpRollStartMs) >= 500L) {
+                showingHpRollAnim = false;
+                this.onClose();
+            }
+            return true;
+        }
+        if (awaitingHpRoll) {
+            return true;
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -1211,6 +1264,35 @@ public class LevelUpScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (showingHpRollAnim) {
+            long elapsed = net.minecraft.Util.getMillis() - hpRollStartMs;
+            if (elapsed >= 1850L) {
+                showingHpRollAnim = false;
+                this.onClose();
+                return;
+            }
+            g.fillGradient(0, 0, this.width, this.height, 0xCC090D16, 0xDD090D16);
+            int cxHp = this.width / 2;
+            int cyHp = this.height / 2;
+            com.dndmod.dndmod.client.dice.DieType dieType =
+                    com.dndmod.dndmod.client.dice.DieType.fromSides(hpRollDieSides);
+            float radius = 30.0f;
+            int rim = elapsed >= 520L ? 0x4EAE5B : 0;
+            com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                    com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
+                            dieType, hpRollValue, elapsed, radius, 700 + hpRollDieSides * 19 + hpRollValue);
+            com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                    g, dieType, hpRollValue,
+                    cxHp + pose.offsetX(), cyHp + pose.offsetY() - 6.0f,
+                    radius, pose.rotation(), 1.0f, 1.0f, rim,
+                    com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+            );
+            if (elapsed >= 720L) {
+                int gained = Math.max(1, hpRollValue + hpRollConMod);
+                g.drawCenteredString(font, "+" + gained + " HP", cxHp, cyHp + 36, 0x7CE38B);
+            }
+            return;
+        }
         this.hoveredTooltip = null;
         int expected = ClassFeatureRegistry.getExpectedASICount(ClientCharacterData.characterClass, ClientCharacterData.level);
         boolean hasPending = ClientCharacterData.appliedASICount < expected;

@@ -104,18 +104,9 @@ public final class SpellCombatHelper {
 
         boolean isCritical = rollResult.isCritSuccess();
 
-        int leftValue = attackValue;
-        int rightValue = -1;
-        if (rollResult.getType() != RollType.NORMAL) {
-            int r1 = rollResult.wasLuckyRerolled() ? rollResult.getLuckyRoll1() : rollResult.getRoll1();
-            int r2 = rollResult.wasLuckyRerolled() ? rollResult.getLuckyRoll2() : rollResult.getRoll2();
-            int chosenRoll = rollResult.getFinalRoll() - rollResult.getAuraBonus();
-            int otherRoll = (chosenRoll == r1) ? r2 : r1;
-            int bonuses = rollResult.getAuraBonus() + prof + mod;
-            leftValue = chosenRoll + bonuses;
-            rightValue = otherRoll + bonuses;
-        }
-        PacketDistributor.sendToPlayer(caster, new SyncAttackRollPacket(leftValue, rightValue, isHit));
+        // ФИКС БАГА: Ранее при преимуществе/помехе otherRoll искажался, если были активны Благословение/Вдохновение.
+        // Теперь отправка 3D-кубов идёт через единый WeaponManager.sendAttackRollVisual.
+        WeaponManager.sendAttackRollVisual(caster, rollResult, isHit, null);
 
         String sb = "Spell Attack [" + attackLabel + "]: "
                 + rollResult.getFormattedRolls()

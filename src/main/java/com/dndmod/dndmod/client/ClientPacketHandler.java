@@ -125,10 +125,35 @@ public class ClientPacketHandler {
 
     public static void handleSyncAttackRoll(SyncAttackRollPacket packet) {
         com.dndmod.dndmod.client.ClientAttackRollData.setAttackRoll(packet.leftValue(), packet.rightValue(), packet.hit());
+        java.util.List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> dice = new java.util.ArrayList<>(2);
+        dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(20, Math.max(1, Math.min(20, packet.leftValue())), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_PRIMARY));
+        if (packet.rightValue() != -1) {
+            dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(20, Math.max(1, Math.min(20, packet.rightValue())), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED));
+        }
+        int outcome = packet.hit()
+                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL;
+        com.dndmod.dndmod.client.dice.HudDiceTrayManager.pushRoll(
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY, outcome, false, dice);
     }
 
     public static void handleSyncSavingThrow(SyncSavingThrowPacket packet) {
         com.dndmod.dndmod.client.ClientSavingThrowData.setSavingThrow(packet.leftValue(), packet.rightValue(), packet.success());
+        java.util.List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> dice = new java.util.ArrayList<>(2);
+        dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(20, Math.max(1, Math.min(20, packet.leftValue())), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_PRIMARY));
+        if (packet.rightValue() != -1) {
+            dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(20, Math.max(1, Math.min(20, packet.rightValue())), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED));
+        }
+        int outcome = packet.success()
+                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL;
+        com.dndmod.dndmod.client.dice.HudDiceTrayManager.pushRoll(
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_SAVING_THROW, outcome, false, dice);
+    }
+
+    public static void handleSyncDiceRoll(SyncDiceRollPacket packet) {
+        com.dndmod.dndmod.client.dice.HudDiceTrayManager.pushRoll(
+                packet.slot(), packet.outcome(), packet.showOverScreens(), packet.dice());
     }
 
     public static void handleSyncLockpickStart(StartLockpickPacket packet) {
@@ -142,8 +167,7 @@ public class ClientPacketHandler {
         ClientLockpickData.animationTicks = 0;
         ClientLockpickData.isTaming = packet.isTaming();
         ClientLockpickData.isDoor = packet.isDoor();
-
-        Minecraft.getInstance().setScreen(new com.dndmod.dndmod.client.gui.LockpickScreen());
+        // Отдельное окно LockpickScreen больше не открывается: 3D-куб рисуется в общем слоте HUD.
     }
 
     public static void handleSyncFortuneStart(StartFortunePacket packet) {
@@ -158,8 +182,7 @@ public class ClientPacketHandler {
         ClientFortuneData.skillName = packet.skillName();
         ClientFortuneData.successCount = packet.success() ? 1 : 0;
         ClientFortuneData.fortuneLevel = packet.fortuneLevel();
-
-        Minecraft.getInstance().setScreen(new com.dndmod.dndmod.client.gui.FortuneScreen());
+        // Отдельное окно FortuneScreen больше не открывается: 3D-куб рисуется в общем слоте HUD.
     }
 
     public static void handleSyncFortuneNextRoll(SyncNextFortuneRollPacket packet) {
@@ -355,7 +378,21 @@ public class ClientPacketHandler {
             int expected = ClassFeatureRegistry.getExpectedASICount(ClientCharacterData.characterClass, ClientCharacterData.level);
             boolean hasPendingASI = ClientCharacterData.appliedASICount < expected;
             if (mc.screen instanceof com.dndmod.dndmod.client.gui.LevelUpScreen lus) {
-                if (ClientCharacterData.level >= LevelSystem.MAX_LEVEL && !hasPendingASI) {
+                if (lus.isAwaitingHpRoll()) {
+                    if (packet.level() > lus.getLevelBeforeRoll()) {
+                        int[] arr = packet.rolledHpRolls();
+                        int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
+                        int rolled = (arr != null && arr.length > 0) ? arr[arr.length - 1] : 1;
+                        int conMod = AbilityType.modifier(ClientCharacterData.abilityScores.getBase(AbilityType.CONSTITUTION)
+                                + ClientCharacterData.characterSubrace.getTotalBonus(
+                                        AbilityType.CONSTITUTION, ClientCharacterData.abilityScores.getChosenBonusType()));
+                        lus.startHpRollAnimation(hitDie, rolled, conMod);
+                    } else {
+                        // Сервер отклонил повышение уровня (например, рядом монстры) — не показываем старый куб.
+                        lus.clearAwaitingHpRoll();
+                        lus.onClose();
+                    }
+                } else if (ClientCharacterData.level >= LevelSystem.MAX_LEVEL && !hasPendingASI) {
                     lus.onClose();
                 } else {
                     mc.setScreen(new com.dndmod.dndmod.client.gui.LevelUpScreen(lus.getParentSheet()));

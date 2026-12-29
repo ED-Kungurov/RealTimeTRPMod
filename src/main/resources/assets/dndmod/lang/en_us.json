@@ -2627,5 +2627,6 @@
   "gui.dndmod.trade.cross_too_cheap": "Value below 1 EN — merchant won't buy",
   "gui.dndmod.trade.cross_out_of_money": "Merchant lacks coins (budget: %s). Wait for restock.",
   "gui.dndmod.trade.factor_rep_good": "Villager reputation: %s%%",
-  "gui.dndmod.trade.factor_rep_bad": "Villager reputation: %s%%"
+  "gui.dndmod.trade.factor_rep_bad": "Villager reputation: %s%%",
+  "gui.dndmod.death_saves.title": "Death Saving Throws"
 }

@@ -29,11 +29,24 @@ public class CombatLogScreen extends Screen {
         final net.minecraft.util.FormattedCharSequence text;
         final int color;
         final boolean isEntryStart;
+        final List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> diceRow;
+        final int seedBase;
 
         RenderLine(net.minecraft.util.FormattedCharSequence text, int color, boolean isEntryStart) {
+            this(text, color, isEntryStart, null, 0);
+        }
+
+        RenderLine(List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> diceRow, int seedBase) {
+            this(null, 0, false, diceRow, seedBase);
+        }
+
+        private RenderLine(net.minecraft.util.FormattedCharSequence text, int color, boolean isEntryStart,
+                           List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> diceRow, int seedBase) {
             this.text = text;
             this.color = color;
             this.isEntryStart = isEntryStart;
+            this.diceRow = diceRow;
+            this.seedBase = seedBase;
         }
     }
 
@@ -125,6 +138,13 @@ public class CombatLogScreen extends Screen {
                     firstLine = false;
                 }
             }
+
+            List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> extracted =
+                    com.dndmod.dndmod.client.dice.CombatLogDiceExtractor.extract(entry);
+            if (!extracted.isEmpty()) {
+                renderLines.add(new RenderLine(extracted, i * 19 + 7));
+                totalHeight += 24;
+            }
         }
     }
 
@@ -182,8 +202,39 @@ public class CombatLogScreen extends Screen {
             g.enableScissor(x + 8, innerTop, x + PANEL_W - 12, innerBottom);
 
             int currentY = innerTop - (int) scrollAmount;
+            long nowMs = net.minecraft.Util.getMillis();
             for (int i = 0; i < renderLines.size(); i++) {
                 RenderLine rl = renderLines.get(i);
+
+                if (rl.diceRow != null) {
+                    if (currentY + 24 >= innerTop && currentY <= innerBottom) {
+                        float dx = x + 24.0f;
+                        float dy = currentY + 11.5f;
+                        for (int di = 0; di < rl.diceRow.size(); di++) {
+                            com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry d = rl.diceRow.get(di);
+                            com.dndmod.dndmod.client.dice.DieType dtype =
+                                    com.dndmod.dndmod.client.dice.DieType.fromSides(d.sides());
+                            float radius = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS ? 8.2f : 9.8f;
+                            float dim = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED ? 0.56f : 1.0f;
+                            float dieAlpha = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED ? 0.72f : 1.0f;
+                            int rim = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS ? 0x72D6FF
+                                    : (d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED ? 0x294A70 : 0);
+                            // В комбат-логе только спокойная idle-анимация покачивания вверх-вниз, без броска
+                            com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                                    com.dndmod.dndmod.client.dice.DiceRollAnimation.computeIdlePose(
+                                            dtype, d.value(), nowMs, radius, rl.seedBase + di * 13);
+                            com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                                    g, dtype, d.value(),
+                                    dx + pose.offsetX(), dy + pose.offsetY(),
+                                    radius, pose.rotation(), dieAlpha, dim, rim,
+                                    com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                            );
+                            dx += (radius * 2.0f) + 6.0f;
+                        }
+                    }
+                    currentY += 24;
+                    continue;
+                }
                 
                 if (rl.isEntryStart && i > 0) {
                     if (currentY + 2 >= innerTop && currentY + 3 <= innerBottom) {

@@ -919,29 +919,18 @@ public final class ArtisanCraftManager {
             String itemLabel,
             String outcomeRu) {
         D20RollResult rr = roll.baseResult().rollResult();
-        int die1 = rr.wasLuckyRerolled() ? rr.getLuckyRoll1() : rr.getRoll1();
-        int rawDie2 = rr.wasLuckyRerolled() ? rr.getLuckyRoll2() : rr.getRoll2();
-        int die2 = (rr.getType() == RollType.NORMAL || rawDie2 <= 0) ? -1 : rawDie2;
-        int chosenDie = roll.natRoll();
-        int netModifier = roll.finalTotal() - chosenDie;
-
-        PacketDistributor.sendToPlayer(player, new SyncIdentifyRollResultPacket(
-                skill.getId(),
-                die1,
-                die2,
-                chosenDie,
-                netModifier,
-                0,
-                roll.finalTotal(),
-                dc,
-                roll.success(),
-                -1,
-                0,
-                0,
-                hasTool ? tool.getId() : "",
-                outcomeKey,
-                roll.isCritSuccess()
-        ));
+        int visualOutcome = roll.isCritSuccess()
+                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS
+                : (roll.isCritFail()
+                        ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_FAIL
+                        : (roll.success()
+                                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                                : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL));
+        PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY,
+                visualOutcome,
+                true,
+                rr.toVisualDice()));
 
         if (roll.isCritSuccess()) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),

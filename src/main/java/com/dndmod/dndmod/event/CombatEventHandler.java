@@ -2336,13 +2336,21 @@ public class CombatEventHandler {
                 }
             }
 
+            java.util.List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> extraAttackDice = null;
             if (hit && player.getPersistentData().contains("CombatInspirationDice")) {
                 long expiry = player.getPersistentData().getLong("CombatInspirationExpiry");
                 if (player.level().getGameTime() <= expiry) {
                     int combatInspDice = player.getPersistentData().getInt("CombatInspirationDice");
-                    int rolledInsp = com.dndmod.dndmod.weapon.WeaponManager.roll(combatInspDice);
+                    int inspDie1 = com.dndmod.dndmod.weapon.WeaponManager.roll(combatInspDice);
+                    int rolledInsp = inspDie1;
+                    extraAttackDice = new java.util.ArrayList<>(2);
+                    extraAttackDice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(
+                            combatInspDice, inspDie1, com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS));
                     if (rollResult.isCritSuccess()) {
-                        rolledInsp += com.dndmod.dndmod.weapon.WeaponManager.roll(combatInspDice);
+                        int inspDie2 = com.dndmod.dndmod.weapon.WeaponManager.roll(combatInspDice);
+                        rolledInsp += inspDie2;
+                        extraAttackDice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(
+                                combatInspDice, inspDie2, com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS));
                     }
                     event.setAmount(event.getAmount() + rolledInsp);
 
@@ -2387,8 +2395,9 @@ public class CombatEventHandler {
                 }
             }
 
-            PacketDistributor.sendToPlayer(player,
-                    new com.dndmod.dndmod.network.packet.SyncAttackRollPacket(leftValue, rightValue, hit));
+            // ФИКС БАГА: Ранее отправлялся старый SyncAttackRollPacket с итоговой суммой и без доп. кубов
+            // (Благословения, Вдохновения барда и Боевого вдохновения).
+            com.dndmod.dndmod.weapon.WeaponManager.sendAttackRollVisual(player, rollResult, hit, extraAttackDice);
 
             if (player.getPersistentData().getBoolean("EntropicWardAdvantageActive")
                     && target.getUUID().equals(player.getPersistentData().getUUID("EntropicWardTargetUuid"))) {

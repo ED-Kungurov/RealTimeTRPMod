@@ -92,7 +92,7 @@ public class ClientHudRenderer {
             }
         }
 
-        if (ClientDeathSaveData.active || ClientLockpickData.active || ClientFortuneData.active) {
+        if (ClientDeathSaveData.active) {
             var name = event.getName();
             if (name.equals(VanillaGuiLayers.PLAYER_HEALTH)
                     || name.equals(VanillaGuiLayers.FOOD_LEVEL)
@@ -148,18 +148,9 @@ public class ClientHudRenderer {
             renderDeathSavesOverlay(event.getGuiGraphics());
             return;
         }
-        if (ClientLockpickData.active) {
-            renderLockpickOverlay(event.getGuiGraphics());
-            return;
-        }
-        if (ClientFortuneData.active) {
-            renderFortuneOverlay(event.getGuiGraphics());
-            return;
-        }
 
         renderDamageRelationsOverlay(event.getGuiGraphics());
-        renderAttackRollOverlay(event.getGuiGraphics());
-        renderSavingThrowOverlay(event.getGuiGraphics());
+        com.dndmod.dndmod.client.dice.HudDiceTrayManager.renderHud(event.getGuiGraphics());
         renderActiveMetamagicHotbarBorder(event.getGuiGraphics());
         XpNotificationManager.render(event.getGuiGraphics());
 
@@ -858,32 +849,51 @@ public class ClientHudRenderer {
 
         int centerX = width / 2;
         int centerY = height / 2;
-        String titleText = "Спасброски от смерти";
-        g.drawString(mc.font, titleText, centerX - mc.font.width(titleText) / 2, centerY - 50, 0xFFFFCC00, true);
+        // ФИКС БАГА: Заголовок спасбросков от смерти был захардкожен на русском языке.
+        Component titleComp = Component.translatable("gui.dndmod.death_saves.title");
+        g.drawString(mc.font, titleComp, centerX - mc.font.width(titleComp) / 2, centerY - 56, 0xFFFFCC00, true);
 
         int numRolls = ClientDeathSaveData.rolls == null ? 0 : ClientDeathSaveData.rolls.length;
         for (int i = 0; i < 5; i++) {
-            int slotX = (i < 3) ? centerX + (i - 1) * 50 : centerX + (i == 3 ? -25 : 25);
-            int slotY = (i < 3) ? centerY + 10 : centerY + 50;
-            int left = slotX - 17;
-            int top = slotY - 17;
-
-            int borderColor = 0x40FFFFFF;
-            if (i < numRolls) {
-                int ticks = ClientDeathSaveData.animationTicks[i];
-                if (ticks >= 47) {
-                    borderColor = computeAnimatedDieColor(ticks, ClientDeathSaveData.rolls[i] >= 11);
-                }
-            }
+            int slotX = (i < 3) ? centerX + (i - 1) * 58 : centerX + (i == 3 ? -29 : 29);
+            int slotY = (i < 3) ? centerY + 6 : centerY + 56;
+            int left = slotX - 18;
+            int top = slotY - 18;
 
             if (i >= numRolls) {
-                drawMinigameDieBox(g, left, top, borderColor, "•", 0xFF777777, mc, slotX, slotY);
+                g.fill(left, top, left + 36, top + 36, 0x60101520);
+                g.renderOutline(left, top, 36, 36, 0x40FFFFFF);
+                g.drawString(mc.font, "•", slotX - mc.font.width("•") / 2, slotY - 4, 0xFF777777, true);
             } else {
                 int val = ClientDeathSaveData.rolls[i];
                 int ticks = ClientDeathSaveData.animationTicks[i];
-                String displayText = ticks < 40 ? String.valueOf(getSpinningDieRoll(ticks, i * 31)) : String.valueOf(val);
-                int color = ticks < 40 ? 0xFFFFFFFF : computeAnimatedDieColor(ticks, val >= 11);
-                drawMinigameDieBox(g, left, top, borderColor, displayText, color, mc, slotX, slotY);
+                long elapsedMs = Math.min(2000L, Math.max(0L, ticks * 50L));
+                int outcome = val == 20
+                        ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS
+                        : (val == 1
+                                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_FAIL
+                                : (val >= 11
+                                        ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                                        : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL));
+                int rim = com.dndmod.dndmod.client.dice.HudDiceTrayManager.resolveRimColor(
+                        outcome, com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_PRIMARY, elapsedMs);
+                float radius = 19.5f;
+                com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                        com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
+                                com.dndmod.dndmod.client.dice.DieType.D20, val, elapsedMs, radius, 500 + i * 31);
+                com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                        g,
+                        com.dndmod.dndmod.client.dice.DieType.D20,
+                        val,
+                        slotX + pose.offsetX(),
+                        slotY + pose.offsetY(),
+                        radius,
+                        pose.rotation(),
+                        1.0f,
+                        1.0f,
+                        rim,
+                        com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                );
             }
         }
     }

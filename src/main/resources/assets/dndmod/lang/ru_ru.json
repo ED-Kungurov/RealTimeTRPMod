@@ -2627,5 +2627,6 @@
   "gui.dndmod.trade.cross_too_cheap": "Цена ниже 1 EN — житель не купит",
   "gui.dndmod.trade.cross_out_of_money": "У жителя не хватает монет (касса: %s). Подождите пополнения.",
   "gui.dndmod.trade.factor_rep_good": "Отношение жителя: %s%%",
-  "gui.dndmod.trade.factor_rep_bad": "Отношение жителя: %s%%"
+  "gui.dndmod.trade.factor_rep_bad": "Отношение жителя: %s%%",
+  "gui.dndmod.death_saves.title": "Спасброски от смерти"
 }

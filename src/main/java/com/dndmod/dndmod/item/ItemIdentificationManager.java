@@ -650,26 +650,25 @@ public final class ItemIdentificationManager {
             int knownCount,
             int totalCount) {
         D20RollResult rr = res.rollResult();
-        int die1 = rr.wasLuckyRerolled() ? rr.getLuckyRoll1() : rr.getRoll1();
-        int rawDie2 = rr.wasLuckyRerolled() ? rr.getLuckyRoll2() : rr.getRoll2();
-        // Если активен Портент, roll2 сбрасывается в 0 — не показываем пустой второй кубик.
-        int die2 = (rr.getType() == RollType.NORMAL || rawDie2 <= 0) ? -1 : rawDie2;
-        int chosenDie = rr.getRawD20Roll();
-        int netModifier = res.total() - chosenDie - res.extraBonus();
-        PacketDistributor.sendToPlayer(player, new SyncIdentifyRollResultPacket(
-                skill.getId(),
-                die1,
-                die2,
-                chosenDie,
-                netModifier,
-                res.extraBonus(),
-                res.total(),
-                dc,
-                success,
-                newlyRevealed,
-                knownCount,
-                totalCount
-        ));
+        java.util.List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> dice =
+                new java.util.ArrayList<>(rr.toVisualDice());
+        if (res.extraBonus() > 0) {
+            dice.add(new com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry(
+                    6, Math.max(1, Math.min(6, res.extraBonus())), com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS));
+        }
+        boolean isOk = (newlyRevealed >= 0) ? (newlyRevealed > 0) : success;
+        int visualOutcome = rr.isCritSuccess()
+                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS
+                : (rr.isCritFailure()
+                        ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_FAIL
+                        : (isOk
+                                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                                : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL));
+        PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY,
+                visualOutcome,
+                true,
+                dice));
     }
 
     private static String formatSigned(int value) {

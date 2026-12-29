@@ -181,12 +181,6 @@ public class ClientInputHandler {
             if (ClientDeathSaveData.active && handleDeathSaveClick()) {
                 event.setCanceled(true);
             }
-            if (ClientLockpickData.active && handleLockpickClick()) {
-                event.setCanceled(true);
-            }
-            if (ClientFortuneData.active && handleFortuneClick()) {
-                event.setCanceled(true);
-            }
         }
 
         if (event.getButton() == 2 && event.getAction() == 1 && mc.player != null && mc.screen == null) {
@@ -204,12 +198,6 @@ public class ClientInputHandler {
     public static void onScreenMouseButtonPre(ScreenEvent.MouseButtonPressed.Pre event) {
         if (event.getButton() != 0) return;
         if (ClientDeathSaveData.active && handleDeathSaveClick()) {
-            event.setCanceled(true);
-        }
-        if (ClientLockpickData.active && handleLockpickClick()) {
-            event.setCanceled(true);
-        }
-        if (ClientFortuneData.active && handleFortuneClick()) {
             event.setCanceled(true);
         }
     }

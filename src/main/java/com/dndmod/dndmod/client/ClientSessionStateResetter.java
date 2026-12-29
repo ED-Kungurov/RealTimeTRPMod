@@ -49,6 +49,7 @@ public final class ClientSessionStateResetter {
         ClientLockpickData.reset();
         ClientAttackRollData.reset();
         ClientSavingThrowData.reset();
+        com.dndmod.dndmod.client.dice.HudDiceTrayManager.reset();
         RangerMapScreen.resetCamera();
         ClientEditorState.reset();
         CustomIconRegistry.reset();
