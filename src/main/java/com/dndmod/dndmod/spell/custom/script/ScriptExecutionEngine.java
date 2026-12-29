@@ -197,6 +197,39 @@ public final class ScriptExecutionEngine {
         if (script.vfx != null && !script.vfx.isEmpty()) {
             runTrackTopLevel(mechCtx.forkForSignal(), script.vfx);
         }
+
+        // Если AoE-эффект включён, но не был запущен блоком CHECK_SAVING_THROW (например, мгновенный урон или бафф по зоне),
+        // запускаем визуальную волну автоматически по форме AoEGeometryHelper заклинания.
+        SpellDefinition.AoEVisualEffectSpec aoeEff = def.aoeEffect;
+        if (aoeEff != null && aoeEff.enabled && !mechCtx.strVars.containsKey("_aoeWaveStarted")) {
+            String shapeStr = def.targeting != null && def.targeting.aoeShape != null
+                    ? def.targeting.aoeShape.trim().toUpperCase(Locale.ROOT)
+                    : "NONE";
+            Spell.AoEShape shape;
+            try {
+                shape = Spell.AoEShape.valueOf(shapeStr);
+            } catch (IllegalArgumentException ex) {
+                shape = Spell.AoEShape.NONE;
+            }
+            if (shape != Spell.AoEShape.NONE) {
+                double upcastSteps = Math.max(0, castLevel - spell.getLevel());
+                double bonusAoeFeet = def.scaling != null ? upcastSteps * Math.max(0.0, def.scaling.upcastBonusAoeFeet) : 0.0;
+                double sizeBlocks = Math.max(0.5, Spell.feetToBlocks(def.targeting.aoeSizeFeet + bonusAoeFeet));
+                double widthBlocks = Math.max(0.5, Spell.feetToBlocks(def.targeting.aoeWidthFeet));
+                double heightBlocks = Math.max(0.5, Spell.feetToBlocks(def.targeting.aoeHeightFeet));
+                double angleDeg = Math.max(1.0, Math.min(89.0, def.targeting.aoeAngleDeg));
+                Vec3 origin = "AOE_SELF".equalsIgnoreCase(def.targeting.mode)
+                        ? ((shape == Spell.AoEShape.CONE || shape == Spell.AoEShape.LINE) ? caster.getEyePosition() : caster.position())
+                        : castPoint;
+                List<Set<BlockPos>> layers = AoEGeometryHelper.calculateAreaLayers(
+                        caster.level(), shape, origin, caster.getLookAngle(),
+                        sizeBlocks, widthBlocks, heightBlocks, angleDeg);
+                if (!layers.isEmpty()) {
+                    mechCtx.strVars.put("_aoeWaveStarted", "1");
+                    com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(caster.serverLevel(), layers, aoeEff, null);
+                }
+            }
+        }
     }
 
     public static void executeEventTrigger(DataDrivenSpell spell, ServerPlayer caster,
@@ -395,7 +428,34 @@ public final class ScriptExecutionEngine {
                     return;
                 }
                 case ScriptBlock.CHECK_SAVING_THROW -> {
-                    List<LivingEntity> targets = resolveTargets(ctx, findTargetBlock(block));
+                    ScriptBlock targetTag = findTargetBlock(block);
+                    String targetMode = targetTag != null ? targetTag.getStr("mode", "SELECTED").toUpperCase(Locale.ROOT) : "SELECTED";
+                    boolean isAoETarget = "AOE_SELF".equals(targetMode) || "AOE_POINT".equals(targetMode);
+                    SpellDefinition.AoEVisualEffectSpec aoeEff = ctx.spell.getDefinition().aoeEffect;
+                    if (isAoETarget && aoeEff != null && aoeEff.enabled && !ctx.strVars.containsKey("_aoeWaveStarted")) {
+                        ctx.strVars.put("_aoeWaveStarted", "1");
+                        List<Set<BlockPos>> layers = computeAoELayersFromTargetBlock(ctx, targetTag);
+                        if (!layers.isEmpty()) {
+                            if (aoeEff.damageLayerByLayer) {
+                                ExecutionContext waveCtx = ctx.forkForSignal();
+                                com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
+                                        ctx.caster.serverLevel(), layers, aoeEff,
+                                        layerRaw -> {
+                                            List<LivingEntity> layerTargets = filterLayerEntities(waveCtx, targetTag, layerRaw);
+                                            if (!layerTargets.isEmpty()) {
+                                                runSavingThrowLoop(waveCtx.forkForSignal(), layerTargets, 0, block, null);
+                                            }
+                                        }
+                                );
+                                runBlockList(ctx, list, nextIndex, onComplete);
+                                return;
+                            } else {
+                                com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
+                                        ctx.caster.serverLevel(), layers, aoeEff, null);
+                            }
+                        }
+                    }
+                    List<LivingEntity> targets = resolveTargets(ctx, targetTag);
                     runSavingThrowLoop(ctx, targets, 0, block, () -> runBlockList(ctx, list, nextIndex, onComplete));
                     return;
                 }
@@ -1849,6 +1909,54 @@ public final class ScriptExecutionEngine {
             if (("SELECTED".equals(mode) || "RAYCAST".equals(mode)) && filtered.size() >= maxTargets) {
                 break;
             }
+        }
+        return filtered;
+    }
+
+    private static List<Set<BlockPos>> computeAoELayersFromTargetBlock(ExecutionContext ctx, ScriptBlock targetTag) {
+        if (ctx == null || targetTag == null) return List.of();
+        String mode = targetTag.getStr("mode", "AOE_POINT").toUpperCase(Locale.ROOT);
+        String shapeStr = targetTag.getStr("aoeShape", "SPHERE").trim().toUpperCase(Locale.ROOT);
+        Spell.AoEShape shape;
+        try {
+            shape = Spell.AoEShape.valueOf(shapeStr);
+        } catch (IllegalArgumentException ex) {
+            shape = Spell.AoEShape.SPHERE;
+        }
+        double upcastSteps = Math.max(0, ctx.castLevel - ctx.spell.getLevel());
+        double bonusAoeFeet = ctx.spell.getDefinition().scaling != null
+                ? upcastSteps * Math.max(0.0, ctx.spell.getDefinition().scaling.upcastBonusAoeFeet)
+                : 0.0;
+        double sizeBlocks = Math.max(0.5, Spell.feetToBlocks(evalDouble(ctx, targetTag, "aoeSizeFeet", 15.0) + bonusAoeFeet));
+        double widthBlocks = Math.max(0.5, Spell.feetToBlocks(evalDouble(ctx, targetTag, "aoeWidthFeet", 6.0)));
+        double defaultHeightFeet = (shape == Spell.AoEShape.LINE) ? 6.0 : 15.0;
+        double heightBlocks = Math.max(0.5, Spell.feetToBlocks(evalDouble(ctx, targetTag, "aoeHeightFeet", defaultHeightFeet)));
+        double angleDeg = Math.max(1.0, Math.min(89.0, evalDouble(ctx, targetTag, "aoeAngleDeg", 30.0)));
+        Vec3 origin;
+        if ("AOE_SELF".equals(mode)) {
+            origin = (shape == Spell.AoEShape.CONE || shape == Spell.AoEShape.LINE)
+                    ? ctx.caster.getEyePosition()
+                    : ctx.caster.position();
+        } else {
+            origin = ctx.castPoint != null ? ctx.castPoint : ctx.caster.position();
+        }
+        return AoEGeometryHelper.calculateAreaLayers(
+                ctx.caster.level(), shape, origin, ctx.caster.getLookAngle(),
+                sizeBlocks, widthBlocks, heightBlocks, angleDeg);
+    }
+
+    private static List<LivingEntity> filterLayerEntities(ExecutionContext ctx, ScriptBlock targetTag, List<LivingEntity> raw) {
+        if (raw == null || raw.isEmpty() || targetTag == null) return List.of();
+        boolean includeCaster = targetTag.getBool("includeCaster", false);
+        String behavior = targetTag.getStr("behavior", "ALL").toUpperCase(Locale.ROOT);
+        List<LivingEntity> filtered = new ArrayList<>();
+        Set<LivingEntity> seen = new HashSet<>();
+        for (LivingEntity e : raw) {
+            if (e == null || !e.isAlive() || !seen.add(e)) continue;
+            boolean isCaster = e.getUUID().equals(ctx.caster.getUUID());
+            if (isCaster && !includeCaster) continue;
+            if (!(isCaster && includeCaster) && !matchesBehavior(ctx.caster, e, behavior)) continue;
+            filtered.add(e);
         }
         return filtered;
     }

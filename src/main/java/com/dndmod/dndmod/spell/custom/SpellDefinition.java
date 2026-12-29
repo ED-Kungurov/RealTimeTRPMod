@@ -129,6 +129,7 @@ public class SpellDefinition {
     public ScalingSpec scaling = new ScalingSpec();
     public List<EffectSpec> effects = new ArrayList<>();
     public VfxSpec vfx = new VfxSpec();
+    public AoEVisualEffectSpec aoeEffect = new AoEVisualEffectSpec();
 
     public static class CustomResourcePoolSpec {
         public String poolId = "";
@@ -264,6 +265,26 @@ public class SpellDefinition {
         public float impactPitch = 1.0f;
     }
 
+    /**
+     * Настройки послойного визуального и боевого эффекта области (AoE) для AoEGeometryHelper.
+     */
+    public static class AoEVisualEffectSpec {
+        public boolean enabled = false;
+        public String blockId = "dndmod:fire_wave";
+        public String spreadMode = "CENTER_OUT";   // CENTER_OUT, OUTSIDE_IN, INSTANT, BOTTOM_UP
+        public String dissolveMode = "CENTER_OUT"; // CENTER_OUT, OUTSIDE_IN, INSTANT
+        public double expandDurationSec = 0.6;
+        public double dissolveDelaySec = 0.35;
+        public double dissolveDurationSec = 0.55;
+        public boolean damageLayerByLayer = true;
+        public boolean hollowShellOnly = false;
+        public double blockDensity = 1.0;
+        public boolean onlyInAir = true;
+        public String trailParticleId = "minecraft:flame";
+        public int particlesPerLayer = 10;
+        public String colorHex = "#FF7A18";
+    }
+
     public void normalizeDefaults() {
         if (allowedClasses == null) allowedClasses = new ArrayList<>();
         if (allowedSubclasses == null) allowedSubclasses = new ArrayList<>();
@@ -298,6 +319,17 @@ public class SpellDefinition {
         if (scaling == null) scaling = new ScalingSpec();
         if (effects == null) effects = new ArrayList<>();
         if (vfx == null) vfx = new VfxSpec();
+        if (aoeEffect == null) aoeEffect = new AoEVisualEffectSpec();
+        if (aoeEffect.blockId == null) aoeEffect.blockId = "dndmod:fire_wave";
+        if (aoeEffect.spreadMode == null || aoeEffect.spreadMode.isBlank()) aoeEffect.spreadMode = "CENTER_OUT";
+        if (aoeEffect.dissolveMode == null || aoeEffect.dissolveMode.isBlank()) aoeEffect.dissolveMode = "CENTER_OUT";
+        aoeEffect.expandDurationSec = Math.max(0.05, Math.min(5.0, aoeEffect.expandDurationSec));
+        aoeEffect.dissolveDelaySec = Math.max(0.0, Math.min(5.0, aoeEffect.dissolveDelaySec));
+        aoeEffect.dissolveDurationSec = Math.max(0.05, Math.min(5.0, aoeEffect.dissolveDurationSec));
+        aoeEffect.blockDensity = Math.max(0.1, Math.min(1.0, aoeEffect.blockDensity));
+        aoeEffect.particlesPerLayer = Math.max(0, Math.min(60, aoeEffect.particlesPerLayer));
+        if (aoeEffect.trailParticleId == null) aoeEffect.trailParticleId = "minecraft:flame";
+        if (aoeEffect.colorHex == null || aoeEffect.colorHex.isBlank()) aoeEffect.colorHex = "#FF7A18";
         if (school == null) school = "EVOCATION";
         if (runtime.executionMode == null || runtime.executionMode.isBlank()) runtime.executionMode = "INSTANT";
         if (runtime.reactionCondition == null || runtime.reactionCondition.isBlank()) runtime.reactionCondition = "ON_MELEE_HIT";

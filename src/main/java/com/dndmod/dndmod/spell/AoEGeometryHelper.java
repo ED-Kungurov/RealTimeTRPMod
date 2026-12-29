@@ -69,6 +69,129 @@ public class AoEGeometryHelper {
         };
     }
 
+    /**
+     * Разбивает область AoE (с учётом стен через BFS) на упорядоченные оболочки-слои
+     * от центра/источника (индекс 0) к внешней границе (индекс size - 1).
+     */
+    public static List<Set<BlockPos>> calculateAreaLayers(Level level, Spell.AoEShape shape, Vec3 origin, Vec3 direction,
+                                                          double sizeBlocks, double widthBlocks, double heightBlocks,
+                                                          double halfAngleDeg) {
+        Set<BlockPos> all = calculateArea(level, shape, origin, direction,
+                sizeBlocks, widthBlocks, heightBlocks, halfAngleDeg, false);
+        if (all.isEmpty()) {
+            return List.of();
+        }
+        TreeMap<Integer, Set<BlockPos>> buckets = new TreeMap<>();
+        for (BlockPos pos : all) {
+            double dx = pos.getX() + 0.5 - origin.x;
+            double dy = pos.getY() + 0.5 - origin.y;
+            double dz = pos.getZ() + 0.5 - origin.z;
+            int shell = switch (shape) {
+                case CYLINDER -> (int) Math.round(Math.hypot(dx, dz));
+                case CUBE -> (int) Math.round(Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))));
+                default -> (int) Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
+            };
+            buckets.computeIfAbsent(Math.max(0, shell), k -> new LinkedHashSet<>()).add(pos);
+        }
+        return new ArrayList<>(buckets.values());
+    }
+
+    /**
+     * Чисто математический расчёт слоёв для 3D-превью в редакторе эффектов (без Level).
+     * Использует ту же геометрию и группировку слоёв, что и {@link #calculateAreaLayers},
+     * с ограничением радиуса до 7 блоков для стабильного FPS в интерфейсе.
+     */
+    public static List<Set<BlockPos>> calculatePreviewLayers(Spell.AoEShape shape,
+                                                             double sizeBlocks, double widthBlocks,
+                                                             double heightBlocks, double halfAngleDeg) {
+        if (shape == null || shape == Spell.AoEShape.NONE) {
+            return List.of();
+        }
+        double clampedSize = Math.max(1.0, Math.min(7.0, sizeBlocks));
+        double clampedW = Math.max(1.0, Math.min(7.0, widthBlocks > 0.0 ? widthBlocks : 2.0));
+        double clampedH = Math.max(1.0, Math.min(7.0, heightBlocks > 0.0 ? heightBlocks : 5.0));
+        double angleRad = Math.toRadians(Math.max(5.0, Math.min(80.0, halfAngleDeg > 0.0 ? halfAngleDeg : 30.0)));
+        double cosAngle = Math.cos(angleRad);
+
+        TreeMap<Integer, Set<BlockPos>> buckets = new TreeMap<>();
+        int r = (int) Math.ceil(clampedSize);
+        switch (shape) {
+            case SPHERE -> {
+                double rSq = clampedSize * clampedSize;
+                for (int x = -r; x <= r; x++) {
+                    for (int y = -r; y <= r; y++) {
+                        for (int z = -r; z <= r; z++) {
+                            double dSq = x * x + y * y + z * z;
+                            if (dSq <= rSq + 0.01) {
+                                int shell = (int) Math.round(Math.sqrt(dSq));
+                                buckets.computeIfAbsent(shell, k -> new LinkedHashSet<>()).add(new BlockPos(x, y, z));
+                            }
+                        }
+                    }
+                }
+            }
+            case CUBE -> {
+                int half = Math.max(1, (int) Math.round(clampedSize * 0.5));
+                for (int x = -half; x <= half; x++) {
+                    for (int y = -half; y <= half; y++) {
+                        for (int z = -half; z <= half; z++) {
+                            int shell = Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z)));
+                            buckets.computeIfAbsent(shell, k -> new LinkedHashSet<>()).add(new BlockPos(x, y, z));
+                        }
+                    }
+                }
+            }
+            case CYLINDER -> {
+                double rSq = clampedSize * clampedSize;
+                int h = (int) Math.ceil(clampedH);
+                int hMin = -(h / 2);
+                int hMax = hMin + h - 1;
+                for (int x = -r; x <= r; x++) {
+                    for (int z = -r; z <= r; z++) {
+                        double dSq = x * x + z * z;
+                        if (dSq <= rSq + 0.01) {
+                            int shell = (int) Math.round(Math.sqrt(dSq));
+                            for (int y = hMin; y <= hMax; y++) {
+                                buckets.computeIfAbsent(shell, k -> new LinkedHashSet<>()).add(new BlockPos(x, y, z));
+                            }
+                        }
+                    }
+                }
+            }
+            case CONE -> {
+                double maxLenSq = clampedSize * clampedSize;
+                int maxLat = (int) Math.ceil(clampedSize * Math.sin(angleRad)) + 1;
+                for (int z = 0; z <= r; z++) {
+                    for (int x = -maxLat; x <= maxLat; x++) {
+                        for (int y = -maxLat; y <= maxLat; y++) {
+                            double len = Math.sqrt(x * x + y * y + z * z);
+                            if (len * len > maxLenSq + 0.01) continue;
+                            if (len < 0.01 || (z / len) >= cosAngle) {
+                                int shell = (int) Math.round(len);
+                                buckets.computeIfAbsent(shell, k -> new LinkedHashSet<>()).add(new BlockPos(x, y, z - r / 2));
+                            }
+                        }
+                    }
+                }
+            }
+            case LINE -> {
+                int halfW = Math.max(0, (int) Math.floor(clampedW * 0.5));
+                int h = Math.max(1, (int) Math.round(clampedH * 0.5));
+                for (int z = 0; z <= r; z++) {
+                    for (int x = -halfW; x <= halfW; x++) {
+                        for (int y = 0; y < h; y++) {
+                            buckets.computeIfAbsent(z, k -> new LinkedHashSet<>()).add(new BlockPos(x, y, z - r / 2));
+                        }
+                    }
+                }
+            }
+            default -> {
+                return List.of();
+            }
+        }
+        return new ArrayList<>(buckets.values());
+    }
+
     // ==========================================
     //       ОБЩИЕ УТИЛИТНЫЕ МЕТОДЫ
     // ==========================================

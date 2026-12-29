@@ -54,6 +54,22 @@
     "castSound": "minecraft:entity.blaze.shoot",
     "impactSound": "minecraft:entity.generic.explode"
   },
+  "aoeEffect": {
+    "enabled": true,
+    "blockId": "dndmod:fire_wave",
+    "spreadMode": "CENTER_OUT",
+    "dissolveMode": "CENTER_OUT",
+    "expandDurationSec": 0.6,
+    "dissolveDelaySec": 0.35,
+    "dissolveDurationSec": 0.55,
+    "damageLayerByLayer": true,
+    "hollowShellOnly": false,
+    "blockDensity": 1.0,
+    "onlyInAir": true,
+    "trailParticleId": "minecraft:flame",
+    "particlesPerLayer": 10,
+    "colorHex": "#FF7A18"
+  },
   "builtinBehavior": "",
   "script": {
     "version": 1,

@@ -589,6 +589,8 @@ public final class CustomWorldMagicManager {
     public static void tickServer(MinecraftServer server) {
         if (server == null) return;
 
+        AoEWaveEffectManager.tickServer(server);
+
         // 1. Временные стены и трудная местность
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
             ServerPlayer caster = server.getPlayerList().getPlayer(rec.casterUuid);
@@ -866,6 +868,7 @@ public final class CustomWorldMagicManager {
     }
 
     public static void restoreAllAndClear(MinecraftServer server) {
+        AoEWaveEffectManager.restoreAllAndClear(server);
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
             rec.restoreBlocks(server);
         }

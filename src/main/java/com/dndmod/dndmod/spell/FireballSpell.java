@@ -108,7 +108,43 @@ public class FireballSpell extends Spell {
 
         CombatLogManager.logAndSync("Spell Fireball: Взрыв в точке " + targetBlockPos + " (Спасбросок Ловкости СЛ " + dc + ", Урон " + dice + "d6 = " + baseDmg + ")", caster);
 
-        for (LivingEntity target : aoeTargets) {
+        com.dndmod.dndmod.spell.custom.SpellDefinition.AoEVisualEffectSpec waveSpec =
+                new com.dndmod.dndmod.spell.custom.SpellDefinition.AoEVisualEffectSpec();
+        waveSpec.enabled = true;
+        waveSpec.blockId = "dndmod:fire_wave";
+        waveSpec.spreadMode = "CENTER_OUT";
+        waveSpec.dissolveMode = "CENTER_OUT";
+        waveSpec.expandDurationSec = 0.6;
+        waveSpec.dissolveDelaySec = 0.35;
+        waveSpec.dissolveDurationSec = 0.55;
+        waveSpec.damageLayerByLayer = true;
+        waveSpec.onlyInAir = true;
+        waveSpec.trailParticleId = "minecraft:flame";
+        waveSpec.particlesPerLayer = 10;
+
+        List<java.util.Set<BlockPos>> layers = AoEGeometryHelper.calculateAreaLayers(
+                caster.level(), getAoEShape(), origin, caster.getLookAngle(),
+                Spell.feetToBlocks(getAoESizeFeet()), 0.0, 0.0, 30.0
+        );
+        final int finalBaseDmg = baseDmg;
+        if (!layers.isEmpty()) {
+            com.dndmod.dndmod.spell.custom.AoEWaveEffectManager.startWave(
+                    caster.serverLevel(), layers, waveSpec,
+                    layerTargets -> {
+                        for (LivingEntity target : layerTargets) {
+                            if (target == caster) continue;
+                            applyFireballToTarget(caster, target, dc, finalBaseDmg);
+                        }
+                    }
+            );
+        } else {
+            for (LivingEntity target : aoeTargets) {
+                applyFireballToTarget(caster, target, dc, finalBaseDmg);
+            }
+        }
+    }
+
+    private void applyFireballToTarget(ServerPlayer caster, LivingEntity target, int dc, int baseDmg) {
             boolean saveSucceeded;
             int saveRoll;
             int saveValue;
@@ -203,7 +239,6 @@ public class FireballSpell extends Spell {
                 target.getPersistentData().putString("SpellName", getName());
                 target.hurt(caster.damageSources().indirectMagic(caster, caster), (float) finalDmg);
             }
-        }
     }
 
     public static class InstantFireworkRocket extends net.minecraft.world.entity.projectile.FireworkRocketEntity {
