@@ -376,18 +376,9 @@ public class WeaponManager {
                     if (!player.getPersistentData().getBoolean("DarkOnesOwnLuckUsed")) {
                         player.getPersistentData().putBoolean("DarkOnesOwnLuckUsed", true);
                         int bonusLuck = roll(10);
-                        D20RollResult newRoll = new D20RollResult(
-                            secondRoll.getFinalRoll() + bonusLuck,
-                            secondRoll.isCritSuccess(),
-                            secondRoll.isCritFailure(),
-                            secondRoll.getType(),
-                            secondRoll.getRoll1(),
-                            secondRoll.getRoll2(),
-                            secondRoll.wasLuckyRerolled(),
-                            secondRoll.getLuckyRoll1(),
-                            secondRoll.getLuckyRoll2(),
-                            secondRoll.getAuraBonus()
-                        );
+                        // ФИКС БАГА: Ранее bonusLuck прибавлялся к полю finalRoll, из-за чего d20 выходил за 1..20.
+                        // Теперь бонус хранится отдельно в darkLuckBonus и отображается отдельным 3D-кубом d10.
+                        D20RollResult newRoll = secondRoll.withDarkLuckBonus(bonusLuck);
                         int newTotal = newRoll.getFinalRoll() + mod;
                         boolean newSucceeded = newRoll.isCritSuccess() || (!newRoll.isCritFailure() && newTotal >= dc);
                         String luckLogMsg = "Удача Темнейшего: Спасбросок после переброса все еще провален (Итог: " + secondTotal + " против СЛ " + dc + "). Вы добавляете 1d10 к броску! Бросок: " + secondRoll.getFinalRoll() + " + " + bonusLuck + " = " + newRoll.getFinalRoll() + " (Итог: " + newTotal + "). Результат: " + (newSucceeded ? "Успех" : "Провал") + ".";
@@ -406,18 +397,7 @@ public class WeaponManager {
                 if (!player.getPersistentData().getBoolean("DarkOnesOwnLuckUsed")) {
                     player.getPersistentData().putBoolean("DarkOnesOwnLuckUsed", true);
                     int bonusLuck = roll(10);
-                    D20RollResult newRoll = new D20RollResult(
-                        firstRoll.getFinalRoll() + bonusLuck,
-                        firstRoll.isCritSuccess(),
-                        firstRoll.isCritFailure(),
-                        firstRoll.getType(),
-                        firstRoll.getRoll1(),
-                        firstRoll.getRoll2(),
-                        firstRoll.wasLuckyRerolled(),
-                        firstRoll.getLuckyRoll1(),
-                        firstRoll.getLuckyRoll2(),
-                        firstRoll.getAuraBonus()
-                    );
+                    D20RollResult newRoll = firstRoll.withDarkLuckBonus(bonusLuck);
                     int newTotal = newRoll.getFinalRoll() + mod;
                     boolean newSucceeded = newRoll.isCritSuccess() || (!newRoll.isCritFailure() && newTotal >= dc);
                     String luckLogMsg = "Удача Темнейшего: Спасбросок " + ability.getDisplayName() + " провален (Итог: " + total + " против СЛ " + dc + "). Вы добавляете 1d10 к броску! Бросок: " + firstRoll.getFinalRoll() + " + " + bonusLuck + " = " + newRoll.getFinalRoll() + " (Итог: " + newTotal + "). Результат: " + (newSucceeded ? "Успех" : "Провал") + ".";
@@ -709,6 +689,7 @@ public class WeaponManager {
         }
 
         int inspirationBonus = 0;
+        int inspirationDieSize = 0;
         if (player.getPersistentData().contains("BardicInspirationDice")) {
             long expiry = player.getPersistentData().getLong("BardicInspirationExpiry");
             if (player.level().getGameTime() > expiry) {
@@ -724,6 +705,7 @@ public class WeaponManager {
                 }
             } else {
                 int dieSize = player.getPersistentData().getInt("BardicInspirationDice");
+                inspirationDieSize = dieSize;
                 inspirationBonus = roll(dieSize);
 
                 player.getPersistentData().remove("BardicInspirationDice");
@@ -771,7 +753,9 @@ public class WeaponManager {
                     base.getAuraBonus(),
                     inspirationBonus,
                     blessBonus,
-                    customBonus
+                    customBonus,
+                    inspirationDieSize,
+                    0
             );
             checkD20Tutorial(player, res, context);
             return res;
@@ -847,22 +831,48 @@ public class WeaponManager {
         }
     }
 
+    /**
+     * Единая отправка 3D-визуала броска атаки (включая отброшенный куб преимущества/помехи
+     * и дополнительные кубы Благословения d4, Вдохновения барда, Боевого вдохновения и Удачи Темнейшего).
+     */
+    public static void sendAttackRollVisual(
+            Player player,
+            D20RollResult rollResult,
+            boolean hit,
+            java.util.List<DiceRollVisual.DieEntry> extraDice) {
+        if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) return;
+        java.util.List<DiceRollVisual.DieEntry> dice = new java.util.ArrayList<>(rollResult.toVisualDice());
+        if (extraDice != null && !extraDice.isEmpty()) {
+            dice.addAll(extraDice);
+        }
+        int outcome;
+        if (rollResult.isCritSuccess()) {
+            outcome = DiceRollVisual.OUTCOME_CRIT_SUCCESS;
+        } else if (rollResult.isCritFailure()) {
+            outcome = DiceRollVisual.OUTCOME_CRIT_FAIL;
+        } else {
+            outcome = hit ? DiceRollVisual.OUTCOME_SUCCESS : DiceRollVisual.OUTCOME_FAIL;
+        }
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
+                new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
+                        DiceRollVisual.SLOT_HUD_PRIMARY, outcome, false, dice));
+    }
+
     public static void syncSavingThrow(Player player, D20RollResult rollResult, int totalValue, boolean success) {
         if (!(player instanceof net.minecraft.server.level.ServerPlayer serverPlayer)) return;
-        
-        int leftValue = totalValue;
-        int rightValue = -1;
-        if (rollResult.getType() != com.dndmod.dndmod.weapon.RollType.NORMAL) {
-            int r1 = rollResult.wasLuckyRerolled() ? rollResult.getLuckyRoll1() : rollResult.getRoll1();
-            int r2 = rollResult.wasLuckyRerolled() ? rollResult.getLuckyRoll2() : rollResult.getRoll2();
-            int chosenRoll = rollResult.getFinalRoll() - rollResult.getAuraBonus();
-            int otherRoll = (chosenRoll == r1) ? r2 : r1;
-            
-            int bonuses = totalValue - chosenRoll;
-            leftValue = chosenRoll + bonuses;
-            rightValue = otherRoll + bonuses;
+        // ФИКС БАГА: Ранее на клиент отправлялся суммарный totalValue (с модификаторами и бонусами),
+        // а otherRoll вычислялся через (getFinalRoll() - getAuraBonus()), что ломалось при активном
+        // Благословении/Вдохновении. Теперь передаются чистые 3D-кубы через D20RollResult.toVisualDice().
+        int outcome;
+        if (rollResult.isCritSuccess()) {
+            outcome = DiceRollVisual.OUTCOME_CRIT_SUCCESS;
+        } else if (rollResult.isCritFailure()) {
+            outcome = DiceRollVisual.OUTCOME_CRIT_FAIL;
+        } else {
+            outcome = success ? DiceRollVisual.OUTCOME_SUCCESS : DiceRollVisual.OUTCOME_FAIL;
         }
-        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer, 
-            new com.dndmod.dndmod.network.packet.SyncSavingThrowPacket(leftValue, rightValue, success));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
+                new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
+                        DiceRollVisual.SLOT_HUD_SAVING_THROW, outcome, false, rollResult.toVisualDice()));
     }
 }

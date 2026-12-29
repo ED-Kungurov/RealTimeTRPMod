@@ -501,6 +501,13 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncIdentifyRollResultPacket::handle
         );
 
+        // Сервер → Клиент: единый 3D-визуал броска кубов на HUD (атаки, проверки, спасброски, доп. кубы)
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncDiceRollPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncDiceRollPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncDiceRollPacket::handle
+        );
+
         // Сервер → Клиент: синхронизация источника страха для состояния Испуган у игрока
         registrar.playToClient(
                 com.dndmod.dndmod.network.packet.SyncFearSourcePacket.TYPE,
