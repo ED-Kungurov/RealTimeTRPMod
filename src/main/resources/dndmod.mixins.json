@@ -43,7 +43,8 @@
     "TryToSniffMixin",
     "RandomLookAroundGoalMixin",
     "RandomStrollGoalMixin",
-    "LookAtPlayerGoalMixin"
+    "LookAtPlayerGoalMixin",
+    "AvoidEntityGoalMixin"
   ],
 
   "client": [

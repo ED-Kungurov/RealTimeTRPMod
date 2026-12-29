@@ -495,6 +495,38 @@ public class EntityAiEventHandler {
     }
 
 
+    /**
+     * Единая проверка нейтральности рейдера (включая заклинателя/Evoker) к плуту с особенностью «Воровской жаргон».
+     *
+     * ФИКС БАГА 1: Заклинатель (Evoker) продолжал убегать от плутов с THIEVES_CANT, так как ванильный
+     * AvoidEntityGoal не проверял нейтральность рейдеров (исправлено в AvoidEntityGoalMixin).
+     *
+     * ФИКС БАГА 2: В новом мире (gameTime <= 12000, первые 10 минут) вызов getLong("LastRaiderAttackTime")
+     * возвращал 0L при отсутствии тега, из-за чего условие (currentTime - 0L > 12000) было ложным и рейдеры
+     * ошибочно считали плута враждебным, даже если он ни разу на них не нападал.
+     */
+    public static boolean isRaiderNeutralToPlayer(net.minecraft.world.entity.raid.Raider raider, Player player) {
+        if (raider == null || player == null || raider.hasActiveRaid()) {
+            return false;
+        }
+        if (raider.getLastHurtByMob() == player) {
+            return false;
+        }
+        CharacterData data = CharacterCapability.getCharacterData(player);
+        if (!data.isCharacterCreated()
+                || !data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.THIEVES_CANT)) {
+            return false;
+        }
+        net.minecraft.nbt.CompoundTag nbt = player.getPersistentData();
+        if (nbt.contains("LastRaiderAttackTime")) {
+            long elapsed = player.level().getGameTime() - nbt.getLong("LastRaiderAttackTime");
+            if (elapsed >= 0L && elapsed <= 12000L) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void handleLivingChangeTargetMain(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.monster.Slime slime) {
             if (slime.getPersistentData().getBoolean("SlimePet")) {
@@ -601,17 +633,12 @@ public class EntityAiEventHandler {
             }
 
             // "Воровской жаргон": разбойники (Raiders) нейтральны к плутам
+            // ФИКС БАГА: Используется общая проверка isRaiderNeutralToPlayer, которая также исправляет баг
+            // с отсутствующим LastRaiderAttackTime в первые 10 минут нового мира и предотвращает провал в LKP-логику.
             if (event.getEntity() instanceof net.minecraft.world.entity.raid.Raider raider) {
-                if (!raider.hasActiveRaid()) {
-                    CharacterData data = CharacterCapability.getCharacterData(player);
-                    if (data.isCharacterCreated()
-                            && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.THIEVES_CANT)) {
-                        long lastAttackTime = player.getPersistentData().getLong("LastRaiderAttackTime");
-                        long currentTime = player.level().getGameTime();
-                        if (currentTime - lastAttackTime > 12000) { // 10 minutes
-                            event.setNewAboutToBeSetTarget(null);
-                        }
-                    }
+                if (isRaiderNeutralToPlayer(raider, player)) {
+                    event.setNewAboutToBeSetTarget(null);
+                    return;
                 }
             }
 

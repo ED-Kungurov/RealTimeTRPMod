@@ -220,6 +220,12 @@ public class WorldInteractionHandler {
                 if (raider.getTarget() != null) {
                     return;
                 }
+                // ФИКС БАГА: Плут мог открыть торговлю со злодеянами во время активного рейда
+                // или в течение 10 минут после атаки по ним, если текущая цель моба была временно null.
+                // ПРИЧИНА: Здесь не вызывалась общая проверка нейтральности рейдера.
+                if (!EntityAiEventHandler.isRaiderNeutralToPlayer(raider, serverPlayer)) {
+                    return;
+                }
 
                 event.setCancellationResult(
                         net.minecraft.world.InteractionResult.sidedSuccess(serverPlayer.level().isClientSide()));
