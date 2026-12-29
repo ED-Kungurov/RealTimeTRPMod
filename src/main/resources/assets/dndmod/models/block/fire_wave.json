@@ -4,38 +4,27 @@
   "textures": {
     "core": "dndmod:block/fire_wave_core",
     "flame": "dndmod:block/fire_wave",
-    "particle": "dndmod:block/fire_wave"
+    "particle": "dndmod:block/fire_wave_core"
   },
   "elements": [
     {
       "name": "core_cube",
-      "from": [2, 2, 2],
-      "to": [14, 14, 14],
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
       "shade": false,
       "faces": {
-        "north": { "uv": [2, 2, 14, 14], "texture": "#core" },
-        "south": { "uv": [2, 2, 14, 14], "texture": "#core" },
-        "west":  { "uv": [2, 2, 14, 14], "texture": "#core" },
-        "east":  { "uv": [2, 2, 14, 14], "texture": "#core" },
-        "up":    { "uv": [2, 2, 14, 14], "texture": "#core" },
-        "down":  { "uv": [2, 2, 14, 14], "texture": "#core" }
+        "north": { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "north" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "south" },
+        "west":  { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "west" },
+        "east":  { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "east" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "up" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#core", "cullface": "down" }
       }
     },
     {
-      "name": "cross_a",
-      "from": [0, 0, 8],
-      "to": [16, 16, 8],
-      "shade": false,
-      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
-      "faces": {
-        "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
-        "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
-      }
-    },
-    {
-      "name": "cross_b",
-      "from": [0, 0, 8],
-      "to": [16, 16, 8],
+      "name": "edge_vert_nw_se",
+      "from": [-7, 0, 8],
+      "to": [23, 16, 8],
       "shade": false,
       "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": -45 },
       "faces": {
@@ -44,47 +33,58 @@
       }
     },
     {
-      "name": "outer_north",
-      "from": [0, 0, 2],
-      "to": [16, 16, 2],
+      "name": "edge_vert_ne_sw",
+      "from": [-7, 0, 8],
+      "to": [23, 16, 8],
       "shade": false,
-      "rotation": { "origin": [8, 8, 2], "axis": "x", "angle": -22.5 },
+      "rotation": { "origin": [8, 8, 8], "axis": "y", "angle": 45 },
       "faces": {
         "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
         "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
       }
     },
     {
-      "name": "outer_south",
-      "from": [0, 0, 14],
-      "to": [16, 16, 14],
+      "name": "edge_top_n_bot_s",
+      "from": [0, -7, 8],
+      "to": [16, 23, 8],
       "shade": false,
-      "rotation": { "origin": [8, 8, 14], "axis": "x", "angle": 22.5 },
+      "rotation": { "origin": [8, 8, 8], "axis": "x", "angle": -45 },
       "faces": {
-        "north": { "uv": [0, 0, 16, 16], "texture": "#flame" },
-        "south": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+        "north": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" },
+        "south": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" }
       }
     },
     {
-      "name": "outer_west",
-      "from": [2, 0, 0],
-      "to": [2, 16, 16],
+      "name": "edge_top_s_bot_n",
+      "from": [0, -7, 8],
+      "to": [16, 23, 8],
       "shade": false,
-      "rotation": { "origin": [2, 8, 8], "axis": "z", "angle": 22.5 },
+      "rotation": { "origin": [8, 8, 8], "axis": "x", "angle": 45 },
       "faces": {
-        "west": { "uv": [0, 0, 16, 16], "texture": "#flame" },
-        "east": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+        "north": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" },
+        "south": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" }
       }
     },
     {
-      "name": "outer_east",
-      "from": [14, 0, 0],
-      "to": [14, 16, 16],
+      "name": "edge_top_w_bot_e",
+      "from": [8, -7, 0],
+      "to": [8, 23, 16],
       "shade": false,
-      "rotation": { "origin": [14, 8, 8], "axis": "z", "angle": -22.5 },
+      "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": 45 },
       "faces": {
-        "west": { "uv": [0, 0, 16, 16], "texture": "#flame" },
-        "east": { "uv": [0, 0, 16, 16], "texture": "#flame" }
+        "west": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" },
+        "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" }
+      }
+    },
+    {
+      "name": "edge_top_e_bot_w",
+      "from": [8, -7, 0],
+      "to": [8, 23, 16],
+      "shade": false,
+      "rotation": { "origin": [8, 8, 8], "axis": "z", "angle": -45 },
+      "faces": {
+        "west": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" },
+        "east": { "uv": [0, 0, 16, 16], "rotation": 90, "texture": "#flame" }
       }
     }
   ]

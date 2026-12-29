@@ -520,7 +520,8 @@ public final class AoEEffectEditorOverlay {
             if (isFireWave) {
                 float hashFlick = ((v.pos.getX() * 13 + v.pos.getY() * 29 + v.pos.getZ() * 7) & 7) / 7.0f;
                 float h = (flicker * 0.5f + hashFlick * 0.5f);
-                col = lerpColor(0xFFE24E12, v.activeFront ? 0xFFFFFBD0 : 0xFFFFD43B, h * 0.72f);
+                // Светлая палитра нижней части ванильного огня (совпадает с переработанным блоком fire_wave)
+                col = lerpColor(0xFFE8B933, v.activeFront ? 0xFFFFFFFF : 0xFFFFF9C8, h * 0.78f);
             } else if (isIce) {
                 col = lerpColor(0xFF38BDF8, 0xFFE0F2FE, v.activeFront ? 0.65f : 0.30f);
             }

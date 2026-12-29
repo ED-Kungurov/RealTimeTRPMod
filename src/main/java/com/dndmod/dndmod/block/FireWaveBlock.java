@@ -2,6 +2,7 @@ package com.dndmod.dndmod.block;
 
 import com.dndmod.dndmod.spell.custom.AoEWaveEffectManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -40,6 +41,11 @@ public class FireWaveBlock extends Block {
         } else {
             level.scheduleTick(pos, this, 20);
         }
+    }
+
+    @Override
+    public boolean skipRendering(BlockState state, BlockState adjacentBlockState, Direction direction) {
+        return adjacentBlockState.is(this) || super.skipRendering(state, adjacentBlockState, direction);
     }
 
     @Override
