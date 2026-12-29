@@ -8,12 +8,13 @@ import org.joml.Vector3f;
 /**
  * 6-DOF + Scale аддитивная поза (локальные координаты вида для правой руки;
  * для левой оси X, RY, RZ зеркалятся через sideSign).
+ * Поддерживает кратчайшую дугу SLERP через Quaternionf (Punchy! Standard v2).
  */
 public final class FpPose {
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
     private static final float RAD2DEG = (float) (180.0 / Math.PI);
 
-    // Временные буферы без аллокаций в рендер-цикле
+    // Повторно используемые буферы без аллокаций в рендер-цикле
     private static final Quaternionf Q_A = new Quaternionf();
     private static final Quaternionf Q_B = new Quaternionf();
     private static final Vector3f EULER_OUT = new Vector3f();
@@ -84,7 +85,7 @@ public final class FpPose {
 
     /**
      * Позиция и масштаб — lerp, вращение — кратчайшая дуга SLERP через Quaternionf
-     * (с проверкой double-cover dot < 0 для отсутствия gimbal lock на широких дугах).
+     * с double-cover защитой (dot < 0) для предотвращения gimbal lock.
      */
     public static void slerpInto(FpPose a, FpPose b, float t, FpPose out) {
         out.tx = a.tx + (b.tx - a.tx) * t;

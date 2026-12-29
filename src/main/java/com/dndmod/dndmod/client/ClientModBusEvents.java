@@ -27,11 +27,10 @@ public class ClientModBusEvents {
     }
 
     private static void registerClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        // Анимация 1-го лица лютни перенесена из старого голого sin-трансформа в Punchy! v2
+        // (FpHandRenderHandler + FpLuteAnimator с видимыми 3D-руками и 3-фазным переходом Start/Loop/End).
+        // Здесь остаётся только двуручная поза 3-го лица во время игры.
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
-            // Багфикс (перенос 1-го лица лютни на Punchy! v2):
-            // Старый applyForgeHandTransform не отображал 3D-руки, резко обрывался при отпускании ПКМ
-            // и не имел веса/инерции. Теперь 1-е лицо полностью обслуживается FpHandRenderHandler (Start/Loop/End),
-            // а для 3-го лица при игре используется двуручная поза CROSSBOW_HOLD вместо статичного ITEM.
             @Override
             public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(
                     net.minecraft.world.entity.LivingEntity entityLiving,

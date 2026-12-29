@@ -1,23 +1,21 @@
 {
   "name": "lute_play_start",
-  "archetype": "scroll",
+  "archetype": "lute",
   "hand_mode": "right_visible_arm",
   "dual_handed": true,
   "lerp_mode": "slerp",
   "start_from_current": true,
-  "disable_pendulum": false,
   "blend_in_seconds": 0.06,
-  "duration": 0.24,
+  "disable_pendulum": true,
+  "duration": 0.30,
   "loop": false,
   "return_to_idle": false,
-  "base_pose": { "tx": 0.45, "ty": -0.34, "tz": -0.68, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
-  "pivot": [0.0, -0.14, 0.28],
-  "grip_pivot": [0.06, -0.04, -0.04],
-  "spring_post": { "enabled": true, "f": 4.2, "zeta": 0.65, "r": 0.8 },
-  "apex_time": 0.65,
-  "camera_kick": { "pitch_deg": 0.4, "yaw_deg": -0.2, "roll_deg": -0.3 },
-  "sound_effects": [],
-  "item_events": [],
+  "base_pose": { "tx": 0.46, "ty": -0.34, "tz": -0.88, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+  "pivot": [0.0, -0.10, 0.20],
+  "grip_pivot": [0.0, 0.04, 0.0],
+  "spring_post": { "enabled": true, "f": 4.2, "zeta": 0.68, "r": 0.8 },
+  "apex_time": 0.72,
+  "camera_kick": { "pitch_deg": 0.25, "yaw_deg": -0.15, "roll_deg": 0.15 },
   "keyframes": [
     {
       "t": 0.00,
@@ -25,44 +23,35 @@
       "easing": "LINEAR",
       "arm_pose":         { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
       "itemgrip_pose":    { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
-      "offhand_arm_pose": { "tx": 0.14, "ty": -0.24, "tz": 0.14, "rx": 18.0, "ry": -22.0, "rz": -24.0 },
+      "offhand_arm_pose": { "tx": -0.20, "ty": -0.34, "tz": 0.14, "rx": 18.0, "ry": -16.0, "rz": -14.0 },
       "camera_pose":      { "rx": 0.0, "ry": 0.0, "rz": 0.0 }
     },
     {
-      "t": 0.18,
-      "phase": "WINDUP",
+      "t": 0.24,
+      "phase": "PREP",
       "easing": "EASE_IN_BACK",
-      "arm_pose":         { "tx": 0.04, "ty": -0.03, "tz": 0.03, "rx": 6.0, "ry": -6.0, "rz": -5.0 },
-      "itemgrip_pose":    { "tx": 0.01, "ty": -0.01, "tz": 0.01, "rx": 5.0, "ry": -4.0, "rz": -4.0 },
-      "offhand_arm_pose": { "tx": 0.04, "ty": -0.10, "tz": 0.10, "rx": 8.0, "ry": -6.0, "rz": -18.0 },
-      "camera_pose":      { "rx": -0.2, "ry": 0.1, "rz": 0.1 }
+      "arm_pose":         { "tx": 0.00, "ty": 0.02, "tz": 0.02, "rx": -2.0, "ry": -2.0, "rz": -2.0 },
+      "itemgrip_pose":    { "tx": -0.06, "ty": -0.02, "tz": 0.01, "rx": -4.0, "ry": 2.0, "rz": 6.0 },
+      "offhand_arm_pose": { "tx": -0.14, "ty": -0.20, "tz": 0.09, "rx": 10.0, "ry": -10.0, "rz": -8.0 },
+      "camera_pose":      { "rx": -0.10, "ry": 0.05, "rz": -0.05 }
     },
     {
-      "t": 0.65,
-      "phase": "STRIKE",
-      "easing": "EASE_OUT_EXPO",
-      "arm_pose":         { "tx": -0.26, "ty": 0.13, "tz": -0.05, "rx": -8.0, "ry": 14.0, "rz": 12.0 },
-      "itemgrip_pose":    { "tx": -0.05, "ty": -0.02, "tz": -0.04, "rx": -16.0, "ry": 28.0, "rz": 47.0 },
-      "offhand_arm_pose": { "tx": -0.22, "ty": 0.15, "tz": 0.05, "rx": -10.0, "ry": 20.0, "rz": -14.0 },
-      "camera_pose":      { "rx": 0.5, "ry": -0.2, "rz": -0.4 }
-    },
-    {
-      "t": 0.78,
-      "phase": "OVERSHOOT",
-      "easing": "EASE_OUT_BACK",
-      "arm_pose":         { "tx": -0.27, "ty": 0.14, "tz": -0.05, "rx": -9.0, "ry": 15.0, "rz": 13.0 },
-      "itemgrip_pose":    { "tx": -0.05, "ty": -0.02, "tz": -0.04, "rx": -17.0, "ry": 29.0, "rz": 48.0 },
-      "offhand_arm_pose": { "tx": -0.23, "ty": 0.16, "tz": 0.05, "rx": -10.0, "ry": 21.0, "rz": -15.0 },
-      "camera_pose":      { "rx": 0.4, "ry": -0.1, "rz": -0.3 }
+      "t": 0.72,
+      "phase": "APEX",
+      "easing": "EASE_OUT_CUBIC",
+      "arm_pose":         { "tx": 0.00, "ty": 0.04, "tz": 0.00, "rx": 6.0, "ry": -5.0, "rz": -8.0 },
+      "itemgrip_pose":    { "tx": -0.50, "ty": 0.11, "tz": 0.00, "rx": -30.0, "ry": 17.0, "rz": 61.0 },
+      "offhand_arm_pose": { "tx": 0.01, "ty": 0.01, "tz": 0.00, "rx": -1.0, "ry": 1.0, "rz": 1.0 },
+      "camera_pose":      { "rx": 0.30, "ry": -0.18, "rz": 0.18 }
     },
     {
       "t": 1.00,
-      "phase": "HOLD",
-      "easing": "EASE_IN_OUT_CUBIC",
-      "arm_pose":         { "tx": -0.24, "ty": 0.11, "tz": -0.04, "rx": -6.0, "ry": 12.0, "rz": 10.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": -0.01, "tz": -0.04, "rx": -14.0, "ry": 26.0, "rz": 44.0 },
-      "offhand_arm_pose": { "tx": -0.20, "ty": 0.13, "tz": 0.06, "rx": -8.0, "ry": 18.0, "rz": -16.0 },
-      "camera_pose":      { "rx": 0.2, "ry": 0.0, "rz": -0.2 }
+      "phase": "SETTLE",
+      "easing": "EASE_OUT_BACK",
+      "arm_pose":         { "tx": 0.00, "ty": 0.035, "tz": 0.00, "rx": 6.0, "ry": -4.0, "rz": -6.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.09, "tz": 0.00, "rx": -28.0, "ry": 16.0, "rz": 58.0 },
+      "offhand_arm_pose": { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "camera_pose":      { "rx": 0.25, "ry": -0.15, "rz": 0.15 }
     }
   ]
 }

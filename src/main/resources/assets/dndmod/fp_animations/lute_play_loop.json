@@ -1,95 +1,97 @@
 {
   "name": "lute_play_loop",
-  "archetype": "scroll",
+  "archetype": "lute",
   "hand_mode": "right_visible_arm",
   "dual_handed": true,
   "lerp_mode": "slerp",
   "start_from_current": true,
-  "disable_pendulum": false,
   "blend_in_seconds": 0.06,
+  "disable_pendulum": true,
   "duration": 0.60,
   "loop": true,
   "return_to_idle": true,
-  "base_pose": { "tx": 0.45, "ty": -0.34, "tz": -0.68, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
-  "pivot": [0.0, -0.14, 0.28],
-  "grip_pivot": [0.06, -0.04, -0.04],
+  "base_pose": { "tx": 0.46, "ty": -0.34, "tz": -0.88, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+  "pivot": [0.0, -0.10, 0.20],
+  "grip_pivot": [0.0, 0.04, 0.0],
   "spring_post": { "enabled": true, "f": 4.2, "zeta": 0.65, "r": 0.8 },
-  "apex_time": 0.22,
-  "camera_kick": { "pitch_deg": 0.35, "yaw_deg": -0.15, "roll_deg": -0.25 },
-  "sound_effects": [],
-  "item_events": [],
+  "apex_time": 0.24,
+  "camera_kick": { "pitch_deg": 0.0, "yaw_deg": 0.0, "roll_deg": 0.0 },
+  "sound_effects": [
+    { "t": 0.10, "effect": "minecraft:block.note_block.guitar" },
+    { "t": 0.40, "effect": "minecraft:block.note_block.guitar" }
+  ],
   "keyframes": [
     {
       "t": 0.00,
-      "phase": "HOLD",
+      "phase": "IDLE",
       "easing": "LINEAR",
-      "arm_pose":         { "tx": -0.24, "ty": 0.11, "tz": -0.04, "rx": -6.0, "ry": 12.0, "rz": 10.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": -0.01, "tz": -0.04, "rx": -14.0, "ry": 26.0, "rz": 44.0 },
-      "offhand_arm_pose": { "tx": -0.20, "ty": 0.13, "tz": 0.06, "rx": -8.0, "ry": 18.0, "rz": -16.0 },
-      "camera_pose":      { "rx": 0.2, "ry": 0.0, "rz": -0.2 }
+      "arm_pose":         { "tx": 0.00, "ty": 0.035, "tz": 0.00, "rx": 6.0, "ry": -4.0, "rz": -6.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.09, "tz": 0.00, "rx": -28.0, "ry": 16.0, "rz": 58.0 },
+      "offhand_arm_pose": { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "camera_pose":      { "rx": 0.0, "ry": 0.0, "rz": -0.20 }
     },
     {
       "t": 0.10,
       "phase": "WINDUP",
       "easing": "EASE_IN_BACK",
-      "arm_pose":         { "tx": -0.23, "ty": 0.15, "tz": -0.03, "rx": 1.0, "ry": 10.0, "rz": 4.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": -0.03, "tz": -0.04, "rx": -19.0, "ry": 28.0, "rz": 49.0 },
-      "offhand_arm_pose": { "tx": -0.21, "ty": 0.14, "tz": 0.06, "rx": -9.0, "ry": 19.0, "rz": -15.0 },
-      "camera_pose":      { "rx": -0.2, "ry": 0.1, "rz": 0.2 }
+      "arm_pose":         { "tx": 0.01, "ty": 0.050, "tz": 0.01, "rx": 11.0, "ry": -6.0, "rz": -10.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.096, "tz": 0.00, "rx": -26.5, "ry": 16.0, "rz": 59.5 },
+      "offhand_arm_pose": { "tx": -0.025, "ty": -0.008, "tz": 0.00, "rx": -3.0, "ry": 1.0, "rz": -4.0 },
+      "camera_pose":      { "rx": -0.08, "ry": 0.0, "rz": -0.10 }
     },
     {
-      "t": 0.22,
-      "phase": "STRUM_DN",
+      "t": 0.24,
+      "phase": "STRIKE",
       "easing": "EASE_OUT_EXPO",
-      "arm_pose":         { "tx": -0.25, "ty": 0.06, "tz": -0.05, "rx": -17.0, "ry": 16.0, "rz": 22.0 },
-      "itemgrip_pose":    { "tx": -0.03, "ty": 0.04, "tz": -0.03, "rx": -2.0, "ry": 23.0, "rz": 33.0 },
-      "offhand_arm_pose": { "tx": -0.22, "ty": 0.15, "tz": 0.05, "rx": -10.0, "ry": 20.0, "rz": -14.0 },
-      "camera_pose":      { "rx": 0.4, "ry": -0.2, "rz": -0.35 }
+      "arm_pose":         { "tx": -0.025, "ty": -0.055, "tz": -0.015, "rx": -14.0, "ry": 8.0, "rz": 14.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.080, "tz": 0.00, "rx": -29.8, "ry": 16.0, "rz": 56.2 },
+      "offhand_arm_pose": { "tx": 0.020, "ty": 0.008, "tz": 0.00, "rx": 3.0, "ry": -1.0, "rz": 4.0 },
+      "camera_pose":      { "rx": 0.35, "ry": 0.0, "rz": 0.16 }
     },
     {
-      "t": 0.32,
+      "t": 0.36,
       "phase": "APEX",
       "easing": "HOLD_APEX",
-      "arm_pose":         { "tx": -0.26, "ty": 0.05, "tz": -0.05, "rx": -18.0, "ry": 17.0, "rz": 23.0 },
-      "itemgrip_pose":    { "tx": -0.03, "ty": 0.05, "tz": -0.03, "rx": -1.0, "ry": 22.0, "rz": 31.0 },
-      "offhand_arm_pose": { "tx": -0.22, "ty": 0.14, "tz": 0.05, "rx": -9.0, "ry": 19.0, "rz": -14.0 },
-      "camera_pose":      { "rx": 0.3, "ry": -0.1, "rz": -0.25 }
+      "arm_pose":         { "tx": -0.028, "ty": -0.060, "tz": -0.016, "rx": -16.0, "ry": 9.0, "rz": 16.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.078, "tz": 0.00, "rx": -30.5, "ry": 16.0, "rz": 55.5 },
+      "offhand_arm_pose": { "tx": 0.028, "ty": 0.010, "tz": 0.00, "rx": 4.0, "ry": -1.0, "rz": 5.0 },
+      "camera_pose":      { "rx": 0.30, "ry": 0.0, "rz": 0.20 }
     },
     {
-      "t": 0.52,
-      "phase": "PREP_UP",
-      "easing": "EASE_IN_OUT_CUBIC",
-      "arm_pose":         { "tx": -0.24, "ty": 0.09, "tz": -0.04, "rx": -9.0, "ry": 13.0, "rz": 12.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": 0.01, "tz": -0.04, "rx": -10.0, "ry": 25.0, "rz": 41.0 },
-      "offhand_arm_pose": { "tx": -0.18, "ty": 0.11, "tz": 0.06, "rx": -7.0, "ry": 17.0, "rz": -17.0 },
+      "t": 0.50,
+      "phase": "RETURN",
+      "easing": "EASE_IN_OUT_SINE",
+      "arm_pose":         { "tx": 0.005, "ty": 0.030, "tz": 0.005, "rx": 5.0, "ry": -3.0, "rz": -5.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.092, "tz": 0.00, "rx": -27.5, "ry": 16.0, "rz": 58.6 },
+      "offhand_arm_pose": { "tx": -0.010, "ty": -0.004, "tz": 0.00, "rx": -1.5, "ry": 0.0, "rz": -2.0 },
       "camera_pose":      { "rx": 0.0, "ry": 0.0, "rz": 0.0 }
     },
     {
-      "t": 0.66,
-      "phase": "STRUM_UP",
-      "easing": "EASE_OUT_QUAD",
-      "arm_pose":         { "tx": -0.23, "ty": 0.14, "tz": -0.03, "rx": -1.0, "ry": 10.0, "rz": 5.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": -0.02, "tz": -0.04, "rx": -18.0, "ry": 28.0, "rz": 48.0 },
-      "offhand_arm_pose": { "tx": -0.17, "ty": 0.12, "tz": 0.06, "rx": -7.0, "ry": 17.0, "rz": -18.0 },
-      "camera_pose":      { "rx": -0.3, "ry": 0.15, "rz": 0.3 }
+      "t": 0.62,
+      "phase": "PLUCK2",
+      "easing": "EASE_OUT_CUBIC",
+      "arm_pose":         { "tx": -0.018, "ty": -0.038, "tz": -0.012, "rx": -10.0, "ry": 6.0, "rz": 10.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.083, "tz": 0.00, "rx": -29.2, "ry": 16.0, "rz": 56.8 },
+      "offhand_arm_pose": { "tx": -0.030, "ty": -0.012, "tz": 0.00, "rx": -4.0, "ry": 1.0, "rz": -5.0 },
+      "camera_pose":      { "rx": 0.25, "ry": 0.0, "rz": -0.14 }
     },
     {
-      "t": 0.78,
-      "phase": "SWAY",
-      "easing": "EASE_OUT_BACK",
-      "arm_pose":         { "tx": -0.24, "ty": 0.12, "tz": -0.04, "rx": -5.0, "ry": 12.0, "rz": 9.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": -0.01, "tz": -0.04, "rx": -15.0, "ry": 27.0, "rz": 45.0 },
-      "offhand_arm_pose": { "tx": -0.19, "ty": 0.13, "tz": 0.06, "rx": -8.0, "ry": 18.0, "rz": -17.0 },
-      "camera_pose":      { "rx": -0.1, "ry": 0.05, "rz": 0.1 }
+      "t": 0.76,
+      "phase": "RELEASE",
+      "easing": "EASE_IN_OUT_SINE",
+      "arm_pose":         { "tx": 0.012, "ty": 0.042, "tz": 0.006, "rx": 8.0, "ry": -5.0, "rz": -8.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.098, "tz": 0.00, "rx": -26.8, "ry": 16.0, "rz": 59.8 },
+      "offhand_arm_pose": { "tx": -0.012, "ty": -0.004, "tz": 0.00, "rx": -2.0, "ry": 0.0, "rz": -2.0 },
+      "camera_pose":      { "rx": 0.08, "ry": 0.0, "rz": -0.20 }
     },
     {
       "t": 1.00,
-      "phase": "HOLD",
-      "easing": "EASE_IN_OUT_CUBIC",
-      "arm_pose":         { "tx": -0.24, "ty": 0.11, "tz": -0.04, "rx": -6.0, "ry": 12.0, "rz": 10.0 },
-      "itemgrip_pose":    { "tx": -0.04, "ty": -0.01, "tz": -0.04, "rx": -14.0, "ry": 26.0, "rz": 44.0 },
-      "offhand_arm_pose": { "tx": -0.20, "ty": 0.13, "tz": 0.06, "rx": -8.0, "ry": 18.0, "rz": -16.0 },
-      "camera_pose":      { "rx": 0.2, "ry": 0.0, "rz": -0.2 }
+      "phase": "SETTLE",
+      "easing": "EASE_IN_OUT_SINE",
+      "arm_pose":         { "tx": 0.00, "ty": 0.035, "tz": 0.00, "rx": 6.0, "ry": -4.0, "rz": -6.0 },
+      "itemgrip_pose":    { "tx": -0.48, "ty": 0.09, "tz": 0.00, "rx": -28.0, "ry": 16.0, "rz": 58.0 },
+      "offhand_arm_pose": { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "camera_pose":      { "rx": 0.0, "ry": 0.0, "rz": -0.20 }
     }
   ]
 }

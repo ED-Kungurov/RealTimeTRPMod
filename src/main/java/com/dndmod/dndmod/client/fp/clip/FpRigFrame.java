@@ -3,7 +3,7 @@ package com.dndmod.dndmod.client.fp.clip;
 import com.dndmod.dndmod.client.fp.math.FpPose;
 
 /**
- * Пятиканальный кадр рига Punchy! v2:
+ * 5-канальный кадр рига от первого лица (Punchy! Standard v2):
  * camera -> mainArm / offArm -> mainItemGrip / offItemGrip.
  */
 public final class FpRigFrame {
@@ -24,10 +24,6 @@ public final class FpRigFrame {
         mainItemGrip.setZero();
         offArm.setZero();
         offItemGrip.setZero();
-        dualHanded = false;
-        startFromCurrent = true;
-        disablePendulum = false;
-        blendInSeconds = 0.06F;
         return this;
     }
 
