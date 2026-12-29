@@ -34,13 +34,6 @@ public final class ClientSessionStateResetter {
         }
     }
 
-    // Багфикс (залипание анимаций 1-го лица после возрождения/телепорта в другое измерение):
-    // FpAnimationManager.reset() вызывался только при входе/выходе с сервера, но не при Clone игрока.
-    @SubscribeEvent
-    public static void onClientClone(ClientPlayerNetworkEvent.Clone event) {
-        com.dndmod.dndmod.client.fp.FpAnimationManager.get().reset();
-    }
-
     private static void resetAll() {
         ClientModEvents.resetSessionState();
         ClientCharacterData.reset();
