@@ -39,10 +39,10 @@ public final class Dice3DRenderer {
     private static final Map<ResourceLocation, Integer> CONFIGURED_TEX_IDS = new HashMap<>();
 
     private static final int[] STAR_TINTS = {
-            0xFFFFFF, // crisp white
-            0xE4D8FF, // soft lavender
-            0xCBE6FF, // cool starlight blue
-            0xFFF0C2  // faint warm gold star
+            0xFFFFFF, // pure white
+            0xF6F8FC, // soft white-silver
+            0xE6ECF5, // cool silver
+            0xD8E0EC  // subtle silver glint
     };
 
     private Dice3DRenderer() {
@@ -389,14 +389,14 @@ public final class Dice3DRenderer {
         // не привязывая их к radius/center/rotation, чтобы космос оставался абсолютно неподвижным.
         double guiScale = Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale());
         float invGui = (float) (1.0 / guiScale);
-        float radiusPhys = (float) (radius * guiScale);
         float tSec = Util.getMillis() * 0.001f;
         BufferBuilder starBuf = null;
 
         for (int layer = 0; layer < 2; layer++) {
             boolean primary = (layer == 0);
             float cell = (primary ? 10.5f : 6.0f) * invGui;
-            float occ = primary ? 0.78f : 0.70f;
+            // На ~25% меньше звёзд (0.78/0.70 -> 0.58/0.52)
+            float occ = primary ? 0.58f : 0.52f;
 
             int gx0 = (int) Math.floor(minX / cell) - 1;
             int gx1 = (int) Math.ceil(maxX / cell) + 1;
@@ -413,7 +413,8 @@ public final class Dice3DRenderer {
 
                     float starX = (gx + 0.14f + 0.72f * hash01(h1)) * cell;
                     float starY = (gy + 0.14f + 0.72f * hash01(h2)) * cell;
-                    float coreHalf = (primary ? (0.55f + 0.35f * hash01(h3)) : (0.42f + 0.20f * hash01(h3))) * invGui;
+                    // Мелкие чёткие точки без лучей-крестиков
+                    float coreHalf = (primary ? (0.42f + 0.24f * hash01(h3)) : (0.34f + 0.14f * hash01(h3))) * invGui;
                     float clipPad = coreHalf + 0.35f * invGui;
 
                     if (!isStarInsideSilhouette(starX, starY, clipPad, visFaceCount, visSx, visSy, visCount, visInX, visInY)) {
@@ -438,21 +439,14 @@ public final class Dice3DRenderer {
                         starBuf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
                     }
 
-                    // Мягкое внешнее свечение в физических пикселях
-                    float glowHalf = coreHalf * (primary ? 1.95f : 1.45f);
-                    int glowA = Math.max(0, Math.min(255, Math.round(bright * (primary ? 82.0f : 52.0f) * starAlphaScale)));
-                    emitQuad(starBuf, mat, starX - glowHalf, starY - glowHalf, starX + glowHalf, starY + glowHalf, tr, tg, tb, glowA);
-
-                    // Тонкие 4-лучевые крестики на самых ярких звёздах крупных кубов
-                    if (primary && radiusPhys >= 20.0f && bright > 0.72f) {
-                        float armLen = coreHalf * 2.6f;
-                        float armHalf = 0.42f * invGui;
-                        int armA = Math.max(0, Math.min(255, Math.round(bright * 145.0f * starAlphaScale)));
-                        emitQuad(starBuf, mat, starX - armLen, starY - armHalf, starX + armLen, starY + armHalf, tr, tg, tb, armA);
-                        emitQuad(starBuf, mat, starX - armHalf, starY - armLen, starX + armHalf, starY + armLen, tr, tg, tb, armA);
+                    // Едва заметное мягкое свечение только вокруг более крупных точек первого слоя
+                    if (primary) {
+                        float glowHalf = coreHalf * 1.45f;
+                        int glowA = Math.max(0, Math.min(255, Math.round(bright * 54.0f * starAlphaScale)));
+                        emitQuad(starBuf, mat, starX - glowHalf, starY - glowHalf, starX + glowHalf, starY + glowHalf, tr, tg, tb, glowA);
                     }
 
-                    // Точечная яркая сердцевина звезды
+                    // Точечная бело-серебристая звезда
                     int coreA = Math.max(0, Math.min(255, Math.round(bright * 255.0f * starAlphaScale)));
                     emitQuad(starBuf, mat, starX - coreHalf, starY - coreHalf, starX + coreHalf, starY + coreHalf, tr, tg, tb, coreA);
                 }
