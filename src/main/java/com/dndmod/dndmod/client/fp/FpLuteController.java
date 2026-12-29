@@ -58,13 +58,18 @@ public final class FpLuteController {
     private static final float IDLE_SCALE = 0.56F;
     private static final float PLAY_SCALE = 0.66F;
 
-    // Пресет пружин BARD_CALM (мягко, пластично, без взрывных рывков и звона)
+    // Пресет пружин BARD_CALM (мягко, пластично, без взрывных рывков и звона).
+    // Для корпуса лютни выбран более собранный демпфер (f=3.2, z=0.86, r=0.10), чтобы лютня
+    // не «болталась» сама по себе, а давала лишь едва заметный синхронный отклик на штрих правой руки.
     private final SecondOrderSpring playBlendSpring = new SecondOrderSpring(3.0F, 0.80F, 0.20F, 0.0F);
     private final SecondOrderSpring swayYawSpring = new SecondOrderSpring(3.0F, 0.82F, 0.18F, 0.0F);
     private final SecondOrderSpring swayPitchSpring = new SecondOrderSpring(3.0F, 0.82F, 0.18F, 0.0F);
     private final SecondOrderSpring landingYSpring = new SecondOrderSpring(3.2F, 0.80F, 0.15F, 0.0F);
     private final SecondOrderSpring landingPitchSpring = new SecondOrderSpring(3.2F, 0.80F, 0.15F, 0.0F);
-    private final SecondOrderSpring bodyResonanceSpring = new SecondOrderSpring(2.8F, 0.82F, 0.12F, 0.0F);
+    private final SecondOrderSpring bodyResonanceSpring = new SecondOrderSpring(3.2F, 0.86F, 0.10F, 0.0F);
+
+    // Буфер без аллокаций: [across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure]
+    private final float[] strumScratch = new float[8];
 
     private Phase phase = Phase.IDLE;
     private float phaseTime = 0.0F;
@@ -171,11 +176,15 @@ public final class FpLuteController {
         float blendTarget = (phase == Phase.START || phase == Phase.LOOP) ? 1.0F : 0.0F;
         playBlendSpring.update(dt, blendTarget);
 
-        // Запаздывающий (~0.10 с) отклик корпуса лютни на ритм перебора и шаг
-        float delayedLoop = (loopTime - 0.10F + LOOP_DURATION) % LOOP_DURATION;
-        float resTarget = (phase == Phase.LOOP || phase == Phase.START)
-                ? Mth.sin((delayedLoop / LOOP_DURATION) * Mth.TWO_PI * 2.0F) * 0.65F
-                : Mth.sin(walkPhase) * 0.18F * walkAmp;
+        // Едва заметный синхронный отклик корпуса лютни строго от нажима правой руки при штрихе
+        // (фикс рассинхрона, когда лютня, левая и правая руки жили своей жизнью).
+        float resTarget = 0.0F;
+        if (phase == Phase.LOOP) {
+            sampleRightHandStrum(loopTime, strumScratch);
+            resTarget = strumScratch[7];
+        } else if (phase == Phase.IDLE) {
+            resTarget = Mth.sin(walkPhase) * 0.08F * walkAmp;
+        }
         bodyResonanceSpring.update(dt, resTarget);
     }
 
@@ -236,9 +245,11 @@ public final class FpLuteController {
         float playEase = FpEasing.EASE_IN_OUT_SINE.eval(play);
         float equipDrop = event.getEquipProgress() * -0.42F;
 
-        // L1: Спокойное асимметричное дыхание + L2: походка + L3a: мягкая инерция поворота мыши
+        // L1: Спокойное асимметричное дыхание + L2: походка + L3a: мягкая инерция поворота мыши.
+        // Во время игры (playEase -> 1.0) лютня плотно прижата к груди (procScale = 0.15),
+        // чтобы не раскачиваться отдельно от рук.
         float t = DeltaTimeTracker.elapsed();
-        float procScale = 1.0F - 0.50F * playEase;
+        float procScale = 1.0F - 0.85F * playEase;
         float breatheX = Mth.sin(t * 1.15F) * 0.005F * procScale;
         float breatheY = Mth.cos(t * 2.30F + 0.45F) * 0.007F * procScale;
         float walkX = Mth.sin(walkPhase) * 0.014F * walkAmp * procScale;
@@ -251,14 +262,22 @@ public final class FpLuteController {
         float procPitch = landingPitchSpring.value() * procScale + swayP * 0.45F;
         float procRoll = (Mth.sin(t * 1.15F - 0.6F) * 0.8F + Mth.sin(walkPhase - 0.4F) * 1.2F * walkAmp) * procScale;
 
-        // Спокойный 4-дольный перебор в фазе LOOP (только мягкие кривые Sine)
-        float strumWave = computeCalmStrumWave(loopTime) * playEase;
-        float fretSlide = computeFretSlide(loopTime) * playEase;
+        // Детализированный 3D-перебор правой руки в фазе LOOP (только мягкие кривые Sine/Quad/Cubic)
+        sampleRightHandStrum(loopTime, strumScratch);
+        float strumAcross = strumScratch[0] * playEase;
+        float strumDepth = Mth.lerp(playEase, 0.044F, strumScratch[1]);
+        float strumAlongNeck = strumScratch[2] * playEase;
+        float strumPitchOff = strumScratch[3] * playEase;
+        float strumYawOff = strumScratch[4] * playEase;
+        float strumRollOff = strumScratch[5] * playEase;
+        float strumPronOff = strumScratch[6] * playEase;
+
+        // Почти незаметная синхронная отдача корпуса лютни от касания правой руки (без лишней болтанки)
         float res = bodyResonanceSpring.value() * playEase;
-        float resRoll = res * 3.5F;
-        float resPitch = Mth.sin((loopTime / LOOP_DURATION) * Mth.TWO_PI) * 2.2F * playEase;
-        float resYaw = res * 1.8F;
-        float bodyLift = Math.abs(res) * 0.012F;
+        float resRoll = res * 0.75F;
+        float resPitch = res * 0.55F;
+        float resYaw = res * 0.30F;
+        float bodyLift = -res * 0.0035F;
 
         // 1. Ориентация и позиция лютни (дека со струнами +Z всегда направлена ОТ игрока, -Z камеры!)
         float deg2rad = (float) (Math.PI / 180.0);
@@ -303,24 +322,26 @@ public final class FpLuteController {
         );
         poseStack.popPose();
 
-        // 2. Живые мировые якоря на самой модели лютни (ноль отрыва рук от грифа и струн!)
+        // 2. Живые мировые якоря на самой модели лютни.
+        // Левая рука зафиксирована строго в точке NECK_GRIP_LOCAL (без самостоятельного «ездения» по грифу)
+        // и движется 100% синхронно с микро-отдачей самой лютни.
         Matrix4f luteMat = new Matrix4f().translation(curOrigin).rotate(curRot).scale(curScale);
-        Vector3f neckCam = luteMat.transformPosition(
-                new Vector3f(NECK_GRIP_LOCAL.x, NECK_GRIP_LOCAL.y + fretSlide, NECK_GRIP_LOCAL.z)
-        );
+        Vector3f neckCam = luteMat.transformPosition(new Vector3f(NECK_GRIP_LOCAL));
         Vector3f stringsCam = luteMat.transformPosition(new Vector3f(STRINGS_LOCAL));
         Vector3f stringsNorm = curRot.transform(new Vector3f(0.0F, 0.0F, 1.0F)).normalize();
         Vector3f acrossStrings = curRot.transform(new Vector3f(1.0F, 0.0F, 0.0F)).normalize();
+        Vector3f alongNeckDir = curRot.transform(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
 
         Vector3f strumTarget = new Vector3f(stringsCam)
-                .fma(0.045F, stringsNorm)
-                .fma(strumWave * 0.055F, acrossStrings)
-                .add(0.03F, 0.015F + Math.abs(strumWave) * 0.015F, 0.0F);
+                .fma(strumDepth, stringsNorm)
+                .fma(strumAcross, acrossStrings)
+                .fma(strumAlongNeck, alongNeckDir)
+                .add(0.03F, 0.015F + Math.abs(strumAcross) * 0.14F, 0.0F);
 
         float armEase = FpEasing.EASE_IN_OUT_CUBIC.eval(play);
         float light = event.getPackedLight();
 
-        // 3. Видимые 3D-руки игрока (в IDLE — хват за гриф; при игре — левая на грифе, правая перебирает струны)
+        // 3. Видимые 3D-руки игрока (в IDLE — хват за гриф; при игре — левая жёстко на грифе, правая перебирает струны)
         if (holdArm == HumanoidArm.RIGHT) {
             // Правая рука: с грифа переносится по мягкой дуге над корпусом на струны
             Vector3f rightPos = new Vector3f(neckCam).lerp(strumTarget, armEase);
@@ -328,10 +349,10 @@ public final class FpLuteController {
             rightPos.fma(clearance * 0.09F, stringsNorm);
             rightPos.y += clearance * 0.04F;
 
-            float rPitch = Mth.lerp(armEase, -58.0F, -58.0F + strumWave * 6.0F);
-            float rYaw = Mth.lerp(armEase, 22.0F, 36.0F);
-            float rRoll = Mth.lerp(armEase, -10.0F, 16.0F - strumWave * 8.0F);
-            float rPron = Mth.lerp(armEase, 8.0F, 20.0F + strumWave * 12.0F);
+            float rPitch = Mth.lerp(armEase, -58.0F, -58.0F + strumPitchOff);
+            float rYaw = Mth.lerp(armEase, 22.0F, 36.0F + strumYawOff);
+            float rRoll = Mth.lerp(armEase, -10.0F, 16.0F + strumRollOff);
+            float rPron = Mth.lerp(armEase, 8.0F, 20.0F + strumPronOff);
             float rScale = Mth.lerp(armEase, 0.82F, 0.80F);
             FpArmRenderer.renderArm(
                     poseStack, event.getMultiBufferSource(), (int) light, player,
@@ -339,21 +360,21 @@ public final class FpLuteController {
                     rPitch, rYaw, rRoll, rPron, rScale
             );
 
-            // Левая рука: плавно поднимается снизу-слева и охватывает гриф
+            // Левая рука: плавно поднимается снизу-слева и фиксируется на грифе синхронно с лютней
             if (play > 0.01F) {
                 Vector3f leftEntry = new Vector3f(neckCam.x - 0.14F, neckCam.y - 0.34F, neckCam.z + 0.10F);
                 Vector3f leftPos = new Vector3f(leftEntry).lerp(neckCam, armEase);
                 FpArmRenderer.renderArm(
                         poseStack, event.getMultiBufferSource(), (int) light, player,
                         HumanoidArm.LEFT, -leftPos.x, leftPos.y, leftPos.z,
-                        -52.0F + fretSlide * 60.0F, 28.0F, -10.0F, -35.0F, 0.80F
+                        -52.0F + res * 1.4F, 28.0F, -10.0F + res * 1.0F, -35.0F, 0.80F
                 );
             }
         } else {
-            // Лютня в левой руке: левая всегда остаётся на грифе
-            float lPitch = Mth.lerp(armEase, -58.0F, -52.0F + fretSlide * 60.0F);
+            // Лютня в левой руке: левая всегда зафиксирована на грифе
+            float lPitch = Mth.lerp(armEase, -58.0F, -52.0F + res * 1.4F);
             float lYaw = Mth.lerp(armEase, 22.0F, 28.0F);
-            float lRoll = Mth.lerp(armEase, -10.0F, -10.0F);
+            float lRoll = Mth.lerp(armEase, -10.0F, -10.0F + res * 1.0F);
             float lPron = Mth.lerp(armEase, 8.0F, -35.0F);
             float lScale = Mth.lerp(armEase, 0.82F, 0.80F);
             FpArmRenderer.renderArm(
@@ -369,31 +390,92 @@ public final class FpLuteController {
                 FpArmRenderer.renderArm(
                         poseStack, event.getMultiBufferSource(), (int) light, player,
                         HumanoidArm.RIGHT, rightPos.x, rightPos.y, rightPos.z,
-                        -58.0F + strumWave * 6.0F, 36.0F, 16.0F - strumWave * 8.0F, 20.0F + strumWave * 12.0F, 0.80F
+                        -58.0F + strumPitchOff, 36.0F + strumYawOff, 16.0F + strumRollOff, 20.0F + strumPronOff, 0.80F
                 );
             }
         }
     }
 
     /**
-     * Спокойный 4-дольный рисунок перебора (Sine-интерполяция без рывков).
+     * Детализированный 4-дольный эллиптический перебор правой руки (Punchy! 2.5+ CALM: только Sine/Quad/Cubic):
+     * - out[0]: across      — проход поперёк струн
+     * - out[1]: depth       — эллиптический нырок к струнам на рабочем штрихе и подъём на возврате
+     * - out[2]: alongNeck   — мягкий сдвиг между тёплой розеткой и звонким порожком
+     * - out[3..6]: pitch/yaw/roll/pron — артикуляция предплечья и запаздывающего запястья
+     * - out[7]: pressure    — синхронный микро-импульс для едва заметного отклика корпуса и левой руки
      */
-    private static float computeCalmStrumWave(float time) {
+    private static void sampleRightHandStrum(float time, float[] out) {
         float beatDur = LOOP_DURATION / 4.0F;
         float b = Mth.clamp(time / beatDur, 0.0F, 3.9999F);
         int idx = (int) b;
-        float u = FpEasing.EASE_IN_OUT_SINE.eval(b - idx);
-        return switch (idx) {
-            case 0 -> Mth.lerp(u, 1.0F, -1.0F);      // мягкий штрих вниз
-            case 1 -> Mth.lerp(u, -1.0F, 1.0F);      // лёгкий возврат вверх
-            case 2 -> Mth.lerp(u, 1.0F, -1.15F);     // глубокий тёплый аккорд вниз
-            default -> Mth.lerp(u, -1.15F, 1.0F);    // нежный перебор вверх
-        };
-    }
+        float bf = b - idx;
+        float arc = Mth.sin(bf * Mth.PI);
 
-    private static float computeFretSlide(float time) {
-        float phaseNorm = (time / LOOP_DURATION) * Mth.TWO_PI;
-        return Mth.sin(phaseNorm) * 0.045F;
+        float across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure;
+        switch (idx) {
+            case 0 -> {
+                // Доля 1: тёплый полный штрих вниз (рука прижимается к струнам в середине дуги)
+                float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                across = Mth.lerp(u, 0.056F, -0.058F);
+                depth = 0.044F - arc * 0.014F;
+                alongNeck = Mth.lerp(u, 0.010F, -0.006F);
+                pitchOff = Mth.lerp(u, 5.5F, -5.5F);
+                yawOff = Mth.lerp(u, 3.0F, -3.5F);
+                rollOff = Mth.lerp(uLag, -9.0F, 9.0F);
+                pronOff = Mth.lerp(uLag, 14.0F, -10.0F);
+                pressure = arc * 0.85F;
+            }
+            case 1 -> {
+                // Доля 2: лёгкий возвратный щипок вверх с дугообразным отведением кисти над струнами
+                float u = FpEasing.EASE_IN_OUT_QUAD.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                across = Mth.lerp(u, -0.058F, 0.038F);
+                depth = 0.044F + arc * 0.024F;
+                alongNeck = Mth.lerp(u, -0.006F, 0.014F);
+                pitchOff = Mth.lerp(u, -5.5F, 4.0F);
+                yawOff = Mth.lerp(u, -3.5F, 2.5F);
+                rollOff = Mth.lerp(uLag, 9.0F, -7.0F);
+                pronOff = Mth.lerp(uLag, -10.0F, 9.0F);
+                pressure = -arc * 0.25F;
+            }
+            case 2 -> {
+                // Доля 3: глубокий аккорд-арпеджио вниз ближе к порожку (более яркий тембр)
+                float u = FpEasing.EASE_IN_OUT_CUBIC.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                across = Mth.lerp(u, 0.038F, -0.064F);
+                depth = 0.044F - arc * 0.016F;
+                alongNeck = Mth.lerp(u, 0.014F, -0.018F);
+                pitchOff = Mth.lerp(u, 4.0F, -6.8F);
+                yawOff = Mth.lerp(u, 2.5F, -4.0F);
+                rollOff = Mth.lerp(uLag, -7.0F, 11.0F);
+                pronOff = Mth.lerp(uLag, 9.0F, -13.0F);
+                pressure = arc * 1.00F;
+            }
+            default -> {
+                // Доля 4: двойное мягкое касание верхних струн у розетки и плавный выход в начало цикла
+                float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                float doubleWave = Mth.sin(bf * Mth.TWO_PI);
+                across = Mth.lerp(u, -0.064F, 0.056F);
+                depth = 0.044F - doubleWave * 0.008F;
+                alongNeck = Mth.lerp(u, -0.018F, 0.010F);
+                pitchOff = Mth.lerp(u, -6.8F, 5.5F);
+                yawOff = Mth.lerp(u, -4.0F, 3.0F);
+                rollOff = Mth.lerp(uLag, 11.0F, -9.0F);
+                pronOff = Mth.lerp(uLag, -13.0F, 14.0F);
+                pressure = Math.max(0.0F, doubleWave) * 0.35F;
+            }
+        }
+
+        out[0] = across;
+        out[1] = depth;
+        out[2] = alongNeck;
+        out[3] = pitchOff;
+        out[4] = yawOff;
+        out[5] = rollOff;
+        out[6] = pronOff;
+        out[7] = pressure;
     }
 
     public void reset() {

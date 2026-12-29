@@ -28,6 +28,13 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
         applyDwarfProportions(entity, model);
 
+        // БАГФИКС (свёрнутая набок голова после игры на лютне от 3-го лица):
+        // Ванильный HumanoidModel.setupAnim пересчитывает head.xRot и head.yRot каждый кадр, но НИКОГДА
+        // не сбрасывает head.zRot. Из-за прежнего `model.head.zRot += ...` наклон накапливался бесконечно
+        // и навсегда сворачивал голову игрока на плечо даже после окончания игры на лютне.
+        model.head.zRot = 0.0F;
+        model.hat.zRot = 0.0F;
+
         if (!entity.isUsingItem() || !entity.getUseItem().is(ModItems.LUTE.get())) {
             return;
         }
@@ -46,16 +53,22 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         float strumWave = Mth.sin(ageInTicks * 0.95F);
         float strumCos = Mth.cos(ageInTicks * 0.95F);
 
-        holdArm.xRot = Mth.lerp(intro, holdArm.xRot, -0.88F + sway);
-        holdArm.yRot = Mth.lerp(intro, holdArm.yRot, side * -0.45F);
-        holdArm.zRot = Mth.lerp(intro, holdArm.zRot, side * 0.12F);
+        holdArm.xRot = Mth.lerp(intro, holdArm.xRot, -0.92F + sway * 0.35F);
+        holdArm.yRot = Mth.lerp(intro, holdArm.yRot, side * -0.42F);
+        holdArm.zRot = Mth.lerp(intro, holdArm.zRot, side * 0.10F);
 
-        strumArm.xRot = Mth.lerp(intro, strumArm.xRot, -0.92F + strumWave * 0.24F);
-        strumArm.yRot = Mth.lerp(intro, strumArm.yRot, side * 0.62F);
-        strumArm.zRot = Mth.lerp(intro, strumArm.zRot, side * (-0.18F + strumCos * 0.10F));
+        strumArm.xRot = Mth.lerp(intro, strumArm.xRot, -1.04F + strumWave * 0.18F);
+        strumArm.yRot = Mth.lerp(intro, strumArm.yRot, side * (0.58F + strumCos * 0.08F));
+        strumArm.zRot = Mth.lerp(intro, strumArm.zRot, side * (-0.16F + strumCos * 0.08F));
 
-        model.head.xRot += Mth.sin(ageInTicks * 0.35F) * 0.05F * intro;
-        model.head.zRot += Mth.cos(ageInTicks * 0.175F) * 0.04F * intro;
+        model.head.xRot += Mth.sin(ageInTicks * 0.35F) * 0.035F * intro;
+        model.head.zRot = Mth.cos(ageInTicks * 0.175F) * 0.04F * intro;
+        // Синхронизируем слой волос/шляпы и рукава сразу после правки головы и рук в @At("TAIL")
+        model.hat.copyFrom(model.head);
+        if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {
+            pm.leftSleeve.copyFrom(pm.leftArm);
+            pm.rightSleeve.copyFrom(pm.rightArm);
+        }
     }
 
     // БАГФИКС 1: У дварфа вытягивалась голова при взгляде вверх/вниз.
