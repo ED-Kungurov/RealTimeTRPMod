@@ -1,5 +1,6 @@
 package com.dndmod.dndmod.economy;
 
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.Merchant;
 
 /**
@@ -8,4 +9,5 @@ import net.minecraft.world.item.trading.Merchant;
 public interface IMerchantMenuAccess {
     Merchant dndmod$getTrader();
     void dndmod$refreshSalePreview();
+    void dndmod$setClientPreview(ItemStack stack);
 }

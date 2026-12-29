@@ -2626,5 +2626,7 @@
   "gui.dndmod.trade.factor_unidentified": "Has unidentified traits (reduced price)",
   "gui.dndmod.trade.factor_demand": "Market demand: %s%%",
   "gui.dndmod.trade.budget_left": "Merchant coins: %s",
-  "gui.dndmod.trade.click_to_sell": "Click to sell (paid directly to purse/inventory)"
+  "gui.dndmod.trade.click_to_sell": "Click to sell (paid directly to purse/inventory)",
+  "gui.dndmod.trade.cross_too_cheap": "Value below 1 EN — merchant won't buy",
+  "gui.dndmod.trade.cross_out_of_money": "Merchant lacks coins (budget: %s). Wait for restock."
 }

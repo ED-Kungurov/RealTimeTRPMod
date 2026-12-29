@@ -2626,5 +2626,7 @@
   "gui.dndmod.trade.factor_unidentified": "Есть неопознанные свойства (цена ниже)",
   "gui.dndmod.trade.factor_demand": "Спрос на рынке: %s%%",
   "gui.dndmod.trade.budget_left": "Касса жителя: %s",
-  "gui.dndmod.trade.click_to_sell": "ЛКМ — продать (выплата сразу в кошель/инвентарь)"
+  "gui.dndmod.trade.click_to_sell": "ЛКМ — продать (выплата сразу в кошель/инвентарь)",
+  "gui.dndmod.trade.cross_too_cheap": "Цена ниже 1 EN — житель не купит",
+  "gui.dndmod.trade.cross_out_of_money": "У жителя не хватает монет (касса: %s). Подождите пополнения."
 }

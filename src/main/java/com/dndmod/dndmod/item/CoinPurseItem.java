@@ -114,8 +114,24 @@ public class CoinPurseItem extends Item {
         return data;
     }
 
+    private static void compactSlots(SlotData data) {
+        byte[] newTypes = new byte[MAX_SLOTS];
+        int[] newCounts = new int[MAX_SLOTS];
+        int out = 0;
+        for (int i = 0; i < MAX_SLOTS; i++) {
+            if ((data.types[i] == TYPE_EMERALD || data.types[i] == TYPE_NUGGET) && data.counts[i] > 0) {
+                newTypes[out] = data.types[i];
+                newCounts[out] = Math.min(MAX_PER_SLOT, data.counts[i]);
+                out++;
+            }
+        }
+        System.arraycopy(newTypes, 0, data.types, 0, MAX_SLOTS);
+        System.arraycopy(newCounts, 0, data.counts, 0, MAX_SLOTS);
+    }
+
     private static void writeSlots(ItemStack purse, SlotData data) {
         if (!isPurse(purse)) return;
+        compactSlots(data);
         CustomData cd = purse.get(DataComponents.CUSTOM_DATA);
         CompoundTag tag = cd != null ? cd.copyTag() : new CompoundTag();
         tag.remove(LEGACY_KEY_EMERALDS);
@@ -138,6 +154,17 @@ public class CoinPurseItem extends Item {
             }
         }
         return result;
+    }
+
+    /** Возвращает только заполненные слоты (0..6), чтобы в тултипе не показывались лишние пустые ячейки. */
+    public static List<ItemStack> getNonEmptySlotStacks(ItemStack purse) {
+        List<ItemStack> filled = new ArrayList<>(MAX_SLOTS);
+        for (ItemStack st : getSlotStacks(purse)) {
+            if (!st.isEmpty()) {
+                filled.add(st);
+            }
+        }
+        return filled;
     }
 
     /** Внутренний серверный подсчёт изумрудов (игроку напрямую не показывается). */
@@ -361,7 +388,11 @@ public class CoinPurseItem extends Item {
 
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-        return Optional.of(new CoinPurseTooltip(getSlotStacks(stack)));
+        List<ItemStack> filled = getNonEmptySlotStacks(stack);
+        if (filled.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new CoinPurseTooltip(filled));
     }
 
     @Override

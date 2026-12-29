@@ -67,6 +67,10 @@ public final class VillagerAppraisalEngine {
     public static final String KEY_SALE_CAN_AFFORD = "DndSaleCanAfford";
     public static final String KEY_SALE_PAYOUT_EN = "DndSalePayoutEn";
 
+    public static final byte BLOCK_NONE = 0;
+    public static final byte BLOCK_PRICE_TOO_LOW = 1;
+    public static final byte BLOCK_OUT_OF_MONEY = 2;
+
     // Общие NeoForge-теги c:* для автоматической совместимости с модами.
     private static final TagKey<Item> TAG_C_GEMS_DIAMOND = cTag("gems/diamond");
     private static final TagKey<Item> TAG_C_INGOTS_NETHERITE = cTag("ingots/netherite");
@@ -92,7 +96,7 @@ public final class VillagerAppraisalEngine {
     }
 
     public record UnitAppraisal(
-            int unitPriceEn,
+            double exactUnitEn,
             float profMult,
             float biomeMult,
             float satMult,
@@ -104,6 +108,7 @@ public final class VillagerAppraisalEngine {
     public record AppraisalResult(
             boolean hasSellableItems,
             boolean canAfford,
+            byte blockReason,
             int payoutEn,
             int consume0,
             int consume1,
@@ -174,7 +179,7 @@ public final class VillagerAppraisalEngine {
     public static UnitAppraisal computeUnitPriceEn(ServerPlayer player, Merchant merchant,
                                                    ItemStack stack, ServerLevel level, BlockPos pos) {
         if (isForbiddenToSell(stack)) {
-            return new UnitAppraisal(0, 1.0F, 1.0F, 1.0F, 0, false);
+            return new UnitAppraisal(0.0, 1.0F, 1.0F, 1.0F, 0, false);
         }
 
         CharacterData cData = CharacterCapability.getCharacterData(player);
@@ -260,8 +265,8 @@ public final class VillagerAppraisalEngine {
         int wSold = market.getWorldSold(itemId);
         float satMult = (float) (EconomyMarketData.getVillageMultiplier(vSold) * EconomyMarketData.getWorldMultiplier(wSold));
 
-        int finalUnit = Math.max(1, Math.round(baseEn * profMult * biomeMult * satMult));
-        return new UnitAppraisal(finalUnit, profMult, biomeMult, satMult, revealedCount, hasUnidentifiedPenalty);
+        double exactUnit = Math.max(0.0, baseEn * profMult * biomeMult * satMult);
+        return new UnitAppraisal(exactUnit, profMult, biomeMult, satMult, revealedCount, hasUnidentifiedPenalty);
     }
 
     private static int computeGenericBaseValueEn(ItemStack stack) {
@@ -445,29 +450,18 @@ public final class VillagerAppraisalEngine {
 
         UnitAppraisal u0 = computeUnitPriceEn(player, merchant, slot0, level, pos);
         UnitAppraisal u1 = computeUnitPriceEn(player, merchant, slot1, level, pos);
-        boolean sellable0 = u0.unitPriceEn() > 0;
-        boolean sellable1 = u1.unitPriceEn() > 0;
+        boolean sellable0 = u0.exactUnitEn() > 0.0;
+        boolean sellable1 = u1.exactUnitEn() > 0.0;
         if (!sellable0 && !sellable1) {
-            return new AppraisalResult(false, false, 0, 0, 0, 0, 0, budget, 1.0F, 1.0F, 1.0F, 0, false);
+            return new AppraisalResult(false, false, BLOCK_NONE, 0, 0, 0, 0, 0, budget, 1.0F, 1.0F, 1.0F, 0, false);
         }
 
         int total0 = sellable0 ? slot0.getCount() : 0;
         int total1 = sellable1 ? slot1.getCount() : 0;
-        int consume0 = 0;
-        int consume1 = 0;
-        int payout = 0;
+        double raw0 = sellable0 ? u0.exactUnitEn() * total0 : 0.0;
+        double raw1 = sellable1 ? u1.exactUnitEn() * total1 : 0.0;
+        double rawTotal = raw0 + raw1;
 
-        if (sellable0 && u0.unitPriceEn() <= budget) {
-            consume0 = Math.min(total0, budget / u0.unitPriceEn());
-            payout += consume0 * u0.unitPriceEn();
-        }
-        int budgetLeft = budget - payout;
-        if (sellable1 && u1.unitPriceEn() <= budgetLeft) {
-            consume1 = Math.min(total1, budgetLeft / u1.unitPriceEn());
-            payout += consume1 * u1.unitPriceEn();
-        }
-
-        boolean canAfford = (consume0 > 0 || consume1 > 0) && payout > 0;
         UnitAppraisal main = sellable0 ? u0 : u1;
         float profMult = (sellable0 && sellable1) ? Math.max(u0.profMult(), u1.profMult()) : main.profMult();
         float biomeMult = (sellable0 && sellable1) ? Math.max(u0.biomeMult(), u1.biomeMult()) : main.biomeMult();
@@ -475,7 +469,44 @@ public final class VillagerAppraisalEngine {
         int revealed = (sellable0 ? u0.revealedEnchants() : 0) + (sellable1 ? u1.revealedEnchants() : 0);
         boolean unid = u0.hasUnidentifiedPenalty() || u1.hasUnidentifiedPenalty();
 
-        return new AppraisalResult(true, canAfford, payout, consume0, consume1, total0, total1,
+        // Если после всех метрик итоговая стоимость меньше 1 EN — житель ничего не даёт и ставится красный крест.
+        if (Math.floor(rawTotal + 1e-6) < 1.0) {
+            return new AppraisalResult(true, false, BLOCK_PRICE_TOO_LOW, 0, 0, 0, total0, total1,
+                    budget, profMult, biomeMult, satMult, revealed, unid);
+        }
+
+        int consume0 = 0;
+        int consume1 = 0;
+        double val0 = 0.0;
+        double val1 = 0.0;
+
+        if (sellable0 && budget > 0) {
+            if (Math.floor(raw0 + 1e-6) <= budget) {
+                consume0 = total0;
+                val0 = raw0;
+            } else {
+                consume0 = Math.min(total0, (int) Math.floor((budget + 1e-6) / u0.exactUnitEn()));
+                val0 = consume0 * u0.exactUnitEn();
+            }
+        }
+        double budgetLeft = Math.max(0.0, budget - val0);
+        if (sellable1 && budgetLeft > 0.0) {
+            if (Math.floor(raw1 + 1e-6) <= budgetLeft) {
+                consume1 = total1;
+                val1 = raw1;
+            } else {
+                consume1 = Math.min(total1, (int) Math.floor((budgetLeft + 1e-6) / u1.exactUnitEn()));
+                val1 = consume1 * u1.exactUnitEn();
+            }
+        }
+
+        int payout = Math.min(budget, (int) Math.floor(val0 + val1 + 1e-6));
+        if (payout < 1 || (consume0 == 0 && consume1 == 0)) {
+            return new AppraisalResult(true, false, BLOCK_OUT_OF_MONEY, 0, 0, 0, total0, total1,
+                    budget, profMult, biomeMult, satMult, revealed, unid);
+        }
+
+        return new AppraisalResult(true, true, BLOCK_NONE, payout, consume0, consume1, total0, total1,
                 budget, profMult, biomeMult, satMult, revealed, unid);
     }
 

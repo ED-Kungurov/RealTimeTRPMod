@@ -677,4 +677,17 @@ public class ClientPacketHandler {
                 packet.targetEntityId(), packet.active(),
                 packet.targetBlind(), packet.targetDeaf(), packet.targetDarkvision());
     }
+
+    public static void handleSyncMerchantSalePreview(
+            com.dndmod.dndmod.network.packet.SyncMerchantSalePreviewPacket packet) {
+        ClientMerchantSaleState.update(
+                packet.containerId(), packet.previewStack(), packet.blockReason(), packet.remainingBudgetEn());
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null
+                && mc.player.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu mm
+                && mm.containerId == packet.containerId()
+                && mm instanceof com.dndmod.dndmod.economy.IMerchantMenuAccess access) {
+            access.dndmod$setClientPreview(packet.previewStack().copy());
+        }
+    }
 }

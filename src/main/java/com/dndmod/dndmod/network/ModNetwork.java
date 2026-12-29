@@ -521,5 +521,12 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.MerchantPursePayPacket.CODEC,
                 com.dndmod.dndmod.network.packet.MerchantPursePayPacket::handle
         );
+
+        // Сервер → Клиент: синхронизация превью продажи и красного креста в окне торговца
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncMerchantSalePreviewPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncMerchantSalePreviewPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncMerchantSalePreviewPacket::handle
+        );
     }
 }

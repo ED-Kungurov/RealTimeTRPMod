@@ -1,5 +1,7 @@
 package com.dndmod.dndmod.mixin;
 
+import com.dndmod.dndmod.client.ClientMerchantSaleState;
+import com.dndmod.dndmod.economy.IMerchantContainerAccess;
 import com.dndmod.dndmod.economy.IMerchantMenuAccess;
 import com.dndmod.dndmod.item.CoinPurseHandler;
 import com.dndmod.dndmod.item.CoinPurseItem;
@@ -20,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Интеграция Кошеля и динамической скупки с окном торговли:
@@ -52,6 +55,13 @@ public abstract class MerchantMenuMixin extends AbstractContainerMenu implements
         this.tradeContainer.updateSellItem();
     }
 
+    @Override
+    public void dndmod$setClientPreview(ItemStack stack) {
+        if (this.tradeContainer instanceof IMerchantContainerAccess access) {
+            access.dndmod$setResultStackDirect(stack);
+        }
+    }
+
     @Unique
     private Player dndmod$getMerchantPlayer() {
         if (this.slots.size() > 3) {
@@ -73,7 +83,33 @@ public abstract class MerchantMenuMixin extends AbstractContainerMenu implements
 
     @Inject(method = "removed", at = @At("HEAD"))
     private void dndmod$returnPaymentsOnClose(Player player, CallbackInfo ci) {
+        if (player != null && player.level().isClientSide()) {
+            ClientMerchantSaleState.clearIfContainer(this.containerId);
+        }
         CoinPurseHandler.returnMerchantPaymentsToPurse(player, (MerchantMenu) (Object) this);
+    }
+
+    // Shift+ЛКМ по предмету в инвентаре игрока сразу переносит его в слоты продажи/оплаты торговца (0..1).
+    @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
+    private void dndmod$shiftClickToSellSlots(Player player, int index, CallbackInfoReturnable<ItemStack> cir) {
+        if (index < 3 || index >= 39 || index >= this.slots.size()) {
+            return;
+        }
+        Slot slot = this.slots.get(index);
+        if (slot == null || !slot.hasItem() || CoinPurseItem.isPurse(slot.getItem())) {
+            return;
+        }
+        ItemStack stack = slot.getItem();
+        ItemStack copy = stack.copy();
+        if (this.moveItemStackTo(stack, 0, 2, false)) {
+            if (stack.isEmpty()) {
+                slot.setByPlayer(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+            this.tradeContainer.updateSellItem();
+            cir.setReturnValue(copy);
+        }
     }
 
     @Redirect(
