@@ -264,6 +264,6 @@ public final class HudDiceTrayManager {
             return 0.0f;
         }
         float t = Math.min(1.0f, (elapsedMs - start) / (float) Math.max(1L, settleMs - start));
-        return t * (isCrit ? 0.95f : 0.85f);
+        return t;
     }
 }

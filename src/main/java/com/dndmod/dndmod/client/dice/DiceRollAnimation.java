@@ -44,7 +44,7 @@ public final class DiceRollAnimation {
                 Math.abs(a2) < 0.25f ? 0.56f : a2,
                 a3
         ).normalize();
-        float startAngleDeg = 63.0f + hashUnit(seed * 71 + 3) * 15.0f;
+        float startAngleDeg = 22.0f + hashUnit(seed * 71 + 3) * 6.0f;
         float angleRad = (float) Math.toRadians(startAngleDeg) * easedRem;
         Quaternionf spinOffset = new Quaternionf().fromAxisAngleRad(axis, angleRad);
 
@@ -55,8 +55,8 @@ public final class DiceRollAnimation {
         float offX = (float) Math.sin(sec * 1.6f + phase * 1.37f) * (radius * 0.045f) * easedRem;
         float offY = (float) Math.sin(sec * 1.55f + phase) * (radius * 0.045f);
 
-        float swayPitch = (float) Math.toRadians(Math.sin(sec * 1.9f + phase) * 3.5) * easedRem;
-        float swayYaw = (float) Math.toRadians(Math.cos(sec * 1.45f + phase * 0.8f) * 4.5) * easedRem;
+        float swayPitch = (float) Math.toRadians(Math.sin(sec * 1.9f + phase) * 1.5) * easedRem;
+        float swayYaw = (float) Math.toRadians(Math.cos(sec * 1.45f + phase * 0.8f) * 2.0) * easedRem;
         Quaternionf sway = new Quaternionf().rotateY(swayYaw).rotateX(swayPitch);
 
         Quaternionf finalRot = new Quaternionf(sway).mul(spinOffset).mul(target);
