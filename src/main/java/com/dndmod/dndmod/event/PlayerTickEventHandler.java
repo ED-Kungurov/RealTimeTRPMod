@@ -42,6 +42,72 @@ public class PlayerTickEventHandler {
         handlePlayerLoggedInEffects(event);
     }
 
+    private static final java.util.Map<java.util.UUID, Integer> LAST_SNEAK_SYNC = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void syncRogueSneakAttackStance(ServerPlayer sp) {
+        var data = com.dndmod.dndmod.capability.CharacterCapability.getCharacterData(sp);
+        if (data == null || !data.isCharacterCreated()
+                || !data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SNEAK_ATTACK)) {
+            Integer prev = LAST_SNEAK_SYNC.remove(sp.getUUID());
+            if (prev != null && prev != 0) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                        new com.dndmod.dndmod.network.packet.SyncSneakAttackReadyPacket(false, false, -1));
+            }
+            return;
+        }
+        ItemStack mainItem = sp.getMainHandItem();
+        ItemStack offItem = sp.getOffhandItem();
+        boolean mainValid = com.dndmod.dndmod.weapon.WeaponManager.canUseSneakAttackWeapon(mainItem, false, null);
+        boolean offValid = com.dndmod.dndmod.weapon.WeaponManager.canUseSneakAttackWeapon(offItem, false, null);
+        boolean mainReady = false;
+        boolean offReady = false;
+        int targetId = -1;
+
+        if (mainValid || offValid) {
+            double reach = sp.entityInteractionRange();
+            net.minecraft.world.phys.Vec3 eye = sp.getEyePosition(1.0F);
+            net.minecraft.world.phys.Vec3 look = sp.getViewVector(1.0F);
+            net.minecraft.world.phys.Vec3 end = eye.add(look.scale(reach));
+
+            var blockHit = sp.level().clip(new net.minecraft.world.level.ClipContext(
+                    eye, end,
+                    net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE,
+                    sp));
+            double maxDistSqr = blockHit.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                    ? eye.distanceToSqr(blockHit.getLocation())
+                    : reach * reach;
+            net.minecraft.world.phys.AABB searchBox = sp.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0D);
+            var entityHit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+                    sp, eye, end, searchBox,
+                    e -> !e.isSpectator() && e.isPickable() && e instanceof net.minecraft.world.entity.LivingEntity le && le.isAlive(),
+                    maxDistSqr);
+            if (entityHit != null && entityHit.getEntity() instanceof net.minecraft.world.entity.LivingEntity target) {
+                targetId = target.getId();
+                if (mainValid) {
+                    mainReady = CombatEventHandler.canPerformMeleeSneakAttackOnTarget(sp, target, mainItem);
+                }
+                if (offValid) {
+                    offReady = CombatEventHandler.canPerformMeleeSneakAttackOnTarget(sp, target, offItem);
+                }
+            }
+        }
+
+        int packed = (mainReady ? 1 : 0) | (offReady ? 2 : 0) | ((targetId + 1) << 2);
+        Integer prev = LAST_SNEAK_SYNC.put(sp.getUUID(), packed);
+        if (prev == null || prev != packed) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                    new com.dndmod.dndmod.network.packet.SyncSneakAttackReadyPacket(mainReady, offReady, targetId));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLoggedOutSneakCache(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() != null) {
+            LAST_SNEAK_SYNC.remove(event.getEntity().getUUID());
+        }
+    }
+
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
     public static void onPlayerTickPost(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
         handlePlayerTickMain(event);
@@ -3526,6 +3592,10 @@ public class PlayerTickEventHandler {
                 } else {
                     tag.remove("DndStealthActiveRoll");
                 }
+            }
+
+            if (serverPlayer.tickCount % 2 == 0) {
+                syncRogueSneakAttackStance(serverPlayer);
             }
 
             if (serverPlayer.tickCount % 20 == 0) {

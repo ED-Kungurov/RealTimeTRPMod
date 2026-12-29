@@ -508,6 +508,13 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncDiceRollPacket::handle
         );
 
+        // Сервер → Клиент: готовность скрытой атаки плута для смены хвата от первого лица
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncSneakAttackReadyPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncSneakAttackReadyPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncSneakAttackReadyPacket::handle
+        );
+
         // Сервер → Клиент: синхронизация источника страха для состояния Испуган у игрока
         registrar.playToClient(
                 com.dndmod.dndmod.network.packet.SyncFearSourcePacket.TYPE,

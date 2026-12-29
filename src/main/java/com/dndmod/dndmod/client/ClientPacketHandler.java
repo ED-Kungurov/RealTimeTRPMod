@@ -156,6 +156,11 @@ public class ClientPacketHandler {
                 packet.slot(), packet.outcome(), packet.showOverScreens(), packet.dice());
     }
 
+    public static void handleSyncSneakAttackReady(SyncSneakAttackReadyPacket packet) {
+        com.dndmod.dndmod.client.fp.FpSneakAttackState.applyServerSync(
+                packet.mainHandReady(), packet.offHandReady(), packet.targetEntityId());
+    }
+
     public static void handleSyncLockpickStart(StartLockpickPacket packet) {
         ClientLockpickData.active = true;
         ClientLockpickData.chestPos = packet.chestPos();

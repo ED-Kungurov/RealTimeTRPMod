@@ -503,6 +503,69 @@ public final class CustomSpellRuntimeManager {
         return new RollModifier(adv, disadv);
     }
 
+    /**
+     * Read-only вариант consumeAttackRollModifiers: проверяет преимущества/помехи от состояний
+     * и кастомных флагов БЕЗ их расхода (используется для определения боевой стойки скрытой атаки).
+     */
+    public static RollModifier peekAttackRollModifiers(LivingEntity attacker, LivingEntity target, boolean isRanged) {
+        boolean adv = false;
+        boolean disadv = false;
+        if (attacker != null) {
+            if (hasActiveFlag(attacker, "ATTACK_ADV")) adv = true;
+            if (hasActiveFlag(attacker, "ATTACK_DISADV")) disadv = true;
+            if (attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED)
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.STUNNED)
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.SLEEP)
+                    || attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)
+                    || attacker.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) {
+                disadv = true;
+            }
+            if (attacker.hasEffect(com.dndmod.dndmod.effect.ModEffects.FRIGHTENED)
+                    && com.dndmod.dndmod.event.ConditionHandler.isFearSourceActiveFor(attacker)) {
+                disadv = true;
+            }
+            if (attacker instanceof net.minecraft.world.entity.player.Player atkPlayer
+                    && com.dndmod.dndmod.character.RacialTraitsHelper.isDrowAffectedBySunlight(atkPlayer, target)) {
+                disadv = true;
+            }
+            if (target != null && attacker.getPersistentData().hasUUID("DndCompelledDuelCaster")) {
+                UUID duelist = attacker.getPersistentData().getUUID("DndCompelledDuelCaster");
+                if (!duelist.equals(target.getUUID())) {
+                    disadv = true;
+                }
+            }
+        }
+        if (target != null) {
+            if (hasActiveFlag(target, "DEFENSE_ADV")) adv = true;
+            if (hasActiveFlag(target, "DEFENSE_DISADV")) disadv = true;
+            if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED)
+                    || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.STUNNED)
+                    || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.UNCONSCIOUS)
+                    || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.SLEEP)
+                    || target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED)) {
+                adv = true;
+            }
+            if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.FAERIE_FIRE)
+                    && (attacker == null || com.dndmod.dndmod.effect.ModEffects.canSee(attacker))) {
+                adv = true;
+            }
+            if (target.hasEffect(com.dndmod.dndmod.effect.ModEffects.PRONE)) {
+                if (!isRanged) {
+                    adv = true;
+                } else {
+                    disadv = true;
+                }
+            }
+        }
+        return new RollModifier(adv, disadv);
+    }
+
+    private static boolean hasActiveFlag(LivingEntity entity, String mode) {
+        return entity != null && entity.getPersistentData().getInt(advTickKey(mode)) > 0;
+    }
+
     public static RollType applyCustomAttackRollModifiers(LivingEntity attacker, LivingEntity target, RollType current) {
         RollModifier mod = consumeAttackRollModifiers(attacker, target);
         return combineRollType(current, mod.hasAdvantage(), mod.hasDisadvantage());

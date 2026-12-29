@@ -3214,15 +3214,7 @@ public class CombatEventHandler {
                 String sneakDamageStr = "";
 
                 if (hasSneakAttack && !hasDisadvantage) {
-                    boolean hasAllyNearby = false;
-                    var adjacentMobs = target.level().getEntitiesOfClass(
-                            net.minecraft.world.entity.Mob.class,
-                            target.getBoundingBox().inflate(4.0),
-                            mob -> mob != target && (net.minecraft.world.entity.Entity) mob != player && mob.isAlive()
-                                    && mob.getTarget() == target && target.distanceTo(mob) <= 4.0);
-                    if (!adjacentMobs.isEmpty()) {
-                        hasAllyNearby = true;
-                    }
+                    boolean hasAllyNearby = hasSneakAttackAllyNearby(player, target);
 
                     if (hasAdvantage || hasAllyNearby) {
                         isSneakAttackApplied = true;
@@ -7704,6 +7696,143 @@ public class CombatEventHandler {
         }
     }
 
+
+    /**
+     * Единая проверка наличия союзника рядом с целью (в пределах 4 блоков) для Скрытой атаки Плута.
+     *
+     * ФИКС БАГА: В мультиплеере стоящий рядом с целью союзный игрок не давал плуту право на Скрытую атаку —
+     * проверялись только мобы (Mob#getTarget == target).
+     */
+    public static boolean hasSneakAttackAllyNearby(net.minecraft.world.entity.player.Player player,
+                                                   net.minecraft.world.entity.LivingEntity target) {
+        if (player == null || target == null) return false;
+        var area = target.getBoundingBox().inflate(4.0);
+        var adjacentMobs = target.level().getEntitiesOfClass(
+                net.minecraft.world.entity.Mob.class,
+                area,
+                mob -> mob != target && (net.minecraft.world.entity.Entity) mob != player && mob.isAlive()
+                        && mob.getTarget() == target && target.distanceTo(mob) <= 4.0);
+        if (!adjacentMobs.isEmpty()) {
+            return true;
+        }
+        var adjacentPlayers = target.level().getEntitiesOfClass(
+                net.minecraft.world.entity.player.Player.class,
+                area,
+                ally -> ally != player && ally != target && ally.isAlive()
+                        && !ally.isSpectator()
+                        && !ally.getPersistentData().getBoolean("IsInDeathSaves")
+                        && !com.dndmod.dndmod.effect.ModEffects.isIncapacitated(ally)
+                        && target.distanceTo(ally) <= 4.0);
+        return !adjacentPlayers.isEmpty();
+    }
+
+    /**
+     * Read-only серверная проверка (Single Source of Truth) — может ли плут ПРЯМО СЕЙЧАС
+     * провести ближнюю Скрытую атаку данным оружием по указанной цели.
+     * Не расходует флаги и используется для смены хвата от первого лица.
+     */
+    public static boolean canPerformMeleeSneakAttackOnTarget(
+            ServerPlayer player,
+            net.minecraft.world.entity.LivingEntity target,
+            ItemStack weapon) {
+        if (player == null || target == null || !target.isAlive() || target == player || target.isInvulnerable()) {
+            return false;
+        }
+        if (target instanceof net.minecraft.world.entity.player.Player tp && (tp.isCreative() || tp.isSpectator())) {
+            return false;
+        }
+        CharacterData attackerData = CharacterCapability.getCharacterData(player);
+        if (attackerData == null || !attackerData.isCharacterCreated()
+                || !attackerData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.SNEAK_ATTACK)) {
+            return false;
+        }
+        if (!com.dndmod.dndmod.weapon.WeaponManager.canUseSneakAttackWeapon(weapon, false, null)) {
+            return false;
+        }
+        var nbt = player.getPersistentData();
+        long currentTime = player.level().getGameTime();
+        long lastAttackTime = nbt.getLong("LastAttackTime");
+        boolean cycleActive = lastAttackTime != 0L && (currentTime - lastAttackTime) < 120L;
+        if (cycleActive && nbt.getBoolean("SneakAttackUsedInCycle")) {
+            return false;
+        }
+
+        boolean hasDisadvantage = com.dndmod.dndmod.weapon.WeaponManager.hasDisadvantage(player, weapon, attackerData);
+        if (nbt.getInt("ViciousMockeryTicks") > 0 || nbt.getInt("ExhaustionLevel") >= 3) {
+            hasDisadvantage = true;
+        }
+
+        boolean isInvisible = player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+        boolean isUnseen = false;
+        if (target instanceof net.minecraft.world.entity.Mob mobTarget) {
+            isUnseen = !com.dndmod.dndmod.ai.MobStealthManager.isInFOV(mobTarget, player)
+                    && !com.dndmod.dndmod.ai.MobStealthManager.isForceKnowing(mobTarget, player);
+        }
+        boolean hasAdvantage = isInvisible || isUnseen || nbt.getBoolean("TidesOfChaosActive");
+
+        if (nbt.getInt("RecklessAttackTicks") > 0 || target.getPersistentData().getInt("RecklessAttackTicks") > 0) {
+            hasAdvantage = true;
+        }
+        if (nbt.getLong("FeintingAttackExpiry") > currentTime
+                && target.getStringUUID().equals(nbt.getString("FeintingAttackTarget"))) {
+            hasAdvantage = true;
+        }
+        if (target.getPersistentData().getLong("DistractingStrikeExpiry") > currentTime
+                && !player.getStringUUID().equals(target.getPersistentData().getString("DistractingStrikeCaster"))) {
+            hasAdvantage = true;
+        }
+        if (attackerData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.ASSASSINATE)
+                && !nbt.getCompound("AssassinatedMobs").contains(target.getStringUUID())) {
+            hasAdvantage = true;
+        }
+        if (!(target instanceof net.minecraft.world.entity.player.Player)) {
+            var nearbyPlayers = target.level().getEntitiesOfClass(
+                    net.minecraft.world.entity.player.Player.class, target.getBoundingBox().inflate(3.0));
+            for (var p : nearbyPlayers) {
+                if (p != player) {
+                    CharacterData pData = CharacterCapability.getCharacterData(p);
+                    if (pData != null && pData.hasSubclassOption("totem_wolf")
+                            && p.getPersistentData().getInt("RageTicks") > 0
+                            && isWearingAccessory(p, com.dndmod.dndmod.item.ModItems.WOLF_WOOL_NECKPLACE.get())) {
+                        hasAdvantage = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (isBackAttackWithPhantomTotem(target, player)) {
+            hasDisadvantage = true;
+        }
+        if (nbt.getBoolean("EntropicWardAdvantageActive")
+                && target.getUUID().equals(nbt.getUUID("EntropicWardTargetUuid"))
+                && currentTime <= nbt.getLong("EntropicWardAdvantageExpiry")) {
+            hasAdvantage = true;
+        }
+        if (nbt.getBoolean("VowOfEnmityActive")
+                && target.getUUID().equals(nbt.getUUID("VowOfEnmityTargetUuid"))
+                && currentTime <= nbt.getLong("VowOfEnmityExpiry")) {
+            hasAdvantage = true;
+        }
+        if (!hasAdvantage && nbt.hasUUID("ActiveTrickeryCloneUuid")) {
+            var cloneEnt = player.level().getEntity(nbt.getInt("ActiveTrickeryCloneId"));
+            if (cloneEnt instanceof com.dndmod.dndmod.entity.TrickeryCloneEntity && cloneEnt.isAlive()
+                    && cloneEnt.distanceToSqr(target) <= 20.25) {
+                hasAdvantage = true;
+            }
+        }
+        var customMod = com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.peekAttackRollModifiers(player, target, false);
+        if (customMod.hasAdvantage()) hasAdvantage = true;
+        if (customMod.hasDisadvantage()) hasDisadvantage = true;
+
+        if (hasAdvantage && hasDisadvantage) {
+            hasAdvantage = false;
+            hasDisadvantage = false;
+        }
+        if (hasDisadvantage) {
+            return false;
+        }
+        return hasAdvantage || hasSneakAttackAllyNearby(player, target);
+    }
 
     private static void handleEnderDragonHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (event.getEntity() instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon dragon
