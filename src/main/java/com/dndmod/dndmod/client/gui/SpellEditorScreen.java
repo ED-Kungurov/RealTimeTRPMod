@@ -3,6 +3,7 @@ package com.dndmod.dndmod.client.gui;
 import com.dndmod.dndmod.character.CharacterClass;
 import com.dndmod.dndmod.client.ClientCustomSoundPlayer;
 import com.dndmod.dndmod.client.CustomIconRegistry;
+import com.dndmod.dndmod.client.gui.studio.AoEEffectEditorOverlay;
 import com.dndmod.dndmod.client.gui.studio.BlockPaletteCatalog;
 import com.dndmod.dndmod.client.gui.studio.ScriptCanvasLayout;
 import com.dndmod.dndmod.client.gui.studio.StudioSettings;
@@ -179,6 +180,8 @@ public class SpellEditorScreen extends Screen {
     private boolean showingTemplates = false;
     private boolean showingIdentity = false;
     private boolean showingSettings = false;
+    private boolean showingEffectEditor = false;
+    private final AoEEffectEditorOverlay effectEditor = new AoEEffectEditorOverlay();
     private StudioTextInput idInput, nameRuInput, nameEnInput, descRuInput, descEnInput;
 
     // Undo / Redo + автосейв
@@ -732,6 +735,8 @@ public class SpellEditorScreen extends Screen {
             renderIdentityModal(g, pmx, pmy, pw, ph);
         } else if (showingSettings) {
             renderSettingsModal(g, pmx, pmy, pw, ph);
+        } else if (showingEffectEditor) {
+            effectEditor.render(g, pmx, pmy, pw, ph, () -> showingEffectEditor = false);
         }
 
         if (activeDropdown != null) {
@@ -797,6 +802,23 @@ public class SpellEditorScreen extends Screen {
         rx = addHotbarEquipBtn(g, pmx, pmy, rx, "to_z", "Z", () -> onEquipToHotbar(2));
         rx = addHotbarEquipBtn(g, pmx, pmy, rx, "to_c", "C", () -> onEquipToHotbar(1));
         rx = addRightTopBtn(g, pmx, pmy, rx, "fit", tr("gui.dndmod.editor.btn.fit"), false, false, this::fitToView);
+        boolean effActive = showingEffectEditor || (draft != null && draft.aoeEffect != null && draft.aoeEffect.enabled);
+        String effLabel = tr("gui.dndmod.editor.btn.effects");
+        float effW = Math.max(48.0f, Math.round(StudioFont.width(effLabel, 12.5f, true) + 20.0f));
+        UiBtn effBtn = new UiBtn("effects", rx - effW, 7.0f, effW, 30.0f, effLabel, false, false, effActive, () -> {
+            cancelChipEdit();
+            activeDropdown = null;
+            showingIdentity = false;
+            showingTemplates = false;
+            showingSettings = false;
+            showingEffectEditor = !showingEffectEditor;
+            if (showingEffectEditor && draft != null) {
+                effectEditor.open(draft, this::pushUndoBeforeMutation, this::commitMutation);
+            }
+        });
+        topButtons.add(effBtn);
+        drawButton(g, effBtn, pmx, pmy);
+        rx -= effW + 6.0f;
 
         UiBtn redoBtn = new UiBtn("redo", rx - 30.0f, 7.0f, 30.0f, 30.0f, "", false, false, false, this::redo);
         topButtons.add(redoBtn);
@@ -1595,6 +1617,9 @@ public class SpellEditorScreen extends Screen {
             commitChipEditIfOpen();
         }
 
+        if (showingEffectEditor) {
+            return effectEditor.mouseClicked(pmx, pmy, button);
+        }
         if (showingTemplates || showingIdentity || showingSettings) {
             if (showingIdentity && idInput != null) {
                 boolean hitInput = idInput.mouseClicked(pmx, pmy, button)
@@ -1739,6 +1764,9 @@ public class SpellEditorScreen extends Screen {
         lastMousePhysX = pmx;
         lastMousePhysY = pmy;
 
+        if (showingEffectEditor) {
+            return effectEditor.mouseDragged(pmx, pmy);
+        }
         if (resizingLeft) { leftPanelW = (int) Math.max(220.0f, Math.min(StudioTheme.MAX_LEFT_W, pmx)); return true; }
         if (panningCanvas) { panX = Math.round(panX + (float) dpx); panY = Math.round(panY + (float) dpy); return true; }
         if (draggingTrackKey != null && draft != null && draft.script != null) {
@@ -1764,6 +1792,9 @@ public class SpellEditorScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         float pmx = VectorRenderer.toPhys(mouseX);
         float pmy = VectorRenderer.toPhys(mouseY);
+        if (showingEffectEditor) {
+            return effectEditor.mouseReleased();
+        }
         if (resizingLeft) { resizingLeft = false; return true; }
         if (panningCanvas) { panningCanvas = false; return true; }
         if (draggingTrackKey != null) {
@@ -1797,6 +1828,9 @@ public class SpellEditorScreen extends Screen {
             activeDropdown.scroll -= (float) (scrollY * 32.0);
             return true;
         }
+        if (showingEffectEditor) {
+            return effectEditor.mouseScrolled(pmx, pmy, scrollY);
+        }
         if (showingTemplates || showingIdentity || showingSettings) return true;
         if (!leftCollapsed && pmx < leftW() && pmy > StudioTheme.TOP_BAR_H && pmy < paletteY()) {
             sidebarScroll -= (float) (scrollY * 36.0);
@@ -1827,6 +1861,9 @@ public class SpellEditorScreen extends Screen {
             if (descEnInput.isFocused()) return descEnInput.keyPressed(keyCode, modifiers);
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) { showingIdentity = false; return true; }
         }
+        if (showingEffectEditor) {
+            return effectEditor.keyPressed(keyCode, modifiers, () -> showingEffectEditor = false);
+        }
         if (showingTemplates && keyCode == GLFW.GLFW_KEY_ESCAPE) { showingTemplates = false; return true; }
         if (showingSettings && keyCode == GLFW.GLFW_KEY_ESCAPE) { showingSettings = false; return true; }
         if (!leftCollapsed) {
@@ -1854,6 +1891,9 @@ public class SpellEditorScreen extends Screen {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
+        if (showingEffectEditor) {
+            return effectEditor.charTyped(codePoint);
+        }
         if (chipEditor != null && chipEditor.isFocused()) return chipEditor.charTyped(codePoint);
         if (showingIdentity && idInput != null) {
             if (idInput.isFocused()) return idInput.charTyped(codePoint);
