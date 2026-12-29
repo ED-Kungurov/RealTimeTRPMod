@@ -44,7 +44,7 @@ public final class ClientIdentifyRollOverlay {
         int outcome = packet.isCritSuccess()
                 ? DiceRollVisual.OUTCOME_CRIT_SUCCESS
                 : (isOk ? DiceRollVisual.OUTCOME_SUCCESS : DiceRollVisual.OUTCOME_FAIL);
-        HudDiceTrayManager.pushRoll(DiceRollVisual.SLOT_HUD_PRIMARY, outcome, true, dice);
+        HudDiceTrayManager.pushRoll(DiceRollVisual.SLOT_INTERFACE_OVERLAY, outcome, true, dice);
     }
 
     public static void tick() {
@@ -60,7 +60,7 @@ public final class ClientIdentifyRollOverlay {
         GuiGraphics g = event.getGuiGraphics();
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, 400.0F);
-        HudDiceTrayManager.renderOverScreen(g);
+        HudDiceTrayManager.renderOverScreen(g, event.getScreen());
         g.pose().popPose();
     }
 }

@@ -2628,5 +2628,7 @@
   "gui.dndmod.trade.cross_out_of_money": "У жителя не хватает монет (касса: %s). Подождите пополнения.",
   "gui.dndmod.trade.factor_rep_good": "Отношение жителя: %s%%",
   "gui.dndmod.trade.factor_rep_bad": "Отношение жителя: %s%%",
-  "gui.dndmod.death_saves.title": "Спасброски от смерти"
+  "gui.dndmod.death_saves.title": "Спасброски от смерти",
+  "gui.dndmod.creation.roll_pack_btn": "Бросить 4к6",
+  "gui.dndmod.creation.confirm_dice": "Подтвердить"
 }

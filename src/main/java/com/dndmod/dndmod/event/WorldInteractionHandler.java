@@ -355,9 +355,8 @@ public class WorldInteractionHandler {
         net.minecraft.world.level.block.entity.BlockEntity be = event.getLevel().getBlockEntity(event.getPos());
         if (!event.getLevel().isClientSide()
                 && be instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity bsbe
-                && event.getEntity() != null) {
-            bsbe.getPersistentData().putUUID("DndLastBrewer", event.getEntity().getUUID());
-            bsbe.setChanged();
+                && event.getEntity() instanceof ServerPlayer sp) {
+            com.dndmod.dndmod.crafting.ArtisanCraftManager.recordBrewingStandInteraction(sp, event.getPos(), bsbe);
         }
         if (be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity rc) {
             net.minecraft.world.level.block.state.BlockState state = event.getLevel().getBlockState(event.getPos());
@@ -1052,6 +1051,22 @@ public class WorldInteractionHandler {
         }
         if (event.getEntity() != null && event.getEntity().getPersistentData().getBoolean("IsControllingClone")) {
             event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerContainerOpen(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open event) {
+        if (event.getEntity() instanceof ServerPlayer sp
+                && event.getContainer() instanceof net.minecraft.world.inventory.BrewingStandMenu menu) {
+            com.dndmod.dndmod.crafting.ArtisanCraftManager.onBrewingStandMenuOpen(sp, menu);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerContainerClose(net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer sp
+                && event.getContainer() instanceof net.minecraft.world.inventory.BrewingStandMenu) {
+            com.dndmod.dndmod.crafting.ArtisanCraftManager.onBrewingStandMenuClose(sp);
         }
     }
 

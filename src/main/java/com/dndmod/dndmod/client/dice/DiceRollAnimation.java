@@ -6,11 +6,14 @@ import org.joml.Vector3f;
 /**
  * Расчёт позы 3D-куба:
  * - Roll-анимация: имитация медленного броска в невесомости с обрезанным началом — видна только
- *   плавная остановка (quartic ease-out ~0.72с) и лёгкое парение в пространстве.
- * - Idle-анимация (для комбат-лога и готового пула характеристик): спокойное покачивание вверх-вниз.
+ *   плавная остановка (quartic ease-out) и лёгкое парение. После остановки лицевая сторона
+ *   с результатом всегда повернута строго перпендикулярно к игроку.
+ * - Idle-анимация (для комбат-лога и готового пула характеристик): строго перпендикулярная
+ *   грань с мягким медленным покачиванием вверх-вниз.
  */
 public final class DiceRollAnimation {
     public static final long SETTLE_MS = 720L;
+    public static final long CREATION_SETTLE_MS = 1650L;
 
     public record Pose(Quaternionf rotation, float offsetX, float offsetY, float settleProgress) {
     }
@@ -19,11 +22,16 @@ public final class DiceRollAnimation {
     }
 
     public static Pose computeRollPose(DieType type, int faceValue, long elapsedMs, float radius, int seed) {
+        return computeRollPose(type, faceValue, elapsedMs, SETTLE_MS, radius, seed);
+    }
+
+    public static Pose computeRollPose(DieType type, int faceValue, long elapsedMs, long settleMs, float radius, int seed) {
         int clampedVal = type.clampValue(faceValue);
         Quaternionf target = PolyhedralDiceMesh.get(type).getTargetRotationForFace(clampedVal);
 
+        long safeSettle = Math.max(100L, settleMs);
         long safeElapsed = Math.max(0L, elapsedMs);
-        float t = Math.min(1.0f, safeElapsed / (float) SETTLE_MS);
+        float t = Math.min(1.0f, safeElapsed / (float) safeSettle);
         float rem = 1.0f - t;
         float easedRem = rem * rem * rem * rem; // плавная остановка в невесомости без резкого рывка
 
@@ -43,11 +51,12 @@ public final class DiceRollAnimation {
         float sec = safeElapsed * 0.001f;
         float phase = hashUnit(seed * 41 + 29) * (float) (Math.PI * 2.0);
 
-        float offX = (float) Math.sin(sec * 1.6f + phase * 1.37f) * (radius * 0.045f);
-        float offY = (float) Math.sin(sec * 2.5f + phase) * (radius * 0.085f);
+        // Затухающие к 0 отклонения и покачивание: при полной остановке куб ровно перпендикулярен камере
+        float offX = (float) Math.sin(sec * 1.6f + phase * 1.37f) * (radius * 0.045f) * easedRem;
+        float offY = (float) Math.sin(sec * 1.35f + phase) * (radius * 0.045f);
 
-        float swayPitch = (float) Math.toRadians(Math.sin(sec * 1.9f + phase) * 5.5);
-        float swayYaw = (float) Math.toRadians(Math.cos(sec * 1.45f + phase * 0.8f) * 7.5);
+        float swayPitch = (float) Math.toRadians(Math.sin(sec * 1.9f + phase) * 5.5) * easedRem;
+        float swayYaw = (float) Math.toRadians(Math.cos(sec * 1.45f + phase * 0.8f) * 7.5) * easedRem;
         Quaternionf sway = new Quaternionf().rotateY(swayYaw).rotateX(swayPitch);
 
         Quaternionf finalRot = new Quaternionf(sway).mul(spinOffset).mul(target);
@@ -61,13 +70,9 @@ public final class DiceRollAnimation {
         float sec = timeMs * 0.001f;
         float phase = hashUnit(seed * 61 + 11) * (float) (Math.PI * 2.0);
 
-        float offY = (float) Math.sin(sec * 2.2f + phase) * (radius * 0.11f);
-        float pitch = (float) Math.toRadians(6.0 + Math.sin(sec * 1.4 + phase) * 3.5);
-        float yaw = (float) Math.toRadians(8.0 + Math.cos(sec * 1.1 + phase) * 5.0);
-        Quaternionf idleTilt = new Quaternionf().rotateY(yaw).rotateX(pitch);
-
-        Quaternionf finalRot = new Quaternionf(idleTilt).mul(target);
-        return new Pose(finalRot, 0.0f, offY, 1.0f);
+        // Строго перпендикулярная грань и спокойное медленное покачивание вверх-вниз
+        float offY = (float) Math.sin(sec * 1.25f + phase) * (radius * 0.055f);
+        return new Pose(new Quaternionf(target), 0.0f, offY, 1.0f);
     }
 
     private static float hashUnit(int x) {

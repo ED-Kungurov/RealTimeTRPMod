@@ -665,7 +665,7 @@ public final class ItemIdentificationManager {
                                 ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
                                 : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL));
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
-                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY,
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_INTERFACE_OVERLAY,
                 visualOutcome,
                 true,
                 dice));

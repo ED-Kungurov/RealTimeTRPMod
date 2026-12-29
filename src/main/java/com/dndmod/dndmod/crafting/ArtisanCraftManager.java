@@ -58,7 +58,9 @@ import java.util.UUID;
 public final class ArtisanCraftManager {
 
     private static final String KEY_LAST_BREWER = "DndLastBrewer";
+    private static final String KEY_PENDING_BREW = "DndPendingBrew";
     private static final String KEY_ANVIL_NONCE = "DndAnvilNonce";
+    private static final Map<UUID, BlockPos> OPEN_BREWING_STAND_POS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final ThreadLocal<String> PENDING_ANVIL_NONCE = new ThreadLocal<>();
 
     private record ArtisanRollResult(
@@ -157,6 +159,55 @@ public final class ArtisanCraftManager {
     // 1. ЗЕЛЬЕВАРКА — Инструменты алхимика (Медицина)
     // =========================================================================
 
+    public static void recordBrewingStandInteraction(ServerPlayer player, BlockPos pos, BrewingStandBlockEntity bsbe) {
+        if (player == null || pos == null || bsbe == null) return;
+        bsbe.getPersistentData().putUUID(KEY_LAST_BREWER, player.getUUID());
+        bsbe.setChanged();
+        OPEN_BREWING_STAND_POS.put(player.getUUID(), pos.immutable());
+    }
+
+    public static void onBrewingStandMenuClose(ServerPlayer player) {
+        if (player == null) return;
+        OPEN_BREWING_STAND_POS.remove(player.getUUID());
+    }
+
+    public static void onBrewingStandMenuOpen(ServerPlayer player, net.minecraft.world.inventory.BrewingStandMenu menu) {
+        if (player == null || menu == null || player.isCreative()) return;
+        BlockPos pos = OPEN_BREWING_STAND_POS.get(player.getUUID());
+        if (pos == null) return;
+        Level level = player.level();
+        if (!(level.getBlockEntity(pos) instanceof BrewingStandBlockEntity bsbe)) return;
+        if (!bsbe.getPersistentData().contains(KEY_PENDING_BREW)) return;
+
+        CompoundTag pending = bsbe.getPersistentData().getCompound(KEY_PENDING_BREW).copy();
+        bsbe.getPersistentData().remove(KEY_PENDING_BREW);
+        bsbe.setChanged();
+
+        var registries = level.registryAccess();
+        ItemStack[] beforePotions = new ItemStack[3];
+        for (int i = 0; i < 3; i++) {
+            String key = "Before" + i;
+            beforePotions[i] = pending.contains(key)
+                    ? ItemStack.parseOptional(registries, pending.getCompound(key))
+                    : ItemStack.EMPTY;
+        }
+        ItemStack beforeIngredient = pending.contains("Ingredient")
+                ? ItemStack.parseOptional(registries, pending.getCompound("Ingredient"))
+                : ItemStack.EMPTY;
+
+        NonNullList<ItemStack> liveItems = NonNullList.withSize(5, ItemStack.EMPTY);
+        for (int i = 0; i < 5; i++) {
+            liveItems.set(i, bsbe.getItem(i));
+        }
+
+        resolveBrewingCheck(player, level, pos, bsbe, beforePotions, beforeIngredient, liveItems);
+        for (int i = 0; i < 3; i++) {
+            bsbe.setItem(i, liveItems.get(i));
+        }
+        bsbe.setChanged();
+        menu.broadcastChanges();
+    }
+
     public static void onBrewingComplete(
             Level level,
             BlockPos pos,
@@ -164,10 +215,63 @@ public final class ArtisanCraftManager {
             ItemStack[] beforePotions,
             ItemStack beforeIngredient,
             NonNullList<ItemStack> items) {
-        ServerPlayer player = findBrewer(level, pos, bsbe);
-        if (player == null || player.isCreative()) {
+        List<Integer> changedSlots = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            ItemStack after = items.get(i);
+            if (!after.isEmpty() && !ItemStack.isSameItemSameComponents(beforePotions[i], after)) {
+                changedSlots.add(i);
+            }
+        }
+        if (changedSlots.isEmpty()) {
             return;
         }
+
+        // Если зельеварка сейчас открыта у игрока, выполняем проверку сразу над интерфейсом.
+        ServerPlayer activeViewer = findOpenViewer(level, pos);
+        if (activeViewer != null) {
+            resolveBrewingCheck(activeViewer, level, pos, bsbe, beforePotions, beforeIngredient, items);
+            return;
+        }
+
+        // Иначе откладываем бросок до момента, когда игрок откроет интерфейс зельеварки.
+        var registries = level.registryAccess();
+        CompoundTag pending = new CompoundTag();
+        for (int i = 0; i < 3; i++) {
+            if (!beforePotions[i].isEmpty()) {
+                pending.put("Before" + i, beforePotions[i].save(registries));
+            }
+        }
+        if (!beforeIngredient.isEmpty()) {
+            pending.put("Ingredient", beforeIngredient.save(registries));
+        }
+        bsbe.getPersistentData().put(KEY_PENDING_BREW, pending);
+        bsbe.setChanged();
+    }
+
+    private static ServerPlayer findOpenViewer(Level level, BlockPos pos) {
+        for (var p : level.players()) {
+            if (p instanceof ServerPlayer sp && !sp.isCreative()
+                    && sp.containerMenu instanceof net.minecraft.world.inventory.BrewingStandMenu) {
+                BlockPos openPos = OPEN_BREWING_STAND_POS.get(sp.getUUID());
+                if (pos.equals(openPos)) {
+                    CharacterData data = CharacterCapability.getCharacterData(sp);
+                    if (data != null && data.isCharacterCreated()) {
+                        return sp;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void resolveBrewingCheck(
+            ServerPlayer player,
+            Level level,
+            BlockPos pos,
+            BrewingStandBlockEntity bsbe,
+            ItemStack[] beforePotions,
+            ItemStack beforeIngredient,
+            NonNullList<ItemStack> items) {
         CharacterData data = CharacterCapability.getCharacterData(player);
         if (data == null || !data.isCharacterCreated()) {
             return;
@@ -927,7 +1031,7 @@ public final class ArtisanCraftManager {
                                 ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
                                 : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL));
         PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
-                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY,
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_INTERFACE_OVERLAY,
                 visualOutcome,
                 true,
                 rr.toVisualDice()));

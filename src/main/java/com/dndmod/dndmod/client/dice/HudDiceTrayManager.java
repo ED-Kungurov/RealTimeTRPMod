@@ -4,24 +4,34 @@ import com.dndmod.dndmod.weapon.DiceRollVisual;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Единый менеджер показа 3D-кубов на HUD и поверх открытых контейнеров (без текстового мусора на экране):
- * - SLOT_HUD_PRIMARY (левый верхний угол): атаки, проверки, взлом, приручение, удача, ремесло, опознание.
+ * Единый менеджер показа 3D-кубов на HUD и поверх открытых интерфейсов (без текстового мусора на экране):
+ * - SLOT_HUD_PRIMARY (левый верхний угол): атаки, проверки, взлом, приручение, удача.
  * - SLOT_HUD_SAVING_THROW (правый нижний угол): спасброски.
- * Дополнительные кубы (Благословение, Вдохновение барда, Удача Темнейшего, d6 и др.)
- * выстраиваются рядом в том же ряду и никогда не конфликтуют с основным кубом.
+ * - SLOT_INTERFACE_OVERLAY (центр над/внутри открытого GUI): зельеварка, наковальня, стол чар, опознание.
  */
 public final class HudDiceTrayManager {
-    private static final long LIFETIME_MS = 4000L;
-    private static final long FADE_OUT_MS = 800L;
+    private static final long STAGGER_MS = 45L;
+    private static final long HOLD_AFTER_SETTLE_MS = 700L; // ~0.7с показа результата после остановки
+    private static final long FADE_OUT_MS = 450L;
     private static final int MAX_PRIMARY_ROWS = 2;
+
+    private static final float HUD_PRIMARY_RADIUS = 8.5f;   // ~17px (помещается в старый квадрат 18x18)
+    private static final float HUD_BONUS_RADIUS = 7.2f;     // ~14.4px
+    private static final float HUD_GAP = 3.0f;
+
+    private static final float UI_PRIMARY_RADIUS = 9.0f;
+    private static final float UI_BONUS_RADIUS = 7.6f;
 
     private static final List<ActiveRoll> PRIMARY_ROLLS = new ArrayList<>();
     private static ActiveRoll SAVING_THROW_ROLL = null;
+    private static ActiveRoll INTERFACE_ROLL = null;
     private static int seedCounter = 1;
 
     private static final class ActiveRoll {
@@ -29,6 +39,8 @@ public final class HudDiceTrayManager {
         final int outcome;
         final boolean showOverScreens;
         final long startMs;
+        final long holdStartMs;
+        final long lifetimeMs;
         final int seedBase;
 
         ActiveRoll(List<DiceRollVisual.DieEntry> dice, int outcome, boolean showOverScreens, long startMs, int seedBase) {
@@ -36,6 +48,9 @@ public final class HudDiceTrayManager {
             this.outcome = outcome;
             this.showOverScreens = showOverScreens;
             this.startMs = startMs;
+            long lastDelay = Math.max(0, dice.size() - 1) * STAGGER_MS;
+            this.holdStartMs = lastDelay + DiceRollAnimation.SETTLE_MS + HOLD_AFTER_SETTLE_MS;
+            this.lifetimeMs = this.holdStartMs + FADE_OUT_MS;
             this.seedBase = seedBase;
         }
     }
@@ -51,6 +66,8 @@ public final class HudDiceTrayManager {
         ActiveRoll roll = new ActiveRoll(List.copyOf(dice), outcome, showOverScreens, now, (seedCounter++) * 37);
         if (slot == DiceRollVisual.SLOT_HUD_SAVING_THROW) {
             SAVING_THROW_ROLL = roll;
+        } else if (slot == DiceRollVisual.SLOT_INTERFACE_OVERLAY) {
+            INTERFACE_ROLL = roll;
         } else {
             prune(now);
             PRIMARY_ROLLS.add(0, roll);
@@ -63,6 +80,7 @@ public final class HudDiceTrayManager {
     public static void reset() {
         PRIMARY_ROLLS.clear();
         SAVING_THROW_ROLL = null;
+        INTERFACE_ROLL = null;
     }
 
     public static void renderHud(GuiGraphics g) {
@@ -73,19 +91,26 @@ public final class HudDiceTrayManager {
         long now = Util.getMillis();
         prune(now);
 
-        float baseY = 20.0f;
+        float baseY = 11.0f;
         for (int i = 0; i < PRIMARY_ROLLS.size(); i++) {
-            renderRowLeftToRight(g, PRIMARY_ROLLS.get(i), 20.0f, baseY + i * 32.0f, now);
+            renderRowLeftToRight(g, PRIMARY_ROLLS.get(i), 11.0f, baseY + i * 21.0f, now,
+                    HUD_PRIMARY_RADIUS, HUD_BONUS_RADIUS);
         }
 
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int sh = mc.getWindow().getGuiScaledHeight();
         if (SAVING_THROW_ROLL != null) {
-            int sw = mc.getWindow().getGuiScaledWidth();
-            int sh = mc.getWindow().getGuiScaledHeight();
-            renderRowRightToLeft(g, SAVING_THROW_ROLL, sw - 20.0f, sh - 22.0f, now);
+            renderRowRightToLeft(g, SAVING_THROW_ROLL, sw - 11.0f, sh - 11.0f, now,
+                    HUD_PRIMARY_RADIUS, HUD_BONUS_RADIUS);
+        }
+
+        // Если игрок успел закрыть контейнер до затухания броска инструмента, доигрываем его сверху по центру
+        if (INTERFACE_ROLL != null) {
+            renderRowCentered(g, INTERFACE_ROLL, sw * 0.5f, 14.0f, now, UI_PRIMARY_RADIUS, UI_BONUS_RADIUS);
         }
     }
 
-    public static void renderOverScreen(GuiGraphics g) {
+    public static void renderOverScreen(GuiGraphics g, Screen screen) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) {
             return;
@@ -93,26 +118,61 @@ public final class HudDiceTrayManager {
         long now = Util.getMillis();
         prune(now);
 
-        int rowIdx = 0;
+        float centerX;
+        float centerY;
+        if (screen instanceof AbstractContainerScreen<?> cs) {
+            centerX = cs.getGuiLeft() + cs.getXSize() * 0.5f;
+            centerY = cs.getGuiTop() >= 22 ? (cs.getGuiTop() - 12.0f) : (cs.getGuiTop() + 12.0f);
+        } else {
+            centerX = mc.getWindow().getGuiScaledWidth() * 0.5f;
+            centerY = 16.0f;
+        }
+
+        float curY = centerY;
+        if (INTERFACE_ROLL != null) {
+            renderRowCentered(g, INTERFACE_ROLL, centerX, curY, now, UI_PRIMARY_RADIUS, UI_BONUS_RADIUS);
+            curY += 22.0f;
+        }
         for (ActiveRoll roll : PRIMARY_ROLLS) {
             if (!roll.showOverScreens) {
                 continue;
             }
-            renderRowLeftToRight(g, roll, 20.0f, 20.0f + rowIdx * 32.0f, now);
-            rowIdx++;
+            renderRowCentered(g, roll, centerX, curY, now, UI_PRIMARY_RADIUS, UI_BONUS_RADIUS);
+            curY += 22.0f;
         }
     }
 
     private static void prune(long now) {
-        PRIMARY_ROLLS.removeIf(r -> (now - r.startMs) >= LIFETIME_MS);
-        if (SAVING_THROW_ROLL != null && (now - SAVING_THROW_ROLL.startMs) >= LIFETIME_MS) {
+        PRIMARY_ROLLS.removeIf(r -> (now - r.startMs) >= r.lifetimeMs);
+        if (SAVING_THROW_ROLL != null && (now - SAVING_THROW_ROLL.startMs) >= SAVING_THROW_ROLL.lifetimeMs) {
             SAVING_THROW_ROLL = null;
+        }
+        if (INTERFACE_ROLL != null && (now - INTERFACE_ROLL.startMs) >= INTERFACE_ROLL.lifetimeMs) {
+            INTERFACE_ROLL = null;
         }
     }
 
-    private static void renderRowLeftToRight(GuiGraphics g, ActiveRoll roll, float startX, float centerY, long now) {
+    private static void renderRowCentered(
+            GuiGraphics g, ActiveRoll roll, float centerX, float centerY, long now,
+            float primaryRadius, float bonusRadius) {
+        float totalW = 0.0f;
+        for (int i = 0; i < roll.dice.size(); i++) {
+            float r = roll.dice.get(i).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius;
+            totalW += r * 2.0f;
+            if (i + 1 < roll.dice.size()) {
+                totalW += HUD_GAP;
+            }
+        }
+        float firstR = roll.dice.get(0).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius;
+        float startX = centerX - totalW * 0.5f + firstR;
+        renderRowLeftToRight(g, roll, startX, centerY, now, primaryRadius, bonusRadius);
+    }
+
+    private static void renderRowLeftToRight(
+            GuiGraphics g, ActiveRoll roll, float startX, float centerY, long now,
+            float primaryRadius, float bonusRadius) {
         long elapsed = now - roll.startMs;
-        float alpha = computeAlpha(elapsed);
+        float alpha = computeAlpha(roll, elapsed);
         if (alpha <= 0.01f) {
             return;
         }
@@ -121,26 +181,30 @@ public final class HudDiceTrayManager {
         for (int i = 0; i < roll.dice.size(); i++) {
             DiceRollVisual.DieEntry d = roll.dice.get(i);
             DieType type = DieType.fromSides(d.sides());
-            float radius = d.role() == DiceRollVisual.ROLE_BONUS ? 11.2f : 14.2f;
+            float radius = d.role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius;
             float dim = d.role() == DiceRollVisual.ROLE_DISCARDED ? 0.56f : 1.0f;
             float dieAlpha = d.role() == DiceRollVisual.ROLE_DISCARDED ? alpha * 0.72f : alpha;
             int rim = resolveRimColor(roll.outcome, d.role(), elapsed);
 
-            // Небольшая задержка старта у доп. кубов, чтобы остановка читалась по очереди
-            long dieElapsed = Math.max(0L, elapsed - i * 45L);
+            long dieElapsed = Math.max(0L, elapsed - i * STAGGER_MS);
             DiceRollAnimation.Pose pose = DiceRollAnimation.computeRollPose(type, d.value(), dieElapsed, radius, roll.seedBase + i * 13);
             Dice3DRenderer.renderDie(
                     g, type, d.value(),
                     curX + pose.offsetX(), centerY + pose.offsetY(),
                     radius, pose.rotation(), dieAlpha, dim, rim, DiceSkin.DEFAULT_BLUE
             );
-            curX += (radius * 2.0f) + 5.0f;
+            float nextGap = (i + 1 < roll.dice.size())
+                    ? (radius + (roll.dice.get(i + 1).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius) + HUD_GAP)
+                    : 0.0f;
+            curX += nextGap;
         }
     }
 
-    private static void renderRowRightToLeft(GuiGraphics g, ActiveRoll roll, float endX, float centerY, long now) {
+    private static void renderRowRightToLeft(
+            GuiGraphics g, ActiveRoll roll, float endX, float centerY, long now,
+            float primaryRadius, float bonusRadius) {
         long elapsed = now - roll.startMs;
-        float alpha = computeAlpha(elapsed);
+        float alpha = computeAlpha(roll, elapsed);
         if (alpha <= 0.01f) {
             return;
         }
@@ -149,45 +213,35 @@ public final class HudDiceTrayManager {
         for (int i = roll.dice.size() - 1; i >= 0; i--) {
             DiceRollVisual.DieEntry d = roll.dice.get(i);
             DieType type = DieType.fromSides(d.sides());
-            float radius = d.role() == DiceRollVisual.ROLE_BONUS ? 11.2f : 14.2f;
+            float radius = d.role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius;
             float dim = d.role() == DiceRollVisual.ROLE_DISCARDED ? 0.56f : 1.0f;
             float dieAlpha = d.role() == DiceRollVisual.ROLE_DISCARDED ? alpha * 0.72f : alpha;
             int rim = resolveRimColor(roll.outcome, d.role(), elapsed);
 
-            long dieElapsed = Math.max(0L, elapsed - i * 45L);
+            long dieElapsed = Math.max(0L, elapsed - i * STAGGER_MS);
             DiceRollAnimation.Pose pose = DiceRollAnimation.computeRollPose(type, d.value(), dieElapsed, radius, roll.seedBase + i * 13);
             Dice3DRenderer.renderDie(
                     g, type, d.value(),
                     curX + pose.offsetX(), centerY + pose.offsetY(),
                     radius, pose.rotation(), dieAlpha, dim, rim, DiceSkin.DEFAULT_BLUE
             );
-            curX -= (radius * 2.0f) + 5.0f;
+            float prevGap = (i - 1 >= 0)
+                    ? (radius + (roll.dice.get(i - 1).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius) + HUD_GAP)
+                    : 0.0f;
+            curX -= prevGap;
         }
     }
 
-    private static float computeAlpha(long elapsed) {
-        long remaining = LIFETIME_MS - elapsed;
-        if (remaining <= 0L) return 0.0f;
-        if (remaining < FADE_OUT_MS) return remaining / (float) FADE_OUT_MS;
-        return 1.0f;
+    private static float computeAlpha(ActiveRoll roll, long elapsed) {
+        if (elapsed >= roll.lifetimeMs) return 0.0f;
+        if (elapsed <= roll.holdStartMs) return 1.0f;
+        return Math.max(0.0f, (roll.lifetimeMs - elapsed) / (float) FADE_OUT_MS);
     }
 
+    /**
+     * Все грани используют естественный цвет скина (без зелёной/неоновой подсветки рёбер).
+     */
     public static int resolveRimColor(int outcome, int role, long elapsedMs) {
-        if (elapsedMs < 460L) {
-            return 0; // Пока куб останавливается, сохраняем нейтральный тёмно-синий контур
-        }
-        if (role == DiceRollVisual.ROLE_BONUS) {
-            return 0x72D6FF;
-        }
-        if (role == DiceRollVisual.ROLE_DISCARDED) {
-            return 0x294A70;
-        }
-        return switch (outcome) {
-            case DiceRollVisual.OUTCOME_CRIT_SUCCESS -> 0xF0C64F;
-            case DiceRollVisual.OUTCOME_CRIT_FAIL -> 0xB82020;
-            case DiceRollVisual.OUTCOME_SUCCESS -> 0x4EAE5B;
-            case DiceRollVisual.OUTCOME_FAIL -> 0xD63E3E;
-            default -> 0;
-        };
+        return 0;
     }
 }

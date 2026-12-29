@@ -142,8 +142,14 @@ public class CombatLogScreen extends Screen {
             List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> extracted =
                     com.dndmod.dndmod.client.dice.CombatLogDiceExtractor.extract(entry);
             if (!extracted.isEmpty()) {
-                renderLines.add(new RenderLine(extracted, i * 19 + 7));
-                totalHeight += 24;
+                int perRow = 18;
+                for (int start = 0; start < extracted.size(); start += perRow) {
+                    int end = Math.min(extracted.size(), start + perRow);
+                    List<com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry> chunk =
+                            new ArrayList<>(extracted.subList(start, end));
+                    renderLines.add(new RenderLine(chunk, i * 19 + start + 7));
+                    totalHeight += 14;
+                }
             }
         }
     }
@@ -207,32 +213,30 @@ public class CombatLogScreen extends Screen {
                 RenderLine rl = renderLines.get(i);
 
                 if (rl.diceRow != null) {
-                    if (currentY + 24 >= innerTop && currentY <= innerBottom) {
-                        float dx = x + 24.0f;
-                        float dy = currentY + 11.5f;
+                    if (currentY + 14 >= innerTop && currentY <= innerBottom) {
+                        float dx = x + 18.0f;
+                        float dy = currentY + 6.5f;
                         for (int di = 0; di < rl.diceRow.size(); di++) {
                             com.dndmod.dndmod.weapon.DiceRollVisual.DieEntry d = rl.diceRow.get(di);
                             com.dndmod.dndmod.client.dice.DieType dtype =
                                     com.dndmod.dndmod.client.dice.DieType.fromSides(d.sides());
-                            float radius = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS ? 8.2f : 9.8f;
+                            // В комбат-логе кубы уменьшены на ~50%, без зелёной подсветки и со спокойным покачиванием
+                            float radius = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS ? 4.3f : 5.0f;
                             float dim = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED ? 0.56f : 1.0f;
                             float dieAlpha = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED ? 0.72f : 1.0f;
-                            int rim = d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_BONUS ? 0x72D6FF
-                                    : (d.role() == com.dndmod.dndmod.weapon.DiceRollVisual.ROLE_DISCARDED ? 0x294A70 : 0);
-                            // В комбат-логе только спокойная idle-анимация покачивания вверх-вниз, без броска
                             com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
                                     com.dndmod.dndmod.client.dice.DiceRollAnimation.computeIdlePose(
                                             dtype, d.value(), nowMs, radius, rl.seedBase + di * 13);
                             com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
                                     g, dtype, d.value(),
                                     dx + pose.offsetX(), dy + pose.offsetY(),
-                                    radius, pose.rotation(), dieAlpha, dim, rim,
+                                    radius, pose.rotation(), dieAlpha, dim, 0,
                                     com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
                             );
-                            dx += (radius * 2.0f) + 6.0f;
+                            dx += (radius * 2.0f) + 3.5f;
                         }
                     }
-                    currentY += 24;
+                    currentY += 14;
                     continue;
                 }
                 

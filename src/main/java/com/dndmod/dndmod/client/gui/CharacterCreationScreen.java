@@ -104,9 +104,18 @@ public class CharacterCreationScreen extends Screen {
     private final int[] assignedPoolIdx = new int[]{-1, -1, -1, -1, -1, -1};
     private int selectedPoolIdx = -1;
     private boolean wasPoolReady = false;
-    private boolean dicePoolAnimating = false;
-    private long dicePoolAnimStartMs = 0L;
+    private boolean diceRollConfirmed = false;
+    private final boolean[] packRolled = new boolean[6];
+    private final long[] packRollStartMs = new long[6];
+    private int pendingPackToTrigger = -1;
     private int lastInspectedPoolIdx = 0;
+
+    private boolean areAllPacksRolled() {
+        for (boolean r : packRolled) {
+            if (!r) return false;
+        }
+        return true;
+    }
 
     private String  pendingName = "";
     private String  warningText = "";
@@ -251,11 +260,15 @@ public class CharacterCreationScreen extends Screen {
         if (!ClientCharacterData.hasPendingRolledPool) {
             java.util.Arrays.fill(assignedPoolIdx, -1);
             selectedPoolIdx = -1;
-            dicePoolAnimating = false;
-        } else if (!wasPoolReady) {
-            // Запускаем 3D-анимацию броска 4к6×6 в невесомости, когда сервер прислал новый пул характеристик
-            dicePoolAnimating = true;
-            dicePoolAnimStartMs = net.minecraft.Util.getMillis();
+            diceRollConfirmed = false;
+            java.util.Arrays.fill(packRolled, false);
+            java.util.Arrays.fill(packRollStartMs, 0L);
+            pendingPackToTrigger = -1;
+        } else if (!wasPoolReady && pendingPackToTrigger >= 0 && pendingPackToTrigger < 6) {
+            // Запускаем медленную 3D-анимацию именно той пачки 4к6, которую нажал игрок
+            packRolled[pendingPackToTrigger] = true;
+            packRollStartMs[pendingPackToTrigger] = net.minecraft.Util.getMillis();
+            pendingPackToTrigger = -1;
         }
         wasPoolReady = ClientCharacterData.hasPendingRolledPool;
         if (currentStep == STEP_ABILITIES) {
@@ -289,12 +302,6 @@ public class CharacterCreationScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (currentStep == STEP_ABILITIES && dicePoolAnimating) {
-            if ((net.minecraft.Util.getMillis() - dicePoolAnimStartMs) >= 350L) {
-                dicePoolAnimating = false;
-            }
-            return true;
-        }
         if (currentStep == STEP_SPELLS) {
             if (creationCantripWidget != null && creationCantripWidget.mouseClicked(mouseX, mouseY, button)) {
                 return true;
@@ -1213,19 +1220,54 @@ public class CharacterCreationScreen extends Screen {
             return;
         }
 
-        // MODE_DICE: 4к6 (отбрасывается наименьший) × 6
-        if (!ClientCharacterData.hasPendingRolledPool) {
-            this.addRenderableWidget(createThemedButton(
-                    "dice_roll",
-                    Component.translatable("gui.dndmod.creation.roll_dice_btn"),
-                    mainX + (MAIN_W - 150) / 2, mainY + 128, 150, 22,
+        // MODE_DICE: 4к6 (отбрасывается наименьший) × 6 — отдельный бросок каждой пачки + кнопка «Подтвердить»
+        if (!diceRollConfirmed) {
+            int gridStartX = mainX + 12;
+            int gridStartY = mainY + 42;
+            int cellW = 138;
+            int cellH = 48;
+            int gapX = 6;
+            int gapY = 5;
+            for (int p = 0; p < 6; p++) {
+                if (packRolled[p]) continue;
+                final int packIdx = p;
+                int col = p % 2;
+                int row = p / 2;
+                int bx = gridStartX + col * (cellW + gapX) + (cellW - 104) / 2;
+                int by = gridStartY + row * (cellH + gapY) + (cellH - 20) / 2;
+                this.addRenderableWidget(createThemedButton(
+                        "dice_pack_" + p,
+                        Component.translatable("gui.dndmod.creation.roll_pack_btn"),
+                        bx, by, 104, 20,
+                        btn -> {
+                            warningText = "";
+                            if (!ClientCharacterData.hasPendingRolledPool) {
+                                pendingPackToTrigger = packIdx;
+                                PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.WorldRulesActionPacket(
+                                        com.dndmod.dndmod.network.packet.WorldRulesActionPacket.ACTION_ROLL_CREATION_DICE,
+                                        com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE));
+                            } else {
+                                packRolled[packIdx] = true;
+                                packRollStartMs[packIdx] = net.minecraft.Util.getMillis();
+                                buildWidgets();
+                            }
+                        }
+                ));
+            }
+            ThemedCreationButton confirmDiceBtn = createThemedButton(
+                    "dice_confirm",
+                    Component.translatable("gui.dndmod.creation.confirm_dice"),
+                    mainX + (MAIN_W - 120) / 2, mainY + 202, 120, 20,
                     btn -> {
-                        PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.WorldRulesActionPacket(
-                                com.dndmod.dndmod.network.packet.WorldRulesActionPacket.ACTION_ROLL_CREATION_DICE,
-                                com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE));
-                        warningText = "";
+                        if (ClientCharacterData.hasPendingRolledPool && areAllPacksRolled()) {
+                            diceRollConfirmed = true;
+                            warningText = "";
+                            buildWidgets();
+                        }
                     }
-            ));
+            );
+            confirmDiceBtn.active = ClientCharacterData.hasPendingRolledPool && areAllPacksRolled();
+            this.addRenderableWidget(confirmDiceBtn);
             return;
         }
 
@@ -1726,51 +1768,6 @@ private void confirm() {
         // 6. Виджеты
         super.render(g, mx, my, pt);
 
-        // 6.5 3D-анимация броска пула 4к6×6 поверх панели характеристик
-        if (currentStep == STEP_ABILITIES && dicePoolAnimating && ClientCharacterData.hasPendingRolledPool) {
-            long elapsed = net.minecraft.Util.getMillis() - dicePoolAnimStartMs;
-            if (elapsed >= 1350L) {
-                dicePoolAnimating = false;
-            } else {
-                g.fill(mainX + 2, mainY + 2, mainX + MAIN_W - 2, mainY + TOTAL_H - 2, 0xD80A0E18);
-                int gridCols = 2;
-                int cellW = (MAIN_W - 28) / gridCols;
-                int cellH = 68;
-                int startX = mainX + 14;
-                int startY = mainY + 34;
-                for (int p = 0; p < 6; p++) {
-                    int col = p % gridCols;
-                    int row = p / gridCols;
-                    int cxCell = startX + col * cellW + cellW / 2;
-                    int cyCell = startY + row * cellH + cellH / 2 - 4;
-                    long groupElapsed = Math.max(0L, elapsed - p * 85L);
-                    for (int k = 0; k < 4; k++) {
-                        int val = ClientCharacterData.pendingRolledDiceFlat[p * 4 + k];
-                        boolean dropped = (k == 3);
-                        float dx = (k - 1.5f) * 24.0f;
-                        float radius = dropped ? 8.8f : 10.2f;
-                        float dim = dropped ? 0.45f : 1.0f;
-                        float dieAlpha = dropped ? 0.65f : 1.0f;
-                        int rim = (groupElapsed >= 520L) ? (dropped ? 0x294A70 : 0x72D6FF) : 0;
-                        com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
-                                com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
-                                        com.dndmod.dndmod.client.dice.DieType.D6, val,
-                                        Math.max(0L, groupElapsed - k * 25L), radius, 900 + p * 41 + k * 13);
-                        com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
-                                g, com.dndmod.dndmod.client.dice.DieType.D6, val,
-                                cxCell + dx + pose.offsetX(), cyCell + pose.offsetY(),
-                                radius, pose.rotation(), dieAlpha, dim, rim,
-                                com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
-                        );
-                    }
-                    if (groupElapsed >= 520L) {
-                        String sumStr = String.valueOf(ClientCharacterData.pendingRolledScores[p]);
-                        g.drawCenteredString(font, sumStr, cxCell, cyCell + 18, 0xFFE58F);
-                    }
-                }
-            }
-        }
-
         // 6.5 Частицы расовых декораций поверх кнопок и подложек
         themeManager.renderParticles(g);
 
@@ -2128,15 +2125,52 @@ private void confirm() {
             return;
         }
 
-        // MODE_DICE
-        if (!ClientCharacterData.hasPendingRolledPool) {
-            String intro = Component.translatable("gui.dndmod.creation.dice_intro").getString();
-            var lines = font.split(Component.literal(intro), MAIN_W - 28);
-            CreationThemeRenderer.renderTextPanel(g, themeManager, "panel_abilities_table", mainX + 10, mainY + 66, MAIN_W - 20, lines.size() * 11 + 14);
-            int iy = mainY + 72;
-            for (net.minecraft.util.FormattedCharSequence line : lines) {
-                g.drawCenteredString(font, line, mainX + MAIN_W / 2, iy, panelBodyCol);
-                iy += 11;
+        // MODE_DICE: этап бросков (6 отдельных пачек 4к6 + кнопка «Подтвердить»)
+        if (!diceRollConfirmed) {
+            int gridStartX = mainX + 12;
+            int gridStartY = mainY + 42;
+            int cellW = 138;
+            int cellH = 48;
+            int gapX = 6;
+            int gapY = 5;
+            long nowMs = net.minecraft.Util.getMillis();
+            for (int p = 0; p < 6; p++) {
+                int col = p % 2;
+                int row = p / 2;
+                int cx0 = gridStartX + col * (cellW + gapX);
+                int cy0 = gridStartY + row * (cellH + gapY);
+                CreationThemeRenderer.renderTextPanel(g, themeManager, "panel_dice_pack_" + p, cx0, cy0, cellW, cellH);
+
+                if (packRolled[p] && ClientCharacterData.hasPendingRolledPool) {
+                    long elapsed = Math.max(0L, nowMs - packRollStartMs[p]);
+                    int cxCenter = cx0 + cellW / 2;
+                    int cyCenter = cy0 + 18;
+                    for (int k = 0; k < 4; k++) {
+                        int val = ClientCharacterData.pendingRolledDiceFlat[p * 4 + k];
+                        boolean dropped = (k == 3);
+                        float dx = (k - 1.5f) * 23.0f;
+                        float radius = dropped ? 7.6f : 8.6f;
+                        boolean showDropDim = dropped && elapsed >= 1350L;
+                        float dim = showDropDim ? 0.45f : 1.0f;
+                        float dieAlpha = showDropDim ? 0.65f : 1.0f;
+                        long dieElapsed = Math.max(0L, elapsed - k * 100L);
+                        com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                                com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
+                                        com.dndmod.dndmod.client.dice.DieType.D6, val, dieElapsed,
+                                        com.dndmod.dndmod.client.dice.DiceRollAnimation.CREATION_SETTLE_MS,
+                                        radius, 900 + p * 41 + k * 13);
+                        com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                                g, com.dndmod.dndmod.client.dice.DieType.D6, val,
+                                cxCenter + dx + pose.offsetX(), cyCenter + pose.offsetY(),
+                                radius, pose.rotation(), dieAlpha, dim, 0,
+                                com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
+                        );
+                    }
+                    if (elapsed >= 1350L) {
+                        String sumStr = String.valueOf(ClientCharacterData.pendingRolledScores[p]);
+                        drawCenter(g, sumStr, cxCenter, cy0 + 34, panelHiCol);
+                    }
+                }
             }
             return;
         }
@@ -2165,8 +2199,8 @@ private void confirm() {
         if (selectedPoolIdx >= 0 && selectedPoolIdx < 6) {
             lastInspectedPoolIdx = selectedPoolIdx;
         }
-        if (!dicePoolAnimating && lastInspectedPoolIdx >= 0 && lastInspectedPoolIdx < 6) {
-            // Спокойные покачивающиеся 3D-кубы 4к6 для выбранного/наведённого значения характеристик
+        if (lastInspectedPoolIdx >= 0 && lastInspectedPoolIdx < 6) {
+            // Спокойные строго перпендикулярные покачивающиеся 3D-кубы 4к6 для выбранного/наведённого значения характеристик
             long nowMs = net.minecraft.Util.getMillis();
             int baseX = mainX + MAIN_W - 60;
             int baseY = tableY + AbilityType.COUNT * rowH + 14;
@@ -2176,14 +2210,13 @@ private void confirm() {
                 float radius = dropped ? 5.6f : 6.6f;
                 float dim = dropped ? 0.45f : 1.0f;
                 float dieAlpha = dropped ? 0.65f : 1.0f;
-                int rim = dropped ? 0x294A70 : 0x72D6FF;
                 com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
                         com.dndmod.dndmod.client.dice.DiceRollAnimation.computeIdlePose(
                                 com.dndmod.dndmod.client.dice.DieType.D6, val, nowMs, radius, 1200 + lastInspectedPoolIdx * 17 + k * 7);
                 com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
                         g, com.dndmod.dndmod.client.dice.DieType.D6, val,
                         baseX + k * 15.0f, baseY + pose.offsetY(),
-                        radius, pose.rotation(), dieAlpha, dim, rim,
+                        radius, pose.rotation(), dieAlpha, dim, 0,
                         com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
                 );
             }

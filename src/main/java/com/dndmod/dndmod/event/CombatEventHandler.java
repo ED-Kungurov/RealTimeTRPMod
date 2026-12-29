@@ -3469,7 +3469,8 @@ public class CombatEventHandler {
 
                     StringBuilder sbDmg = new StringBuilder();
                     if (savageAttackerTriggered) {
-                        sbDmg.append(rolls.toString()).append(" (Дикий атакующий: лучший из ").append(rolls1.toString())
+                        sbDmg.append(rolls.toString()).append(" (").append(diceCount).append("d")
+                                .append(formula.getDiceSides()).append(", Дикий атакующий: лучший из ").append(rolls1.toString())
                                 .append(" и ").append(rolls2.toString()).append(")");
                     } else {
                         sbDmg.append(rolls.toString()).append(" (").append(diceCount).append("d")

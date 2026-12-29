@@ -1277,7 +1277,7 @@ public class LevelUpScreen extends Screen {
             com.dndmod.dndmod.client.dice.DieType dieType =
                     com.dndmod.dndmod.client.dice.DieType.fromSides(hpRollDieSides);
             float radius = 30.0f;
-            int rim = elapsed >= 520L ? 0x4EAE5B : 0;
+            int rim = 0;
             com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
                     com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
                             dieType, hpRollValue, elapsed, radius, 700 + hpRollDieSides * 19 + hpRollValue);

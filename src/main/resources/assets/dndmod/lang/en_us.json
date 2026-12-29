@@ -2628,5 +2628,7 @@
   "gui.dndmod.trade.cross_out_of_money": "Merchant lacks coins (budget: %s). Wait for restock.",
   "gui.dndmod.trade.factor_rep_good": "Villager reputation: %s%%",
   "gui.dndmod.trade.factor_rep_bad": "Villager reputation: %s%%",
-  "gui.dndmod.death_saves.title": "Death Saving Throws"
+  "gui.dndmod.death_saves.title": "Death Saving Throws",
+  "gui.dndmod.creation.roll_pack_btn": "Roll 4d6",
+  "gui.dndmod.creation.confirm_dice": "Confirm"
 }
