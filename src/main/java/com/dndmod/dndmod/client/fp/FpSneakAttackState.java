@@ -22,8 +22,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Клиентский кэш готовности Скрытой атаки (приходит с сервера через SyncSneakAttackReadyPacket)
  * и классификация хвата оружия для 1-го лица:
- * - REVERSE_GRIP: кинжал, короткий меч, скимитар (и любое другое ближнее Finesse-оружие).
- * - RAPIER_LUNGE: рапиры (фехтовальная стойка en-garde и укол в сердце).
+ * - REVERSE_GRIP: кинжал, короткий меч (и любое другое ближнее Finesse-оружие кроме рапиры и скимитара).
+ * - RAPIER_LUNGE: рапиры и скимитары (фехтовальная стойка en-garde и укол).
  */
 public final class FpSneakAttackState {
 
@@ -63,7 +63,11 @@ public final class FpSneakAttackState {
         if (item == ModItems.IRON_RAPIER.get()
                 || item == ModItems.GOLDEN_RAPIER.get()
                 || item == ModItems.DIAMOND_RAPIER.get()
-                || item == ModItems.NETHERITE_RAPIER.get()) {
+                || item == ModItems.NETHERITE_RAPIER.get()
+                || item == ModItems.IRON_SCIMITAR.get()
+                || item == ModItems.GOLDEN_SCIMITAR.get()
+                || item == ModItems.DIAMOND_SCIMITAR.get()
+                || item == ModItems.NETHERITE_SCIMITAR.get()) {
             return SneakWeaponStyle.RAPIER_LUNGE;
         }
         WeaponProperties props = WeaponStatsRegistry.getStats(item);

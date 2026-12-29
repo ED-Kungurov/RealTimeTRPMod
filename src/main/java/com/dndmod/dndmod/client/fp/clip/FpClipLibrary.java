@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * Реестр калиброванных клипов Punchy! (параметры проверены через fp_motion_preview.py, QA Score: 100/100).
- * - Обратный хват (кинжал / короткий меч / скимитар): SNEAK_REVERSE_STAB, SNEAK_REVERSE_SLASH.
- * - Фехтовальная стойка en-garde (рапира): SNEAK_RAPIER_THRUST, SNEAK_RAPIER_FEINT_THRUST.
+ * - Обратный хват (кинжал / короткий меч): SNEAK_REVERSE_STAB, SNEAK_REVERSE_SLASH.
+ * - Фехтовальная стойка en-garde (рапира / скимитар): SNEAK_RAPIER_THRUST, SNEAK_RAPIER_FEINT_THRUST.
  * - Обычные лёгкие удары для фехтовального оружия вне скрытой атаки: NORMAL_LIGHT_SLASH_1/2.
  */
 public final class FpClipLibrary {
@@ -28,8 +28,8 @@ public final class FpClipLibrary {
             List.of(
                     kf(0.00F, FpEasing.LINEAR, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F),
                     kf(0.18F, FpEasing.EASE_IN_BACK, 0.08F, 0.17F, 0.10F, 28.0F, -14.0F, -18.0F),
-                    kf(0.36F, FpEasing.EASE_OUT_EXPO, -0.22F, -0.10F, -0.28F, -52.0F, 30.0F, 26.0F),
-                    kf(0.46F, FpEasing.HOLD_APEX, -0.24F, -0.12F, -0.30F, -56.0F, 32.0F, 28.0F),
+                    kf(0.36F, FpEasing.EASE_OUT_EXPO, -0.22F, -0.22F, -0.28F, -52.0F, 30.0F, 26.0F),
+                    kf(0.46F, FpEasing.HOLD_APEX, -0.24F, -0.25F, -0.30F, -56.0F, 32.0F, 28.0F),
                     kf(0.80F, FpEasing.EASE_OUT_BACK, 0.03F, 0.02F, 0.02F, 5.0F, -3.0F, -3.0F),
                     kf(1.00F, FpEasing.EASE_IN_OUT_CUBIC, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F)
             )
@@ -64,8 +64,8 @@ public final class FpClipLibrary {
             List.of(
                     kf(0.00F, FpEasing.LINEAR, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F),
                     kf(0.19F, FpEasing.EASE_IN_BACK, 0.09F, -0.05F, 0.13F, 14.0F, -10.0F, 12.0F),
-                    kf(0.35F, FpEasing.EASE_OUT_EXPO, -0.18F, 0.08F, -0.34F, -22.0F, 16.0F, -34.0F),
-                    kf(0.44F, FpEasing.HOLD_APEX, -0.19F, 0.09F, -0.36F, -24.0F, 17.0F, -36.0F),
+                    kf(0.35F, FpEasing.EASE_OUT_EXPO, -0.18F, 0.08F, -0.34F, -28.0F, 16.0F, -34.0F),
+                    kf(0.44F, FpEasing.HOLD_APEX, -0.19F, 0.09F, -0.36F, -30.0F, 17.0F, -36.0F),
                     kf(0.80F, FpEasing.EASE_OUT_BACK, 0.02F, -0.02F, 0.03F, 3.0F, -2.0F, 5.0F),
                     kf(1.00F, FpEasing.EASE_IN_OUT_CUBIC, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F)
             )

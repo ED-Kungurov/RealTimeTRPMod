@@ -31,11 +31,13 @@ public final class FpAnimationManager {
     }
 
     // Эталонные позы хвата относительно кисти (для правой руки; левая зеркалится через sideSign)
-    private static final FpPose REVERSE_GRIP_ARM = new FpPose(-0.05F, 0.08F, 0.04F, 14.0F, -12.0F, 12.0F);
-    private static final FpPose REVERSE_GRIP_ITEM = new FpPose(0.01F, 0.04F, -0.02F, 168.0F, -10.0F, 16.0F);
+    // Приподняты по Y и выровнены по pitch, чтобы при прицеливании было хорошо видно само лезвие,
+    // а не только край рукояти у нижней границы экрана (фикс по скриншотам от 1-го лица).
+    private static final FpPose REVERSE_GRIP_ARM = new FpPose(-0.08F, 0.34F, -0.04F, 12.0F, -12.0F, 12.0F);
+    private static final FpPose REVERSE_GRIP_ITEM = new FpPose(0.00F, 0.06F, -0.02F, 165.0F, -14.0F, 14.0F);
 
-    private static final FpPose RAPIER_LUNGE_ARM = new FpPose(-0.07F, 0.03F, 0.10F, -16.0F, 14.0F, -10.0F);
-    private static final FpPose RAPIER_LUNGE_ITEM = new FpPose(-0.01F, 0.02F, -0.06F, -58.0F, 14.0F, -8.0F);
+    private static final FpPose RAPIER_LUNGE_ARM = new FpPose(-0.06F, 0.20F, -0.06F, -8.0F, 12.0F, -8.0F);
+    private static final FpPose RAPIER_LUNGE_ITEM = new FpPose(0.00F, 0.04F, -0.04F, -32.0F, 10.0F, -6.0F);
 
     private static final class HandState {
         final SecondOrderSpring sneakBlend = new SecondOrderSpring(5.4F, 0.56F, 1.4F, 0.0F);
