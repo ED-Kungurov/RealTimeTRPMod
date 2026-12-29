@@ -1,0 +1,79 @@
+{
+  "name": "lute_swing",
+  "archetype": "scroll",
+  "hand_mode": "right_visible_arm",
+  "dual_handed": true,
+  "lerp_mode": "slerp",
+  "start_from_current": true,
+  "disable_pendulum": false,
+  "blend_in_seconds": 0.05,
+  "duration": 0.42,
+  "loop": false,
+  "return_to_idle": true,
+  "base_pose": { "tx": 0.45, "ty": -0.34, "tz": -0.68, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+  "pivot": [0.0, -0.14, 0.28],
+  "grip_pivot": [0.06, -0.04, -0.04],
+  "spring_post": { "enabled": true, "f": 4.2, "zeta": 0.65, "r": 0.8 },
+  "apex_time": 0.36,
+  "camera_kick": { "pitch_deg": 1.2, "yaw_deg": -0.8, "roll_deg": 0.9 },
+  "sound_effects": [
+    { "t": 0.22, "effect": "minecraft:entity.player.attack.sweep", "volume": 0.55, "pitch": 1.15 }
+  ],
+  "item_events": [],
+  "keyframes": [
+    {
+      "t": 0.00,
+      "phase": "IDLE",
+      "easing": "LINEAR",
+      "arm_pose":         { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "itemgrip_pose":    { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "offhand_arm_pose": { "tx": 0.06, "ty": -0.14, "tz": 0.08, "rx": 12.0, "ry": -12.0, "rz": -10.0 },
+      "camera_pose":      { "rx": 0.0, "ry": 0.0, "rz": 0.0 }
+    },
+    {
+      "t": 0.18,
+      "phase": "WINDUP",
+      "easing": "EASE_IN_BACK",
+      "arm_pose":         { "tx": 0.08, "ty": 0.12, "tz": 0.06, "rx": 18.0, "ry": -16.0, "rz": -14.0 },
+      "itemgrip_pose":    { "tx": 0.01, "ty": 0.01, "tz": 0.01, "rx": 12.0, "ry": -8.0, "rz": -10.0 },
+      "offhand_arm_pose": { "tx": -0.02, "ty": -0.06, "tz": 0.02, "rx": 4.0, "ry": 6.0, "rz": 6.0 },
+      "camera_pose":      { "rx": -0.4, "ry": 0.3, "rz": -0.3 }
+    },
+    {
+      "t": 0.36,
+      "phase": "STRIKE",
+      "easing": "EASE_OUT_EXPO",
+      "arm_pose":         { "tx": -0.28, "ty": 0.20, "tz": -0.16, "rx": -32.0, "ry": 32.0, "rz": 30.0 },
+      "itemgrip_pose":    { "tx": -0.02, "ty": 0.02, "tz": -0.04, "rx": -22.0, "ry": 18.0, "rz": 24.0 },
+      "offhand_arm_pose": { "tx": 0.10, "ty": -0.16, "tz": 0.12, "rx": 14.0, "ry": -16.0, "rz": -14.0 },
+      "camera_pose":      { "rx": 0.7, "ry": -0.4, "rz": 0.5 }
+    },
+    {
+      "t": 0.48,
+      "phase": "APEX",
+      "easing": "HOLD_APEX",
+      "arm_pose":         { "tx": -0.30, "ty": 0.21, "tz": -0.18, "rx": -36.0, "ry": 34.0, "rz": 32.0 },
+      "itemgrip_pose":    { "tx": -0.02, "ty": 0.02, "tz": -0.04, "rx": -26.0, "ry": 20.0, "rz": 28.0 },
+      "offhand_arm_pose": { "tx": 0.11, "ty": -0.17, "tz": 0.13, "rx": 15.0, "ry": -18.0, "rz": -15.0 },
+      "camera_pose":      { "rx": 0.5, "ry": -0.3, "rz": 0.4 }
+    },
+    {
+      "t": 0.82,
+      "phase": "OVERSHOOT",
+      "easing": "EASE_OUT_BACK",
+      "arm_pose":         { "tx": 0.02, "ty": -0.02, "tz": 0.02, "rx": 3.0, "ry": -3.0, "rz": -3.0 },
+      "itemgrip_pose":    { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 3.0, "ry": -2.0, "rz": -3.0 },
+      "offhand_arm_pose": { "tx": 0.06, "ty": -0.14, "tz": 0.08, "rx": 12.0, "ry": -12.0, "rz": -10.0 },
+      "camera_pose":      { "rx": -0.1, "ry": 0.1, "rz": -0.1 }
+    },
+    {
+      "t": 1.00,
+      "phase": "SETTLE",
+      "easing": "EASE_IN_OUT_CUBIC",
+      "arm_pose":         { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "itemgrip_pose":    { "tx": 0.00, "ty": 0.00, "tz": 0.00, "rx": 0.0, "ry": 0.0, "rz": 0.0 },
+      "offhand_arm_pose": { "tx": 0.06, "ty": -0.14, "tz": 0.08, "rx": 12.0, "ry": -12.0, "rz": -10.0 },
+      "camera_pose":      { "rx": 0.0, "ry": 0.0, "rz": 0.0 }
+    }
+  ]
+}

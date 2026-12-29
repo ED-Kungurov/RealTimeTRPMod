@@ -30,6 +30,10 @@ public final class FpCameraFeedbackHandler {
     private static final float YAW_DEG_TO_IMPULSE = 62.5F;
     private static final float ROLL_DEG_TO_IMPULSE = 50.8F;
 
+    private static float bonePitchDeg = 0.0F;
+    private static float boneYawDeg = 0.0F;
+    private static float boneRollDeg = 0.0F;
+
     private FpCameraFeedbackHandler() {
     }
 
@@ -41,10 +45,19 @@ public final class FpCameraFeedbackHandler {
         rollSpring.addImpulse(peakRollDeg * ROLL_DEG_TO_IMPULSE * scale);
     }
 
+    public static void setCameraBoneOffset(float pitchDeg, float yawDeg, float rollDeg) {
+        bonePitchDeg = pitchDeg;
+        boneYawDeg = yawDeg;
+        boneRollDeg = rollDeg;
+    }
+
     public static void reset() {
         pitchSpring.reset(0.0F);
         yawSpring.reset(0.0F);
         rollSpring.reset(0.0F);
+        bonePitchDeg = 0.0F;
+        boneYawDeg = 0.0F;
+        boneRollDeg = 0.0F;
     }
 
     @SubscribeEvent
@@ -61,9 +74,10 @@ public final class FpCameraFeedbackHandler {
         }
 
         float dt = DeltaTimeTracker.dt();
-        float p = Mth.clamp(pitchSpring.update(dt, 0.0F), -MAX_PITCH_DEG, MAX_PITCH_DEG);
-        float y = Mth.clamp(yawSpring.update(dt, 0.0F), -MAX_YAW_DEG, MAX_YAW_DEG);
-        float r = Mth.clamp(rollSpring.update(dt, 0.0F), -MAX_ROLL_DEG, MAX_ROLL_DEG);
+        float scale = mc.options.bobView().get() ? 1.0F : 0.25F;
+        float p = Mth.clamp(pitchSpring.update(dt, 0.0F) + bonePitchDeg * scale, -MAX_PITCH_DEG, MAX_PITCH_DEG);
+        float y = Mth.clamp(yawSpring.update(dt, 0.0F) + boneYawDeg * scale, -MAX_YAW_DEG, MAX_YAW_DEG);
+        float r = Mth.clamp(rollSpring.update(dt, 0.0F) + boneRollDeg * scale, -MAX_ROLL_DEG, MAX_ROLL_DEG);
 
         event.setPitch(event.getPitch() + p);
         event.setYaw(event.getYaw() + y);

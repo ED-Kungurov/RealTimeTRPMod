@@ -1,6 +1,7 @@
 package com.dndmod.dndmod.item;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
@@ -62,6 +64,14 @@ public class LuteItem extends Item {
             float pitch = MELODY_PITCHES[step % MELODY_PITCHES.length];
             serverLevel.playSound(null, entity.getX(), entity.getY(), entity.getZ(),
                     SoundEvents.NOTE_BLOCK_GUITAR.value(), SoundSource.PLAYERS, 0.85F, pitch);
+            // Багфикс (отсутствовали цветные ноты):
+            // В описании LuteItem заявлен выпуск цветных нот, но onUseTick проигрывал только звук без ParticleTypes.NOTE.
+            Vec3 look = entity.getLookAngle();
+            double px = entity.getX() + look.x * 0.55D;
+            double py = entity.getEyeY() - 0.15D;
+            double pz = entity.getZ() + look.z * 0.55D;
+            double noteColor = ((step * 3) % 24) / 24.0D;
+            serverLevel.sendParticles(ParticleTypes.NOTE, px, py, pz, 0, noteColor, 0.0D, 0.0D, 1.0D);
             entity.gameEvent(GameEvent.INSTRUMENT_PLAY);
         }
     }

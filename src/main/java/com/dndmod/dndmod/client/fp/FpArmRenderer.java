@@ -27,6 +27,11 @@ public final class FpArmRenderer {
     public static final float DEFAULT_ROLL_DEG = -14.0F;
     public static final float DEFAULT_SCALE = 0.86F;
 
+    // Точка опоры правой/щипковой руки возле розетки корпуса lute_3d.json
+    public static final float LUTE_ANCHOR_X = 0.06F;
+    public static final float LUTE_ANCHOR_Y = -0.04F;
+    public static final float LUTE_ANCHOR_Z = -0.04F;
+
     private FpArmRenderer() {
     }
 
@@ -54,6 +59,59 @@ public final class FpArmRenderer {
                 DEFAULT_ROLL_DEG,
                 pronationDeg,
                 DEFAULT_SCALE
+        );
+    }
+
+    /**
+     * Рендерит ведущую 3D-руку барда (щипок/перебор струн над корпусом лютни).
+     */
+    public static void renderLuteStrumArm(
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            int packedLight,
+            AbstractClientPlayer player,
+            HumanoidArm arm,
+            float pronationDeg) {
+        renderArm(
+                poseStack,
+                buffer,
+                packedLight,
+                player,
+                arm,
+                LUTE_ANCHOR_X,
+                LUTE_ANCHOR_Y,
+                LUTE_ANCHOR_Z,
+                -64.0F,
+                22.0F,
+                -14.0F,
+                pronationDeg,
+                0.84F
+        );
+    }
+
+    /**
+     * Рендерит вторую 3D-руку барда, поддерживающую гриф лютни (ладонь развёрнута под гриф).
+     */
+    public static void renderLuteFretArm(
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            int packedLight,
+            AbstractClientPlayer player,
+            HumanoidArm arm) {
+        renderArm(
+                poseStack,
+                buffer,
+                packedLight,
+                player,
+                arm,
+                LUTE_ANCHOR_X,
+                LUTE_ANCHOR_Y,
+                LUTE_ANCHOR_Z,
+                -64.0F,
+                22.0F,
+                -14.0F,
+                28.0F,
+                0.84F
         );
     }
 
