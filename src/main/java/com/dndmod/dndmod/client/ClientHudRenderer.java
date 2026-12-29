@@ -897,7 +897,7 @@ public class ClientHudRenderer {
                         val,
                         slotX + pose.offsetX(),
                         slotY + pose.offsetY(),
-                        radius,
+                        radius * pose.scale(),
                         pose.rotation(),
                         1.0f,
                         1.0f,

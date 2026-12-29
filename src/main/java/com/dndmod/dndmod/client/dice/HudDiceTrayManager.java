@@ -192,7 +192,7 @@ public final class HudDiceTrayManager {
             Dice3DRenderer.renderDie(
                     g, type, d.value(),
                     curX + pose.offsetX(), centerY + pose.offsetY(),
-                    radius, pose.rotation(), dieAlpha, dim, rim, goldAmount, DiceSkin.DEFAULT_BLUE
+                    radius * pose.scale(), pose.rotation(), dieAlpha, dim, rim, goldAmount, DiceSkin.DEFAULT_BLUE
             );
             float nextGap = (i + 1 < roll.dice.size())
                     ? (radius + (roll.dice.get(i + 1).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius) + HUD_GAP)
@@ -225,7 +225,7 @@ public final class HudDiceTrayManager {
             Dice3DRenderer.renderDie(
                     g, type, d.value(),
                     curX + pose.offsetX(), centerY + pose.offsetY(),
-                    radius, pose.rotation(), dieAlpha, dim, rim, goldAmount, DiceSkin.DEFAULT_BLUE
+                    radius * pose.scale(), pose.rotation(), dieAlpha, dim, rim, goldAmount, DiceSkin.DEFAULT_BLUE
             );
             float prevGap = (i - 1 >= 0)
                     ? (radius + (roll.dice.get(i - 1).role() == DiceRollVisual.ROLE_BONUS ? bonusRadius : primaryRadius) + HUD_GAP)

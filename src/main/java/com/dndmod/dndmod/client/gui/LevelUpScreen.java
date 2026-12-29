@@ -1284,7 +1284,7 @@ public class LevelUpScreen extends Screen {
             com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
                     g, dieType, hpRollValue,
                     cxHp + pose.offsetX(), cyHp + pose.offsetY() - 6.0f,
-                    radius, pose.rotation(), 1.0f, 1.0f, rim,
+                    radius * pose.scale(), pose.rotation(), 1.0f, 1.0f, rim,
                     com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
             );
             if (elapsed >= 720L) {

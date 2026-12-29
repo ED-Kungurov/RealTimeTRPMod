@@ -2172,7 +2172,7 @@ private void confirm() {
                     com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
                             g, com.dndmod.dndmod.client.dice.DieType.D6, val,
                             cxCenter + dx + pose.offsetX(), cyCenter + pose.offsetY(),
-                            radius, pose.rotation(), dieAlpha, dim, 0,
+                            radius * pose.scale(), pose.rotation(), dieAlpha, dim, 0,
                             com.dndmod.dndmod.client.dice.DiceSkin.DEFAULT_BLUE
                     );
                 }
