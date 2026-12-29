@@ -62,16 +62,21 @@ public class WeaponTooltipHandler {
                      .append(Component.translatable(damageType.getTranslationKey()).withStyle(ChatFormatting.WHITE)));
 
             // Вывод особенностей
+            // ФИКС БАГА: Свойства оружия в тултипе выводились на русском языке даже на английском клиенте.
+            // ПРИЧИНА СБОЯ: Формирование строки через StringBuilder и trait.getDisplayName() + Component.literal(...)
+            // вместо переводимых компонентов Component.translatable(...).
             if (!properties.getTraits().isEmpty()) {
-                StringBuilder traitsStr = new StringBuilder();
+                net.minecraft.network.chat.MutableComponent traitsLine = Component.translatable("tooltip.dndmod.traits")
+                        .withStyle(ChatFormatting.GRAY);
                 int count = 0;
                 for (WeaponTrait trait : properties.getTraits()) {
-                    if (count > 0) traitsStr.append(", ");
-                    traitsStr.append(trait.getDisplayName());
+                    if (count > 0) {
+                        traitsLine.append(Component.literal(", ").withStyle(ChatFormatting.GREEN));
+                    }
+                    traitsLine.append(trait.getDisplayNameComponent().withStyle(ChatFormatting.GREEN));
                     count++;
                 }
-                tooltip.add(Component.translatable("tooltip.dndmod.traits").withStyle(ChatFormatting.GRAY)
-                        .append(Component.literal(traitsStr.toString()).withStyle(ChatFormatting.GREEN)));
+                tooltip.add(traitsLine);
             }
         } else if (DamageType.canDealDamage(stack)) {
             // Generic item that can deal damage, but not a registered weapon

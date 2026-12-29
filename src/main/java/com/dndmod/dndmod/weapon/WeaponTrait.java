@@ -1,25 +1,48 @@
 package com.dndmod.dndmod.weapon;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+
+/**
+ * ФИКС БАГА: Свойства оружия (Properties) в тултипе всегда отображались на русском языке
+ * («Двуручное, Тяжёлое») даже при выбранном английском языке клиента.
+ * ПРИЧИНА СБОЯ: WeaponTrait хранил захардкоженные русские строки вместо существующих
+ * ключей локализации weapon_trait.dndmod.* и weapon_trait_desc.dndmod.*.
+ */
 public enum WeaponTrait {
-    TWO_HANDED("Двуручное", "Оружие может наносить урон только если в левой руке ничего нет."),
-    LIGHT("Лёгкое", "Оружием можно пользоваться, если в левой руке находится другой предмет."),
-    VERSATILE("Полуторное", "Использует альтернативный урон, если вторая рука занята."),
-    FINESSE("Фехтовальное", "Вместо модификатора Силы используется модификатор Ловкости."),
-    HEAVY("Тяжёлое", "Гномы и полурослики получают помеху при использовании.");
+    TWO_HANDED("two_handed"),
+    LIGHT("light"),
+    VERSATILE("versatile"),
+    FINESSE("finesse"),
+    HEAVY("heavy");
 
-    private final String displayName;
-    private final String description;
+    private final String id;
 
-    WeaponTrait(String displayName, String description) {
-        this.displayName = displayName;
-        this.description = description;
+    WeaponTrait(String id) {
+        this.id = id;
+    }
+
+    public String getTranslationKey() {
+        return "weapon_trait.dndmod." + this.id;
+    }
+
+    public String getDescriptionKey() {
+        return "weapon_trait_desc.dndmod." + this.id;
+    }
+
+    public MutableComponent getDisplayNameComponent() {
+        return Component.translatable(getTranslationKey());
+    }
+
+    public MutableComponent getDescriptionComponent() {
+        return Component.translatable(getDescriptionKey());
     }
 
     public String getDisplayName() {
-        return displayName;
+        return getDisplayNameComponent().getString();
     }
 
     public String getDescription() {
-        return description;
+        return getDescriptionComponent().getString();
     }
 }
