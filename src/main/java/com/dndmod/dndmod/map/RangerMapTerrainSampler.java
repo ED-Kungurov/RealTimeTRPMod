@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +16,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -22,7 +24,6 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -53,6 +54,8 @@ public final class RangerMapTerrainSampler {
         int minBuildY = level.getMinBuildHeight();
         int maxBuildY = level.getMaxBuildHeight();
         boolean hasCeiling = level.dimensionType().hasCeiling();
+        ResourceKey<Level> dimension = level.dimension();
+        boolean allowNaturalWater = (dimension != Level.NETHER && dimension != Level.END);
 
         byte[] categories = new byte[RangerMapData.CHUNK_AREA];
         int[] rawHeights = new int[RangerMapData.CHUNK_AREA];
@@ -92,8 +95,8 @@ public final class RangerMapTerrainSampler {
                         continue;
                     }
 
-                    // Вода — фиксируем высоту поверхности и глубину водоёма
-                    if (state.getFluidState().is(FluidTags.WATER)) {
+                    // Вода — фиксируем высоту поверхности и глубину водоёма (только в мирах с природной водой)
+                    if (allowNaturalWater && state.getFluidState().is(FluidTags.WATER)) {
                         Holder<Biome> biomeHolder = level.getBiome(mpos);
                         String biomePath = getBiomePath(biomeHolder);
                         if (biomePath.contains("swamp") || biomePath.contains("mangrove")) {
@@ -113,7 +116,7 @@ public final class RangerMapTerrainSampler {
                     }
 
                     Holder<Biome> biomeHolder = level.getBiome(mpos);
-                    byte cat = classifyNaturalBlock(state, biomeHolder);
+                    byte cat = classifyNaturalBlock(state, biomeHolder, dimension);
                     if (cat != RangerMapData.CAT_UNEXPLORED) {
                         foundCat = cat;
                         foundY = y;
@@ -165,14 +168,61 @@ public final class RangerMapTerrainSampler {
     }
 
     /**
-     * Строгий белый список природных блоков. Любой строительный/рукотворный блок возвращает {@link RangerMapData#CAT_UNEXPLORED}
-     * и прозрачно пропускается к естественной поверхности ниже.
+     * Строгий белый список природных блоков с учётом текущего измерения.
+     * Любой строительный/рукотворный блок, а также природные блоки чужих измерений (например, незерак/чернит/эндерняк
+     * в Обычном мире), возвращают {@link RangerMapData#CAT_UNEXPLORED} и прозрачно пропускаются ниже.
      */
-    private static byte classifyNaturalBlock(BlockState state, Holder<Biome> biomeHolder) {
+    private static byte classifyNaturalBlock(BlockState state, Holder<Biome> biomeHolder, ResourceKey<Level> dimension) {
         Block block = state.getBlock();
 
-        // Лава и магма
-        if (state.getFluidState().is(FluidTags.LAVA) || block == Blocks.MAGMA_BLOCK) {
+        // ── НЕЗЕР: только природные блоки Незера ──
+        if (dimension == Level.NETHER) {
+            if (state.getFluidState().is(FluidTags.LAVA) || block == Blocks.MAGMA_BLOCK) {
+                return RangerMapData.CAT_LAVA;
+            }
+            if (block == Blocks.NETHERRACK || block == Blocks.CRIMSON_NYLIUM || block == Blocks.WARPED_NYLIUM
+                    || block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL
+                    || block == Blocks.NETHER_QUARTZ_ORE || block == Blocks.NETHER_GOLD_ORE
+                    || block == Blocks.ANCIENT_DEBRIS || block == Blocks.NETHER_WART_BLOCK
+                    || block == Blocks.WARPED_WART_BLOCK) {
+                return RangerMapData.CAT_NETHER_TERRAIN;
+            }
+            if (state.is(BlockTags.LOGS) && (block == Blocks.CRIMSON_STEM || block == Blocks.WARPED_STEM)) {
+                if (!state.hasProperty(RotatedPillarBlock.AXIS)
+                        || state.getValue(RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.Y) {
+                    return RangerMapData.CAT_NETHER_TERRAIN;
+                }
+                return RangerMapData.CAT_UNEXPLORED;
+            }
+            if (block == Blocks.BASALT || block == Blocks.SMOOTH_BASALT
+                    || block == Blocks.BLACKSTONE || block == Blocks.GILDED_BLACKSTONE
+                    || block == Blocks.BEDROCK) {
+                return RangerMapData.CAT_DEEPSLATE;
+            }
+            if (block == Blocks.GRAVEL) {
+                return RangerMapData.CAT_STONE;
+            }
+            return RangerMapData.CAT_UNEXPLORED;
+        }
+
+        // ── ЭНД: только природный камень Энда ──
+        if (dimension == Level.END) {
+            if (block == Blocks.END_STONE) {
+                return RangerMapData.CAT_END_TERRAIN;
+            }
+            return RangerMapData.CAT_UNEXPLORED;
+        }
+
+        // ── ОБЫЧНЫЙ МИР (и прочие наземные измерения) ──
+        // БАГФИКС: Блоки Незера и Энда (включая незер-руды под тегом Tags.Blocks.ORES) могли отображаться
+        // в Обычном мире (например, у порталов или построек игрока).
+        // Исключаем все природные породы других миров ДО проверки тегов руд и стволов.
+        if (isForeignDimensionNaturalBlock(block)) {
+            return RangerMapData.CAT_UNEXPLORED;
+        }
+
+        // Лава (магма исключена выше как незерский/подводный портальный блок)
+        if (state.getFluidState().is(FluidTags.LAVA)) {
             return RangerMapData.CAT_LAVA;
         }
 
@@ -192,7 +242,8 @@ public final class RangerMapTerrainSampler {
             ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
             if (id != null) {
                 String path = id.getPath();
-                if (path.startsWith("stripped_") || path.endsWith("_wood") || path.endsWith("_hyphae")) {
+                if (path.startsWith("stripped_") || path.endsWith("_wood") || path.endsWith("_hyphae")
+                        || path.contains("crimson") || path.contains("warped")) {
                     return RangerMapData.CAT_UNEXPLORED;
                 }
                 if (path.contains("cherry")) {
@@ -203,9 +254,6 @@ public final class RangerMapTerrainSampler {
                 }
                 if (path.contains("jungle") || path.contains("acacia")) {
                     return RangerMapData.CAT_JUNGLE_CANOPY;
-                }
-                if (path.contains("crimson") || path.contains("warped")) {
-                    return RangerMapData.CAT_NETHER_TERRAIN;
                 }
             }
             return RangerMapData.CAT_FOREST_CANOPY;
@@ -248,22 +296,8 @@ public final class RangerMapTerrainSampler {
             return RangerMapData.CAT_MYCELIUM;
         }
 
-        // Незер и Энд
-        if (block == Blocks.NETHERRACK || block == Blocks.CRIMSON_NYLIUM || block == Blocks.WARPED_NYLIUM
-                || block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL
-                || block == Blocks.NETHER_QUARTZ_ORE || block == Blocks.NETHER_GOLD_ORE
-                || block == Blocks.ANCIENT_DEBRIS || block == Blocks.NETHER_WART_BLOCK
-                || block == Blocks.WARPED_WART_BLOCK) {
-            return RangerMapData.CAT_NETHER_TERRAIN;
-        }
-        if (block == Blocks.END_STONE) {
-            return RangerMapData.CAT_END_TERRAIN;
-        }
-
-        // Тёмные природные породы
-        if (block == Blocks.DEEPSLATE || block == Blocks.BASALT || block == Blocks.SMOOTH_BASALT
-                || block == Blocks.BLACKSTONE || block == Blocks.BEDROCK
-                || block == Blocks.GILDED_BLACKSTONE) {
+        // Тёмные природные породы Обычного мира
+        if (block == Blocks.DEEPSLATE || block == Blocks.BEDROCK) {
             return RangerMapData.CAT_DEEPSLATE;
         }
 
@@ -277,6 +311,27 @@ public final class RangerMapTerrainSampler {
         }
 
         return RangerMapData.CAT_UNEXPLORED;
+    }
+
+    private static boolean isForeignDimensionNaturalBlock(Block block) {
+        return block == Blocks.NETHERRACK
+                || block == Blocks.CRIMSON_NYLIUM
+                || block == Blocks.WARPED_NYLIUM
+                || block == Blocks.SOUL_SAND
+                || block == Blocks.SOUL_SOIL
+                || block == Blocks.BASALT
+                || block == Blocks.SMOOTH_BASALT
+                || block == Blocks.BLACKSTONE
+                || block == Blocks.GILDED_BLACKSTONE
+                || block == Blocks.NETHER_QUARTZ_ORE
+                || block == Blocks.NETHER_GOLD_ORE
+                || block == Blocks.ANCIENT_DEBRIS
+                || block == Blocks.NETHER_WART_BLOCK
+                || block == Blocks.WARPED_WART_BLOCK
+                || block == Blocks.CRIMSON_STEM
+                || block == Blocks.WARPED_STEM
+                || block == Blocks.MAGMA_BLOCK
+                || block == Blocks.END_STONE;
     }
 
     private static byte classifyCanopyBlock(Block block) {

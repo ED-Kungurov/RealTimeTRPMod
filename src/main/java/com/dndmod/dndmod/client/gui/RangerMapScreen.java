@@ -25,10 +25,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Гибридная карта следопыта:
- * - Ландшафт в стиле Xaero's World Map (сплошной top-down снимок природных блоков с рельефом в палитре пергамента).
- * - Структуры и пользовательские метки в стиле Antique Atlas (рисованые тушью иконки поверх ландшафта).
- * - Плавное логарифмическое масштабирование под курсором и перетаскивание ЛКМ.
+ * Минималистичная гибридная карта следопыта:
+ * - Сплошной природный top-down ландшафт (Xaero-стиль) в палитре пергамента.
+ * - Фактурный туман войны, масштабируемый и перемещаемый 1-в-1 вместе с картой.
+ * - Прозрачные иконки структур, флажок метки и стрелка игрока (Antique Atlas-стиль)
+ *   с субпиксельным позиционированием через PoseStack без тряски при зуме.
  */
 public class RangerMapScreen extends Screen {
 
@@ -36,6 +37,8 @@ public class RangerMapScreen extends Screen {
             ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/map/mapfog_of_war.png");
     private static final ResourceLocation MARKER_PIN_ICON =
             ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/map/icons/marker_pin.png");
+    private static final ResourceLocation PLAYER_ICON =
+            ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/map/icons/player_icon.png");
     private static final ResourceLocation GENERIC_STRUCTURE_ICON =
             ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/map/icons/generic_structure.png");
 
@@ -54,10 +57,10 @@ public class RangerMapScreen extends Screen {
         }
     }
 
+    private static final int FOG_TILE_SIZE = 256;
     private static final float MIN_ZOOM = 0.20f;
     private static final float MAX_ZOOM = 6.0f;
     private static final double ZOOM_WHEEL_STEP = 1.22;
-    private static final float ZOOM_BUTTON_STEP = 1.35f;
     private static final int MAP_MARGIN = 15;
 
     private static boolean firstInit = true;
@@ -91,11 +94,6 @@ public class RangerMapScreen extends Screen {
     private Button saveMarkerButton;
     private Button cancelMarkerButton;
 
-    // Кнопки управления
-    private Button centerButton;
-    private Button zoomInButton;
-    private Button zoomOutButton;
-
     public RangerMapScreen() {
         super(Component.translatable("gui.dndmod.ranger_map.title"));
         if (firstInit) {
@@ -125,29 +123,12 @@ public class RangerMapScreen extends Screen {
         return STRUCTURE_ICONS.getOrDefault(type, GENERIC_STRUCTURE_ICON);
     }
 
+    private static float computeIconScale(float zoom) {
+        return (float) Math.max(0.75, Math.min(1.35, Math.pow(zoom, 0.22)));
+    }
+
     @Override
     protected void init() {
-        centerButton = Button.builder(Component.literal("◎"), btn -> {
-            Player player = minecraft.player;
-            if (player != null) {
-                targetCamX = player.getX();
-                targetCamZ = player.getZ();
-                targetZoom = 1.0f;
-            }
-        }).bounds(MAP_MARGIN + 10, MAP_MARGIN + 10, 20, 20).build();
-
-        zoomInButton = Button.builder(Component.literal("+"), btn ->
-                zoomAroundScreenPoint(this.width / 2.0, this.height / 2.0, ZOOM_BUTTON_STEP)
-        ).bounds(MAP_MARGIN + 10, MAP_MARGIN + 34, 20, 20).build();
-
-        zoomOutButton = Button.builder(Component.literal("-"), btn ->
-                zoomAroundScreenPoint(this.width / 2.0, this.height / 2.0, 1.0 / ZOOM_BUTTON_STEP)
-        ).bounds(MAP_MARGIN + 10, MAP_MARGIN + 58, 20, 20).build();
-
-        this.addRenderableWidget(centerButton);
-        this.addRenderableWidget(zoomInButton);
-        this.addRenderableWidget(zoomOutButton);
-
         int dialogW = 200;
         int dialogH = 90;
         int dx = (this.width - dialogW) / 2;
@@ -223,10 +204,6 @@ public class RangerMapScreen extends Screen {
 
         this.saveMarkerButton.visible = true;
         this.cancelMarkerButton.visible = true;
-
-        this.centerButton.active = false;
-        this.zoomInButton.active = false;
-        this.zoomOutButton.active = false;
     }
 
     private void confirmMarkerCreation() {
@@ -243,10 +220,6 @@ public class RangerMapScreen extends Screen {
         this.editBox.setFocused(false);
         this.saveMarkerButton.visible = false;
         this.cancelMarkerButton.visible = false;
-
-        this.centerButton.active = true;
-        this.zoomInButton.active = true;
-        this.zoomOutButton.active = true;
     }
 
     @Override
@@ -264,38 +237,38 @@ public class RangerMapScreen extends Screen {
         double centerY = mapY + mapH / 2.0;
 
         g.enableScissor(mapX, mapY, mapX + mapW, mapY + mapH);
-
-        // 1. Фон неисследованного пергамента (тайлинг fog_of_war со сдвигом от камеры)
         g.fill(mapX, mapY, mapX + mapW, mapY + mapH, 0xFFC2AE88);
-        int tilePx = 32;
-        int fogOffsetX = Math.floorMod((int) Math.round(-camX * 0.5), tilePx);
-        int fogOffsetY = Math.floorMod((int) Math.round(-camZ * 0.5), tilePx);
-        for (int ty = mapY + fogOffsetY - tilePx; ty < mapY + mapH + tilePx; ty += tilePx) {
-            for (int tx = mapX + fogOffsetX - tilePx; tx < mapX + mapW + tilePx; tx += tilePx) {
-                g.blit(FOG_OF_WAR, tx, ty, tilePx, tilePx, 0.0f, 0.0f, 16, 16, 16, 16);
-            }
-        }
 
-        // 2. GPU-отрисовка регион-тайлов природного ландшафта (256x256 px на регион)
         double minWorldX = camX + (mapX - centerX) / renderZoom;
         double maxWorldX = camX + (mapX + mapW - centerX) / renderZoom;
         double minWorldZ = camZ + (mapY - centerY) / renderZoom;
         double maxWorldZ = camZ + (mapY + mapH - centerY) / renderZoom;
 
-        int minRx = Math.floorDiv((int) Math.floor(minWorldX), RangerMapAtlasCache.REGION_PIXELS);
-        int maxRx = Math.floorDiv((int) Math.floor(maxWorldX), RangerMapAtlasCache.REGION_PIXELS);
-        int minRz = Math.floorDiv((int) Math.floor(minWorldZ), RangerMapAtlasCache.REGION_PIXELS);
-        int maxRz = Math.floorDiv((int) Math.floor(maxWorldZ), RangerMapAtlasCache.REGION_PIXELS);
-
         boolean smoothOverview = renderZoom < 0.75f;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
+        // 1-2. Единое мировое преобразование: туман войны масштабируется и двигается 1-в-1 вместе с картой
         g.pose().pushPose();
-        g.pose().translate(centerX, centerY, 0.0);
+        g.pose().translate((float) centerX, (float) centerY, 0.0f);
         g.pose().scale(renderZoom, renderZoom, 1.0f);
-        g.pose().translate(-camX, -camZ, 0.0);
+        g.pose().translate((float) -camX, (float) -camZ, 0.0f);
 
+        int minFx = Math.floorDiv((int) Math.floor(minWorldX), FOG_TILE_SIZE);
+        int maxFx = Math.floorDiv((int) Math.floor(maxWorldX), FOG_TILE_SIZE);
+        int minFz = Math.floorDiv((int) Math.floor(minWorldZ), FOG_TILE_SIZE);
+        int maxFz = Math.floorDiv((int) Math.floor(maxWorldZ), FOG_TILE_SIZE);
+        for (int fz = minFz; fz <= maxFz; fz++) {
+            for (int fx = minFx; fx <= maxFx; fx++) {
+                g.blit(FOG_OF_WAR, fx * FOG_TILE_SIZE, fz * FOG_TILE_SIZE, FOG_TILE_SIZE, FOG_TILE_SIZE,
+                        0.0f, 0.0f, FOG_TILE_SIZE, FOG_TILE_SIZE, FOG_TILE_SIZE, FOG_TILE_SIZE);
+            }
+        }
+
+        int minRx = Math.floorDiv((int) Math.floor(minWorldX), RangerMapAtlasCache.REGION_PIXELS);
+        int maxRx = Math.floorDiv((int) Math.floor(maxWorldX), RangerMapAtlasCache.REGION_PIXELS);
+        int minRz = Math.floorDiv((int) Math.floor(minWorldZ), RangerMapAtlasCache.REGION_PIXELS);
+        int maxRz = Math.floorDiv((int) Math.floor(maxWorldZ), RangerMapAtlasCache.REGION_PIXELS);
         for (int rz = minRz; rz <= maxRz; rz++) {
             for (int rx = minRx; rx <= maxRx; rx++) {
                 ResourceLocation texId = RangerMapAtlasCache.getOrBuildRegion(rx, rz, smoothOverview);
@@ -310,12 +283,15 @@ public class RangerMapScreen extends Screen {
         }
         g.pose().popPose();
 
-        // 3. Иконки открытых структур (постоянный читаемый экранный размер в стиле Antique Atlas)
-        int structIconSize = (int) Math.round(16.0 * Math.max(0.75, Math.min(1.40, Math.pow(renderZoom, 0.25))));
-        int structHalf = structIconSize / 2;
+        // БАГФИКС: При плавном изменении масштаба иконки структур, меток и игрока заметно тряслись.
+        // ПРИЧИНА: Ранее их координаты округлялись через Math.round(), а размер дискретно скакал между целыми int.
+        // РЕШЕНИЕ: Отрисовка через вещественный PoseStack (translate float + scale float) без округления до целых пикселей.
+        float iconScale = computeIconScale(renderZoom);
+        double structHalf = 8.0 * iconScale;
+
+        // 3. Иконки открытых структур (полностью прозрачный фон, без подложки)
         DiscoveredStructure hoveredStructure = null;
         double bestStructDistSq = Double.MAX_VALUE;
-
         for (DiscoveredStructure s : ClientRangerMapData.getStructures()) {
             double sx = centerX + (s.x() - camX) * renderZoom;
             double sy = centerY + (s.z() - camZ) * renderZoom;
@@ -323,44 +299,43 @@ public class RangerMapScreen extends Screen {
                     || sy + structHalf < mapY || sy - structHalf > mapY + mapH) {
                 continue;
             }
-            int ix = (int) Math.round(sx);
-            int iy = (int) Math.round(sy);
-            // Мягкая пергаментная подложка под иконку, чтобы тушевые линии не терялись на тёмных лесах и воде
-            g.fill(ix - structHalf - 1, iy - structHalf - 1, ix + structHalf + 1, iy + structHalf + 1, 0x99E4D2AC);
-            g.blit(getStructureIcon(s.type()), ix - structHalf, iy - structHalf,
-                    structIconSize, structIconSize, 0.0f, 0.0f, 16, 16, 16, 16);
+
+            g.pose().pushPose();
+            g.pose().translate((float) sx, (float) sy, 0.0f);
+            g.pose().scale(iconScale, iconScale, 1.0f);
+            g.blit(getStructureIcon(s.type()), -8, -8, 16, 16, 0.0f, 0.0f, 16, 16, 16, 16);
+            g.pose().popPose();
 
             double dx = mx - sx;
             double dy = my - sy;
             double dSq = dx * dx + dy * dy;
-            double hitR = structHalf + 3;
+            double hitR = structHalf + 3.0;
             if (dSq <= hitR * hitR && dSq < bestStructDistSq) {
                 bestStructDistSq = dSq;
                 hoveredStructure = s;
             }
         }
 
-        // 4. Пользовательские метки
-        // ФИКС БАГА: В старой реализации метки не отображались и не удалялись, потому что
-        // RangerMapScreen читал markers.getCompound(key) по всем ключам, тогда как сервер сохранял их в ListTag "list".
-        int pinSize = (int) Math.round(14.0 * Math.max(0.9, Math.min(1.25, Math.pow(renderZoom, 0.2))));
-        int pinHalf = pinSize / 2;
+        // 4. Пользовательские метки (новая иконка флажка; остриё древка точно в точке (sx, sy))
+        // ФИКС БАГА: Старый код читал markers.getCompound(key) вместо ListTag "list", из-за чего метки не работали.
+        float pinScale = iconScale * 1.05f;
         CustomMarker hoveredMarker = null;
         double bestMarkerDistSq = Double.MAX_VALUE;
-
         for (CustomMarker m : ClientRangerMapData.getMarkers()) {
             double sx = centerX + (m.x() - camX) * renderZoom;
             double sy = centerY + (m.z() - camZ) * renderZoom;
-            if (sx + 20 < mapX || sx - 20 > mapX + mapW || sy + 20 < mapY || sy - 20 > mapY + mapH) {
+            if (sx + 24 < mapX || sx - 24 > mapX + mapW || sy + 24 < mapY || sy - 24 > mapY + mapH) {
                 continue;
             }
-            int ix = (int) Math.round(sx);
-            int iy = (int) Math.round(sy);
-            g.blit(MARKER_PIN_ICON, ix - pinHalf, iy - pinSize + 2,
-                    pinSize, pinSize, 0.0f, 0.0f, 16, 16, 16, 16);
+
+            g.pose().pushPose();
+            g.pose().translate((float) sx, (float) sy, 0.0f);
+            g.pose().scale(pinScale, pinScale, 1.0f);
+            g.blit(MARKER_PIN_ICON, -8, -15, 16, 16, 0.0f, 0.0f, 16, 16, 16, 16);
+            g.pose().popPose();
 
             double dx = mx - sx;
-            double dy = my - (sy - pinHalf + 2);
+            double dy = my - (sy - 7.5 * pinScale);
             double dSq = dx * dx + dy * dy;
             if (dSq <= 100.0 && dSq < bestMarkerDistSq) {
                 bestMarkerDistSq = dSq;
@@ -369,91 +344,38 @@ public class RangerMapScreen extends Screen {
 
             if ((renderZoom >= 0.45f || hoveredMarker == m) && !m.name().isEmpty()) {
                 int tw = font.width(m.name());
-                int lx = ix + pinHalf + 2;
-                int ly = iy - pinSize + 3;
-                g.fill(lx - 2, ly - 1, lx + tw + 2, ly + 9, 0xCCE8D8B5);
-                g.drawString(font, m.name(), lx, ly, 0xFF3E2723, false);
+                float lx = (float) (sx + 8.0 * pinScale);
+                float ly = (float) (sy - 13.0 * pinScale);
+                g.pose().pushPose();
+                g.pose().translate(lx, ly, 0.0f);
+                g.fill(-2, -1, tw + 2, 9, 0xCCE8D8B5);
+                g.drawString(font, m.name(), 0, 0, 0xFF3E2723, false);
+                g.pose().popPose();
             }
         }
 
-        // 5. Курсор игрока
+        // 5. Иконка игрока (антикварная стрелка компаса, без подписи рядом)
         Player player = minecraft.player;
         if (player != null) {
             double px = centerX + (player.getX() - camX) * renderZoom;
             double py = centerY + (player.getZ() - camZ) * renderZoom;
-            if (px >= mapX && px <= mapX + mapW && py >= mapY && py <= mapY + mapH) {
+            if (px + 20 >= mapX && px - 20 <= mapX + mapW && py + 20 >= mapY && py - 20 <= mapY + mapH) {
+                float pScale = iconScale * 1.05f;
                 g.pose().pushPose();
-                g.pose().translate(px, py, 0.0);
+                g.pose().translate((float) px, (float) py, 0.0f);
                 g.pose().mulPose(Axis.ZP.rotationDegrees(player.getYRot() - 180.0f));
-                int arrowW = font.width("▲");
-                g.drawString(font, "▲", -arrowW / 2, -4, 0xFF9E2A22, false);
+                g.pose().scale(pScale, pScale, 1.0f);
+                g.blit(PLAYER_ICON, -8, -8, 16, 16, 0.0f, 0.0f, 16, 16, 16, 16);
                 g.pose().popPose();
-
-                Component you = Component.translatable("gui.dndmod.ranger_map.you");
-                int yw = font.width(you);
-                int lx = (int) Math.round(px) + 7;
-                int ly = (int) Math.round(py) - 4;
-                g.fill(lx - 2, ly - 1, lx + yw + 2, ly + 9, 0xCCE8D8B5);
-                g.drawString(font, you, lx, ly, 0xFF9E2A22, false);
             }
         }
 
         RenderSystem.disableBlend();
         g.disableScissor();
 
-        // Индикатор масштаба под кнопками зума
-        String zoomLabel = Math.round(renderZoom * 100.0f) + "%";
-        int zw = font.width(zoomLabel);
-        int zx = MAP_MARGIN + 10;
-        int zy = MAP_MARGIN + 82;
-        g.fill(zx, zy, zx + Math.max(20, zw + 6), zy + 13, 0xE0E6D5B0);
-        g.renderOutline(zx, zy, Math.max(20, zw + 6), 13, 0xFF5D4037);
-        g.drawString(font, zoomLabel, zx + 3, zy + 3, 0xFF3E2723, false);
-
-        // Легенда (снизу слева) с актуальной антикварной палитрой
-        int legendX = mapX + 10;
-        int legendY = mapY + mapH - 86;
-        g.fill(legendX, legendY, legendX + 96, legendY + 76, 0xE6E8D8B5);
-        g.renderOutline(legendX, legendY, 96, 76, 0xFF5D4037);
-        g.drawString(font, Component.translatable("gui.dndmod.ranger_map.legend"), legendX + 5, legendY + 5, 0xFF5D4037, false);
-
-        int ly = legendY + 17;
-        drawLegendRow(g, legendX + 5, ly, 0xFF8A9868, Component.translatable("gui.dndmod.ranger_map.legend.forest"));
-        ly += 11;
-        drawLegendRow(g, legendX + 5, ly, 0xFFC9B98A, Component.translatable("gui.dndmod.ranger_map.legend.plains"));
-        ly += 11;
-        drawLegendRow(g, legendX + 5, ly, 0xFF9C9383, Component.translatable("gui.dndmod.ranger_map.legend.mountain"));
-        ly += 11;
-        drawLegendRow(g, legendX + 5, ly, 0xFF849FA4, Component.translatable("gui.dndmod.ranger_map.legend.ocean"));
-        ly += 11;
-        drawLegendRow(g, legendX + 5, ly, 0xFFDFC896, Component.translatable("gui.dndmod.ranger_map.legend.desert"));
-
-        // Роза ветров (справа вверху, локализованная)
-        int compassX = mapX + mapW - 30;
-        int compassY = mapY + 28;
-        g.drawCenteredString(font, Component.translatable("gui.dndmod.ranger_map.compass.n"), compassX, compassY - 16, 0xFF5D4037);
-        g.drawCenteredString(font, Component.translatable("gui.dndmod.ranger_map.compass.s"), compassX, compassY + 10, 0xFF5D4037);
-        g.drawCenteredString(font, Component.translatable("gui.dndmod.ranger_map.compass.w"), compassX - 13, compassY - 3, 0xFF5D4037);
-        g.drawCenteredString(font, Component.translatable("gui.dndmod.ranger_map.compass.e"), compassX + 13, compassY - 3, 0xFF5D4037);
-        g.fill(compassX - 1, compassY - 7, compassX + 1, compassY + 8, 0xFF5D4037);
-        g.fill(compassX - 7, compassY - 1, compassX + 7, compassY + 1, 0xFF5D4037);
-
         // Двойная антикварная рамка
         g.renderOutline(mapX, mapY, mapW, mapH, 0xFF5D4037);
         g.renderOutline(mapX + 2, mapY + 2, mapW - 4, mapH - 4, 0xFF5D4037);
-
-        // Заголовок карты и краткая подсказка управления
-        int cxScreen = this.width / 2;
-        Component title = Component.translatable("gui.dndmod.ranger_map.title");
-        int titleW = font.width(title);
-        g.fill(cxScreen - titleW / 2 - 8, mapY + 4, cxScreen + titleW / 2 + 8, mapY + 17, 0xD8E8D8B5);
-        g.renderOutline(cxScreen - titleW / 2 - 8, mapY + 4, titleW + 16, 13, 0xFF5D4037);
-        g.drawCenteredString(font, title, cxScreen, mapY + 7, 0xFF5D4037);
-
-        Component hint = Component.translatable("gui.dndmod.ranger_map.controls_hint");
-        int hintW = font.width(hint);
-        g.fill(cxScreen - hintW / 2 - 6, mapY + mapH - 16, cxScreen + hintW / 2 + 6, mapY + mapH - 4, 0xCCE8D8B5);
-        g.drawCenteredString(font, hint, cxScreen, mapY + mapH - 14, 0xFF4A3B31);
 
         // Тултип при наведении (метки > структуры > ландшафт)
         if (!isCreatingMarker && mx >= mapX && mx <= mapX + mapW && my >= mapY && my <= mapY + mapH) {
@@ -491,16 +413,10 @@ public class RangerMapScreen extends Screen {
             int dx = (this.width - dialogW) / 2;
             int dy = (this.height - dialogH) / 2;
             GuiRenderHelper.renderVanillaPanel(g, dx, dy, dialogW, dialogH);
-            g.drawCenteredString(font, Component.translatable("gui.dndmod.ranger_map.create_marker"), cxScreen, dy + 10, 0xFF3E2723);
+            g.drawCenteredString(font, Component.translatable("gui.dndmod.ranger_map.create_marker"), this.width / 2, dy + 10, 0xFF3E2723);
         }
 
         super.render(g, mx, my, pt);
-    }
-
-    private void drawLegendRow(GuiGraphics g, int lx, int ly, int color, Component label) {
-        g.fill(lx, ly, lx + 10, ly + 8, color);
-        g.renderOutline(lx, ly, 10, 8, 0xFF5D4037);
-        g.drawString(font, label, lx + 14, ly, 0xFF3E2723, false);
     }
 
     private Component getBiomeNameComponent(int category) {
@@ -521,11 +437,6 @@ public class RangerMapScreen extends Screen {
         int mapW = this.width - MAP_MARGIN * 2;
         int mapH = this.height - MAP_MARGIN * 2;
 
-        // Сначала даём сработать кнопкам управления (+, -, центр)
-        if (super.mouseClicked(mx, my, button)) {
-            return true;
-        }
-
         if (mx >= mapX && mx <= mapX + mapW && my >= mapY && my <= mapY + mapH) {
             double centerX = mapX + mapW / 2.0;
             double centerY = mapY + mapH / 2.0;
@@ -534,19 +445,18 @@ public class RangerMapScreen extends Screen {
                 isDragging = true;
                 return true;
             } else if (button == 1) {
-                // 1. Проверяем клик рядом с существующей меткой (удаление)
+                float pinScale = computeIconScale(renderZoom) * 1.05f;
                 for (CustomMarker m : ClientRangerMapData.getMarkers()) {
                     double sx = centerX + (m.x() - camX) * renderZoom;
                     double sy = centerY + (m.z() - camZ) * renderZoom;
                     double dx = mx - sx;
-                    double dy = my - (sy - 5);
+                    double dy = my - (sy - 7.5 * pinScale);
                     if (dx * dx + dy * dy <= 100.0) {
                         PacketDistributor.sendToServer(new AddRangerMarkerPacket(m.x(), m.z(), "", true));
                         return true;
                     }
                 }
 
-                // 2. Иначе, если кликнули по исследованному чанку — создаём метку в точной позиции блока
                 int wx = (int) Math.floor(camX + (mx - centerX) / renderZoom);
                 int wz = (int) Math.floor(camZ + (my - centerY) / renderZoom);
                 if (ClientRangerMapData.hasChunk(wx >> 4, wz >> 4)) {
@@ -556,7 +466,7 @@ public class RangerMapScreen extends Screen {
             }
         }
 
-        return false;
+        return super.mouseClicked(mx, my, button);
     }
 
     @Override
