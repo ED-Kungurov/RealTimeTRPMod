@@ -14,7 +14,7 @@
   "somatic": false,
   "material": false,
   "emeraldCost": 1,
-  "concentration": false,
+  "concentration": true,
   "ritual": false,
   "allowedClasses": [
     "druid"
@@ -22,9 +22,13 @@
   "minLevel": 1,
   "autoKnown": false,
   "targeting": {
-    "mode": "SINGLE",
-    "rangeFeet": 180.0,
-    "aoeHeightFeet": 40.0
+    "mode": "AOE_POINT",
+    "rangeFeet": 120.0,
+    "aoeShape": "CYLINDER",
+    "aoeSizeFeet": 5.0,
+    "aoeHeightFeet": 40.0,
+    "maxTargets": 16,
+    "includeCaster": false
   },
   "resolution": {
     "type": "AUTO"
@@ -104,70 +108,77 @@
               }
             ],
             "elseChildren": []
+          },
+          {
+            "uid": "354e1fba",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
           }
         ],
         "elseChildren": []
       },
       {
-        "uid": "4a50ae55",
-        "type": "FLOW_REPEAT",
+        "uid": "a28f859c",
+        "type": "EFF_CREATE_ZONE",
         "params": {
-          "count": "6"
+          "shape": "CYLINDER",
+          "radiusFeet": "5",
+          "heightFeet": "40",
+          "tickSec": "2.0",
+          "seconds": "60",
+          "followCaster": "false"
         },
         "slots": {},
         "children": [
           {
-            "uid": "7b25e883",
-            "type": "CHECK_SAVING_THROW",
+            "uid": "15ff8696",
+            "type": "FLOW_ZONE_EVENT",
             "params": {
-              "saveStat": "CONSTITUTION",
-              "onSuccess": "HALF_DAMAGE",
-              "disadvUndeadFiend": "false"
+              "event": "ON_STAY"
             },
-            "slots": {
-              "target": {
-                "uid": "2c0d051f",
-                "type": "TAG_TARGET",
-                "params": {
-                  "mode": "AOE_POINT",
-                  "rangeFeet": "120",
-                  "aoeShape": "CYLINDER",
-                  "aoeSizeFeet": "10",
-                  "maxTargets": "1",
-                  "includeCaster": "false",
-                  "aoeHeightFeet": "40.0"
-                },
-                "slots": {},
-                "children": [],
-                "elseChildren": []
-              }
-            },
+            "slots": {},
             "children": [
               {
-                "uid": "c0112128",
-                "type": "EFF_DAMAGE",
+                "uid": "badd5bdf",
+                "type": "CHECK_SAVING_THROW",
                 "params": {
-                  "dice": "2",
-                  "sides": "10",
-                  "flat": "0",
-                  "damageType": "RADIANT",
-                  "upcastDice": "1",
-                  "addSpellMod": "false",
-                  "cantripScale": "false",
-                  "lifesteal": "0.0"
+                  "saveStat": "CONSTITUTION",
+                  "onSuccess": "HALF_DAMAGE",
+                  "disadvUndeadFiend": "false"
                 },
-                "slots": {},
-                "children": [
-                  {
-                    "uid": "f2ac63df",
+                "slots": {
+                  "target": {
+                    "uid": "7d15f400",
                     "type": "TAG_TARGET",
                     "params": {
                       "mode": "EVENT_TARGET",
-                      "rangeFeet": "60",
+                      "rangeFeet": "120",
                       "aoeShape": "NONE",
                       "aoeSizeFeet": "0",
                       "maxTargets": "1",
                       "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                },
+                "children": [
+                  {
+                    "uid": "f39e05c1",
+                    "type": "EFF_DAMAGE",
+                    "params": {
+                      "dice": "2",
+                      "sides": "10",
+                      "flat": "0",
+                      "damageType": "RADIANT",
+                      "upcastDice": "1",
+                      "addSpellMod": "false",
+                      "cantripScale": "false",
+                      "lifesteal": "0.0"
                     },
                     "slots": {},
                     "children": [],
@@ -178,18 +189,19 @@
               }
             ],
             "elseChildren": []
-          },
-          {
-            "uid": "c0028847",
-            "type": "FLOW_WAIT",
-            "params": {
-              "seconds": "2.0"
-            },
-            "slots": {},
-            "children": [],
-            "elseChildren": []
           }
         ],
+        "elseChildren": []
+      },
+      {
+        "uid": "a13546db",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true",
+          "moveZone": "true"
+        },
+        "slots": {},
+        "children": [],
         "elseChildren": []
       }
     ],

@@ -26,9 +26,13 @@
   "minLevel": 1,
   "autoKnown": false,
   "targeting": {
-    "mode": "SINGLE",
-    "rangeFeet": 450.0,
-    "aoeHeightFeet": 40.0
+    "mode": "AOE_POINT",
+    "rangeFeet": 300.0,
+    "aoeShape": "CYLINDER",
+    "aoeSizeFeet": 20.0,
+    "aoeHeightFeet": 40.0,
+    "maxTargets": 32,
+    "includeCaster": false
   },
   "resolution": {
     "type": "AUTO"
@@ -223,6 +227,38 @@
                 "elseChildren": []
               }
             ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "eaa8b4b4",
+        "type": "EFF_DIFFICULT_TERRAIN",
+        "params": {
+          "terrainType": "ICE",
+          "radiusFeet": "20",
+          "seconds": "12",
+          "moveDice": "0",
+          "moveSides": "1",
+          "damageType": "COLD"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "09e4b33e",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_POINT",
+              "rangeFeet": "300",
+              "aoeShape": "CYLINDER",
+              "aoeSizeFeet": "20",
+              "maxTargets": "32",
+              "includeCaster": "false",
+              "aoeHeightFeet": "40.0"
+            },
+            "slots": {},
+            "children": [],
             "elseChildren": []
           }
         ],

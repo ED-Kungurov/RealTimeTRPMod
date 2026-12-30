@@ -634,7 +634,8 @@ public final class CustomWorldMagicManager {
                         }
                     }
                 }
-            } else if ("WEB".equals(rec.hazardType) || "ENTANGLE".equals(rec.hazardType) || "SPIKE_GROWTH".equals(rec.hazardType)) {
+            } else if ("WEB".equals(rec.hazardType) || "ENTANGLE".equals(rec.hazardType)
+                    || "SPIKE_GROWTH".equals(rec.hazardType) || "ICE".equals(rec.hazardType)) {
                 AABB area = new AABB(
                         rec.center.x - rec.radiusBlocks, rec.center.y - 1.5, rec.center.z - rec.radiusBlocks,
                         rec.center.x + rec.radiusBlocks, rec.center.y + 3.0, rec.center.z + rec.radiusBlocks
@@ -644,7 +645,8 @@ public final class CustomWorldMagicManager {
                         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false, false));
                     }
                     var pt = "ENTANGLE".equals(rec.hazardType) ? ParticleTypes.COMPOSTER
-                            : ("SPIKE_GROWTH".equals(rec.hazardType) ? ParticleTypes.CRIT : ParticleTypes.ITEM_SNOWBALL);
+                            : ("SPIKE_GROWTH".equals(rec.hazardType) ? ParticleTypes.CRIT
+                            : ("ICE".equals(rec.hazardType) ? ParticleTypes.SNOWFLAKE : ParticleTypes.ITEM_SNOWBALL));
                     lvl.sendParticles(pt, rec.center.x, rec.center.y + 0.3, rec.center.z, 8, rec.radiusBlocks * 0.5, 0.2, rec.radiusBlocks * 0.5, 0.01);
                 }
                 if ("SPIKE_GROWTH".equals(rec.hazardType) && rec.tickAccum % 5 == 0 && rec.hazardDice > 0 && caster != null) {

@@ -155,7 +155,7 @@ public final class BlockPaletteCatalog {
     );
     private static final List<String> CHECK_WHO = List.of("CASTER", "TARGET");
     private static final List<String> WALL_TYPES = List.of("FIRE", "ICE", "STONE", "FORCE");
-    private static final List<String> TERRAIN_TYPES = List.of("WEB", "ENTANGLE", "SPIKE_GROWTH");
+    private static final List<String> TERRAIN_TYPES = List.of("WEB", "ENTANGLE", "SPIKE_GROWTH", "ICE");
     private static final List<String> CLOUD_TYPES = List.of("DARKNESS", "FOG_CLOUD");
     private static final List<String> VAR_OPS = List.of("SET", "ADD", "SUB", "MUL");
     private static final List<String> CMP_OPS = List.of("GT", "GTE", "LT", "LTE", "EQ");
@@ -197,6 +197,9 @@ public final class BlockPaletteCatalog {
         st.add("dndmod:spider_climb");
         st.add("dndmod:water_walk");
         st.add("dndmod:gaseous_form");
+        st.add("dndmod:death_ward");
+        st.add("dndmod:freedom_of_movement");
+        st.add("dndmod:beacon_of_hope");
         st.add("dndmod:faerie_fire");
         st.add("dndmod:sleep");
         st.addAll(SpellEditorPresets.MOB_EFFECT_PRESETS);
@@ -721,13 +724,15 @@ public final class BlockPaletteCatalog {
                         pInt("amplifier", "gui.dndmod.studio.p.amp"),
                         pBool("showIcon", "gui.dndmod.studio.p.show_icon"),
                         pEnum("saveEndOfTurn", "gui.dndmod.studio.p.save_end", SAVE_STATS_OR_NONE),
-                        pBool("breakOnDamage", "gui.dndmod.studio.p.break_dmg")
+                        pBool("breakOnDamage", "gui.dndmod.studio.p.break_dmg"),
+                        pBool("breakOnAction", "gui.dndmod.studio.p.break_on_action")
                 ),
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.EFF_APPLY_STATUS)
                         .param("effectId", "minecraft:slowness").param("seconds", "10")
                         .param("amplifier", "0").param("showIcon", "true")
-                        .param("saveEndOfTurn", "NONE").param("breakOnDamage", "false")));
+                        .param("saveEndOfTurn", "NONE").param("breakOnDamage", "false")
+                        .param("breakOnAction", "false")));
 
         reg(new BlockMeta(ScriptBlock.EFF_REMOVE_STATUS, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
                 "gui.dndmod.studio.blk.eff_remove_status",

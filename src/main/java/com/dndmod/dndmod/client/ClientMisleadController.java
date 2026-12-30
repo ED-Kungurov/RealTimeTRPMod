@@ -93,6 +93,12 @@ public final class ClientMisleadController {
                 decoyJumping = mc.player.input.jumping;
                 decoySprinting = mc.player.isSprinting();
                 decoySneaking = mc.player.input.shiftKeyDown;
+            } else if (mc.player.zza != 0.0F || mc.player.xxa != 0.0F) {
+                decoyForward = mc.player.zza;
+                decoyStrafe = mc.player.xxa;
+                decoyJumping = jump;
+                decoySprinting = mc.player.isSprinting();
+                decoySneaking = mc.player.isShiftKeyDown();
             } else {
                 decoyForward = fwd;
                 decoyStrafe = str;
@@ -161,17 +167,25 @@ public final class ClientMisleadController {
     }
 
     private static void applyDecoyInputToPlayer(Minecraft mc) {
-        if (mc.player == null || mc.player.input == null) {
+        if (mc.player == null) {
             return;
         }
-        mc.player.input.forwardImpulse = decoyForward;
-        mc.player.input.leftImpulse = decoyStrafe;
-        mc.player.input.up = decoyForward > 0.1F;
-        mc.player.input.down = decoyForward < -0.1F;
-        mc.player.input.left = decoyStrafe > 0.1F;
-        mc.player.input.right = decoyStrafe < -0.1F;
-        mc.player.input.jumping = decoyJumping;
-        mc.player.input.shiftKeyDown = decoySneaking;
+        if (mc.player.input != null) {
+            mc.player.input.forwardImpulse = decoyForward;
+            mc.player.input.leftImpulse = decoyStrafe;
+            mc.player.input.up = decoyForward > 0.1F;
+            mc.player.input.down = decoyForward < -0.1F;
+            mc.player.input.left = decoyStrafe > 0.1F;
+            mc.player.input.right = decoyStrafe < -0.1F;
+            mc.player.input.jumping = decoyJumping;
+            mc.player.input.shiftKeyDown = decoySneaking;
+        }
+        // Напрямую обновляем поля LivingEntity, так как при cameraEntity != mc.player
+        // LocalPlayer.aiStep() перестаёт копировать значения из input.
+        mc.player.zza = decoyForward;
+        mc.player.xxa = decoyStrafe;
+        mc.player.setJumping(decoyJumping);
+        mc.player.setShiftKeyDown(decoySneaking);
         mc.player.setSprinting(decoySprinting);
     }
 

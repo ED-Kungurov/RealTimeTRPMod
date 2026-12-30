@@ -4,8 +4,8 @@
   "id": "darkness",
   "nameRu": "Тьма",
   "nameEn": "Darkness",
-  "descriptionRu": "Магическая тьма заполняет сферу радиусом 5 блоков в указанной точке на срок до 10 минут (требуется концентрация). Полная механика тьмы будет добавлена позже.",
-  "descriptionEn": "Magical darkness fills a 5-block-radius sphere at the chosen point for up to 10 minutes (concentration). Full darkness mechanics will be expanded later.",
+  "descriptionRu": "Магическая тьма заполняет сферу радиусом 5 блоков (15 фт) в указанной точке на срок до 10 минут (требуется концентрация).",
+  "descriptionEn": "Magical darkness fills a 5-block (15 ft) radius sphere at the chosen point for up to 10 minutes (concentration).",
   "iconPreset": "",
   "school": "EVOCATION",
   "level": 2,
@@ -163,6 +163,34 @@
             "type": "TAG_SUBCLASS",
             "params": {
               "subclassId": "circle_of_land"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "a09a7151",
+        "type": "EFF_DARKNESS_FOG",
+        "params": {
+          "cloudType": "DARKNESS",
+          "radiusFeet": "15",
+          "seconds": "600"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "4ec65d70",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_POINT",
+              "rangeFeet": "60",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "15",
+              "maxTargets": "32",
+              "includeCaster": "true"
             },
             "slots": {},
             "children": [],

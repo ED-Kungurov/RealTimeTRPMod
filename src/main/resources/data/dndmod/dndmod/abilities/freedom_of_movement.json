@@ -112,7 +112,7 @@
         "elseChildren": []
       },
       {
-        "uid": "f16c0fad",
+        "uid": "ce9fe7d3",
         "type": "EFF_REMOVE_STATUS",
         "params": {
           "removeAllHarmful": "true",
@@ -121,17 +121,28 @@
         "slots": {},
         "children": [
           {
-            "uid": "56f09dd4",
+            "uid": "1dafcbe4",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
-              "rangeFeet": "10",
+              "rangeFeet": "13.5",
               "aoeShape": "NONE",
               "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "true"
             },
-            "slots": {},
+            "slots": {
+              "behavior": {
+                "uid": "229c28aa",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
             "children": [],
             "elseChildren": []
           }
@@ -139,28 +150,42 @@
         "elseChildren": []
       },
       {
-        "uid": "bbbf0917",
+        "uid": "bb5d5f94",
         "type": "EFF_APPLY_STATUS",
         "params": {
-          "effectId": "minecraft:speed",
-          "seconds": "300",
+          "effectId": "dndmod:freedom_of_movement",
+          "seconds": "3600",
           "amplifier": "0",
-          "showIcon": "true"
+          "showIcon": "true",
+          "saveEndOfTurn": "NONE",
+          "breakOnDamage": "false",
+          "breakOnAction": "false"
         },
         "slots": {},
         "children": [
           {
-            "uid": "06b304a9",
+            "uid": "8534d800",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
-              "rangeFeet": "10",
+              "rangeFeet": "13.5",
               "aoeShape": "NONE",
               "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "true"
             },
-            "slots": {},
+            "slots": {
+              "behavior": {
+                "uid": "d4822215",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
             "children": [],
             "elseChildren": []
           }

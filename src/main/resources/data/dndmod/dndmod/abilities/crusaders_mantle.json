@@ -96,79 +96,68 @@
         "elseChildren": []
       },
       {
-        "uid": "a61b7d89",
-        "type": "EFF_ADVANTAGE",
+        "uid": "527d8c08",
+        "type": "EFF_CREATE_ZONE",
         "params": {
-          "advantageMode": "ATTACK_ADV",
+          "shape": "SPHERE",
+          "radiusFeet": "30",
+          "heightFeet": "15",
+          "tickSec": "2.0",
           "seconds": "60",
-          "consumeOnUse": "false"
+          "followCaster": "true"
         },
         "slots": {},
         "children": [
           {
-            "uid": "87a65533",
-            "type": "TAG_TARGET",
+            "uid": "9164358c",
+            "type": "FLOW_ZONE_EVENT",
             "params": {
-              "mode": "AOE_SELF",
-              "rangeFeet": "0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "30",
-              "maxTargets": "1",
-              "includeCaster": "true"
+              "event": "ON_STAY"
             },
-            "slots": {
-              "behavior": {
-                "uid": "71a4d927",
-                "type": "TAG_BEHAVIOR",
+            "slots": {},
+            "children": [
+              {
+                "uid": "ae9e4800",
+                "type": "EFF_MARK",
                 "params": {
-                  "behavior": "SELF_AND_ALLIES"
+                  "dice": "1",
+                  "sides": "4",
+                  "flat": "0",
+                  "damageType": "RADIANT",
+                  "seconds": "4"
                 },
                 "slots": {},
-                "children": [],
+                "children": [
+                  {
+                    "uid": "3d6204cd",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "AOE_SELF",
+                      "rangeFeet": "0",
+                      "aoeShape": "SPHERE",
+                      "aoeSizeFeet": "30",
+                      "maxTargets": "16",
+                      "includeCaster": "true"
+                    },
+                    "slots": {
+                      "behavior": {
+                        "uid": "d0e1ba0c",
+                        "type": "TAG_BEHAVIOR",
+                        "params": {
+                          "behavior": "SELF_AND_ALLIES"
+                        },
+                        "slots": {},
+                        "children": [],
+                        "elseChildren": []
+                      }
+                    },
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
                 "elseChildren": []
               }
-            },
-            "children": [],
-            "elseChildren": []
-          }
-        ],
-        "elseChildren": []
-      },
-      {
-        "uid": "65abe7f8",
-        "type": "EFF_MARK",
-        "params": {
-          "dice": "1",
-          "sides": "4",
-          "damageType": "RADIANT",
-          "seconds": "60"
-        },
-        "slots": {},
-        "children": [
-          {
-            "uid": "0df03911",
-            "type": "TAG_TARGET",
-            "params": {
-              "mode": "AOE_SELF",
-              "rangeFeet": "0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "30",
-              "maxTargets": "1",
-              "includeCaster": "true"
-            },
-            "slots": {
-              "behavior": {
-                "uid": "af6ea0b3",
-                "type": "TAG_BEHAVIOR",
-                "params": {
-                  "behavior": "SELF_AND_ALLIES"
-                },
-                "slots": {},
-                "children": [],
-                "elseChildren": []
-              }
-            },
-            "children": [],
+            ],
             "elseChildren": []
           }
         ],

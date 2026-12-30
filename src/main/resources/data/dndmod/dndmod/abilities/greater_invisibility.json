@@ -124,7 +124,8 @@
           "effectId": "minecraft:invisibility",
           "seconds": "60",
           "amplifier": "0",
-          "showIcon": "true"
+          "showIcon": "true",
+          "breakOnAction": "false"
         },
         "slots": {},
         "children": [

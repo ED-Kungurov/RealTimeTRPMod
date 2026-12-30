@@ -22,8 +22,11 @@
   "minLevel": 1,
   "autoKnown": false,
   "targeting": {
-    "mode": "SINGLE",
-    "rangeFeet": 45.0
+    "mode": "MULTI",
+    "rangeFeet": 45.0,
+    "maxTargets": 8,
+    "includeCaster": true,
+    "selfTargetableOnAir": true
   },
   "resolution": {
     "type": "AUTO"
@@ -96,69 +99,33 @@
         "elseChildren": []
       },
       {
-        "uid": "1611a095",
-        "type": "EFF_ADVANTAGE",
-        "params": {
-          "advantageMode": "SAVE_ADV",
-          "seconds": "60",
-          "consumeOnUse": "false"
-        },
-        "slots": {},
-        "children": [
-          {
-            "uid": "105e85aa",
-            "type": "TAG_TARGET",
-            "params": {
-              "mode": "AOE_SELF",
-              "rangeFeet": "0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "30",
-              "maxTargets": "1",
-              "includeCaster": "true"
-            },
-            "slots": {
-              "behavior": {
-                "uid": "38b02aec",
-                "type": "TAG_BEHAVIOR",
-                "params": {
-                  "behavior": "SELF_AND_ALLIES"
-                },
-                "slots": {},
-                "children": [],
-                "elseChildren": []
-              }
-            },
-            "children": [],
-            "elseChildren": []
-          }
-        ],
-        "elseChildren": []
-      },
-      {
-        "uid": "e67ccc16",
+        "uid": "d5e70794",
         "type": "EFF_APPLY_STATUS",
         "params": {
-          "effectId": "minecraft:regeneration",
+          "effectId": "dndmod:beacon_of_hope",
           "seconds": "60",
           "amplifier": "0",
-          "showIcon": "true"
+          "showIcon": "true",
+          "saveEndOfTurn": "NONE",
+          "breakOnDamage": "false",
+          "breakOnAction": "false"
         },
         "slots": {},
         "children": [
           {
-            "uid": "f8b6d6f3",
+            "uid": "37dbaf5d",
             "type": "TAG_TARGET",
             "params": {
-              "mode": "AOE_SELF",
-              "rangeFeet": "0",
-              "aoeShape": "SPHERE",
-              "aoeSizeFeet": "30",
-              "maxTargets": "1",
+              "mode": "SELECTED",
+              "rangeFeet": "45",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
+              "maxTargets": "8",
               "includeCaster": "true"
             },
             "slots": {
               "behavior": {
-                "uid": "53703ed9",
+                "uid": "ea9eaa66",
                 "type": "TAG_BEHAVIOR",
                 "params": {
                   "behavior": "SELF_AND_ALLIES"

@@ -2275,6 +2275,7 @@
   "gui.dndmod.studio.p.label": "label",
   "gui.dndmod.studio.p.save_end": "end save",
   "gui.dndmod.studio.p.break_dmg": "break on dmg",
+  "gui.dndmod.studio.p.break_on_action": "Break on Action",
   "gui.dndmod.studio.p.max_hp": "max HP",
   "gui.dndmod.studio.p.ac": "AC",
   "gui.dndmod.studio.p.atk_dmg": "atk dmg",

@@ -727,10 +727,38 @@ public final class ScriptExecutionEngine {
                 }
                 if ("dndmod:gaseous_form".equalsIgnoreCase(effId)) {
                     for (LivingEntity target : targets) {
-                        target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, true, showIcon));
-                        target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, false, showIcon));
-                        CustomSpellRuntimeManager.applyDamageRelationBuff(target, "Res", "ALL", ticks);
+                        applyFullGaseousForm(ctx.caster, target, ticks);
                     }
+                    return;
+                }
+                if ("dndmod:death_ward".equalsIgnoreCase(effId)) {
+                    for (LivingEntity target : targets) {
+                        target.getPersistentData().putLong("DeathWardExpiry", target.level().getGameTime() + ticks);
+                        com.dndmod.dndmod.combat.DamageRelations.setStatusTick(target, "DeathWardTicks", ticks);
+                        CombatLogManager.logAndSync(ctx.spell.getName() + ": Защита от смерти -> " + target.getName().getString(), ctx.caster);
+                    }
+                    return;
+                }
+                if ("dndmod:freedom_of_movement".equalsIgnoreCase(effId)) {
+                    for (LivingEntity target : targets) {
+                        target.getPersistentData().putLong("FreedomOfMovementExpiry", target.level().getGameTime() + ticks);
+                        target.removeEffect(com.dndmod.dndmod.effect.ModEffects.PARALYZED);
+                        target.removeEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED);
+                        target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                        CombatLogManager.logAndSync(ctx.spell.getName() + ": Свобода перемещения -> " + target.getName().getString(), ctx.caster);
+                    }
+                    return;
+                }
+                if ("dndmod:beacon_of_hope".equalsIgnoreCase(effId)) {
+                    net.minecraft.nbt.ListTag targetList = ctx.caster.getPersistentData().getList("BeaconOfHopeTargets", 8);
+                    for (LivingEntity target : targets) {
+                        target.getPersistentData().putBoolean("BeaconOfHopeActive", true);
+                        target.getPersistentData().putUUID("BeaconOfHopeCaster", ctx.caster.getUUID());
+                        targetList.add(net.minecraft.nbt.StringTag.valueOf(target.getStringUUID()));
+                    }
+                    ctx.caster.getPersistentData().put("BeaconOfHopeTargets", targetList);
+                    ctx.caster.getPersistentData().putInt("BeaconOfHopeDuration", Math.max(ctx.caster.getPersistentData().getInt("BeaconOfHopeDuration"), ticks));
+                    CombatLogManager.logAndSync(ctx.spell.getName() + ": Маяк надежды на " + targets.size() + " целей.", ctx.caster);
                     return;
                 }
 
@@ -745,6 +773,10 @@ public final class ScriptExecutionEngine {
                         ? 8 + cData.getAbilityModifier(ctx.spell.resolveCastingAbility(cData)) + cData.getProficiencyBonus()
                         : 12;
 
+                boolean breakOnAction = block.getBool("breakOnAction", false);
+                boolean isVanillaInvis = "minecraft:invisibility".equalsIgnoreCase(effId);
+                net.minecraft.nbt.ListTag invisList = (isVanillaInvis && breakOnAction)
+                        ? ctx.caster.getPersistentData().getList("InvisibilityTargets", 8) : null;
                 for (LivingEntity target : targets) {
                     // БАГФИКС: EFF_APPLY_STATUS накладывал dndmod:frightened и dndmod:charmed без сохранения UUID источника,
                     // из-за чего игрок не убегал от наложившего страх и не срабатывали проверки источника очарования.
@@ -753,8 +785,16 @@ public final class ScriptExecutionEngine {
                         target.getPersistentData().putUUID("FrightenedSource", ctx.caster.getUUID());
                     } else if ("dndmod:charmed".equalsIgnoreCase(effId)) {
                         target.getPersistentData().putUUID("CharmedSource", ctx.caster.getUUID());
+                    } else if (isVanillaInvis) {
+                        target.getPersistentData().putString("InvisibilityCaster", ctx.caster.getStringUUID());
+                        if (breakOnAction) {
+                            target.getPersistentData().putBoolean("InvisibleBySpell", true);
+                            invisList.add(net.minecraft.nbt.StringTag.valueOf(target.getStringUUID()));
+                        } else {
+                            target.getPersistentData().putBoolean("GreaterInvisibleBySpell", true);
+                        }
                     }
-                    target.addEffect(new MobEffectInstance(holder.get(), ticks, amp, false, true, showIcon));
+                    target.addEffect(new MobEffectInstance(holder.get(), ticks, amp, false, !isVanillaInvis, showIcon));
                     // БАГФИКС: Статусные эффекты концентрационных заклинаний (например, Огонь фей) не снимались при потере концентрации.
                     // ПРИЧИНА: registerTrackedStatus вызывался только при saveEndStat != null || breakOnDamage без учёта isRequiresConcentration().
                     if (saveEndStat != null || breakOnDamage || ctx.spell.isRequiresConcentration()) {
@@ -763,6 +803,9 @@ public final class ScriptExecutionEngine {
                                 saveEndStat, saveDc, breakOnDamage, ctx.spell.isRequiresConcentration(), ticks
                         );
                     }
+                }
+                if (invisList != null && !invisList.isEmpty()) {
+                    ctx.caster.getPersistentData().put("InvisibilityTargets", invisList);
                 }
             }
             case ScriptBlock.EFF_REMOVE_STATUS -> {
@@ -1187,10 +1230,48 @@ public final class ScriptExecutionEngine {
             }
             if (scale > 1.05) {
                 target.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 0, false, false, true));
+                long exp = target.level().getGameTime() + ticks;
+                target.getPersistentData().putBoolean("EnlargedBySpell", true);
+                target.getPersistentData().putString("EnlargeCaster", ctx.caster.getStringUUID());
+                target.getPersistentData().putLong("ScriptScaleExpiry", exp);
+                LivingEntity refScale = target;
+                ServerTickScheduler.schedule(ticks, () -> {
+                    if (refScale.isAlive() && refScale.getPersistentData().getLong("ScriptScaleExpiry") == exp) {
+                        refScale.getPersistentData().remove("EnlargedBySpell");
+                        refScale.getPersistentData().remove("EnlargeCaster");
+                    }
+                });
             } else if (scale < 0.95) {
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 0, false, false, true));
+                long exp = target.level().getGameTime() + ticks;
+                target.getPersistentData().putBoolean("ReducedBySpell", true);
+                target.getPersistentData().putString("ReduceCaster", ctx.caster.getStringUUID());
+                target.getPersistentData().putLong("ScriptScaleExpiry", exp);
+                LivingEntity refScale = target;
+                ServerTickScheduler.schedule(ticks, () -> {
+                    if (refScale.isAlive() && refScale.getPersistentData().getLong("ScriptScaleExpiry") == exp) {
+                        refScale.getPersistentData().remove("ReducedBySpell");
+                        refScale.getPersistentData().remove("ReduceCaster");
+                    }
+                });
             }
             CombatLogManager.logAndSync(ctx.spell.getName() + ": размер x" + scale + " (" + target.getName().getString() + ")", ctx.caster);
+        }
+    }
+
+    private static void applyFullGaseousForm(ServerPlayer caster, LivingEntity target, int ticks) {
+        if (target instanceof ServerPlayer tp) {
+            tp.getPersistentData().putLong("GaseousFormExpiry", tp.level().getGameTime() + ticks);
+            tp.getPersistentData().putString("GaseousFormCaster", caster.getStringUUID());
+            caster.getPersistentData().putString("GaseousFormTarget", tp.getStringUUID());
+            caster.getPersistentData().putInt("GaseousFormDuration", ticks);
+            tp.refreshDimensions();
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(tp,
+                    new com.dndmod.dndmod.network.packet.SyncPlayerGaseousFormPacket(tp.getId(), true));
+        } else {
+            target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, true, true));
+            target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, false, true));
+            CustomSpellRuntimeManager.applyDamageRelationBuff(target, "Res", "ALL", ticks);
         }
     }
 
@@ -1209,11 +1290,7 @@ public final class ScriptExecutionEngine {
                     com.dndmod.dndmod.combat.DamageRelations.setStatusTick(target, "WaterWalkTicks", ticks);
                     target.getPersistentData().putLong("WaterWalkExpiry", target.level().getGameTime() + ticks);
                 }
-                case "GASEOUS_FORM" -> {
-                    target.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, true, true));
-                    target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, false, true));
-                    CustomSpellRuntimeManager.applyDamageRelationBuff(target, "Res", "ALL", ticks);
-                }
+                case "GASEOUS_FORM" -> applyFullGaseousForm(ctx.caster, target, ticks);
                 default -> target.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, ticks, 0, false, false, true));
             }
             CombatLogManager.logAndSync(ctx.spell.getName() + ": " + mode + " (" + (ticks / 20) + " сек)", ctx.caster);
@@ -1271,9 +1348,15 @@ public final class ScriptExecutionEngine {
                 }
             }
             case "CLONE_DECOY" -> {
-                ctx.caster.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, ticks, 0, false, false, true));
-                ctx.caster.serverLevel().sendParticles(ParticleTypes.SMOKE, ctx.caster.getX(), ctx.caster.getY() + 1.0, ctx.caster.getZ(), 20, 0.4, 0.6, 0.4, 0.02);
-                CombatLogManager.logAndSync(ctx.spell.getName() + ": иллюзорный двойник (" + (ticks / 20) + " сек)", ctx.caster);
+                // ФИКС БАГА: После перехода на JSON-конструктор блок CLONE_DECOY (Mislead) был заглушкой
+                // и выдавал только ванильную невидимость без двойника и переноса камеры.
+                // РЕШЕНИЕ: Подключаем полноценную бесшовную механику TrickeryCloneEntity для любого заклинания с этим блоком.
+                if (com.dndmod.dndmod.entity.TrickeryCloneEntity.isInMisleadSeamlessMode(ctx.caster)) {
+                    com.dndmod.dndmod.entity.TrickeryCloneEntity.toggleMisleadSeamlessPerspective(ctx.caster);
+                } else {
+                    com.dndmod.dndmod.entity.TrickeryCloneEntity.createMisleadSeamlessBody(ctx.caster);
+                    CombatLogManager.logAndSync(ctx.spell.getName() + ": иллюзорный двойник (" + (ticks / 20) + " сек)", ctx.caster);
+                }
             }
         }
     }

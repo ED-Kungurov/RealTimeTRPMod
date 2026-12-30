@@ -101,57 +101,42 @@
         "elseChildren": []
       },
       {
-        "uid": "37df4060",
-        "type": "EFF_TEMP_HP",
-        "params": {
-          "dice": "0",
-          "sides": "1",
-          "flat": "12",
-          "upcastDice": "0"
-        },
-        "slots": {},
-        "children": [
-          {
-            "uid": "b8bf515d",
-            "type": "TAG_TARGET",
-            "params": {
-              "mode": "SELECTED",
-              "rangeFeet": "10",
-              "aoeShape": "NONE",
-              "aoeSizeFeet": "0",
-              "maxTargets": "1",
-              "includeCaster": "true"
-            },
-            "slots": {},
-            "children": [],
-            "elseChildren": []
-          }
-        ],
-        "elseChildren": []
-      },
-      {
-        "uid": "cc88aac0",
+        "uid": "df66c829",
         "type": "EFF_APPLY_STATUS",
         "params": {
-          "effectId": "minecraft:resistance",
-          "seconds": "600",
+          "effectId": "dndmod:death_ward",
+          "seconds": "28800",
           "amplifier": "0",
-          "showIcon": "true"
+          "showIcon": "true",
+          "saveEndOfTurn": "NONE",
+          "breakOnDamage": "false",
+          "breakOnAction": "false"
         },
         "slots": {},
         "children": [
           {
-            "uid": "a0b4dacf",
+            "uid": "005624de",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
-              "rangeFeet": "10",
+              "rangeFeet": "13.5",
               "aoeShape": "NONE",
               "aoeSizeFeet": "0",
               "maxTargets": "1",
               "includeCaster": "true"
             },
-            "slots": {},
+            "slots": {
+              "behavior": {
+                "uid": "2a2eab4f",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "SELF_AND_ALLIES"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
             "children": [],
             "elseChildren": []
           }

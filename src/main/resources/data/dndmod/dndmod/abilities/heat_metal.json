@@ -14,7 +14,7 @@
   "somatic": false,
   "material": false,
   "emeraldCost": 1,
-  "concentration": false,
+  "concentration": true,
   "ritual": false,
   "allowedClasses": [
     "bard",
@@ -122,20 +122,61 @@
             "slots": {},
             "children": [],
             "elseChildren": []
+          },
+          {
+            "uid": "352ee4e4",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
           }
         ],
         "elseChildren": []
       },
       {
-        "uid": "2b5ddea7",
-        "type": "FLOW_REPEAT",
+        "uid": "aaeebbb2",
+        "type": "EFF_DAMAGE",
         "params": {
-          "count": "5"
+          "dice": "2",
+          "sides": "8",
+          "flat": "0",
+          "damageType": "FIRE",
+          "upcastDice": "1",
+          "addSpellMod": "false",
+          "cantripScale": "false",
+          "lifesteal": "0.0"
         },
         "slots": {},
         "children": [
           {
-            "uid": "8dbc3afb",
+            "uid": "1451d9c4",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "60",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "2a6eef0a",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "b950b81c",
             "type": "EFF_DAMAGE",
             "params": {
               "dice": "2",
@@ -150,7 +191,7 @@
             "slots": {},
             "children": [
               {
-                "uid": "7c578507",
+                "uid": "507abee6",
                 "type": "TAG_TARGET",
                 "params": {
                   "mode": "SELECTED",
@@ -165,16 +206,6 @@
                 "elseChildren": []
               }
             ],
-            "elseChildren": []
-          },
-          {
-            "uid": "034540b7",
-            "type": "FLOW_WAIT",
-            "params": {
-              "seconds": "2.0"
-            },
-            "slots": {},
-            "children": [],
             "elseChildren": []
           }
         ],

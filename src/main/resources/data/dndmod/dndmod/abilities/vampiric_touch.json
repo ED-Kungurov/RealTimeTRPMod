@@ -107,16 +107,16 @@
         "elseChildren": []
       },
       {
-        "uid": "d0e8a7b5",
+        "uid": "f17c2199",
         "type": "CHECK_SPELL_ATTACK",
         "params": {},
         "slots": {
           "target": {
-            "uid": "d6085e85",
+            "uid": "b59463da",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
-              "rangeFeet": "10",
+              "rangeFeet": "13.5",
               "aoeShape": "NONE",
               "aoeSizeFeet": "0",
               "maxTargets": "1",
@@ -129,7 +129,7 @@
         },
         "children": [
           {
-            "uid": "330a9397",
+            "uid": "418ff405",
             "type": "EFF_DAMAGE",
             "params": {
               "dice": "3",
@@ -142,17 +142,54 @@
               "lifesteal": "0.5"
             },
             "slots": {},
-            "children": [
-              {
-                "uid": "299abc13",
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "c16ff8a9",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "5eca8c9b",
+            "type": "CHECK_SPELL_ATTACK",
+            "params": {},
+            "slots": {
+              "target": {
+                "uid": "a70b6f38",
                 "type": "TAG_TARGET",
                 "params": {
-                  "mode": "EVENT_TARGET",
-                  "rangeFeet": "60",
+                  "mode": "SELECTED",
+                  "rangeFeet": "13.5",
                   "aoeShape": "NONE",
                   "aoeSizeFeet": "0",
                   "maxTargets": "1",
                   "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [
+              {
+                "uid": "3c3aa24c",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "3",
+                  "sides": "6",
+                  "flat": "0",
+                  "damageType": "NECROTIC",
+                  "upcastDice": "1",
+                  "addSpellMod": "false",
+                  "cantripScale": "false",
+                  "lifesteal": "0.5"
                 },
                 "slots": {},
                 "children": [],

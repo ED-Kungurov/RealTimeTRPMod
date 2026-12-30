@@ -2275,6 +2275,7 @@
   "gui.dndmod.studio.p.label": "подпись",
   "gui.dndmod.studio.p.save_end": "спас в конце",
   "gui.dndmod.studio.p.break_dmg": "снять от урона",
+  "gui.dndmod.studio.p.break_on_action": "Спад при действии",
   "gui.dndmod.studio.p.max_hp": "макс. ОЗ",
   "gui.dndmod.studio.p.ac": "КД",
   "gui.dndmod.studio.p.atk_dmg": "урон",

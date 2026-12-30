@@ -23,8 +23,10 @@
   "minLevel": 1,
   "autoKnown": false,
   "targeting": {
-    "mode": "SINGLE",
+    "mode": "MULTI",
     "rangeFeet": 45.0,
+    "maxTargets": 3,
+    "upcastExtraTargets": 1,
     "includeCaster": true,
     "selfTargetableOnAir": true
   },
@@ -109,17 +111,21 @@
         "elseChildren": []
       },
       {
-        "uid": "fa2b7037",
-        "type": "EFF_ADVANTAGE",
+        "uid": "32dae775",
+        "type": "EFF_ROLL_BONUS",
         "params": {
-          "advantageMode": "ATTACK_ADV",
+          "scope": "ATTACK",
+          "dice": "1",
+          "sides": "4",
+          "flat": "0",
+          "sign": "BONUS",
           "seconds": "60",
           "consumeOnUse": "false"
         },
         "slots": {},
         "children": [
           {
-            "uid": "110b253e",
+            "uid": "1fe375c4",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
@@ -131,7 +137,7 @@
             },
             "slots": {
               "behavior": {
-                "uid": "add24fbc",
+                "uid": "97c9fecf",
                 "type": "TAG_BEHAVIOR",
                 "params": {
                   "behavior": "SELF_AND_ALLIES"
@@ -148,17 +154,21 @@
         "elseChildren": []
       },
       {
-        "uid": "958fb898",
-        "type": "EFF_ADVANTAGE",
+        "uid": "c0c12e7d",
+        "type": "EFF_ROLL_BONUS",
         "params": {
-          "advantageMode": "SAVE_ADV",
+          "scope": "SAVE",
+          "dice": "1",
+          "sides": "4",
+          "flat": "0",
+          "sign": "BONUS",
           "seconds": "60",
           "consumeOnUse": "false"
         },
         "slots": {},
         "children": [
           {
-            "uid": "cc1799e5",
+            "uid": "8e773bcc",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
@@ -170,7 +180,7 @@
             },
             "slots": {
               "behavior": {
-                "uid": "34a9cdc1",
+                "uid": "9abe63a9",
                 "type": "TAG_BEHAVIOR",
                 "params": {
                   "behavior": "SELF_AND_ALLIES"

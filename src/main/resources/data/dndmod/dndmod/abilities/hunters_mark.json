@@ -104,18 +104,19 @@
         "elseChildren": []
       },
       {
-        "uid": "82448867",
+        "uid": "8a55bacb",
         "type": "EFF_MARK",
         "params": {
           "dice": "1",
           "sides": "6",
+          "flat": "0",
           "damageType": "FORCE",
           "seconds": "600"
         },
         "slots": {},
         "children": [
           {
-            "uid": "95d99edc",
+            "uid": "5d356a92",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELECTED",
@@ -127,6 +128,47 @@
             },
             "slots": {},
             "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "1707b7ee",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "fce9c043",
+            "type": "EFF_MARK",
+            "params": {
+              "dice": "1",
+              "sides": "6",
+              "flat": "0",
+              "damageType": "FORCE",
+              "seconds": "600"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "12900d8d",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "SELECTED",
+                  "rangeFeet": "90",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],

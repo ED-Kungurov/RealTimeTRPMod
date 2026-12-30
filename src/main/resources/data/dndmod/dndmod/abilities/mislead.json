@@ -11,7 +11,7 @@
   "level": 5,
   "bonusAction": false,
   "verbal": false,
-  "somatic": false,
+  "somatic": true,
   "material": false,
   "emeraldCost": 0,
   "concentration": true,
@@ -102,22 +102,30 @@
             "slots": {},
             "children": [],
             "elseChildren": []
+          },
+          {
+            "uid": "821f0810",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
           }
         ],
         "elseChildren": []
       },
       {
-        "uid": "84ea59a9",
+        "uid": "e3bf91ac",
         "type": "EFF_WORLD_UTILITY",
         "params": {
           "action": "CLONE_DECOY",
-          "seconds": "60",
+          "seconds": "3600",
           "amount": "1"
         },
         "slots": {},
         "children": [
           {
-            "uid": "aebad7e5",
+            "uid": "7aa7d08b",
             "type": "TAG_TARGET",
             "params": {
               "mode": "SELF",
@@ -129,6 +137,45 @@
             },
             "slots": {},
             "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "5eec5cb8",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "4338c7d5",
+            "type": "EFF_WORLD_UTILITY",
+            "params": {
+              "action": "CLONE_DECOY",
+              "seconds": "3600",
+              "amount": "1"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "f9db6ee3",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "SELF",
+                  "rangeFeet": "0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "true"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
             "elseChildren": []
           }
         ],
@@ -182,5 +229,6 @@
         340
       ]
     }
-  }
+  },
+  "durationSeconds": 3600
 }

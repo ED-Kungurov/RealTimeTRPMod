@@ -79,6 +79,9 @@ public final class ConcentrationManager {
     }
 
     private static void cleanupSpellSpecificConcentration(ServerPlayer player, CompoundTag tag, String active) {
+        if (tag.getBoolean("MisleadSeamlessMode") && !"mislead".equals(active)) {
+            TrickeryCloneEntity.removeClone(player);
+        }
         switch (active) {
             case "beast_sense" -> BeastSenseManager.stopBeastSense(player, false);
             case "moonbeam" -> {
