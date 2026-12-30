@@ -122,6 +122,13 @@ public final class ClientMageHandController {
             mc.player.input.jumping = false;
             mc.player.input.shiftKeyDown = false;
         }
+        // ФИКС БАГА: Тело продолжало идти и прыгать при зажатых клавишах на момент переключения в руку.
+        // ПРИЧИНА СБОЯ: При cameraEntity != mc.player метод LocalPlayer.aiStep() перестаёт обновлять поля LivingEntity
+        // (xxa, zza, jumping) из input, поэтому обнуления одного input было недостаточно.
+        mc.player.xxa = 0.0F;
+        mc.player.zza = 0.0F;
+        mc.player.setJumping(false);
+        mc.player.setShiftKeyDown(false);
         mc.player.setSprinting(false);
         Vec3 vel = mc.player.getDeltaMovement();
         mc.player.setDeltaMovement(0.0, vel.y, 0.0);
@@ -390,6 +397,7 @@ public final class ClientMageHandController {
         if (mc.player == null || mc.level == null) {
             return;
         }
+        freezePlayerBodyMovement(mc);
         Entity hand = mc.level.getEntity(handEntityId);
         if (hand != null && hand.isAlive()) {
             captureMouseAndFreezeBody(mc, hand);

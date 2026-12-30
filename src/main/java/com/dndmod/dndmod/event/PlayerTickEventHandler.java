@@ -3877,6 +3877,10 @@ public class PlayerTickEventHandler {
             MinigameEventHandler.ACTIVE_FORTUNE_ROLLS.remove(serverPlayer.getUUID());
             com.dndmod.dndmod.spell.custom.CustomSpellRuntimeManager.clearForPlayer(serverPlayer.getUUID());
             com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.onPlayerLogout(serverPlayer);
+            com.dndmod.dndmod.spell.MageHandManager.stopControl(serverPlayer);
+            if (serverPlayer.getPersistentData().getBoolean("MisleadSeamlessMode")) {
+                com.dndmod.dndmod.entity.TrickeryCloneEntity.removeClone(serverPlayer);
+            }
             if (serverPlayer.getPersistentData().getBoolean("IsControllingClone")) {
                 com.dndmod.dndmod.entity.TrickeryCloneEntity.removeCloneControl(serverPlayer, true);
             }

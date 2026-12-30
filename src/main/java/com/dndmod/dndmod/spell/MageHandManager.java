@@ -80,11 +80,33 @@ public final class MageHandManager {
     public static MageHandEntity getActiveHand(ServerPlayer player) {
         if (player == null) return null;
         CompoundTag nbt = player.getPersistentData();
-        if (!nbt.hasUUID(NBT_HAND_UUID)) return null;
-        UUID uuid = nbt.getUUID(NBT_HAND_UUID);
-        Entity ent = player.serverLevel().getEntity(uuid);
-        if (ent instanceof MageHandEntity hand && hand.isAlive() && hand.level() == player.level()) {
-            return hand;
+        ServerLevel level = player.serverLevel();
+        if (nbt.hasUUID(NBT_HAND_UUID)) {
+            UUID uuid = nbt.getUUID(NBT_HAND_UUID);
+            Entity ent = level.getEntity(uuid);
+            if (ent instanceof MageHandEntity hand && hand.isAlive() && hand.level() == level) {
+                return hand;
+            }
+        }
+        // ФИКС БАГА: После перезахода в мир getEntity(uuid) мог вернуть null до полной загрузки чанка,
+        // из-за чего NBT_HAND_UUID удалялся и повторный каст спавнил вторую руку.
+        // РЕШЕНИЕ: Ищем живую руку владельца среди загруженных сущностей, перепривязываем UUID и убираем дубликаты.
+        UUID ownerUuid = player.getUUID();
+        MageHandEntity found = null;
+        for (Entity ent : level.getAllEntities()) {
+            if (ent instanceof MageHandEntity h && h.isAlive()
+                    && h.getOwnerUuid().map(ownerUuid::equals).orElse(false)) {
+                if (found == null) {
+                    found = h;
+                } else {
+                    h.dropHeldItem(false);
+                    h.discard();
+                }
+            }
+        }
+        if (found != null) {
+            nbt.putUUID(NBT_HAND_UUID, found.getUUID());
+            return found;
         }
         return null;
     }
@@ -161,7 +183,11 @@ public final class MageHandManager {
 
     private static void startControl(ServerPlayer caster, MageHandEntity hand) {
         caster.getPersistentData().putBoolean(NBT_CONTROLLING, true);
-        // ФИКС БАГА: Тело игрока продолжало спринтовать и двигаться по инерции при входе в управление рукой.
+        // ФИКС БАГА: Тело игрока продолжало спринтовать, идти и прыгать по инерции при входе в управление рукой.
+        // ПРИЧИНА: LivingEntity.aiStep() использует поля xxa/zza/jumping, которые не обнуляются через input.
+        caster.xxa = 0.0F;
+        caster.zza = 0.0F;
+        caster.setJumping(false);
         caster.setSprinting(false);
         Vec3 vel = caster.getDeltaMovement();
         caster.setDeltaMovement(0.0, vel.y, 0.0);
@@ -262,22 +288,60 @@ public final class MageHandManager {
         @Override public void clearContent() { delegate.clearContent(); }
         @Override public boolean canPlaceItem(int slot, ItemStack stack) { return delegate.canPlaceItem(slot, stack); }
 
-        @Override
-        public void startOpen(Player player) {
+        private void setVisualOpen(boolean open) {
+            if (entityTarget != null || blockPos == null) {
+                return;
+            }
+            // ФИКС БАГА: Анимация крышки сундука инвертировалась (закрыта при открытии рукой и открывалась при выходе).
+            // ПРИЧИНА СБОЯ: Ванильные startOpen()/stopOpen() используют ContainerOpenersCounter, который через 5 тиков
+            // проверяет наличие игроков в 5 блоках с ванильным ChestMenu и принудительно сбрасывает крышку.
+            // РЕШЕНИЕ: Напрямую отправляем blockEvent(1, 1/0), меняем состояние BarrelBlock.OPEN и играем звуки.
+            BlockState state = level.getBlockState(blockPos);
+            BlockEntity be = level.getBlockEntity(blockPos);
             if (enderChestBe != null) {
-                enderChestBe.startOpen(player);
-            } else {
-                delegate.startOpen(player);
+                level.blockEvent(blockPos, state.getBlock(), 1, open ? 1 : 0);
+                level.playSound(null, blockPos,
+                        open ? SoundEvents.ENDER_CHEST_OPEN : SoundEvents.ENDER_CHEST_CLOSE,
+                        SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+                return;
+            }
+            if (be instanceof ChestBlockEntity) {
+                level.blockEvent(blockPos, state.getBlock(), 1, open ? 1 : 0);
+                if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                    BlockPos otherPos = blockPos.relative(ChestBlock.getConnectedDirection(state));
+                    BlockState otherState = level.getBlockState(otherPos);
+                    if (otherState.getBlock() == state.getBlock()) {
+                        level.blockEvent(otherPos, otherState.getBlock(), 1, open ? 1 : 0);
+                    }
+                }
+                level.playSound(null, blockPos,
+                        open ? SoundEvents.CHEST_OPEN : SoundEvents.CHEST_CLOSE,
+                        SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+                return;
+            }
+            if (be instanceof ShulkerBoxBlockEntity) {
+                level.blockEvent(blockPos, state.getBlock(), 1, open ? 1 : 0);
+                level.playSound(null, blockPos,
+                        open ? SoundEvents.SHULKER_BOX_OPEN : SoundEvents.SHULKER_BOX_CLOSE,
+                        SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+                return;
+            }
+            if (be instanceof BarrelBlockEntity && state.hasProperty(BarrelBlock.OPEN)) {
+                level.setBlock(blockPos, state.setValue(BarrelBlock.OPEN, open), 3);
+                level.playSound(null, blockPos,
+                        open ? SoundEvents.BARREL_OPEN : SoundEvents.BARREL_CLOSE,
+                        SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
             }
         }
 
         @Override
+        public void startOpen(Player player) {
+            setVisualOpen(true);
+        }
+
+        @Override
         public void stopOpen(Player player) {
-            if (enderChestBe != null) {
-                enderChestBe.stopOpen(player);
-            } else {
-                delegate.stopOpen(player);
-            }
+            setVisualOpen(false);
         }
 
         @Override
@@ -614,6 +678,10 @@ public final class MageHandManager {
 
         MageHandEntity hand = getActiveHand(player);
         if (hand == null) {
+            // Даём 40 тиков после входа в мир на прогрузку чанков с ранее призванной рукой
+            if (player.tickCount < 40) {
+                return;
+            }
             nbt.remove(NBT_HAND_UUID);
             if (nbt.getBoolean(NBT_CONTROLLING)) {
                 stopControl(player);
@@ -633,6 +701,9 @@ public final class MageHandManager {
                 return;
             }
             // Удерживаем реальное тело игрока на месте во время управления рукой
+            player.xxa = 0.0F;
+            player.zza = 0.0F;
+            player.setJumping(false);
             player.setSprinting(false);
             Vec3 vel = player.getDeltaMovement();
             player.setDeltaMovement(0.0, vel.y, 0.0);
