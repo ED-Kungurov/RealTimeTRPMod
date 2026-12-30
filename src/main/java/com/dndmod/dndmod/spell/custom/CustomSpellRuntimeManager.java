@@ -1379,9 +1379,19 @@ public final class CustomSpellRuntimeManager {
                     z.stayAccum++;
                     if (z.stayAccum >= z.intervalTicks) {
                         z.stayAccum = 0;
+                        net.minecraft.core.particles.ParticleOptions zonePt = net.minecraft.core.particles.ParticleTypes.ENCHANT;
+                        if (z.particleId != null && !z.particleId.isEmpty()) {
+                            var prl = net.minecraft.resources.ResourceLocation.tryParse(z.particleId);
+                            if (prl != null) {
+                                var pType = net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getOptional(prl).orElse(null);
+                                if (pType instanceof net.minecraft.core.particles.SimpleParticleType spt) {
+                                    zonePt = spt;
+                                }
+                            }
+                        }
                         for (int i = 0; i < 16; i++) {
                             double ang = (2.0 * Math.PI * i) / 16.0;
-                            lvl.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT,
+                            lvl.sendParticles(zonePt,
                                     z.center.x + Math.cos(ang) * z.radiusBlocks, z.center.y + 0.3, z.center.z + Math.sin(ang) * z.radiusBlocks,
                                     1, 0, 0.03, 0, 0.01);
                         }

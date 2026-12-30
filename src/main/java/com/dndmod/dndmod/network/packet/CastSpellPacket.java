@@ -133,6 +133,11 @@ public record CastSpellPacket(
                 Spell spell = SpellRegistry.getSpell(packet.spellId());
                 if (spell == null) return;
 
+                // Ведьмин снаряд прерывается, если заклинатель совершает другое основное действие.
+                if (!"witch_bolt".equals(spell.getId()) && !spell.isBonusAction()) {
+                    com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager.onCasterPerformedOtherAction(player);
+                }
+
                 CharacterData data = CharacterCapability.getCharacterData(player);
                 if (data == null || !data.isCharacterCreated()) return;
 

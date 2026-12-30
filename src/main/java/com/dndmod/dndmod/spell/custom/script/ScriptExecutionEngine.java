@@ -534,7 +534,8 @@ public final class ScriptExecutionEngine {
         boolean isRangedSpell = ctx.spell.getRangeFeet() > 5.0
                 && !"thorn_whip".equals(spId)
                 && !"vampiric_touch".equals(spId)
-                && !"shocking_grasp".equals(spId);
+                && !"shocking_grasp".equals(spId)
+                && !"inflict_wounds".equals(spId);
         SpellCombatHelper.SpellAttackOutcome outcome = SpellCombatHelper.performSpellAttack(
                 ctx.caster, data, target, ctx.spell.getName(), RollType.NORMAL, atkStat, isRangedSpell
         );
@@ -667,7 +668,19 @@ public final class ScriptExecutionEngine {
             case ScriptBlock.EFF_HEAL -> {
                 CharacterData data = CharacterCapability.getCharacterData(ctx.caster);
                 if (data == null) return;
+                boolean skipUndeadConstructs = block.getBool("skipUndeadConstructs", false);
+                boolean requireSight = block.getBool("requireSight", false);
                 for (LivingEntity target : resolveTargets(ctx, findTargetBlock(block))) {
+                    if (requireSight && target != ctx.caster && !ctx.caster.hasLineOfSight(target)) {
+                        continue;
+                    }
+                    if (skipUndeadConstructs && (target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                            || target instanceof net.minecraft.world.entity.animal.IronGolem
+                            || target instanceof net.minecraft.world.entity.animal.SnowGolem
+                            || target instanceof net.minecraft.world.entity.monster.Shulker
+                            || target instanceof net.minecraft.world.entity.decoration.ArmorStand)) {
+                        continue;
+                    }
                     int amt = rollBlockValue(ctx, data, block, false, true);
                     if (amt > 0) {
                         int healed = Spell.healTarget(ctx.caster, target, amt, ctx.spell, ctx.castLevel);
@@ -1115,10 +1128,11 @@ public final class ScriptExecutionEngine {
                 }
             }
         }
+        String zoneParticleId = block.getStr("particleId", "minecraft:enchant");
         Vec3 center = follow ? ctx.caster.position() : (ctx.castPoint != null ? ctx.castPoint : ctx.caster.position());
         CustomSpellRuntimeManager.registerScriptZone(
                 ctx.caster, ctx.spell, ctx.castLevel, ctx.extraFlatBonus,
-                shape, center, radBlocks, hgtBlocks, intervalTicks, follow, "minecraft:enchant",
+                shape, center, radBlocks, hgtBlocks, intervalTicks, follow, zoneParticleId,
                 onEnter, onStay, onExit, durTicks
         );
         CombatLogManager.logAndSync(ctx.spell.getName() + ": создана зона (" + shape + ", " + (durTicks / 20) + " сек).", ctx.caster);
@@ -1372,6 +1386,18 @@ public final class ScriptExecutionEngine {
                     CombatLogManager.logAndSync(ctx.spell.getName() + ": выберите блок в пределах досягаемости.", ctx.caster);
                 }
             }
+            case "WITCH_BOLT_CAST" -> com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager
+                    .castWitchBoltInitial(ctx.caster, ctx.spell, ctx.selectedTargets, ctx.castLevel);
+            case "WITCH_BOLT_RECAST" -> com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager
+                    .recastWitchBolt(ctx.caster, ctx.spell);
+            case "CALL_LIGHTNING_CAST" -> com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager
+                    .castCallLightningInitial(ctx.caster, ctx.spell, ctx.castPoint, ctx.castLevel);
+            case "CALL_LIGHTNING_RECAST" -> com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager
+                    .recastCallLightning(ctx.caster, ctx.spell, ctx.castPoint);
+            case "PHANTASMAL_KILLER_CAST" -> com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager
+                    .castPhantasmalKiller(ctx.caster, ctx.spell, ctx.selectedTargets, ctx.castLevel);
+            case "FLAME_STRIKE_CAST" -> com.dndmod.dndmod.spell.custom.ArcaneDamageSpellsManager
+                    .castFlameStrike(ctx.caster, ctx.spell, ctx.castPoint, ctx.castLevel);
         }
     }
 
@@ -1381,6 +1407,10 @@ public final class ScriptExecutionEngine {
         CharacterData data = CharacterCapability.getCharacterData(ctx.caster);
         if (data == null) return;
         int dmg = rollBlockValue(ctx, data, block, ctx.eventCritical, false);
+        double dmgMult = block.getDouble("damageMultiplier", 1.0);
+        if (dmgMult != 1.0) {
+            dmg = (int) Math.floor(dmg * dmgMult);
+        }
         if (saveOutcome != null && saveOutcome.succeeded()) {
             dmg = SpellCombatHelper.computeSaveDamage(dmg, saveOutcome, onSuccess);
         }

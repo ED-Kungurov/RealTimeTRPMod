@@ -761,6 +761,7 @@ public final class CustomWorldMagicManager {
 
         AoEWaveEffectManager.tickServer(server);
         com.dndmod.dndmod.character.MinorAlchemyManager.tickServer(server);
+        ArcaneDamageSpellsManager.tickServer(server);
 
         // 1. Временные стены и трудная местность
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
@@ -997,6 +998,7 @@ public final class CustomWorldMagicManager {
 
     public static void onConcentrationEnd(ServerPlayer caster, String spellId) {
         if (caster == null || spellId == null) return;
+        ArcaneDamageSpellsManager.onConcentrationEnd(caster, spellId);
         UUID uuid = caster.getUUID();
         MinecraftServer server = caster.getServer();
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
@@ -1044,6 +1046,7 @@ public final class CustomWorldMagicManager {
 
     public static void onPlayerLogout(ServerPlayer player) {
         if (player == null) return;
+        ArcaneDamageSpellsManager.onPlayerLogout(player);
         UUID uuid = player.getUUID();
         if (ACTIVE_FLIGHTS.remove(uuid) != null) {
             revokePlayerFlight(player, false);
@@ -1082,6 +1085,7 @@ public final class CustomWorldMagicManager {
     public static void restoreAllAndClear(MinecraftServer server) {
         AoEWaveEffectManager.restoreAllAndClear(server);
         com.dndmod.dndmod.character.MinorAlchemyManager.clearServer();
+        ArcaneDamageSpellsManager.clearAll();
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
             rec.restoreBlocks(server);
         }
