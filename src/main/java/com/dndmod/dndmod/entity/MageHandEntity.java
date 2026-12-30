@@ -53,6 +53,8 @@ public class MageHandEntity extends PathfinderMob {
             SynchedEntityData.defineId(MageHandEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Boolean> CONTROLLED =
             SynchedEntityData.defineId(MageHandEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LEGERDEMAIN_INVISIBLE =
+            SynchedEntityData.defineId(MageHandEntity.class, EntityDataSerializers.BOOLEAN);
 
     public final AnimationState idleAnimationState = new AnimationState();
 
@@ -83,6 +85,7 @@ public class MageHandEntity extends PathfinderMob {
         builder.define(OWNER_UUID, Optional.empty());
         builder.define(HELD_ITEM, ItemStack.EMPTY);
         builder.define(CONTROLLED, false);
+        builder.define(LEGERDEMAIN_INVISIBLE, false);
     }
 
     @Override
@@ -112,6 +115,23 @@ public class MageHandEntity extends PathfinderMob {
 
     public void setControlled(boolean controlled) {
         this.entityData.set(CONTROLLED, controlled);
+    }
+
+    public boolean isLegerdemainInvisible() {
+        return this.entityData.get(LEGERDEMAIN_INVISIBLE);
+    }
+
+    public void setLegerdemainInvisible(boolean invisible) {
+        this.entityData.set(LEGERDEMAIN_INVISIBLE, invisible);
+    }
+
+    @Override
+    public boolean isInvisibleTo(Player player) {
+        // «Улучшенная волшебная рука» (Мистический ловкач 3 ур.): полностью невидима для всех, кроме владельца
+        if (isLegerdemainInvisible()) {
+            return getOwnerUuid().map(uuid -> !uuid.equals(player.getUUID())).orElse(true);
+        }
+        return super.isInvisibleTo(player);
     }
 
     public void setMovingDownByControl(boolean movingDown) {
@@ -277,7 +297,7 @@ public class MageHandEntity extends PathfinderMob {
     }
 
     private void spawnVoidDissolveParticles() {
-        if (this.tickCount % 2 != 0) {
+        if (isLegerdemainInvisible() || this.tickCount % 2 != 0) {
             return;
         }
         float yawRad = (float) Math.toRadians(this.yBodyRot);
@@ -411,6 +431,7 @@ public class MageHandEntity extends PathfinderMob {
         getOwnerUuid().ifPresent(uuid -> tag.putUUID("OwnerUuid", uuid));
         tag.putInt("AgeTicks", ageTicks);
         tag.putInt("MaxAgeTicks", maxAgeTicks);
+        tag.putBoolean("LegerdemainInvisible", isLegerdemainInvisible());
         ItemStack held = getHeldItem();
         if (!held.isEmpty()) {
             tag.put("HeldItem", held.save(this.registryAccess()));
@@ -426,6 +447,9 @@ public class MageHandEntity extends PathfinderMob {
         ageTicks = tag.getInt("AgeTicks");
         if (tag.contains("MaxAgeTicks")) {
             maxAgeTicks = Math.max(20, tag.getInt("MaxAgeTicks"));
+        }
+        if (tag.contains("LegerdemainInvisible")) {
+            setLegerdemainInvisible(tag.getBoolean("LegerdemainInvisible"));
         }
         if (tag.contains("HeldItem")) {
             setHeldItem(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("HeldItem")));

@@ -50,14 +50,20 @@ public class MinigameEventHandler {
         public final boolean success;
         public final boolean isTaming;
         public final boolean isDoor;
+        public final boolean viaMageHand;
 
         public ServerLockpickState(net.minecraft.core.BlockPos chestPos, int chestEntityId, int roll, int modifier,
                 int dc, boolean success, boolean isTaming) {
-            this(chestPos, chestEntityId, roll, modifier, dc, success, isTaming, false);
+            this(chestPos, chestEntityId, roll, modifier, dc, success, isTaming, false, false);
         }
 
         public ServerLockpickState(net.minecraft.core.BlockPos chestPos, int chestEntityId, int roll, int modifier,
                 int dc, boolean success, boolean isTaming, boolean isDoor) {
+            this(chestPos, chestEntityId, roll, modifier, dc, success, isTaming, isDoor, false);
+        }
+
+        public ServerLockpickState(net.minecraft.core.BlockPos chestPos, int chestEntityId, int roll, int modifier,
+                int dc, boolean success, boolean isTaming, boolean isDoor, boolean viaMageHand) {
             this.chestPos = chestPos;
             this.chestEntityId = chestEntityId;
             this.roll = roll;
@@ -66,6 +72,7 @@ public class MinigameEventHandler {
             this.success = success;
             this.isTaming = isTaming;
             this.isDoor = isDoor;
+            this.viaMageHand = viaMageHand;
         }
     }
 
@@ -161,11 +168,16 @@ public class MinigameEventHandler {
 
     public static void startLockpickProcess(ServerPlayer player, net.minecraft.core.BlockPos pos, int entityId,
             int dc) {
-        startLockpickProcess(player, pos, entityId, dc, false);
+        startLockpickProcess(player, pos, entityId, dc, false, false);
     }
 
     public static void startLockpickProcess(ServerPlayer player, net.minecraft.core.BlockPos pos, int entityId,
             int dc, boolean isDoor) {
+        startLockpickProcess(player, pos, entityId, dc, isDoor, false);
+    }
+
+    public static void startLockpickProcess(ServerPlayer player, net.minecraft.core.BlockPos pos, int entityId,
+            int dc, boolean isDoor, boolean viaMageHand) {
         if (ACTIVE_LOCKPICKS.containsKey(player.getUUID())) {
             return;
         }
@@ -201,7 +213,7 @@ public class MinigameEventHandler {
                 + " = " + finalTotal + " (" + (success ? "Успех" : "Провал") + ")";
         com.dndmod.dndmod.combat.CombatLogManager.logAndSync(lockLog, player);
 
-        ServerLockpickState state = new ServerLockpickState(pos, entityId, baseRoll + darkLuckBonus, modifier, dc, success, false, isDoor);
+        ServerLockpickState state = new ServerLockpickState(pos, entityId, baseRoll + darkLuckBonus, modifier, dc, success, false, isDoor, viaMageHand);
         ACTIVE_LOCKPICKS.put(player.getUUID(), state);
         ModEvents.handleD20RollTutorial(player, baseRoll, false);
 
@@ -348,18 +360,51 @@ public class MinigameEventHandler {
                         }
                     }
 
-                    player.openMenu(rc);
-                    WorldInteractionHandler.applyChestInteractionPenalty(player, net.minecraft.world.phys.Vec3.atCenterOf(state.chestPos), 2);
+                    if (state.viaMageHand) {
+                        com.dndmod.dndmod.entity.MageHandEntity hand = com.dndmod.dndmod.spell.MageHandManager.getActiveHand(player);
+                        if (hand != null) {
+                            com.dndmod.dndmod.spell.MageHandManager.openRemoteBlockContainer(player, hand, state.chestPos);
+                        } else {
+                            player.openMenu(rc);
+                            WorldInteractionHandler.applyChestInteractionPenalty(player, net.minecraft.world.phys.Vec3.atCenterOf(state.chestPos), 2);
+                        }
+                    } else {
+                        player.openMenu(rc);
+                        WorldInteractionHandler.applyChestInteractionPenalty(player, net.minecraft.world.phys.Vec3.atCenterOf(state.chestPos), 2);
+                    }
                 }
             } else if (state.chestEntityId != -1) {
                 net.minecraft.world.entity.Entity entity = player.level().getEntity(state.chestEntityId);
                 if (entity instanceof net.minecraft.world.entity.vehicle.AbstractMinecartContainer mc) {
                     mc.getPersistentData().putBoolean("DndChestUnlocked", true);
-                    player.openMenu(mc);
-                    WorldInteractionHandler.applyChestInteractionPenalty(player, mc.position(), 2);
+                    if (state.viaMageHand) {
+                        com.dndmod.dndmod.entity.MageHandEntity hand = com.dndmod.dndmod.spell.MageHandManager.getActiveHand(player);
+                        if (hand != null) {
+                            com.dndmod.dndmod.spell.MageHandManager.openRemoteMinecartContainer(player, hand, mc);
+                        } else {
+                            player.openMenu(mc);
+                            WorldInteractionHandler.applyChestInteractionPenalty(player, mc.position(), 2);
+                        }
+                    } else {
+                        player.openMenu(mc);
+                        WorldInteractionHandler.applyChestInteractionPenalty(player, mc.position(), 2);
+                    }
                 }
             }
         } else {
+            if (state.viaMageHand) {
+                // При провале взлома «Улучшенной волшебной рукой» расходуем крюк из слота самой руки
+                com.dndmod.dndmod.entity.MageHandEntity hand = com.dndmod.dndmod.spell.MageHandManager.getActiveHand(player);
+                if (hand != null) {
+                    ItemStack held = hand.getHeldItem();
+                    if (held.is(net.minecraft.world.item.Items.TRIPWIRE_HOOK)) {
+                        ItemStack updated = held.copy();
+                        updated.shrink(1);
+                        hand.setHeldItem(updated);
+                    }
+                }
+                return;
+            }
             boolean removed = false;
             for (net.minecraft.world.InteractionHand hand : net.minecraft.world.InteractionHand.values()) {
                 ItemStack stack = player.getItemInHand(hand);

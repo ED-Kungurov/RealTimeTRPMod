@@ -1,14 +1,23 @@
 package com.dndmod.dndmod.spell;
 
+import com.dndmod.dndmod.capability.CharacterCapability;
+import com.dndmod.dndmod.character.CharacterData;
+import com.dndmod.dndmod.character.ClassFeatureType;
 import com.dndmod.dndmod.effect.ModEffects;
 import com.dndmod.dndmod.entity.MageHandEntity;
 import com.dndmod.dndmod.entity.ModEntities;
+import com.dndmod.dndmod.event.MinigameEventHandler;
 import com.dndmod.dndmod.event.ModEvents;
+import com.dndmod.dndmod.event.WorldInteractionHandler;
 import com.dndmod.dndmod.network.packet.MageHandControlPacket;
 import com.dndmod.dndmod.network.packet.SyncMageHandControlPacket;
+import com.dndmod.dndmod.world.TrialChamberDoorLockData;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,14 +25,32 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -71,6 +98,12 @@ public final class MageHandManager {
         return player != null && player.getPersistentData().getBoolean(NBT_CONTROLLING);
     }
 
+    public static boolean hasLegerdemain(ServerPlayer player) {
+        if (player == null) return false;
+        CharacterData data = CharacterCapability.getCharacterData(player);
+        return data != null && data.isCharacterCreated() && data.hasFeature(ClassFeatureType.MAGE_HAND_LEGERDEMAIN);
+    }
+
     public static void summonOrToggleControl(ServerPlayer caster, BlockPos targetBlockPos) {
         if (caster == null) return;
         MageHandEntity existing = getActiveHand(caster);
@@ -105,13 +138,20 @@ public final class MageHandManager {
         hand.yBodyRot = caster.getYRot();
         hand.yBodyRotO = caster.getYRot();
         hand.setOwnerUuid(caster.getUUID());
+        boolean legerdemain = hasLegerdemain(caster);
+        if (legerdemain) {
+            hand.setLegerdemainInvisible(true);
+            hand.setInvisible(true);
+        }
         level.addFreshEntity(hand);
 
         caster.getPersistentData().putUUID(NBT_HAND_UUID, hand.getUUID());
 
-        level.sendParticles(SUMMON_DUST, spawnPos.x, spawnPos.y + 0.2, spawnPos.z, 18, 0.25, 0.2, 0.25, 0.04);
-        level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
-                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.35F);
+        if (!legerdemain) {
+            level.sendParticles(SUMMON_DUST, spawnPos.x, spawnPos.y + 0.2, spawnPos.z, 18, 0.25, 0.2, 0.25, 0.04);
+            level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.35F);
+        }
 
         // Вместо текстовых подсказок на экране открываем статью в Гайде
         ModEvents.unlockTutorial(caster, "mage_hand", true);
@@ -184,30 +224,194 @@ public final class MageHandManager {
         }
     }
 
+    /**
+     * Обёртка над контейнером для открытия через «Волшебную руку» на дистанции до 30 блоков:
+     * сохраняет анимацию крышки, звуки и лут, но проверяет валидность относительно позиции руки,
+     * а не игрока (иначе ванильный ChestMenu.stillValid закрывает окно дальше 8 блоков).
+     */
+    private static final class MageHandRemoteContainer implements Container {
+        private final Container delegate;
+        private final ServerLevel level;
+        private final BlockPos blockPos;
+        private final Entity entityTarget;
+        private final EnderChestBlockEntity enderChestBe;
+
+        MageHandRemoteContainer(Container delegate, ServerLevel level, BlockPos blockPos,
+                                Entity entityTarget, EnderChestBlockEntity enderChestBe) {
+            this.delegate = delegate;
+            this.level = level;
+            this.blockPos = blockPos;
+            this.entityTarget = entityTarget;
+            this.enderChestBe = enderChestBe;
+        }
+
+        private Vec3 targetCenter() {
+            if (entityTarget != null) {
+                return entityTarget.position();
+            }
+            return Vec3.atCenterOf(blockPos);
+        }
+
+        @Override public int getContainerSize() { return delegate.getContainerSize(); }
+        @Override public boolean isEmpty() { return delegate.isEmpty(); }
+        @Override public ItemStack getItem(int slot) { return delegate.getItem(slot); }
+        @Override public ItemStack removeItem(int slot, int amount) { return delegate.removeItem(slot, amount); }
+        @Override public ItemStack removeItemNoUpdate(int slot) { return delegate.removeItemNoUpdate(slot); }
+        @Override public void setItem(int slot, ItemStack stack) { delegate.setItem(slot, stack); }
+        @Override public int getMaxStackSize() { return delegate.getMaxStackSize(); }
+        @Override public void setChanged() { delegate.setChanged(); }
+        @Override public void clearContent() { delegate.clearContent(); }
+        @Override public boolean canPlaceItem(int slot, ItemStack stack) { return delegate.canPlaceItem(slot, stack); }
+
+        @Override
+        public void startOpen(Player player) {
+            if (enderChestBe != null) {
+                enderChestBe.startOpen(player);
+            } else {
+                delegate.startOpen(player);
+            }
+        }
+
+        @Override
+        public void stopOpen(Player player) {
+            if (enderChestBe != null) {
+                enderChestBe.stopOpen(player);
+            } else {
+                delegate.stopOpen(player);
+            }
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            if (!(player instanceof ServerPlayer sp) || !MageHandManager.isControlling(sp)) {
+                return false;
+            }
+            MageHandEntity hand = MageHandManager.getActiveHand(sp);
+            if (hand == null || !hand.isAlive()) {
+                return false;
+            }
+            if (entityTarget != null) {
+                return entityTarget.isAlive() && hand.distanceToSqr(targetCenter()) <= 4.5 * 4.5;
+            }
+            if (blockPos == null || level.getBlockEntity(blockPos) == null) {
+                return false;
+            }
+            return hand.distanceToSqr(targetCenter()) <= 4.5 * 4.5;
+        }
+    }
+
+    public static boolean openRemoteBlockContainer(ServerPlayer caster, MageHandEntity hand, BlockPos bp) {
+        if (caster == null || hand == null || bp == null) return false;
+        ServerLevel level = caster.serverLevel();
+        BlockState state = level.getBlockState(bp);
+        BlockEntity be = level.getBlockEntity(bp);
+
+        if (state.getBlock() instanceof EnderChestBlock && be instanceof EnderChestBlockEntity enderBe) {
+            var inv = caster.getEnderChestInventory();
+            Container remote = new MageHandRemoteContainer(inv, level, bp, null, enderBe);
+            Component title = Component.translatable("container.enderchest");
+            caster.openMenu(new SimpleMenuProvider(
+                    (id, playerInv, p) -> ChestMenu.threeRows(id, playerInv, remote),
+                    title
+            ));
+            return true;
+        }
+
+        if (state.getBlock() instanceof ChestBlock chestBlock && be instanceof ChestBlockEntity chestBe) {
+            Container real = ChestBlock.getContainer(chestBlock, state, level, bp, false);
+            if (real == null) {
+                return false; // Сундук заблокирован сверху
+            }
+            chestBe.unpackLootTable(caster);
+            if (state.hasProperty(ChestBlock.TYPE) && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+                BlockPos otherPos = bp.relative(ChestBlock.getConnectedDirection(state));
+                if (level.getBlockEntity(otherPos) instanceof ChestBlockEntity otherBe) {
+                    otherBe.unpackLootTable(caster);
+                }
+            }
+            int size = real.getContainerSize();
+            Component title = size >= 54
+                    ? Component.translatable("container.chestDouble")
+                    : chestBe.getDisplayName();
+            Container remote = new MageHandRemoteContainer(real, level, bp, null, null);
+            caster.openMenu(new SimpleMenuProvider(
+                    (id, playerInv, p) -> size >= 54
+                            ? ChestMenu.sixRows(id, playerInv, remote)
+                            : ChestMenu.threeRows(id, playerInv, remote),
+                    title
+            ));
+            WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
+            return true;
+        }
+
+        if (be instanceof ShulkerBoxBlockEntity shulkerBe) {
+            shulkerBe.unpackLootTable(caster);
+            Container remote = new MageHandRemoteContainer(shulkerBe, level, bp, null, null);
+            caster.openMenu(new SimpleMenuProvider(
+                    (id, playerInv, p) -> new ShulkerBoxMenu(id, playerInv, remote),
+                    shulkerBe.getDisplayName()
+            ));
+            WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
+            return true;
+        }
+
+        if (be instanceof BarrelBlockEntity barrelBe) {
+            barrelBe.unpackLootTable(caster);
+            Container remote = new MageHandRemoteContainer(barrelBe, level, bp, null, null);
+            caster.openMenu(new SimpleMenuProvider(
+                    (id, playerInv, p) -> ChestMenu.threeRows(id, playerInv, remote),
+                    barrelBe.getDisplayName()
+            ));
+            WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
+            return true;
+        }
+
+        if (be instanceof Container container && (container.getContainerSize() == 27 || container.getContainerSize() == 54)) {
+            Component title = Component.translatable("container.chest");
+            if (be instanceof RandomizableContainerBlockEntity rc) {
+                rc.unpackLootTable(caster);
+                title = rc.getDisplayName();
+            }
+            int size = container.getContainerSize();
+            Container remote = new MageHandRemoteContainer(container, level, bp, null, null);
+            final Component finalTitle = title;
+            caster.openMenu(new SimpleMenuProvider(
+                    (id, playerInv, p) -> size >= 54
+                            ? ChestMenu.sixRows(id, playerInv, remote)
+                            : ChestMenu.threeRows(id, playerInv, remote),
+                    finalTitle
+            ));
+            if (state.getBlock() instanceof ChestBlock || state.getBlock() instanceof BarrelBlock || state.getBlock() instanceof ShulkerBoxBlock) {
+                WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    public static boolean openRemoteMinecartContainer(ServerPlayer caster, MageHandEntity hand, AbstractMinecartContainer minecart) {
+        if (caster == null || hand == null || minecart == null || !minecart.isAlive()) return false;
+        ServerLevel level = caster.serverLevel();
+        minecart.unpackChestVehicleLootTable(caster);
+        Container remote = new MageHandRemoteContainer(minecart, level, null, minecart, null);
+        caster.openMenu(new SimpleMenuProvider(
+                (id, playerInv, p) -> ChestMenu.threeRows(id, playerInv, remote),
+                minecart.getDisplayName()
+        ));
+        WorldInteractionHandler.applyChestInteractionPenalty(caster, minecart.position(), 2);
+        return true;
+    }
+
     private static void performHandInteract(ServerPlayer caster, MageHandEntity hand) {
         ServerLevel level = caster.serverLevel();
         ItemStack held = hand.getHeldItem();
         Vec3 eye = hand.getEyePosition();
         Vec3 look = hand.getLookAngle();
         double reach = 2.8;
+        boolean canLockpick = hand.isLegerdemainInvisible() || hasLegerdemain(caster);
 
-        // 1. Подбор ближайшего ItemEntity, если слот руки пуст
-        if (held.isEmpty()) {
-            AABB searchBox = new AABB(eye, eye.add(look.scale(reach))).inflate(0.85);
-            List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, searchBox,
-                    e -> e.isAlive() && !e.getItem().isEmpty());
-            items.sort(Comparator.comparingDouble(e -> e.distanceToSqr(eye)));
-            if (!items.isEmpty()) {
-                ItemEntity target = items.get(0);
-                hand.setHeldItem(target.getItem().copy());
-                target.discard();
-                level.playSound(null, hand.getX(), hand.getY(), hand.getZ(),
-                        SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5F, 1.3F);
-                return;
-            }
-        }
-
-        // 2. Передача предмета владельцу, если рука смотрит на него
+        // 1. Передача предмета владельцу, если рука смотрит на него
         if (!held.isEmpty() && caster.distanceToSqr(hand) <= (reach + 0.6) * (reach + 0.6)) {
             Vec3 toOwner = caster.getEyePosition().subtract(eye).normalize();
             if (toOwner.dot(look) > 0.65) {
@@ -222,48 +426,125 @@ public final class MageHandManager {
             }
         }
 
-        // 3. Взаимодействие с блоками (сундуки/контейнеры, двери, рычаги, кнопки, люки)
+        // 2. Взаимодействие с вагонеткой-сундуком (взлом крюком для Мистического ловкача или открытие)
+        Vec3 endVec = eye.add(look.scale(reach));
+        AABB cartSearch = hand.getBoundingBox().expandTowards(look.scale(reach)).inflate(0.5);
+        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
+                level, hand, eye, endVec, cartSearch,
+                e -> e instanceof AbstractMinecartContainer && e.isAlive()
+        );
+        if (entityHit != null && entityHit.getEntity() instanceof AbstractMinecartContainer minecart) {
+            if (minecart.getLootTable() != null && !minecart.getPersistentData().getBoolean("DndChestUnlocked")) {
+                int dc = MinigameEventHandler.getChestLockDC(level, minecart.blockPosition(), minecart.getLootTable());
+                if (dc > 0) {
+                    if (canLockpick && held.is(Items.TRIPWIRE_HOOK)) {
+                        ModEvents.unlockTutorial(caster, "lockpicking", true);
+                        MinigameEventHandler.startLockpickProcess(caster, null, minecart.getId(), dc, false, true);
+                    } else {
+                        level.playSound(null, minecart.blockPosition(), SoundEvents.CHEST_LOCKED,
+                                SoundSource.BLOCKS, 0.6F, 1.2F);
+                        caster.displayClientMessage(Component.translatable("message.dndmod.chest_locked")
+                                .withStyle(ChatFormatting.RED), true);
+                    }
+                    return;
+                }
+            }
+            if (openRemoteMinecartContainer(caster, hand, minecart)) {
+                return;
+            }
+        }
+
+        // 3. Взаимодействие с блоками (запертые медные двери, сундуки/контейнеры, двери, рычаги, кнопки, люки)
         BlockHitResult hit = level.clip(new ClipContext(
-                eye, eye.add(look.scale(reach)),
+                eye, endVec,
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, hand
         ));
         if (hit.getType() == HitResult.Type.BLOCK) {
             BlockPos bp = hit.getBlockPos();
+            BlockState state = level.getBlockState(bp);
+
+            // 3a. Запертые медные двери в камерах испытаний
+            int doorDc = TrialChamberDoorLockData.getLockedTrialChamberDoorDC(level, bp, state);
+            if (doorDc > 0) {
+                BlockPos basePos = TrialChamberDoorLockData.normalizeDoorPos(state, bp);
+                if (canLockpick && held.is(Items.TRIPWIRE_HOOK)) {
+                    ModEvents.unlockTutorial(caster, "lockpicking", true);
+                    MinigameEventHandler.startLockpickProcess(caster, basePos, -1, doorDc, true, true);
+                } else {
+                    level.playSound(null, basePos, SoundEvents.CHEST_LOCKED, SoundSource.BLOCKS, 0.6F, 1.2F);
+                    caster.displayClientMessage(Component.translatable("message.dndmod.door_locked")
+                            .withStyle(ChatFormatting.RED), true);
+                }
+                return;
+            }
+
+            // 3b. Сундуки, бочки, шалкеры, эндер-сундуки (проверка замка перед открытием)
             BlockEntity be = level.getBlockEntity(bp);
-            if (be instanceof Container container) {
-                if (held.isEmpty()) {
-                    for (int i = 0; i < container.getContainerSize(); i++) {
-                        ItemStack s = container.getItem(i);
-                        if (!s.isEmpty()) {
-                            hand.setHeldItem(s.copy());
-                            container.setItem(i, ItemStack.EMPTY);
-                            container.setChanged();
-                            level.playSound(null, bp, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.45F, 1.25F);
-                            return;
+            if (be instanceof Container || state.getBlock() instanceof EnderChestBlock) {
+                if (be instanceof RandomizableContainerBlockEntity rc) {
+                    RandomizableContainerBlockEntity lockedContainer = rc;
+                    BlockEntity lockedBe = be;
+                    if (state.hasProperty(ChestBlock.TYPE)) {
+                        ChestType chestType = state.getValue(ChestBlock.TYPE);
+                        if (chestType != ChestType.SINGLE) {
+                            Direction connectedDir = ChestBlock.getConnectedDirection(state);
+                            BlockPos otherPos = bp.relative(connectedDir);
+                            BlockEntity otherBe = level.getBlockEntity(otherPos);
+                            if (otherBe instanceof RandomizableContainerBlockEntity otherRc
+                                    && rc.getLootTable() == null && otherRc.getLootTable() != null) {
+                                lockedContainer = otherRc;
+                                lockedBe = otherBe;
+                            }
                         }
                     }
-                } else {
-                    for (int i = 0; i < container.getContainerSize(); i++) {
-                        ItemStack s = container.getItem(i);
-                        if (s.isEmpty()) {
-                            container.setItem(i, held.copy());
-                            container.setChanged();
-                            hand.setHeldItem(ItemStack.EMPTY);
-                            level.playSound(null, bp, SoundEvents.CHEST_CLOSE, SoundSource.BLOCKS, 0.45F, 1.25F);
+
+                    if (lockedContainer.getLootTable() != null
+                            && !lockedBe.getPersistentData().getBoolean("DndChestUnlocked")) {
+                        int dc = MinigameEventHandler.getChestLockDC(level, lockedBe.getBlockPos(), lockedContainer.getLootTable());
+                        if (dc > 0) {
+                            if (canLockpick && held.is(Items.TRIPWIRE_HOOK)) {
+                                ModEvents.unlockTutorial(caster, "lockpicking", true);
+                                MinigameEventHandler.startLockpickProcess(caster, lockedBe.getBlockPos(), -1, dc, false, true);
+                            } else {
+                                level.playSound(null, lockedBe.getBlockPos(), SoundEvents.CHEST_LOCKED,
+                                        SoundSource.BLOCKS, 0.6F, 1.2F);
+                                caster.displayClientMessage(Component.translatable("message.dndmod.chest_locked")
+                                        .withStyle(ChatFormatting.RED), true);
+                            }
                             return;
                         }
                     }
                 }
+
+                if (openRemoteBlockContainer(caster, hand, bp)) {
+                    return;
+                }
             }
 
-            BlockState state = level.getBlockState(bp);
+            // 3c. Прочие интерактивные блоки (незапертые двери, рычаги, кнопки, люки)
             InteractionResult res = state.useWithoutItem(level, caster, hit);
             if (res.consumesAction()) {
                 return;
             }
         }
 
-        // 4. Если целились в воздух / неинтерактивный блок и держим предмет — аккуратно отпускаем его
+        // 4. Подбор ближайшего ItemEntity, если слот руки пуст
+        if (held.isEmpty()) {
+            AABB searchBox = new AABB(eye, endVec).inflate(0.85);
+            List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, searchBox,
+                    e -> e.isAlive() && !e.getItem().isEmpty());
+            items.sort(Comparator.comparingDouble(e -> e.distanceToSqr(eye)));
+            if (!items.isEmpty()) {
+                ItemEntity target = items.get(0);
+                hand.setHeldItem(target.getItem().copy());
+                target.discard();
+                level.playSound(null, hand.getX(), hand.getY(), hand.getZ(),
+                        SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.5F, 1.3F);
+                return;
+            }
+        }
+
+        // 5. Если целились в воздух / неинтерактивный блок и держим предмет — бросаем его вперёд
         if (!held.isEmpty()) {
             hand.dropHeldItem(true);
         }

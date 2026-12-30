@@ -53,6 +53,7 @@ public final class ClientSessionStateResetter {
         com.dndmod.dndmod.client.fp.FpAnimationManager.get().reset();
         com.dndmod.dndmod.client.map.ClientRangerMapData.clear();
         ClientMageHandController.reset();
+        ClientMisleadController.reset();
         RangerMapScreen.resetCamera();
         ClientEditorState.reset();
         CustomIconRegistry.reset();

@@ -39,7 +39,17 @@ public class MageHandRenderer extends MobRenderer<MageHandEntity, MageHandModel>
 
     @Override
     protected @Nullable RenderType getRenderType(MageHandEntity entity, boolean bodyVisible, boolean translucent, boolean glowing) {
-        return RenderType.entityTranslucent(TEXTURE);
+        if (translucent) {
+            // Призрачный силуэт невидимой «Улучшенной волшебной руки» — виден только владельцу
+            return RenderType.itemEntityTranslucentCull(TEXTURE);
+        }
+        if (bodyVisible) {
+            return RenderType.entityTranslucent(TEXTURE);
+        }
+        if (glowing) {
+            return RenderType.outline(TEXTURE);
+        }
+        return null;
     }
 
     @Override
@@ -49,7 +59,23 @@ public class MageHandRenderer extends MobRenderer<MageHandEntity, MageHandModel>
 
     @Override
     public void render(MageHandEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        if (entity.isLegerdemainInvisible()) {
+            this.shadowRadius = 0.0F;
+            Minecraft mc = Minecraft.getInstance();
+            boolean isOwner = mc.player != null && entity.getOwnerUuid().map(u -> u.equals(mc.player.getUUID())).orElse(false);
+            if (!isOwner) {
+                return;
+            }
+        } else {
+            this.shadowRadius = 0.15F;
+        }
+
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+
+        // Предмет, который несёт невидимая «Улучшенная волшебная рука», тоже невидим в мире (владелец видит его в HUD-слоте)
+        if (entity.isLegerdemainInvisible()) {
+            return;
+        }
 
         ItemStack held = entity.getHeldItem();
         if (held.isEmpty()) {
