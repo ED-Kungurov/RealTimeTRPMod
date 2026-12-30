@@ -107,6 +107,9 @@ public final class CustomWorldMagicManager {
         final double radiusBlocks;
         final String kind; // DARKNESS, FOG_CLOUD, SILENCE
         final Map<BlockPos, BlockState> savedBlocks = new LinkedHashMap<>();
+        boolean dissolving = false;
+        final List<List<BlockPos>> dissolveLayers = new ArrayList<>();
+        int dissolveTickAccum = 0;
         int remainingTicks;
         int tickAccum;
 
@@ -122,7 +125,56 @@ public final class CustomWorldMagicManager {
             this.remainingTicks = Math.max(20, durationTicks);
         }
 
+        void beginDissolve() {
+            if (dissolving || savedBlocks.isEmpty()) return;
+            dissolving = true;
+            dissolveLayers.clear();
+            dissolveTickAccum = 0;
+            // Группируем блоки по расстоянию от центра и сортируем от внешнего края к центру для плавного рассеивания
+            java.util.TreeMap<Integer, List<BlockPos>> byDist = new java.util.TreeMap<>(java.util.Collections.reverseOrder());
+            for (BlockPos pos : savedBlocks.keySet()) {
+                int dist = (int) Math.floor(Vec3.atCenterOf(pos).distanceTo(center));
+                byDist.computeIfAbsent(dist, k -> new ArrayList<>()).add(pos);
+            }
+            dissolveLayers.addAll(byDist.values());
+        }
+
+        boolean stepDissolve(MinecraftServer server) {
+            if (dissolveLayers.isEmpty()) {
+                restoreBlocks(server);
+                return true;
+            }
+            if (++dissolveTickAccum % 2 != 0) {
+                return false;
+            }
+            List<BlockPos> layer = dissolveLayers.remove(0);
+            java.util.Set<BlockPos> dimSet = DARKNESS_POSITIONS.get(dimension);
+            ServerLevel lvl = server != null ? server.getLevel(dimension) : null;
+            int particleCount = 0;
+            for (BlockPos pos : layer) {
+                BlockState orig = savedBlocks.remove(pos);
+                if (dimSet != null) {
+                    dimSet.remove(pos);
+                }
+                if (lvl != null && lvl.isLoaded(pos) && lvl.getBlockState(pos).is(ModBlocks.DARKNESS_SMOKE.get())) {
+                    lvl.setBlock(pos, orig != null ? orig : Blocks.AIR.defaultBlockState(),
+                            net.minecraft.world.level.block.Block.UPDATE_ALL);
+                    if (particleCount < 6) {
+                        lvl.sendParticles(ParticleTypes.SQUID_INK,
+                                pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                                1, 0.2, 0.2, 0.2, 0.01);
+                        particleCount++;
+                    }
+                }
+            }
+            if (dimSet != null && dimSet.isEmpty()) {
+                DARKNESS_POSITIONS.remove(dimension);
+            }
+            return dissolveLayers.isEmpty() && savedBlocks.isEmpty();
+        }
+
         void restoreBlocks(MinecraftServer server) {
+            dissolveLayers.clear();
             if (savedBlocks.isEmpty()) return;
             java.util.Set<BlockPos> dimSet = DARKNESS_POSITIONS.get(dimension);
             ServerLevel lvl = server != null ? server.getLevel(dimension) : null;
@@ -689,9 +741,16 @@ public final class CustomWorldMagicManager {
         }
         for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
             if (c.dimension.equals(level.dimension()) && c.center.distanceTo(point) <= radiusBlocks + c.radiusBlocks) {
-                c.restoreBlocks(server);
-                CLOUDS.remove(c);
-                count++;
+                if ("DARKNESS".equals(c.kind) && !c.savedBlocks.isEmpty()) {
+                    if (!c.dissolving) {
+                        c.beginDissolve();
+                        count++;
+                    }
+                } else {
+                    c.restoreBlocks(server);
+                    CLOUDS.remove(c);
+                    count++;
+                }
             }
         }
         return count;
@@ -779,15 +838,29 @@ public final class CustomWorldMagicManager {
 
         // 2. Зоны тьмы/тумана и тишины
         for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
+            if (c.dissolving) {
+                if (c.stepDissolve(server)) {
+                    CLOUDS.remove(c);
+                }
+                continue;
+            }
             ServerPlayer caster = server.getPlayerList().getPlayer(c.casterUuid);
             if (c.concentration && (caster == null || !c.spellId.equals(caster.getPersistentData().getString(NbtKeys.ACTIVE_CONCENTRATION_SPELL)))) {
-                c.restoreBlocks(server);
-                CLOUDS.remove(c);
+                if ("DARKNESS".equals(c.kind) && !c.savedBlocks.isEmpty()) {
+                    c.beginDissolve();
+                } else {
+                    c.restoreBlocks(server);
+                    CLOUDS.remove(c);
+                }
                 continue;
             }
             if (--c.remainingTicks <= 0) {
-                c.restoreBlocks(server);
-                CLOUDS.remove(c);
+                if ("DARKNESS".equals(c.kind) && !c.savedBlocks.isEmpty()) {
+                    c.beginDissolve();
+                } else {
+                    c.restoreBlocks(server);
+                    CLOUDS.remove(c);
+                }
                 continue;
             }
             if (++c.tickAccum % 10 != 0) continue;
@@ -934,8 +1007,13 @@ public final class CustomWorldMagicManager {
         }
         for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
             if (c.concentration && uuid.equals(c.casterUuid) && spellId.equals(c.spellId)) {
-                c.restoreBlocks(server);
-                CLOUDS.remove(c);
+                // Плавное послойное рассеивание вместо мгновенного исчезновения блоков тьмы
+                if ("DARKNESS".equals(c.kind) && !c.savedBlocks.isEmpty()) {
+                    c.beginDissolve();
+                } else {
+                    c.restoreBlocks(server);
+                    CLOUDS.remove(c);
+                }
             }
         }
         if (server != null) {

@@ -19,8 +19,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ClientDarknessRenderer {
 
-    private static final ResourceLocation DARKNESS_SMOKE_CORE =
-            ResourceLocation.fromNamespaceAndPath("dndmod", "textures/block/darkness_smoke_core.png");
+    private static final ResourceLocation DARKNESS_VEIL_NOISE =
+            ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/darkness_veil_noise.png");
     private static final ResourceLocation HOTBAR_SMOKE_TEX =
             ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/darkness_hotbar_smoke.png");
     private static final ResourceLocation SLOT_SMOKE_TEX =
@@ -70,7 +70,8 @@ public final class ClientDarknessRenderer {
         }
         lastFrameNanos = now;
         float target = isPlayerInMagicalDarkness(mc) ? 1.0F : 0.0F;
-        float speed = target > darknessAlpha ? 7.0F : 5.5F;
+        // Плавное рассеивание при выходе или потере концентрации (~1.2 сек вместо резкого обрыва)
+        float speed = target > darknessAlpha ? 6.0F : 1.7F;
         darknessAlpha = Mth.lerp(Mth.clamp(speed * dt, 0.0F, 1.0F), darknessAlpha, target);
         if (darknessAlpha < 0.004F && target == 0.0F) {
             darknessAlpha = 0.0F;
@@ -99,18 +100,31 @@ public final class ClientDarknessRenderer {
         int a = Math.round(Mth.clamp(darknessAlpha, 0.0F, 1.0F) * 255.0F);
         int bgColor = (a << 24) | (r << 16) | (gr << 8) | b;
 
+        // ФИКС БАГА: Внутри тьмы пропадала рамка слотов хотбара, и оставались видны только предметы.
+        // ПРИЧИНА СБОЯ: Ванильный хотбар рисует рамку слотов на z = -90, а иконки предметов на z = +150.
+        // Полноэкранная пелена рисовалась на z = 0 с записью в буфер глубины, перекрывая рамку (-90), но не предметы (+150).
+        // РЕШЕНИЕ: Уводим пелену на z = -200 и отключаем запись в depth buffer, чтобы хотбар целиком рисовался поверх неё.
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, -200.0F);
+        RenderSystem.depthMask(false);
+
         g.fill(0, 0, w, h, bgColor);
 
-        // Едва заметная медленно дрейфующая фактура дыма, чтобы пелена ощущалась живой, не просвечивая мир
+        // Бесшовный квадратный шум дыма (убрана растянутая 6-кадровая вертикальная лента, дававшая полосы)
         double sec = (System.nanoTime() / 1_000_000_000.0);
-        float uOff = (float) ((sec * 2.2) % 16.0);
-        float vOff = (float) ((sec * 1.1) % 16.0);
+        float uOff = (float) ((sec * 5.0) % 128.0);
+        float vOff = (float) ((sec * 3.0) % 128.0);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        float texAlpha = darknessAlpha * (0.10F + 0.05F * horizonFactor);
+        float texAlpha = darknessAlpha * (0.14F + 0.06F * horizonFactor);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, texAlpha);
-        g.blit(DARKNESS_SMOKE_CORE, 0, 0, uOff, vOff, w, h, 96, 576);
+        g.blit(DARKNESS_VEIL_NOISE, 0, 0, uOff, vOff, w, h, 128, 128);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+
+        g.flush();
+        RenderSystem.depthMask(true);
+        g.pose().popPose();
     }
 
     /**
@@ -129,6 +143,14 @@ public final class ClientDarknessRenderer {
         float breathe = 0.90F + 0.06F * (float) Math.sin(System.nanoTime() / 700_000_000.0);
         float alpha = Mth.clamp(darknessAlpha * breathe, 0.0F, 1.0F);
 
+        // ФИКС БАГА: Перекрытие дымом поверх хотбара не отображалось.
+        // ПРИЧИНА СБОЯ: В RenderGuiEvent.Post текстура рисовалась на z = 0 — позади иконок предметов хотбара (z = +150),
+        // из-за чего отсекалась тестом глубины.
+        // РЕШЕНИЕ: Поднимаем слой на z = +400 и временно отключаем depth test, чтобы дым ложился поверх рамок и предметов.
+        g.flush();
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, 400.0F);
+        RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
@@ -141,5 +163,8 @@ public final class ClientDarknessRenderer {
             g.blit(SLOT_SMOKE_TEX, ox, oy, 0, 0, 24, 24, 24, 24);
         }
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        g.flush();
+        RenderSystem.enableDepthTest();
+        g.pose().popPose();
     }
 }
