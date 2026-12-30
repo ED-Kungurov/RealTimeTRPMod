@@ -530,9 +530,7 @@ public class ClientPacketHandler {
     }
 
     public static void handleSyncExploredChunks(com.dndmod.dndmod.network.packet.SyncExploredChunksPacket packet) {
-        ClientCharacterData.exploredChunks = packet.exploredChunks();
-        ClientCharacterData.rangerMarkers = packet.markersTag();
-        ClientCharacterData.rangerTrees = packet.treesTag();
+        com.dndmod.dndmod.client.map.ClientRangerMapData.applyPacket(packet);
     }
 
     public static void handleSyncCloneTransition(SyncCloneTransitionPacket packet) {

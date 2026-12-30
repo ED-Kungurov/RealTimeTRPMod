@@ -61,10 +61,7 @@ public class ClientCharacterData {
     // Разблокированные статьи обучения (D&D)
     public static final java.util.Set<String> unlockedTutorials = new java.util.HashSet<>();
     
-    // Explored chunks for Ranger Natural Explorer map
-    public static long[] exploredChunks = new long[0];
-    public static net.minecraft.nbt.CompoundTag rangerMarkers = new net.minecraft.nbt.CompoundTag();
-    public static net.minecraft.nbt.CompoundTag rangerTrees = new net.minecraft.nbt.CompoundTag();
+    // Данные новой карты следопыта хранятся в ClientRangerMapData (по измерениям).
 
     // ── Concentration (Hunter's Mark etc.) ──────────────────────────────────
     /** ID of the currently active concentration spell, or "" if none. */
@@ -254,9 +251,7 @@ public class ClientCharacterData {
         reactionPriorityOrder.clear();
         disabledReactions.clear();
         unlockedTutorials.clear();
-        exploredChunks = new long[0];
-        rangerMarkers = new net.minecraft.nbt.CompoundTag();
-        rangerTrees = new net.minecraft.nbt.CompoundTag();
+        com.dndmod.dndmod.client.map.ClientRangerMapData.clear();
         activeConcentrationSpell = "";
         huntersMarkTargetUuid = "";
         heatMetalTargetUuid = "";

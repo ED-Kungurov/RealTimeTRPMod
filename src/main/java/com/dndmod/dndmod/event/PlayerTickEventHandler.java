@@ -263,6 +263,8 @@ public class PlayerTickEventHandler {
         if (oldTag.contains("NaturalRecoveryUsed")) {
             newTag.putBoolean("NaturalRecoveryUsed", oldTag.getBoolean("NaturalRecoveryUsed"));
         }
+        // Данные новой карты следопыта хранятся в RangerMapSavedData на уровне каждого измерения.
+        // Ниже оставлено копирование legacy-тегов для совместимости со старыми сохранениями до миграции.
         if (oldTag.contains("ExploredChunks")) {
             newTag.putLongArray("ExploredChunks", oldTag.getLongArray("ExploredChunks"));
         }
@@ -3742,164 +3744,66 @@ public class PlayerTickEventHandler {
     }
 
 
+    private static final int RANGER_MAP_SYNC_BATCH_SIZE = 128;
+
     public static void syncExploredChunks(ServerPlayer player) {
-        net.minecraft.nbt.CompoundTag pTag = HotbarLayoutManager.getPersistedData(player);
-        long[] chunks = pTag.getLongArray("ExploredChunks");
-        net.minecraft.nbt.CompoundTag markersTag = pTag.getCompound("RangerMarkers");
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        String dimId = level.dimension().location().toString();
+        com.dndmod.dndmod.map.RangerMapSavedData mapData = com.dndmod.dndmod.map.RangerMapSavedData.get(level);
+        mapData.migrateLegacyIfNeeded(player);
+        com.dndmod.dndmod.map.RangerMapSavedData.PlayerMapState state = mapData.getState(player.getUUID());
 
-        if (!pTag.contains("RangerTrees")) {
-            pTag.put("RangerTrees", new net.minecraft.nbt.CompoundTag());
-        }
-        net.minecraft.nbt.CompoundTag treesTag = pTag.getCompound("RangerTrees");
+        net.minecraft.nbt.CompoundTag structuresTag = com.dndmod.dndmod.map.RangerMapData.encodeStructures(state.structures.values());
+        net.minecraft.nbt.CompoundTag markersTag = com.dndmod.dndmod.map.RangerMapData.encodeMarkers(state.markers);
 
-        boolean modified = false;
-        for (long data : chunks) {
-            int cx = (int) ((data >> 40) & 0xFFFFFFL);
-            if ((cx & 0x800000) != 0)
-                cx |= 0xFF000000;
-            int cz = (int) ((data >> 16) & 0xFFFFFFL);
-            if ((cz & 0x800000) != 0)
-                cz |= 0xFF000000;
-
-            String key = cx + "_" + cz;
-            if (!treesTag.contains(key)) {
-                // Scan this chunk for trees
-                java.util.List<Byte> treeList = new java.util.ArrayList<>();
-                for (int x = 0; x < 16; x++) {
-                    for (int z = 0; z < 16; z++) {
-                        int blockX = cx * 16 + x;
-                        int blockZ = cz * 16 + z;
-                        int surfaceY = player.level().getHeight(
-                                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, blockX, blockZ);
-                        for (int y = surfaceY + 2; y >= surfaceY - 6; y--) {
-                            net.minecraft.core.BlockPos bp = new net.minecraft.core.BlockPos(blockX, y, blockZ);
-                            net.minecraft.world.level.block.state.BlockState state = player.level().getBlockState(bp);
-                            if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
-                                net.minecraft.world.level.block.state.BlockState belowState = player.level()
-                                        .getBlockState(bp.below());
-                                if (belowState.is(net.minecraft.tags.BlockTags.DIRT) ||
-                                        belowState.is(net.minecraft.world.level.block.Blocks.SAND) ||
-                                        belowState.is(net.minecraft.tags.BlockTags.NYLIUM)) {
-                                    byte packed = (byte) ((x << 4) | z);
-                                    treeList.add(packed);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-                byte[] bytes = new byte[treeList.size()];
-                for (int i = 0; i < treeList.size(); i++) {
-                    bytes[i] = treeList.get(i);
-                }
-                treesTag.putByteArray(key, bytes);
-                modified = true;
-            }
-        }
-        if (modified) {
-            pTag.put("RangerTrees", treesTag);
+        java.util.List<com.dndmod.dndmod.map.RangerMapData.ChunkTerrainSnapshot> allChunks = new java.util.ArrayList<>(state.chunks.values());
+        if (allChunks.isEmpty()) {
+            // Даже для пустого измерения обязательно отправляем fullReset, чтобы клиент очистил карту предыдущего мира.
+            PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncExploredChunksPacket(
+                    dimId, true, true, new byte[0], structuresTag, markersTag));
+            return;
         }
 
-        PacketDistributor.sendToPlayer(player,
-                new com.dndmod.dndmod.network.packet.SyncExploredChunksPacket(chunks, markersTag, treesTag));
+        for (int i = 0; i < allChunks.size(); i += RANGER_MAP_SYNC_BATCH_SIZE) {
+            int end = Math.min(allChunks.size(), i + RANGER_MAP_SYNC_BATCH_SIZE);
+            java.util.List<com.dndmod.dndmod.map.RangerMapData.ChunkTerrainSnapshot> batch = allChunks.subList(i, end);
+            boolean isFirst = (i == 0);
+            byte[] zip = com.dndmod.dndmod.map.RangerMapData.encodeChunksCompressed(batch);
+            PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncExploredChunksPacket(
+                    dimId,
+                    isFirst,
+                    isFirst,
+                    zip,
+                    isFirst ? structuresTag : new net.minecraft.nbt.CompoundTag(),
+                    isFirst ? markersTag : new net.minecraft.nbt.CompoundTag()
+            ));
+        }
+    }
+
+    public static void sendMarkersSync(ServerPlayer player) {
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        String dimId = level.dimension().location().toString();
+        com.dndmod.dndmod.map.RangerMapSavedData mapData = com.dndmod.dndmod.map.RangerMapSavedData.get(level);
+        com.dndmod.dndmod.map.RangerMapSavedData.PlayerMapState state = mapData.getState(player.getUUID());
+        net.minecraft.nbt.CompoundTag markersTag = com.dndmod.dndmod.map.RangerMapData.encodeMarkers(state.markers);
+        PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncExploredChunksPacket(
+                dimId, false, true, new byte[0], new net.minecraft.nbt.CompoundTag(), markersTag));
     }
 
     public static void updateExploredChunk(ServerPlayer player, int centerCx, int centerCz) {
-        net.minecraft.nbt.CompoundTag pTag = HotbarLayoutManager.getPersistedData(player);
-        long[] oldArray = pTag.getLongArray("ExploredChunks");
-        java.util.Set<Long> set = new java.util.HashSet<>();
-        for (long l : oldArray) {
-            set.add(l);
-        }
-        boolean addedAny = false;
-
-        if (!pTag.contains("RangerTrees")) {
-            pTag.put("RangerTrees", new net.minecraft.nbt.CompoundTag());
-        }
-        net.minecraft.nbt.CompoundTag treesTag = pTag.getCompound("RangerTrees");
-
-        // Explore a 5x5 area centered on player's position (radius = 2 chunks)
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                int cx = centerCx + dx;
-                int cz = centerCz + dz;
-
-                boolean alreadyExplored = false;
-                for (long packed : set) {
-                    int px = (int) ((packed >> 40) & 0xFFFFFFL);
-                    if (px >= 0x800000)
-                        px -= 0x1000000;
-                    int pz = (int) ((packed >> 16) & 0xFFFFFFL);
-                    if (pz >= 0x800000)
-                        pz -= 0x1000000;
-                    if (px == cx && pz == cz) {
-                        alreadyExplored = true;
-                        break;
-                    }
-                }
-
-                if (!alreadyExplored) {
-                    net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(cx * 16 + 8, 100, cz * 16 + 8);
-                    net.minecraft.world.level.biome.Biome biome = player.level().getBiome(pos).value();
-                    int Y = player.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
-                            cx * 16 + 8, cz * 16 + 8);
-
-                    int biomeCat = getBiomeCategory(player.level().registryAccess(), biome);
-                    int heightVal = Math.max(0, Math.min(255, (Y + 64) / 2));
-
-                    long packedVal = (((long) cx & 0xFFFFFFL) << 40) |
-                            (((long) cz & 0xFFFFFFL) << 16) |
-                            (((long) biomeCat & 0xFFL) << 8) |
-                            ((long) heightVal & 0xFFL);
-
-                    set.add(packedVal);
-                    addedAny = true;
-
-                    // Scan for trees in this newly explored chunk
-                    java.util.List<Byte> treeList = new java.util.ArrayList<>();
-                    for (int x = 0; x < 16; x++) {
-                        for (int z = 0; z < 16; z++) {
-                            int blockX = cx * 16 + x;
-                            int blockZ = cz * 16 + z;
-                            int surfaceY = player.level().getHeight(
-                                    net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, blockX, blockZ);
-                            for (int y = surfaceY + 2; y >= surfaceY - 6; y--) {
-                                net.minecraft.core.BlockPos bp = new net.minecraft.core.BlockPos(blockX, y, blockZ);
-                                net.minecraft.world.level.block.state.BlockState state = player.level()
-                                        .getBlockState(bp);
-                                if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
-                                    net.minecraft.world.level.block.state.BlockState belowState = player.level()
-                                            .getBlockState(bp.below());
-                                    if (belowState.is(net.minecraft.tags.BlockTags.DIRT) ||
-                                            belowState.is(net.minecraft.world.level.block.Blocks.SAND) ||
-                                            belowState.is(net.minecraft.tags.BlockTags.NYLIUM)) {
-                                        byte packed = (byte) ((x << 4) | z);
-                                        treeList.add(packed);
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    byte[] bytes = new byte[treeList.size()];
-                    for (int i = 0; i < treeList.size(); i++) {
-                        bytes[i] = treeList.get(i);
-                    }
-                    treesTag.putByteArray(cx + "_" + cz, bytes);
-                }
-            }
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        com.dndmod.dndmod.map.RangerMapSavedData mapData = com.dndmod.dndmod.map.RangerMapSavedData.get(level);
+        mapData.migrateLegacyIfNeeded(player);
+        com.dndmod.dndmod.map.RangerMapSavedData.ExploreDelta delta = mapData.exploreAround(player, centerCx, centerCz);
+        if (delta.isEmpty()) {
+            return;
         }
 
-        if (addedAny) {
-            long[] newArray = new long[set.size()];
-            int idx = 0;
-            for (long val : set) {
-                newArray[idx++] = val;
-            }
-            pTag.putLongArray("ExploredChunks", newArray);
-            pTag.put("RangerTrees", treesTag);
-            syncExploredChunks(player);
-        }
+        String dimId = level.dimension().location().toString();
+        byte[] zip = com.dndmod.dndmod.map.RangerMapData.encodeChunksCompressed(delta.newChunks());
+        net.minecraft.nbt.CompoundTag structuresTag = com.dndmod.dndmod.map.RangerMapData.encodeStructures(delta.newStructures());
+        PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncExploredChunksPacket(
+                dimId, false, false, zip, structuresTag, new net.minecraft.nbt.CompoundTag()));
     }
 
     public static int getBiomeCategory(net.minecraft.core.RegistryAccess access,

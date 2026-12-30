@@ -1,7 +1,6 @@
 package com.dndmod.dndmod.network.packet;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import com.dndmod.dndmod.map.RangerMapSavedData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,7 +16,7 @@ public record AddRangerMarkerPacket(int x, int z, String name, boolean isDelete)
             (b, p) -> {
                 b.writeInt(p.x());
                 b.writeInt(p.z());
-                b.writeUtf(p.name());
+                b.writeUtf(p.name() != null ? p.name() : "", 32);
                 b.writeBoolean(p.isDelete());
             },
             b -> new AddRangerMarkerPacket(b.readInt(), b.readInt(), b.readUtf(32), b.readBoolean())
@@ -37,41 +36,20 @@ public record AddRangerMarkerPacket(int x, int z, String name, boolean isDelete)
                 return;
             }
 
-            CompoundTag pTag = com.dndmod.dndmod.event.ModEvents.getPersistedData(player);
-            CompoundTag markersTag = pTag.getCompound("RangerMarkers");
-            ListTag list = markersTag.getList("list", 10); // 10 is CompoundTag type
-
+            // ФИКС БАГА: Старый код хранил метки в общем PlayerPersisted без разделения по измерениям,
+            // из-за чего метки Обычного мира отображались поверх Незера и Энда.
+            // РЕШЕНИЕ: Храним метки в RangerMapSavedData текущего измерения и шлём лёгкий пакет только меток.
+            RangerMapSavedData mapData = RangerMapSavedData.get(player.serverLevel());
+            boolean changed;
             if (packet.isDelete()) {
-                ListTag newList = new ListTag();
-                for (int i = 0; i < list.size(); i++) {
-                    CompoundTag tag = list.getCompound(i);
-                    int mx = tag.getInt("x");
-                    int mz = tag.getInt("z");
-                    // If it's close enough, delete it (within a few blocks)
-                    double distSq = (double) (mx - packet.x()) * (mx - packet.x()) + (double) (mz - packet.z()) * (mz - packet.z());
-                    if (distSq > 25) { // 5 blocks radius
-                        newList.add(tag);
-                    }
-                }
-                markersTag.put("list", newList);
+                changed = mapData.deleteMarkerNear(player.getUUID(), packet.x(), packet.z(), 8.0);
             } else {
-                if (list.size() >= 64) {
-                    return;
-                }
-                String safeName = packet.name() != null ? packet.name().trim() : "";
-                if (safeName.length() > 32) {
-                    safeName = safeName.substring(0, 32);
-                }
-                CompoundTag newMarker = new CompoundTag();
-                newMarker.putInt("x", packet.x());
-                newMarker.putInt("z", packet.z());
-                newMarker.putString("name", safeName);
-                list.add(newMarker);
-                markersTag.put("list", list);
+                changed = mapData.addMarker(player.getUUID(), packet.x(), packet.z(), packet.name());
             }
 
-            pTag.put("RangerMarkers", markersTag);
-            com.dndmod.dndmod.event.ModEvents.syncExploredChunks(player);
+            if (changed) {
+                com.dndmod.dndmod.event.PlayerTickEventHandler.sendMarkersSync(player);
+            }
         });
     }
 }
