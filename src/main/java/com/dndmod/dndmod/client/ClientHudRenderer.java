@@ -461,7 +461,10 @@ public class ClientHudRenderer {
                 guiGraphics.blit(current > 0 ? WIZARD_RECOVERY_ACTIVE : WIZARD_RECOVERY_SPENT,
                         startX, y, 0.0f, 0.0f, 9, 9, 9, 9);
                 if (current > 0) {
-                    drawCenteredRoman(guiGraphics, current, startX, y, 0xFFEAE8FF);
+                    // ФИКС БАГА: Число на зарядах восстановления волшебника отображалось как белый прямоугольник.
+                    // ПРИЧИНА СБОЯ: У текстуры wizard_recovery_active.png ярко-белый центр звезды (#FFFFFF),
+                    // а цифра рисовалась почти белым цветом 0xFFEAE8FF и сливалась с фоном.
+                    drawCenteredRoman(guiGraphics, current, startX, y, 0xFF1A104B);
                 }
             }
             case DRUID -> renderResourceBadge(guiGraphics, startX, y,

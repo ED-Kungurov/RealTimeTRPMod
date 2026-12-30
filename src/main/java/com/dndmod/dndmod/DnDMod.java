@@ -21,6 +21,7 @@ public class DnDMod {
         com.dndmod.dndmod.loot.ModLootModifiers.register(modEventBus);
         com.dndmod.dndmod.potion.ModPotions.register(modEventBus);
         com.dndmod.dndmod.effect.ModEffects.register(modEventBus);
+        com.dndmod.dndmod.inventory.ModMenus.register(modEventBus);
         CharacterCapability.register(modEventBus);
 
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {

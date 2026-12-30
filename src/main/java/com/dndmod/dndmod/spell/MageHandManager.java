@@ -9,6 +9,7 @@ import com.dndmod.dndmod.entity.ModEntities;
 import com.dndmod.dndmod.event.MinigameEventHandler;
 import com.dndmod.dndmod.event.ModEvents;
 import com.dndmod.dndmod.event.WorldInteractionHandler;
+import com.dndmod.dndmod.inventory.MageHandContainerMenu;
 import com.dndmod.dndmod.network.packet.MageHandControlPacket;
 import com.dndmod.dndmod.network.packet.SyncMageHandControlPacket;
 import com.dndmod.dndmod.world.TrialChamberDoorLockData;
@@ -31,8 +32,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.vehicle.AbstractMinecartContainer;
-import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ShulkerBoxMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -300,6 +299,81 @@ public final class MageHandManager {
         }
     }
 
+    /**
+     * Обёртка над единственным слотом «Волшебной руки», напрямую синхронизируемая с EntityData (HELD_ITEM).
+     */
+    private static final class MageHandSlotContainer implements Container {
+        private final MageHandEntity hand;
+
+        MageHandSlotContainer(MageHandEntity hand) {
+            this.hand = hand;
+        }
+
+        @Override public int getContainerSize() { return 1; }
+        @Override public boolean isEmpty() { return hand.getHeldItem().isEmpty(); }
+        @Override public ItemStack getItem(int slot) { return slot == 0 ? hand.getHeldItem().copy() : ItemStack.EMPTY; }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            if (slot != 0 || amount <= 0) return ItemStack.EMPTY;
+            ItemStack current = hand.getHeldItem().copy();
+            if (current.isEmpty()) return ItemStack.EMPTY;
+            ItemStack taken = current.split(amount);
+            hand.setHeldItem(current);
+            return taken;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            if (slot != 0) return ItemStack.EMPTY;
+            ItemStack current = hand.getHeldItem().copy();
+            hand.setHeldItem(ItemStack.EMPTY);
+            return current;
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            if (slot == 0) {
+                hand.setHeldItem(stack != null ? stack : ItemStack.EMPTY);
+            }
+        }
+
+        @Override public void setChanged() {}
+        @Override public void clearContent() { hand.setHeldItem(ItemStack.EMPTY); }
+
+        @Override
+        public boolean stillValid(Player player) {
+            if (!(player instanceof ServerPlayer sp) || !MageHandManager.isControlling(sp)) {
+                return false;
+            }
+            MageHandEntity active = MageHandManager.getActiveHand(sp);
+            return active != null && active.isAlive() && active.getId() == hand.getId();
+        }
+    }
+
+    private static void openMageHandContainerMenu(
+            ServerPlayer caster,
+            MageHandEntity hand,
+            Container remoteContainer,
+            Component title,
+            int rows,
+            boolean shulkerRules
+    ) {
+        Container handSlot = new MageHandSlotContainer(hand);
+        caster.openMenu(
+                new SimpleMenuProvider(
+                        (id, playerInv, p) -> new MageHandContainerMenu(
+                                id, p, remoteContainer, handSlot, hand, rows, shulkerRules
+                        ),
+                        title
+                ),
+                buf -> {
+                    buf.writeByte(rows);
+                    buf.writeBoolean(shulkerRules);
+                }
+        );
+    }
+
     public static boolean openRemoteBlockContainer(ServerPlayer caster, MageHandEntity hand, BlockPos bp) {
         if (caster == null || hand == null || bp == null) return false;
         ServerLevel level = caster.serverLevel();
@@ -309,11 +383,7 @@ public final class MageHandManager {
         if (state.getBlock() instanceof EnderChestBlock && be instanceof EnderChestBlockEntity enderBe) {
             var inv = caster.getEnderChestInventory();
             Container remote = new MageHandRemoteContainer(inv, level, bp, null, enderBe);
-            Component title = Component.translatable("container.enderchest");
-            caster.openMenu(new SimpleMenuProvider(
-                    (id, playerInv, p) -> ChestMenu.threeRows(id, playerInv, remote),
-                    title
-            ));
+            openMageHandContainerMenu(caster, hand, remote, Component.translatable("container.enderchest"), 3, false);
             return true;
         }
 
@@ -330,16 +400,12 @@ public final class MageHandManager {
                 }
             }
             int size = real.getContainerSize();
+            int rows = size >= 54 ? 6 : 3;
             Component title = size >= 54
                     ? Component.translatable("container.chestDouble")
                     : chestBe.getDisplayName();
             Container remote = new MageHandRemoteContainer(real, level, bp, null, null);
-            caster.openMenu(new SimpleMenuProvider(
-                    (id, playerInv, p) -> size >= 54
-                            ? ChestMenu.sixRows(id, playerInv, remote)
-                            : ChestMenu.threeRows(id, playerInv, remote),
-                    title
-            ));
+            openMageHandContainerMenu(caster, hand, remote, title, rows, false);
             WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
             return true;
         }
@@ -347,10 +413,7 @@ public final class MageHandManager {
         if (be instanceof ShulkerBoxBlockEntity shulkerBe) {
             shulkerBe.unpackLootTable(caster);
             Container remote = new MageHandRemoteContainer(shulkerBe, level, bp, null, null);
-            caster.openMenu(new SimpleMenuProvider(
-                    (id, playerInv, p) -> new ShulkerBoxMenu(id, playerInv, remote),
-                    shulkerBe.getDisplayName()
-            ));
+            openMageHandContainerMenu(caster, hand, remote, shulkerBe.getDisplayName(), 3, true);
             WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
             return true;
         }
@@ -358,10 +421,7 @@ public final class MageHandManager {
         if (be instanceof BarrelBlockEntity barrelBe) {
             barrelBe.unpackLootTable(caster);
             Container remote = new MageHandRemoteContainer(barrelBe, level, bp, null, null);
-            caster.openMenu(new SimpleMenuProvider(
-                    (id, playerInv, p) -> ChestMenu.threeRows(id, playerInv, remote),
-                    barrelBe.getDisplayName()
-            ));
+            openMageHandContainerMenu(caster, hand, remote, barrelBe.getDisplayName(), 3, false);
             WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
             return true;
         }
@@ -372,15 +432,9 @@ public final class MageHandManager {
                 rc.unpackLootTable(caster);
                 title = rc.getDisplayName();
             }
-            int size = container.getContainerSize();
+            int rows = container.getContainerSize() >= 54 ? 6 : 3;
             Container remote = new MageHandRemoteContainer(container, level, bp, null, null);
-            final Component finalTitle = title;
-            caster.openMenu(new SimpleMenuProvider(
-                    (id, playerInv, p) -> size >= 54
-                            ? ChestMenu.sixRows(id, playerInv, remote)
-                            : ChestMenu.threeRows(id, playerInv, remote),
-                    finalTitle
-            ));
+            openMageHandContainerMenu(caster, hand, remote, title, rows, false);
             if (state.getBlock() instanceof ChestBlock || state.getBlock() instanceof BarrelBlock || state.getBlock() instanceof ShulkerBoxBlock) {
                 WorldInteractionHandler.applyChestInteractionPenalty(caster, Vec3.atCenterOf(bp), 2);
             }
@@ -395,10 +449,7 @@ public final class MageHandManager {
         ServerLevel level = caster.serverLevel();
         minecart.unpackChestVehicleLootTable(caster);
         Container remote = new MageHandRemoteContainer(minecart, level, null, minecart, null);
-        caster.openMenu(new SimpleMenuProvider(
-                (id, playerInv, p) -> ChestMenu.threeRows(id, playerInv, remote),
-                minecart.getDisplayName()
-        ));
+        openMageHandContainerMenu(caster, hand, remote, minecart.getDisplayName(), 3, false);
         WorldInteractionHandler.applyChestInteractionPenalty(caster, minecart.position(), 2);
         return true;
     }

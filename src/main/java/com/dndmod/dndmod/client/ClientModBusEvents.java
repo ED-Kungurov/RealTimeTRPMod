@@ -17,6 +17,15 @@ public class ClientModBusEvents {
         modEventBus.addListener(ClientModBusEvents::clientSetup);
         modEventBus.addListener(ClientModBusEvents::registerClientExtensions);
         modEventBus.addListener(ClientModBusEvents::registerTooltipComponents);
+        modEventBus.addListener(ClientModBusEvents::registerMenuScreens);
+    }
+
+    private static void registerMenuScreens(
+            net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(
+                com.dndmod.dndmod.inventory.ModMenus.MAGE_HAND_CONTAINER.get(),
+                com.dndmod.dndmod.client.gui.MageHandContainerScreen::new
+        );
     }
 
     private static void registerTooltipComponents(
