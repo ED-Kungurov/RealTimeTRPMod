@@ -38,8 +38,10 @@ public class RestSystemHandler {
 
     public static final long SHORT_REST_COOLDOWN_TICKS = 600L; // 30 секунд
 
+    private static final java.util.Map<java.util.UUID, Integer> PLAYER_REST_TIMERS = new java.util.HashMap<>();
+
     public static void resetTimer() {
-        restTimer = 0;
+        PLAYER_REST_TIMERS.clear();
     }
 
     public static boolean isOnShortRestCooldown(ServerPlayer player) {
@@ -78,6 +80,7 @@ public class RestSystemHandler {
 
     public static void standUp(ServerPlayer sp) {
         if (sp == null) return;
+        PLAYER_REST_TIMERS.remove(sp.getUUID());
         var rootTag = sp.getPersistentData();
         rootTag.putBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING, false);
         rootTag.putBoolean(com.dndmod.dndmod.util.NbtKeys.HAS_RESTED_THIS_SITTING, false);
@@ -95,60 +98,37 @@ public class RestSystemHandler {
         if (server == null) return;
         java.util.List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) {
-            restTimer = 0;
+            PLAYER_REST_TIMERS.clear();
             return;
         }
-        int totalPlayers = players.size();
-        int sittingPlayers = 0;
-        int restingPlayers = 0;
+        java.util.Set<java.util.UUID> onlineIds = new java.util.HashSet<>();
         for (ServerPlayer sp : players) {
-            if (sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) {
-                sittingPlayers++;
-                if (canTriggerShortRestThisSitting(sp)) {
-                    restingPlayers++;
+            java.util.UUID id = sp.getUUID();
+            onlineIds.add(id);
+            if (canTriggerShortRestThisSitting(sp)) {
+                int t = PLAYER_REST_TIMERS.getOrDefault(id, 0) + 1;
+                if (t == 1) {
+                    sp.displayClientMessage(Component.literal(""), true);
                 }
-            }
-        }
-        if (restingPlayers > 0) {
-            if (sittingPlayers == totalPlayers) {
-                restTimer++;
-                if (restTimer == 1) {
-                    for (ServerPlayer sp : players) {
-                        sp.displayClientMessage(Component.literal(""), true);
+                if (t >= 60) {
+                    PLAYER_REST_TIMERS.remove(id);
+                    CharacterData data = CharacterCapability.getCharacterData(sp);
+                    if (data != null && data.isCharacterCreated()) {
+                        performShortRest(sp, data);
                     }
-                }
-                if (restTimer >= 60) {
-                    restTimer = 0;
-                    for (ServerPlayer sp : players) {
-                        if (canTriggerShortRestThisSitting(sp)) {
-                            CharacterData data = CharacterCapability.getCharacterData(sp);
-                            if (data != null && data.isCharacterCreated()) {
-                                performShortRest(sp, data);
-                            }
-                        }
-                        // ФИКС БАГА: После завершения короткого отдыха игрок автоматически вставал.
-                        // ПРИЧИНА СБОЯ: Здесь принудительно сбрасывались IsSitting, ForcedPose и data.setSitting(false).
-                        // РЕШЕНИЕ: Оставляем игрока сидеть; флаг HasRestedThisSitting и кулдаун не дают активировать отдых повторно.
-                        sp.displayClientMessage(Component.literal(""), true);
-                    }
+                    // ФИКС БАГА: После завершения короткого отдыха игрок автоматически вставал.
+                    // ПРИЧИНА СБОЯ: Здесь принудительно сбрасывались IsSitting, ForcedPose и data.setSitting(false).
+                    // РЕШЕНИЕ: Оставляем игрока сидеть; флаг HasRestedThisSitting и кулдаун не дают активировать отдых повторно.
+                    sp.displayClientMessage(Component.literal(""), true);
+                } else {
+                    PLAYER_REST_TIMERS.put(id, t);
                 }
             } else {
-                restTimer = 0;
-                if (sittingPlayers > 0) {
-                    String text = "Игроков отдыхает: " + sittingPlayers + " из " + totalPlayers;
-                    for (ServerPlayer sp : players) {
-                        if (sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING)) {
-                            sp.displayClientMessage(Component.literal(text), true);
-                        }
-                    }
-                }
+                PLAYER_REST_TIMERS.remove(id);
             }
-        } else {
-            restTimer = 0;
         }
+        PLAYER_REST_TIMERS.keySet().retainAll(onlineIds);
     }
-
-    public static int restTimer = 0;
 
 
     @SubscribeEvent
@@ -191,7 +171,8 @@ public class RestSystemHandler {
             rollParts.add(String.valueOf(r));
         }
 
-        // Song of Rest (Песнь отдыха): Bard level 2+ within 20 blocks (срабатывает при трате Костей Хитов)
+        // Song of Rest (Песнь отдыха, PHB с. 54): бард 2+ ур. в пределах 20 блоков (дружественный, живой, не недееспособный и не в Тишине).
+        // Срабатывает у каждого игрока (включая самого барда), кто не оглох и потратил Кости Хитов в коротком отдыхе.
         int songBonus = 0;
         int songDieSize = 0;
         if (diceToRoll > 0) {
@@ -200,25 +181,46 @@ public class RestSystemHandler {
             int highestBardLevel = 0;
             if (com.dndmod.dndmod.effect.ModEffects.canHear(player)) {
                 for (ServerPlayer other : serverLevel.players()) {
+                    if (!other.isAlive() || other.isSpectator() || other.getHealth() <= 0.0F) {
+                        continue;
+                    }
+                    if (player.distanceTo(other) > 20.0) {
+                        continue;
+                    }
+                    if (other != player && !ModEvents.isFriendlyTo(other, player)) {
+                        continue;
+                    }
+                    if (com.dndmod.dndmod.effect.ModEffects.isIncapacitated(other)) {
+                        continue;
+                    }
+                    boolean bardSilenced = other.hasEffect(com.dndmod.dndmod.effect.ModEffects.SILENCED)
+                            || other.getPersistentData().getBoolean("Silenced")
+                            || other.getPersistentData().getInt("SilenceTicks") > 0;
+                    if (bardSilenced) {
+                        continue;
+                    }
                     com.dndmod.dndmod.character.CharacterData otherData = CharacterCapability.getCharacterData(other);
                     if (otherData != null && otherData.isCharacterCreated()
                             && otherData.getCharacterClass() == com.dndmod.dndmod.character.CharacterClass.BARD
                             && otherData.getLevel() >= 2) {
-                        if (player.distanceTo(other) <= 20.0) {
-                            if (otherData.getLevel() > highestBardLevel) {
-                                highestBardLevel = otherData.getLevel();
-                                bestBard = other;
-                            }
+                        if (otherData.getLevel() > highestBardLevel) {
+                            highestBardLevel = otherData.getLevel();
+                            bestBard = other;
                         }
                     }
                 }
             }
             if (bestBard != null) {
-                songDieSize = 6;
-                if (highestBardLevel >= 10) {
+                // ФИКС БАГА: Ранее Песнь отдыха использовала прогрессию кости Бардовского вдохновения (1d6/1d8@5/1d10@10).
+                // ПРИЧИНА СБОЯ: Перепутана таблица масштабирования — по PHB (с. 54) Песнь отдыха даёт 1d6 (2–8), 1d8 (9–12), 1d10 (13–16), 1d12 (17+).
+                if (highestBardLevel >= 17) {
+                    songDieSize = 12;
+                } else if (highestBardLevel >= 13) {
                     songDieSize = 10;
-                } else if (highestBardLevel >= 5) {
+                } else if (highestBardLevel >= 9) {
                     songDieSize = 8;
+                } else {
+                    songDieSize = 6;
                 }
                 songBonus = com.dndmod.dndmod.weapon.WeaponManager.roll(songDieSize);
             }
