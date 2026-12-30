@@ -549,5 +549,19 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.SyncMerchantSalePreviewPacket.CODEC,
                 com.dndmod.dndmod.network.packet.SyncMerchantSalePreviewPacket::handle
         );
+
+        // Сервер → Клиент: переключение режима управления «Волшебной рукой»
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncMageHandControlPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncMageHandControlPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncMageHandControlPacket::handle
+        );
+
+        // Клиент → Сервер: полётное управление и действия «Волшебной руки»
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.MageHandControlPacket.TYPE,
+                com.dndmod.dndmod.network.packet.MageHandControlPacket.CODEC,
+                com.dndmod.dndmod.network.packet.MageHandControlPacket::handle
+        );
     }
 }

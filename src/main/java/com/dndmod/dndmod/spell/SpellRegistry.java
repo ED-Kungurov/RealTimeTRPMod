@@ -106,6 +106,7 @@ public class SpellRegistry {
         register(new FreedomOfMovementSpell());
         register(new MisleadSpell());
         register(new FarStepSpell());
+        register(new MageHandSpell());
 
         register(new FeatureSpell("rage", "", true, java.util.Set.of(CharacterClass.BARBARIAN)));
         register(new FeatureSpell("reckless_attack", "", java.util.Set.of(CharacterClass.BARBARIAN)));

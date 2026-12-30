@@ -324,6 +324,7 @@ public record CharacterCreationPacket(
                 com.dndmod.dndmod.character.ClassFeatureMechanicsManager.clearWeaponBond(serverPlayer);
                 com.dndmod.dndmod.character.ClassFeatureMechanicsManager.clearSuspendedMindlessRage(serverPlayer);
                 com.dndmod.dndmod.spell.BeastSenseManager.stopBeastSense(serverPlayer, false);
+                com.dndmod.dndmod.spell.MageHandManager.dismissHand(serverPlayer);
                 com.dndmod.dndmod.spell.custom.CustomAbilityResourceManager.clearAll(serverPlayer);
                 com.dndmod.dndmod.event.ModEvents.applyRacialModifiers(serverPlayer, data);
                 PacketDistributor.sendToPlayer(serverPlayer, SyncCharacterPacket.from(data));

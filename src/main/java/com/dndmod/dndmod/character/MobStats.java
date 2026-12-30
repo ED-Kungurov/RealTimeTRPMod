@@ -57,6 +57,7 @@ public class MobStats {
     private static final MobAbilityScores WOLF_SCORES = new MobAbilityScores(10, 10, 7, 7, 7, 10, 10);
     private static final MobAbilityScores BEE_SCORES = new MobAbilityScores(5, 8, 5, 6, 10, 8, 10);
     private static final MobAbilityScores PHANTOM_SCORES = new MobAbilityScores(8, 11, 7, 11, 7, 7, 10);
+    private static final MobAbilityScores MAGE_HAND_SCORES = new MobAbilityScores(4, 10, 10, 1, 1, 1, 10);
     private static final MobAbilityScores PIGLIN_BRUTE_SCORES = new MobAbilityScores(17, 10, 14, 10, 6, 7, 16);
     private static final MobAbilityScores WITHER_SKELETON_SCORES = new MobAbilityScores(12, 10, 10, 6, 7, 7, 12);
     private static final MobAbilityScores WITHER_SCORES = new MobAbilityScores(16, 18, 18, 12, 15, 12, 17);
@@ -273,6 +274,9 @@ public class MobStats {
             return new MobAbilityScores(10, 10, 10, 10, 10, 10, ac);
         }
 
+        if (entity instanceof com.dndmod.dndmod.entity.MageHandEntity) {
+            return MAGE_HAND_SCORES;
+        }
         if (entity instanceof Piglin piglin) {
             return new PiglinAbilityScores(piglin);
         } else if (entity instanceof Shulker shulker) {

@@ -258,6 +258,10 @@ public class AbilityAccessManager {
             }
         }
 
+        if ("mage_hand".equals(abilityId) && cls == CharacterClass.ROGUE
+                && SubclassIdentifiers.ARCANE_TRICKSTER.equals(subclass) && level >= 3) {
+            return true;
+        }
         if ("false_life".equals(abilityId) && cls == CharacterClass.WARLOCK && eldritchInvocations != null && eldritchInvocations.contains("fiendish_vigor")) {
             return true;
         }

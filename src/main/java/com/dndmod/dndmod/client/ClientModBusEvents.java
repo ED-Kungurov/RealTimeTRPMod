@@ -10,6 +10,7 @@ public class ClientModBusEvents {
     public static void register(IEventBus modEventBus) {
         ClientBridgeImpl.register();
         modEventBus.addListener(ClientModBusEvents::registerRenderers);
+        modEventBus.addListener(ClientModBusEvents::registerLayerDefinitions);
         modEventBus.addListener(ClientModBusEvents::registerEntityLayers);
         modEventBus.addListener(ClientModBusEvents::registerReloadListeners);
         modEventBus.addListener(ClientInputHandler::registerKeyMappings);
@@ -168,6 +169,7 @@ public class ClientModBusEvents {
             case "darkness": return 0.57F;
             case "faerie_fire": return 0.58F;
             case "hellish_rebuke": return 0.59F;
+            case "mage_hand": return 0.60F;
             default: {
                 com.dndmod.dndmod.spell.Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                 if (spell != null && !spell.getIconPreset().isEmpty() && !spellId.equals(spell.getIconPreset())) {
@@ -191,9 +193,17 @@ public class ClientModBusEvents {
         }
     }
 
+    private static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(
+                com.dndmod.dndmod.client.model.MageHandModel.LAYER_LOCATION,
+                com.dndmod.dndmod.client.model.MageHandModel::createBodyLayer
+        );
+    }
+
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.MAGIC_MISSILE.get(), MagicMissileRenderer::new);
         event.registerEntityRenderer(ModEntities.TRICKERY_CLONE.get(), TrickeryCloneRenderer::new);
+        event.registerEntityRenderer(ModEntities.MAGE_HAND.get(), com.dndmod.dndmod.client.renderer.MageHandRenderer::new);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

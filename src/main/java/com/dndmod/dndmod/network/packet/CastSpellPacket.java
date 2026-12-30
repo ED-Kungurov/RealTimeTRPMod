@@ -232,13 +232,15 @@ public record CastSpellPacket(
                     }
                 }
 
+                boolean isExitingMageHand = "mage_hand".equals(spell.getId())
+                        && com.dndmod.dndmod.spell.MageHandManager.isControlling(player);
                 boolean isReactionSpell = com.dndmod.dndmod.combat.ReactionManager.isReactionAbility(spell.getId());
                 if (isReactionSpell) {
                     if (!isCreative && !com.dndmod.dndmod.combat.ReactionManager.canTakeReaction(player)) {
                         player.displayClientMessage(Component.translatable("message.dndmod.reaction_recharging"), true);
                         return;
                     }
-                } else {
+                } else if (!isExitingMageHand) {
                     if (activeLayout == 1 && !isCreative && player.getPersistentData().getInt("DndLayout1Cooldown") > 0) {
                         player.displayClientMessage(Component.translatable("message.dndmod.action_recharging"), true);
                         return;

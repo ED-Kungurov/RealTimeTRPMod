@@ -42,6 +42,7 @@ public class DnDMod {
 
     private void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(com.dndmod.dndmod.entity.ModEntities.TRICKERY_CLONE.get(), com.dndmod.dndmod.entity.TrickeryCloneEntity.createAttributes().build());
+        event.put(com.dndmod.dndmod.entity.ModEntities.MAGE_HAND.get(), com.dndmod.dndmod.entity.MageHandEntity.createAttributes().build());
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

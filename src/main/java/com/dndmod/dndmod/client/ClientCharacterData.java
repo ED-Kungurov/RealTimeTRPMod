@@ -257,6 +257,7 @@ public class ClientCharacterData {
         heatMetalTargetUuid = "";
         huntersMarkCanRecast = false;
         ClientBeastSenseController.reset();
+        ClientMageHandController.reset();
     }
 
     private ClientCharacterData() {}

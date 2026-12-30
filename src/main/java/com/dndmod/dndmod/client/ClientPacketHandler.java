@@ -746,4 +746,9 @@ public class ClientPacketHandler {
             access.dndmod$setClientPreview(packet.previewStack().copy());
         }
     }
+
+    public static void handleSyncMageHandControl(
+            com.dndmod.dndmod.network.packet.SyncMageHandControlPacket packet) {
+        ClientMageHandController.update(packet.handEntityId(), packet.controlling());
+    }
 }

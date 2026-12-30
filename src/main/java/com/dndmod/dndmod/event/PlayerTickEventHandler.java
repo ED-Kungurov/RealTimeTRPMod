@@ -364,6 +364,7 @@ public class PlayerTickEventHandler {
                 HotbarLayoutManager.swapHotbarLayout(serverPlayer, 0);
             }
             CharacterData data = CharacterCapability.getCharacterData(serverPlayer);
+            com.dndmod.dndmod.spell.MageHandManager.stopControl(serverPlayer);
             applyRacialModifiers(serverPlayer, data);
             PacketDistributor.sendToPlayer(serverPlayer, SyncCharacterPacket.from(data));
             PacketDistributor.sendToPlayer(serverPlayer, com.dndmod.dndmod.spell.custom.CustomSpellManager.createSyncPacket());
@@ -442,6 +443,7 @@ public class PlayerTickEventHandler {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             // Respawn = player died; concentration breaks
             com.dndmod.dndmod.spell.SpellRegistry.terminateConcentration(serverPlayer);
+            com.dndmod.dndmod.spell.MageHandManager.dismissHand(serverPlayer);
             CharacterData data = CharacterCapability.getCharacterData(serverPlayer);
             applyRacialModifiers(serverPlayer, data);
             PacketDistributor.sendToPlayer(serverPlayer, SyncCharacterPacket.from(data));
@@ -479,6 +481,7 @@ public class PlayerTickEventHandler {
     public static void onPlayerChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             CharacterData data = CharacterCapability.getCharacterData(serverPlayer);
+            com.dndmod.dndmod.spell.MageHandManager.dismissHand(serverPlayer);
             applyRacialModifiers(serverPlayer, data);
             PacketDistributor.sendToPlayer(serverPlayer, SyncCharacterPacket.from(data));
             PacketDistributor.sendToPlayer(serverPlayer, com.dndmod.dndmod.spell.custom.CustomSpellManager.createSyncPacket());
@@ -1193,6 +1196,7 @@ public class PlayerTickEventHandler {
                 handleSpiritGuardiansActive(sp);
             }
             com.dndmod.dndmod.spell.BeastSenseManager.tickServer(sp);
+            com.dndmod.dndmod.spell.MageHandManager.tickServer(sp);
 
             // Rage Ticks logic
             boolean wasRageEndedThisTick = false;

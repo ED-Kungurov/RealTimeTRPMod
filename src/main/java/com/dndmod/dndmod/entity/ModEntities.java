@@ -36,6 +36,19 @@ public class ModEntities {
                     .build("trickery_clone")
             );
 
+    public static final DeferredHolder<EntityType<?>, EntityType<MageHandEntity>> MAGE_HAND =
+            ENTITIES.register("mage_hand",
+                    () -> EntityType.Builder.<MageHandEntity>of(
+                            (type, level) -> new MageHandEntity(type, level),
+                            MobCategory.MISC
+                    )
+                    .sized(0.45F, 0.35F)
+                    .eyeHeight(0.22F)
+                    .clientTrackingRange(8)
+                    .updateInterval(1)
+                    .build("mage_hand")
+            );
+
     public static void register(IEventBus eventBus) {
         ENTITIES.register(eventBus);
     }
