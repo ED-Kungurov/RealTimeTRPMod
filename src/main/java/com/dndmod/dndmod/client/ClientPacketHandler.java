@@ -611,6 +611,8 @@ public class ClientPacketHandler {
                 item = net.minecraft.world.item.Items.TRIPWIRE_HOOK;
             } else if ("chest_breaking".equals(id)) {
                 item = net.minecraft.world.item.Items.CHEST;
+            } else if ("mage_hand".equals(id)) {
+                item = net.minecraft.world.item.Items.AMETHYST_SHARD;
             } else {
                 item = net.minecraft.world.item.Items.SHIELD;
             }
@@ -750,5 +752,19 @@ public class ClientPacketHandler {
     public static void handleSyncMageHandControl(
             com.dndmod.dndmod.network.packet.SyncMageHandControlPacket packet) {
         ClientMageHandController.update(packet.handEntityId(), packet.controlling());
+    }
+
+    public static void handleSyncMisleadBody(
+            com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket packet) {
+        ClientMisleadController.update(
+                packet.bodyEntityId(),
+                packet.activeSeamless(),
+                packet.controllingInvisible(),
+                packet.decoyForward(),
+                packet.decoyStrafe(),
+                packet.decoyJumping(),
+                packet.decoySprinting(),
+                packet.decoySneaking()
+        );
     }
 }

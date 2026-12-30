@@ -92,6 +92,7 @@ public class ClientSpellTargetingManager {
 
         boolean isTwinned = "twinned_spell".equals(ClientCharacterData.activeMetamagic)
                 && spell != null
+                && !"mage_hand".equals(spell.getId())
                 && spell.getRangeFeet() > 0.0
                 && (spell.getAoEShape() == null || spell.getAoESizeFeet() <= 0.0);
 

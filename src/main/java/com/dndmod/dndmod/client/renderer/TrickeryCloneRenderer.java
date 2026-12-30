@@ -33,6 +33,12 @@ public class TrickeryCloneRenderer extends LivingEntityRenderer<TrickeryCloneEnt
 
     @Override
     public void render(TrickeryCloneEntity entity, float entityYaw, float partialTicks, com.mojang.blaze3d.vertex.PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+        // В бесшовном режиме Mislead сущность является невидимым телом игрока — полностью скрываем модель, броню, предметы и тень.
+        if (entity.isMisleadInvisibleBody()) {
+            this.shadowRadius = 0.0F;
+            return;
+        }
+        this.shadowRadius = 0.5F;
         boolean slim = false;
         java.util.UUID ownerUuid = entity.getOwnerUuid().orElse(null);
         if (ownerUuid != null) {

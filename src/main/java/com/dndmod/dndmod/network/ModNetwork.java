@@ -563,5 +563,19 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.MageHandControlPacket.CODEC,
                 com.dndmod.dndmod.network.packet.MageHandControlPacket::handle
         );
+
+        // Сервер → Клиент: синхронизация бесшовного режима «Фальшивого двойника» (Mislead)
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket::handle
+        );
+
+        // Клиент → Сервер: управление невидимым телом в режиме «Фальшивого двойника» (Mislead)
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.MisleadBodyControlPacket.TYPE,
+                com.dndmod.dndmod.network.packet.MisleadBodyControlPacket.CODEC,
+                com.dndmod.dndmod.network.packet.MisleadBodyControlPacket::handle
+        );
     }
 }

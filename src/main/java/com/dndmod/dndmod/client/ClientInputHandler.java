@@ -231,6 +231,20 @@ public class ClientInputHandler {
         if (ClientMageHandController.isActive()) {
             if (KEY_HOTBAR_C.matches(event.getKey(), event.getScanCode())) {
                 ClientMageHandController.toggleActionLayout();
+            } else if (mc.options.keyTogglePerspective.matches(event.getKey(), event.getScanCode())) {
+                // Во время управления Волшебной рукой разрешены только 2 режима камеры от третьего лица (без 1-го лица игрока)
+                while (mc.options.keyTogglePerspective.consumeClick()) {
+                    // consume pending toggle
+                }
+                net.minecraft.client.CameraType next =
+                        mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT
+                                ? net.minecraft.client.CameraType.THIRD_PERSON_BACK
+                                : net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+                mc.options.setCameraType(next);
+            } else if (mc.options.keyInventory.matches(event.getKey(), event.getScanCode())) {
+                while (mc.options.keyInventory.consumeClick()) {
+                    // блокируем открытие инвентаря игрока
+                }
             }
             return;
         }
@@ -252,8 +266,11 @@ public class ClientInputHandler {
 
     @SubscribeEvent
     public static void onScreenOpening(ScreenEvent.Opening event) {
-        if (event.getNewScreen() instanceof InventoryScreen) {
+        boolean isPlayerInventory = event.getNewScreen() instanceof InventoryScreen
+                || event.getNewScreen() instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+        if (isPlayerInventory) {
             if (ClientMageHandController.isActive()) {
+                // ФИКС БАГА: В креативе клавиша E открывала CreativeModeInventoryScreen вместо заблокированного InventoryScreen.
                 event.setCanceled(true);
                 return;
             }
@@ -262,7 +279,8 @@ public class ClientInputHandler {
                 event.setCanceled(true);
                 return;
             }
-            if (HotbarAnimationManager.currentLayout != 0 || HotbarAnimationManager.targetLayout != 0) {
+            if (event.getNewScreen() instanceof InventoryScreen
+                    && (HotbarAnimationManager.currentLayout != 0 || HotbarAnimationManager.targetLayout != 0)) {
                 triggerHotbarSwap(0);
                 event.setCanceled(true);
             }
@@ -446,6 +464,20 @@ public class ClientInputHandler {
     public static void onInteractionKeyMappingTriggered(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
+
+        // ФИКС БАГА: ЛКМ/ПКМ во время управления Волшебной рукой всё ещё выбрасывали игрока из руки.
+        // ПРИЧИНА СБОЯ: ClientInputHandler запускался раньше ClientMageHandController (одинаковый приоритет),
+        // видел свиток mage_hand в реальной руке игрока и отправлял CastSpellPacket("mage_hand").
+        if (ClientMageHandController.isActive()) return;
+
+        // В бесшовном режиме Mislead блокируем обычные ЛКМ/ПКМ по миру, чтобы бегущий двойник не ломал блоки вдалеке
+        if (ClientMisleadController.isControllingInvisibleBody()
+                && !isSpellOrAbilityItem(mc.player.getInventory().getSelected())
+                && (event.isAttack() || event.isUseItem())) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
+        }
 
         if (ModEffects.isIncapacitated(mc.player)) {
             event.setCanceled(true);

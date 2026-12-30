@@ -32,6 +32,11 @@ public record SitRequestPacket() implements CustomPacketPayload {
                 com.dndmod.dndmod.spell.MageHandManager.stopControl(sp);
                 return;
             }
+            // В бесшовном режиме Mislead двойной Shift завершает иллюзию и возвращает игрока в позицию невидимого тела (не усаживая).
+            if (com.dndmod.dndmod.entity.TrickeryCloneEntity.isInMisleadSeamlessMode(sp)) {
+                com.dndmod.dndmod.spell.SpellRegistry.terminateConcentration(sp);
+                return;
+            }
 
             boolean isSitting = sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING);
 

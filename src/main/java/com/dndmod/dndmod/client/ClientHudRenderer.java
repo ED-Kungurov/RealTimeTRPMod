@@ -86,6 +86,7 @@ public class ClientHudRenderer {
     private static final ResourceLocation WIZARD_RECOVERY_SPENT = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/wizard_recovery_spent.png");
 
     private static final ResourceLocation HOTBAR_OFFHAND_LEFT_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_left");
+    private static final ResourceLocation HOTBAR_SELECTION_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar_selection");
 
     private static final int[] DIE_ROLL_THRESHOLDS = {0, 1, 2, 3, 5, 7, 9, 12, 15, 19, 24, 30, 40};
 
@@ -736,23 +737,34 @@ public class ClientHudRenderer {
         com.dndmod.dndmod.entity.MageHandEntity hand = ClientMageHandController.getControlledHand(mc);
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
+        // ФИКС БАГА: Спрайт hud/hotbar_offhand_left имеет родной размер 29×24 (ячейка 22×22 слева),
+        // а ранее рисовался в 22×22 и сжимался по горизонтали.
         int slotX = width / 2 - 11;
         int slotY = height - 23;
+        boolean renderAction = ClientMageHandController.isRenderedActionLayout();
+
+        g.pose().pushPose();
+        g.pose().translate(0.0F, ClientMageHandController.getHotbarYOffset(), 0.0F);
 
         RenderSystem.enableBlend();
-        g.blitSprite(HOTBAR_OFFHAND_LEFT_SPRITE, slotX, slotY, 22, 22);
-        if (ClientMageHandController.isActionLayout()) {
-            g.renderOutline(slotX, slotY, 22, 22, 0xFF8575FC);
+        RenderSystem.defaultBlendFunc();
+        if (renderAction) {
+            // Тот же золотистый оттенок, что и у раскладки действий (C) игрока в HotbarAnimationManager
+            RenderSystem.setShaderColor(168f / 255f, 121f / 255f, 56f / 255f, 1.0F);
         }
+        g.blitSprite(HOTBAR_OFFHAND_LEFT_SPRITE, slotX, slotY, 29, 24);
+        g.blitSprite(HOTBAR_SELECTION_SPRITE, slotX - 1, slotY, 24, 23);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
 
-        ItemStack display = ClientMageHandController.isActionLayout()
+        ItemStack display = renderAction
                 ? getMageHandScrollIcon()
                 : (hand != null ? hand.getHeldItem() : ItemStack.EMPTY);
         if (!display.isEmpty()) {
-            g.renderItem(display, slotX + 3, slotY + 3);
-            g.renderItemDecorations(mc.font, display, slotX + 3, slotY + 3);
+            g.renderItem(display, slotX + 3, slotY + 4);
+            g.renderItemDecorations(mc.font, display, slotX + 3, slotY + 4);
         }
+        g.pose().popPose();
     }
 
     private static void renderCustomHealthBar(GuiGraphics guiGraphics) {

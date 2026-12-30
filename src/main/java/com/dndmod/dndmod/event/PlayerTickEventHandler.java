@@ -365,6 +365,9 @@ public class PlayerTickEventHandler {
             }
             CharacterData data = CharacterCapability.getCharacterData(serverPlayer);
             com.dndmod.dndmod.spell.MageHandManager.stopControl(serverPlayer);
+            if (serverPlayer.getPersistentData().getBoolean("MisleadSeamlessMode")) {
+                com.dndmod.dndmod.entity.TrickeryCloneEntity.removeClone(serverPlayer);
+            }
             applyRacialModifiers(serverPlayer, data);
             PacketDistributor.sendToPlayer(serverPlayer, SyncCharacterPacket.from(data));
             PacketDistributor.sendToPlayer(serverPlayer, com.dndmod.dndmod.spell.custom.CustomSpellManager.createSyncPacket());
@@ -394,6 +397,7 @@ public class PlayerTickEventHandler {
             PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("action_types", pTag.getBoolean("DndTutorialAction_typesUnlocked"), false));
             PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("prone", pTag.getBoolean("DndTutorialProneUnlocked"), false));
             PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("restrained", pTag.getBoolean("DndTutorialRestrainedUnlocked"), false));
+            PacketDistributor.sendToPlayer(serverPlayer, new com.dndmod.dndmod.network.packet.SyncTutorialUnlockPacket("mage_hand", pTag.getBoolean("DndTutorialMage_handUnlocked"), false));
             com.dndmod.dndmod.world.WorldCharacterRulesData.syncToPlayer(serverPlayer);
 
             // Синхронизация Магической защиты (Arcane Ward) при входе

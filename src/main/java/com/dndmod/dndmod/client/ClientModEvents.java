@@ -96,6 +96,8 @@ public class ClientModEvents {
         ClientWildShapeRenderer.resetEntityCache();
         ClientSpellAoEPreviewRenderer.reset();
         HudResourceAnimator.reset();
+        ClientMageHandController.reset();
+        ClientMisleadController.reset();
     }
 
     public static void drawRoman(GuiGraphics guiGraphics, int level, int x, int y, int color) {

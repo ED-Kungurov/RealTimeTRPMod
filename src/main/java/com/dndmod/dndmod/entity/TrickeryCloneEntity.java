@@ -56,6 +56,12 @@ public class TrickeryCloneEntity extends PathfinderMob {
             SynchedEntityData.defineId(TrickeryCloneEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> SPAWN_DELTA_Z =
             SynchedEntityData.defineId(TrickeryCloneEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> MISLEAD_INVISIBLE_BODY =
+            SynchedEntityData.defineId(TrickeryCloneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    /** Клиентский коллбэк (устанавливается в ClientMisleadController), чтобы пакеты сервера не дёргали камеру. */
+    public static java.util.function.IntPredicate clientLocalMisleadControlCheck = id -> false;
+
     private boolean isMisleadClone = false;
     private boolean replicateMovement = false;
     private float replicateXxa = 0.0F;
@@ -68,6 +74,16 @@ public class TrickeryCloneEntity extends PathfinderMob {
     private float replicateYHeadRot = 0.0F;
     private float replicateYBodyRot = 0.0F;
     private boolean replicateSwimming = false;
+
+    // Поля прямого управления невидимым телом в бесшовном режиме Mislead
+    private boolean bodyActivelyControlled = false;
+    private float bodyInputForward = 0.0F;
+    private float bodyInputStrafe = 0.0F;
+    private boolean bodyInputJumping = false;
+    private boolean bodyInputSprinting = false;
+    private boolean bodyInputSneaking = false;
+    private float bodyInputYaw = 0.0F;
+    private float bodyInputPitch = 0.0F;
 
     public static void captureAndSetReplicateMovement(ServerPlayer player, TrickeryCloneEntity clone) {
         float xxa = 0.0F;
@@ -106,6 +122,45 @@ public class TrickeryCloneEntity extends PathfinderMob {
         this.isMisleadClone = val;
     }
 
+    public boolean isMisleadInvisibleBody() {
+        return this.entityData.get(MISLEAD_INVISIBLE_BODY);
+    }
+
+    public void setMisleadInvisibleBody(boolean val) {
+        this.entityData.set(MISLEAD_INVISIBLE_BODY, val);
+    }
+
+    public void setBodyActivelyControlled(boolean controlled) {
+        this.bodyActivelyControlled = controlled;
+        if (!controlled) {
+            this.bodyInputForward = 0.0F;
+            this.bodyInputStrafe = 0.0F;
+            this.bodyInputJumping = false;
+            this.bodyInputSprinting = false;
+            this.bodyInputSneaking = false;
+            this.setSprinting(false);
+        }
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        // ФИКС БАГА РАББЕРБЭНДИНГА КАМЕРЫ (Mislead): для локально управляемого невидимого тела
+        // сохраняем текущие клиентские углы обзора вместо устаревших серверных.
+        if (this.level().isClientSide() && clientLocalMisleadControlCheck.test(this.getId())) {
+            super.lerpTo(x, y, z, this.getYRot(), this.getXRot(), steps);
+            return;
+        }
+        super.lerpTo(x, y, z, yRot, xRot, steps);
+    }
+
+    @Override
+    public void lerpHeadTo(float yRot, int steps) {
+        if (this.level().isClientSide() && clientLocalMisleadControlCheck.test(this.getId())) {
+            return;
+        }
+        super.lerpHeadTo(yRot, steps);
+    }
+
     public void setReplicateMovement(boolean rep, float xxa, float zza, boolean jump, boolean sprint, boolean sneak, boolean swim, float yRot, float xRot, float yHeadRot, float yBodyRot) {
         this.replicateMovement = rep;
         this.replicateXxa = xxa;
@@ -134,7 +189,38 @@ public class TrickeryCloneEntity extends PathfinderMob {
         // ПРИЧИНА СБОЯ: Флаг replicateMovement продолжал действовать на клоне, даже когда он становился контролируемым телом игрока.
         // РЕШЕНИЕ: Добавлено условие !this.isControlledByPlayer(), запрещающее репликацию движения для оригинального спящего тела.
         if (!this.level().isClientSide()) {
-            if (this.isControlledByPlayer()) {
+            if (this.isMisleadInvisibleBody()) {
+                if (this.bodyActivelyControlled) {
+                    this.xxa = this.bodyInputStrafe;
+                    this.zza = this.bodyInputForward;
+                    this.jumping = this.bodyInputJumping;
+                    this.setSprinting(this.bodyInputSprinting);
+                    this.setShiftKeyDown(this.bodyInputSneaking);
+                    this.setSwimming(this.isInWater() && this.bodyInputSprinting);
+                    if (this.isSwimming()) {
+                        this.setPose(net.minecraft.world.entity.Pose.SWIMMING);
+                    } else if (this.bodyInputSneaking) {
+                        this.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+                    } else {
+                        this.setPose(net.minecraft.world.entity.Pose.STANDING);
+                    }
+                    this.setYRot(this.bodyInputYaw);
+                    this.setXRot(this.bodyInputPitch);
+                    this.setYHeadRot(this.bodyInputYaw);
+                    this.yBodyRot = this.bodyInputYaw;
+                    this.yBodyRotO = this.bodyInputYaw;
+                    this.yHeadRotO = this.bodyInputYaw;
+                    this.setSpeed((float) this.getAttributeValue(Attributes.MOVEMENT_SPEED));
+                } else {
+                    // Когда игрок вернулся в управление видимым двойником, невидимое тело стоит на месте под гравитацией
+                    this.xxa = 0.0F;
+                    this.zza = 0.0F;
+                    this.jumping = false;
+                    this.setSprinting(false);
+                    Vec3 currentVel = this.getDeltaMovement();
+                    this.setDeltaMovement(0.0, currentVel.y, 0.0);
+                }
+            } else if (this.isControlledByPlayer()) {
                 // ФИКС БАГА: Под спящим телом игрока продолжали спавниться частицы бега, и оно не падало (висело в воздухе, не подвергаясь гравитации).
                 // ПРИЧИНА СБОЯ: Принудительный сброс вектора скорости в Vec3.ZERO перетирал вертикальное ускорение свободного падения.
                 // РЕШЕНИЕ: Обнуляем ТОЛЬКО горизонтальную составляющую скорости (X и Z), сохраняя текущую вертикальную скорость Y для работы гравитации. Также сбрасываем спринт для удаления частиц.
@@ -258,7 +344,12 @@ public class TrickeryCloneEntity extends PathfinderMob {
         // ФИКС БАГА: Двойник не прыгал при воспроизведении движения, хотя прыжок был зажат при призыве. Также он автоматически подпрыгивал (всплывал) в воде.
         // ПРИЧИНА СБОЯ: В ванильном Mob.aiStep() сбрасывается флаг jumping в false до вызова LivingEntity.aiStep(), а также автоматически включается jumping при нахождении в воде.
         // РЕШЕНИЕ: Переопределяем флаг jumping сохраненным вводом игрока, чтобы прыжок происходил только тогда, когда игрок зажал пробел.
-        if (!this.level().isClientSide() && this.replicateMovement && !this.isControlledByPlayer()) {
+        if (!this.level().isClientSide() && this.isMisleadInvisibleBody() && this.bodyActivelyControlled) {
+            this.jumping = this.bodyInputJumping;
+            if (this.bodyInputJumping && this.onGround()) {
+                this.jumpFromGround();
+            }
+        } else if (!this.level().isClientSide() && this.replicateMovement && !this.isControlledByPlayer()) {
             this.jumping = this.replicateJumping;
             if (this.replicateJumping && this.onGround()) {
                 this.jumpFromGround();
@@ -271,6 +362,24 @@ public class TrickeryCloneEntity extends PathfinderMob {
         // ФИКС БАГА: Двойник от заклинания Фальшивый двойник (Mislead) не двигался (просто стоял на месте, хотя проигрывались частицы бега).
         // ПРИЧИНА СБОЯ: В Mob.aiStep() при отсутствии активной навигации/целей ИИ-контроллер автоматически сбрасывал xxa, zza и скорость перемещения (speedModifier) в 0.
         // РЕШЕНИЕ: Замещаем вектор движения travelVector нашими значениями replicateXxa/replicateZza, а также принудительно задаем скорость через setSpeed().
+        if (!this.level().isClientSide() && this.isMisleadInvisibleBody()) {
+            if (this.bodyActivelyControlled) {
+                this.setSpeed((float) this.getAttributeValue(Attributes.MOVEMENT_SPEED));
+                this.setYRot(this.bodyInputYaw);
+                this.setXRot(this.bodyInputPitch);
+                this.setYHeadRot(this.bodyInputYaw);
+                this.yBodyRot = this.bodyInputYaw;
+                if (this.isSwimming() && this.isInWater() && this.bodyInputForward > 0.0F) {
+                    Vec3 currentVel = this.getDeltaMovement();
+                    this.setDeltaMovement(currentVel.x, this.getLookAngle().y * 0.15D, currentVel.z);
+                }
+                travelVector = new Vec3(this.bodyInputStrafe, travelVector.y, this.bodyInputForward);
+            } else {
+                travelVector = new Vec3(0.0, travelVector.y, 0.0);
+            }
+            super.travel(travelVector);
+            return;
+        }
         if (!this.level().isClientSide() && this.replicateMovement && !this.isControlledByPlayer()) {
             // ФИКС БАГА: Скорость клона при спринте была ~в  1.69х больше игрока.
             // ПРИЧИНА СБОЯ: Тройное накопление спринт-модификатора:
@@ -323,6 +432,7 @@ public class TrickeryCloneEntity extends PathfinderMob {
         builder.define(SPAWN_DELTA_X, 0.0F);
         builder.define(SPAWN_DELTA_Y, 0.0F);
         builder.define(SPAWN_DELTA_Z, 0.0F);
+        builder.define(MISLEAD_INVISIBLE_BODY, false);
     }
 
     public Optional<UUID> getOwnerUuid() {
@@ -374,9 +484,10 @@ public class TrickeryCloneEntity extends PathfinderMob {
         if (!this.level().isClientSide() && source.getEntity() != this) {
             Player owner = getOwner();
             if (owner instanceof ServerPlayer serverOwner) {
-                boolean isControlling = serverOwner.getPersistentData().getBoolean("IsControllingClone");
-                if (isControlling) {
-                    removeCloneControl(serverOwner, true);
+                if (this.isMisleadInvisibleBody() || serverOwner.getPersistentData().getBoolean("IsControllingClone")) {
+                    if (!this.isMisleadInvisibleBody()) {
+                        removeCloneControl(serverOwner, true);
+                    }
                     SpellRegistry.terminateConcentration(serverOwner);
                     serverOwner.hurt(source, amount);
                 }
@@ -397,7 +508,7 @@ public class TrickeryCloneEntity extends PathfinderMob {
         }
         Player owner = getOwner();
         if (owner instanceof ServerPlayer serverOwner) {
-            if (serverOwner.getPersistentData().getBoolean("IsControllingClone")) {
+            if (this.isMisleadInvisibleBody() || serverOwner.getPersistentData().getBoolean("IsControllingClone")) {
                 return false;
             }
         }
@@ -447,6 +558,7 @@ public class TrickeryCloneEntity extends PathfinderMob {
         tag.putString("OwnerName", getOwnerName());
         tag.putBoolean("ControlledByPlayer", isControlledByPlayer());
         tag.putBoolean("IsMisleadClone", isMisleadClone);
+        tag.putBoolean("MisleadInvisibleBody", isMisleadInvisibleBody());
         tag.putBoolean("ReplicateMovement", replicateMovement);
         tag.putFloat("ReplicateXxa", replicateXxa);
         tag.putFloat("ReplicateZza", replicateZza);
@@ -469,6 +581,7 @@ public class TrickeryCloneEntity extends PathfinderMob {
         setOwnerName(tag.getString("OwnerName"));
         setControlledByPlayer(tag.getBoolean("ControlledByPlayer"));
         this.isMisleadClone = tag.getBoolean("IsMisleadClone");
+        this.setMisleadInvisibleBody(tag.getBoolean("MisleadInvisibleBody"));
         this.replicateMovement = tag.getBoolean("ReplicateMovement");
         this.replicateXxa = tag.getFloat("ReplicateXxa");
         this.replicateZza = tag.getFloat("ReplicateZza");
@@ -617,13 +730,193 @@ public class TrickeryCloneEntity extends PathfinderMob {
         return clone;
     }
 
+    public static boolean isInMisleadSeamlessMode(ServerPlayer player) {
+        return player != null
+                && player.getPersistentData().getBoolean("MisleadSeamlessMode")
+                && hasActiveClone(player);
+    }
+
+    /**
+     * Создаёт невидимое тело игрока в бесшовном режиме Mislead:
+     * реальный ServerPlayer остаётся видимым и без единого разрыва анимации продолжает бежать,
+     * а камера и управление WASD+мышью переносятся на невидимую сущность TrickeryCloneEntity.
+     */
+    public static TrickeryCloneEntity createMisleadSeamlessBody(ServerPlayer player) {
+        removeClone(player);
+
+        TrickeryCloneEntity body = new TrickeryCloneEntity(com.dndmod.dndmod.entity.ModEntities.TRICKERY_CLONE.get(), player.level());
+        body.setOwnerUuid(Optional.of(player.getUUID()));
+        body.setOwnerName(player.getName().getString());
+        body.setMisleadClone(true);
+        body.setMisleadInvisibleBody(true);
+        body.setInvisible(true);
+        body.setCustomNameVisible(false);
+        body.setBodyActivelyControlled(true);
+
+        body.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        body.setYHeadRot(player.getYHeadRot());
+        body.setYBodyRot(player.yBodyRot);
+        body.setPose(player.getPose());
+        body.bodyInputYaw = player.getYRot();
+        body.bodyInputPitch = player.getXRot();
+
+        double playerSpeed = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        if (player.isSprinting()) {
+            playerSpeed /= 1.3;
+        }
+        var speedAttr = body.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttr != null) {
+            speedAttr.setBaseValue(playerSpeed);
+        }
+        body.setDeltaMovement(player.getDeltaMovement());
+
+        player.level().addFreshEntity(body);
+
+        CompoundTag nbt = player.getPersistentData();
+        nbt.putUUID("ActiveTrickeryCloneUuid", body.getUUID());
+        nbt.putInt("ActiveTrickeryCloneId", body.getId());
+        nbt.putBoolean("MisleadSeamlessMode", true);
+        nbt.putBoolean("MisleadControllingInvisible", true);
+        nbt.putBoolean("IsControllingClone", true);
+        nbt.putBoolean("MisleadInvisibilityActive", true);
+        nbt.putBoolean("InvisibleBySpell", true);
+        nbt.putString("InvisibilityCaster", player.getStringUUID());
+        net.minecraft.nbt.ListTag targetList = new net.minecraft.nbt.ListTag();
+        targetList.add(net.minecraft.nbt.StringTag.valueOf(body.getStringUUID()));
+        nbt.put("InvisibilityTargets", targetList);
+
+        float decoyXxa = nbt.getFloat("MisleadCastXxa");
+        float decoyZza = nbt.getFloat("MisleadCastZza");
+        boolean decoyJump = nbt.getBoolean("MisleadCastJumping");
+        boolean decoySprint = nbt.getBoolean("MisleadCastSprinting");
+        boolean decoySneak = nbt.getBoolean("MisleadCastSneaking");
+
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket(
+                        body.getId(), true, true,
+                        decoyZza, decoyXxa, decoyJump, decoySprint, decoySneak
+                ));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new com.dndmod.dndmod.network.packet.SyncCloneControlPacket(
+                        true, player.getHealth(), player.getMaxHealth(), player.getAbsorptionAmount()
+                ));
+
+        return body;
+    }
+
+    public static void toggleMisleadSeamlessPerspective(ServerPlayer player) {
+        if (!isInMisleadSeamlessMode(player)) {
+            return;
+        }
+        CompoundTag nbt = player.getPersistentData();
+        UUID bodyUuid = nbt.getUUID("ActiveTrickeryCloneUuid");
+        net.minecraft.world.entity.Entity ent = player.serverLevel().getEntity(bodyUuid);
+        if (!(ent instanceof TrickeryCloneEntity body) || !body.isAlive()) {
+            return;
+        }
+
+        boolean nextControlInvisible = !nbt.getBoolean("MisleadControllingInvisible");
+        nbt.putBoolean("MisleadControllingInvisible", nextControlInvisible);
+        body.setBodyActivelyControlled(nextControlInvisible);
+
+        float decoyXxa = nbt.getFloat("MisleadCastXxa");
+        float decoyZza = nbt.getFloat("MisleadCastZza");
+        boolean decoyJump = nbt.getBoolean("MisleadCastJumping");
+        boolean decoySprint = nbt.getBoolean("MisleadCastSprinting");
+        boolean decoySneak = nbt.getBoolean("MisleadCastSneaking");
+
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket(
+                        body.getId(), true, nextControlInvisible,
+                        decoyZza, decoyXxa, decoyJump, decoySprint, decoySneak
+                ));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                new com.dndmod.dndmod.network.packet.SyncCloneControlPacket(
+                        true, player.getHealth(), player.getMaxHealth(), player.getAbsorptionAmount()
+                ));
+    }
+
+    public static void handleMisleadBodyControl(ServerPlayer player, com.dndmod.dndmod.network.packet.MisleadBodyControlPacket packet) {
+        if (!isInMisleadSeamlessMode(player)) {
+            return;
+        }
+        CompoundTag nbt = player.getPersistentData();
+        if (!nbt.getBoolean("MisleadControllingInvisible")) {
+            return;
+        }
+        UUID bodyUuid = nbt.getUUID("ActiveTrickeryCloneUuid");
+        net.minecraft.world.entity.Entity ent = player.serverLevel().getEntity(bodyUuid);
+        if (!(ent instanceof TrickeryCloneEntity body) || !body.isAlive() || !body.isMisleadInvisibleBody()) {
+            return;
+        }
+
+        body.bodyActivelyControlled = true;
+        body.bodyInputForward = net.minecraft.util.Mth.clamp(packet.forward(), -1.0F, 1.0F);
+        body.bodyInputStrafe = net.minecraft.util.Mth.clamp(packet.strafe(), -1.0F, 1.0F);
+        body.bodyInputJumping = packet.jumping();
+        body.bodyInputSneaking = packet.sneaking();
+        body.bodyInputSprinting = packet.sprinting() && !packet.sneaking() && body.bodyInputForward > 0.1F;
+        body.bodyInputYaw = packet.yRot();
+        body.bodyInputPitch = net.minecraft.util.Mth.clamp(packet.xRot(), -90.0F, 90.0F);
+    }
+
     public static void removeClone(ServerPlayer player) {
+        CompoundTag nbt = player.getPersistentData();
+        if (nbt.getBoolean("MisleadSeamlessMode")) {
+            Vec3 oldDecoyPos = player.position();
+            UUID bodyUuid = nbt.hasUUID("ActiveTrickeryCloneUuid") ? nbt.getUUID("ActiveTrickeryCloneUuid") : null;
+            TrickeryCloneEntity body = null;
+            if (bodyUuid != null) {
+                net.minecraft.world.entity.Entity ent = player.serverLevel().getEntity(bodyUuid);
+                if (ent instanceof TrickeryCloneEntity tc) {
+                    body = tc;
+                }
+            }
+
+            nbt.remove("MisleadSeamlessMode");
+            nbt.remove("MisleadControllingInvisible");
+            nbt.remove("ActiveTrickeryCloneUuid");
+            nbt.remove("ActiveTrickeryCloneId");
+            nbt.putBoolean("IsControllingClone", false);
+            nbt.putBoolean("MisleadInvisibilityActive", false);
+            nbt.remove("InvisibleBySpell");
+            nbt.remove("InvisibilityCaster");
+            nbt.remove("InvisibilityTargets");
+
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                    new com.dndmod.dndmod.network.packet.SyncMisleadBodyPacket(
+                            -1, false, false, 0.0F, 0.0F, false, false, false
+                    ));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                    new com.dndmod.dndmod.network.packet.SyncCloneControlPacket(
+                            false, player.getHealth(), player.getMaxHealth(), player.getAbsorptionAmount()
+                    ));
+
+            if (body != null) {
+                player.teleportTo(body.getX(), body.getY(), body.getZ());
+                player.setYRot(body.getYRot());
+                player.setXRot(body.getXRot());
+                player.setYHeadRot(body.getYHeadRot());
+                player.yBodyRot = body.yBodyRot;
+                player.setPose(body.getPose());
+                player.setSprinting(false);
+                body.discard();
+            }
+
+            if (player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
+                        oldDecoyPos.x, oldDecoyPos.y + 1.0, oldDecoyPos.z,
+                        20, 0.3, 0.3, 0.3, 0.05);
+            }
+            return;
+        }
+
         removeCloneControl(player, true);
 
-        if (player.getPersistentData().hasUUID("ActiveTrickeryCloneUuid")) {
-            UUID cloneUuid = player.getPersistentData().getUUID("ActiveTrickeryCloneUuid");
-            player.getPersistentData().remove("ActiveTrickeryCloneUuid");
-            player.getPersistentData().remove("ActiveTrickeryCloneId");
+        if (nbt.hasUUID("ActiveTrickeryCloneUuid")) {
+            UUID cloneUuid = nbt.getUUID("ActiveTrickeryCloneUuid");
+            nbt.remove("ActiveTrickeryCloneUuid");
+            nbt.remove("ActiveTrickeryCloneId");
 
             net.minecraft.world.entity.Entity ent = player.serverLevel().getEntity(cloneUuid);
             if (ent instanceof TrickeryCloneEntity clone) {

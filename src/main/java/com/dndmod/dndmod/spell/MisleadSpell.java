@@ -54,30 +54,15 @@ public class MisleadSpell extends Spell {
     @Override
     public void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel) {
         if (TrickeryCloneEntity.hasActiveClone(caster)) {
-            // Already has clone: toggle control
-            TrickeryCloneEntity.toggleCloneControl(caster);
+            if (TrickeryCloneEntity.isInMisleadSeamlessMode(caster)) {
+                TrickeryCloneEntity.toggleMisleadSeamlessPerspective(caster);
+            } else {
+                TrickeryCloneEntity.toggleCloneControl(caster);
+            }
         } else {
-            // Create clone at player's exact position
-            TrickeryCloneEntity.createClone(caster, true, true);
-
-            // Apply invisibility to caster
-            caster.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                    net.minecraft.world.effect.MobEffects.INVISIBILITY,
-                    72000,
-                    0,
-                    false,
-                    false,
-                    true
-            ));
-
-            CompoundTag casterTag = caster.getPersistentData();
-            casterTag.putBoolean("InvisibleBySpell", true);
-            casterTag.putString("InvisibilityCaster", caster.getStringUUID());
-            casterTag.putBoolean("MisleadInvisibilityActive", true);
-
-            ListTag targetList = new ListTag();
-            targetList.add(StringTag.valueOf(caster.getStringUUID()));
-            casterTag.put("InvisibilityTargets", targetList);
+            // Бесшовный режим Mislead: реальный игрок остаётся видимым бегущим двойником без прерывания анимации,
+            // а камера и управление переключаются на полностью невидимое тело (TrickeryCloneEntity).
+            TrickeryCloneEntity.createMisleadSeamlessBody(caster);
 
             // Start concentration
             SpellRegistry.startConcentration(caster, this);

@@ -355,6 +355,11 @@ public class MageHandEntity extends PathfinderMob {
             dz += look.z * 0.45;
         }
         ItemEntity drop = new ItemEntity(this.level(), dx, dy, dz, held.copy());
+        if (inFront) {
+            // Бросаем предмет вперёд в направлении взгляда руки/игрока
+            Vec3 look = this.getLookAngle();
+            drop.setDeltaMovement(look.x * 0.32, look.y * 0.28 + 0.08, look.z * 0.32);
+        }
         drop.setDefaultPickUpDelay();
         this.level().addFreshEntity(drop);
         setHeldItem(ItemStack.EMPTY);

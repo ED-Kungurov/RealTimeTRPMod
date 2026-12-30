@@ -75,7 +75,9 @@ public final class MageHandManager {
         if (caster == null) return;
         MageHandEntity existing = getActiveHand(caster);
         if (existing != null) {
-            toggleControl(caster, existing);
+            // ФИКС БАГА: Повторный/двойной клик при спавне мог выкинуть игрока обратно из руки через toggleControl.
+            // РЕШЕНИЕ: Вызов заклинания всегда переносит управление в существующую руку; выход — только двойной Shift или раскладка C.
+            startControl(caster, existing);
             return;
         }
 
@@ -120,16 +122,12 @@ public final class MageHandManager {
 
     private static void startControl(ServerPlayer caster, MageHandEntity hand) {
         caster.getPersistentData().putBoolean(NBT_CONTROLLING, true);
+        // ФИКС БАГА: Тело игрока продолжало спринтовать и двигаться по инерции при входе в управление рукой.
+        caster.setSprinting(false);
+        Vec3 vel = caster.getDeltaMovement();
+        caster.setDeltaMovement(0.0, vel.y, 0.0);
         hand.setControlled(true);
         PacketDistributor.sendToPlayer(caster, new SyncMageHandControlPacket(hand.getId(), true));
-    }
-
-    private static void toggleControl(ServerPlayer caster, MageHandEntity hand) {
-        if (isControlling(caster)) {
-            stopControl(caster);
-        } else {
-            startControl(caster, hand);
-        }
     }
 
     public static void handleControlInput(ServerPlayer caster, MageHandControlPacket packet) {
@@ -303,6 +301,7 @@ public final class MageHandManager {
                 return;
             }
             // Удерживаем реальное тело игрока на месте во время управления рукой
+            player.setSprinting(false);
             Vec3 vel = player.getDeltaMovement();
             player.setDeltaMovement(0.0, vel.y, 0.0);
         }

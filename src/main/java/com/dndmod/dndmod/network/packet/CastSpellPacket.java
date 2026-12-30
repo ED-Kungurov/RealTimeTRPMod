@@ -122,6 +122,10 @@ public record CastSpellPacket(
                 CharacterData preCastData = CharacterCapability.getCharacterData(player);
                 com.dndmod.dndmod.character.ClassFeatureMechanicsManager.captureMagicalAmbushSnapshot(player, preCastData);
                 if (!"mislead".equals(packet.spellId())) {
+                    // В бесшовном режиме Mislead каст любого другого заклинания возвращает игрока в позицию невидимого тела.
+                    if (com.dndmod.dndmod.entity.TrickeryCloneEntity.isInMisleadSeamlessMode(player)) {
+                        SpellRegistry.terminateConcentration(player);
+                    }
                     SpellRegistry.breakInvisibilityForTarget(player);
                     player.getPersistentData().remove("DndStealthActiveRoll");
                 }

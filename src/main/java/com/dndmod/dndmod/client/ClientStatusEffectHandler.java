@@ -513,7 +513,8 @@ public class ClientStatusEffectHandler {
                 sitCooldown = 15;
             }
 
-            if (ClientModEvents.isSittingClient && !ClientMageHandController.isActive()) {
+            if (ClientModEvents.isSittingClient && !ClientMageHandController.isActive()
+                    && !ClientMisleadController.isControllingInvisibleBody()) {
                 if (player.getForcedPose() != Pose.SITTING) {
                     player.setForcedPose(Pose.SITTING);
                     player.refreshDimensions();
@@ -554,8 +555,8 @@ public class ClientStatusEffectHandler {
                         wasSneakingPressedLastTick = isSneakDown;
                         return;
                     }
-                    if (ClientMageHandController.isActive()) {
-                        // Двойной Shift при управлении Волшебной рукой возвращает в тело (тело не садится)
+                    if (ClientMageHandController.isActive() || ClientMisleadController.isActive()) {
+                        // Двойной Shift при управлении Волшебной рукой или Mislead возвращает в тело (тело не садится)
                         PacketDistributor.sendToServer(new SitRequestPacket());
                         sitCooldown = 20;
                         sneakTapTimer = 0;

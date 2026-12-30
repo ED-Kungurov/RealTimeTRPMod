@@ -57,6 +57,7 @@ public final class ClientBridgeImpl implements ClientBridge.Provider {
         ClientBridge.registerS2CHandler(SyncFearSourcePacket.TYPE, ClientPacketHandler::handleSyncFearSource);
         ClientBridge.registerS2CHandler(SyncMerchantSalePreviewPacket.TYPE, ClientPacketHandler::handleSyncMerchantSalePreview);
         ClientBridge.registerS2CHandler(SyncMageHandControlPacket.TYPE, ClientPacketHandler::handleSyncMageHandControl);
+        ClientBridge.registerS2CHandler(SyncMisleadBodyPacket.TYPE, ClientPacketHandler::handleSyncMisleadBody);
     }
 
     @Override
