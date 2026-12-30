@@ -132,6 +132,15 @@ public class ClientHudRenderer {
             }
         }
 
+        if (mc.player != null && event.getName().equals(VanillaGuiLayers.HOTBAR) && !ClientDeathSaveData.active) {
+            ClientDarknessRenderer.renderFullscreenVeil(event.getGuiGraphics(), mc);
+        }
+        if (mc.player != null && event.getName().equals(VanillaGuiLayers.CROSSHAIR)
+                && ClientDarknessRenderer.getDarknessAlpha() > 0.35F) {
+            event.setCanceled(true);
+            return;
+        }
+
         if (ClientCharacterData.characterCreated) {
             if (event.getName().equals(VanillaGuiLayers.PLAYER_HEALTH)) {
                 event.setCanceled(true);
@@ -183,6 +192,7 @@ public class ClientHudRenderer {
             renderMageHandHotbar(event.getGuiGraphics(), mc);
         } else {
             renderActiveMetamagicHotbarBorder(event.getGuiGraphics());
+            ClientDarknessRenderer.renderHotbarSmokeOverlay(event.getGuiGraphics(), mc);
         }
         XpNotificationManager.render(event.getGuiGraphics());
 

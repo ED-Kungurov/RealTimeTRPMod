@@ -14,6 +14,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -48,9 +49,13 @@ public final class FpHandRenderHandler {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onRenderHand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
+        if (com.dndmod.dndmod.client.ClientDarknessRenderer.isPlayerInMagicalDarkness(mc)) {
+            event.setCanceled(true);
+            return;
+        }
         LocalPlayer player = mc.player;
         if (player == null || player.isScoping()) {
             return;

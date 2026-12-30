@@ -528,6 +528,18 @@ public class EntityAiEventHandler {
     }
 
     private static void handleLivingChangeTargetMain(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
+        if (event.getEntity() instanceof Mob mob && event.getNewAboutToBeSetTarget() != null
+                && !com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.hasBlindsightOrDevilsSight(mob)) {
+            net.minecraft.world.entity.LivingEntity newTgt = event.getNewAboutToBeSetTarget();
+            if (com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.isEntityInDarkness(mob)
+                    || com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.isEntityInDarkness(newTgt)
+                    || com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.isSightBlockedByDarkness(
+                            mob.level(), mob.getEyePosition(), newTgt.getEyePosition())) {
+                event.setNewAboutToBeSetTarget(null);
+                return;
+            }
+        }
+
         if (event.getEntity() instanceof net.minecraft.world.entity.monster.Slime slime) {
             if (slime.getPersistentData().getBoolean("SlimePet")) {
                 net.minecraft.world.entity.LivingEntity newTarget = event.getNewAboutToBeSetTarget();

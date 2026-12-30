@@ -56,6 +56,21 @@ public class ModBlocks {
             )
     );
 
+    // Блок клубящейся магической тьмы для заклинания «Тьма» (в цветах чернильного мешочка, без меню креатива)
+    public static final DeferredHolder<Block, DarknessSmokeBlock> DARKNESS_SMOKE = BLOCKS.register("darkness_smoke",
+            () -> new DarknessSmokeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .sound(SoundType.WOOL)
+                    .noOcclusion()
+                    .noCollission()
+                    .replaceable()
+                    .instabreak()
+                    .noLootTable()
+                    .isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)
+            )
+    );
+
     public static void register(IEventBus eventBus) {
         BLOCKS.register(eventBus);
     }
