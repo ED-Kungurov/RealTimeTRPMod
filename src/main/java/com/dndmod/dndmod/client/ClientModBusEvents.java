@@ -113,6 +113,40 @@ public class ClientModBusEvents {
                     return 0.0F;
                 }
             );
+
+            // Регистрация свойства dndmod:maneuver_id для уникальных текстур боевых приёмов (кости превосходства)
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                com.dndmod.dndmod.item.ModItems.BATTLE_MANEUVER.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dndmod", "maneuver_id"),
+                (stack, level, entity, seed) -> {
+                    net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                    if (customData != null) {
+                        String maneuverId = customData.copyTag().getString("ManeuverId");
+                        if (maneuverId.isEmpty()) {
+                            maneuverId = customData.copyTag().getString("AbilityId");
+                        }
+                        return getManeuverPropertyVal(maneuverId);
+                    }
+                    return 0.0F;
+                }
+            );
+
+            // Регистрация свойства dndmod:metamagic_id для уникальных текстур метамагии (очки чародейства)
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                com.dndmod.dndmod.item.ModItems.METAMAGIC_ABILITY.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dndmod", "metamagic_id"),
+                (stack, level, entity, seed) -> {
+                    net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                    if (customData != null) {
+                        String metaId = customData.copyTag().getString("AbilityId");
+                        if (metaId.isEmpty()) {
+                            metaId = customData.copyTag().getString("SpellId");
+                        }
+                        return getMetamagicPropertyVal(metaId);
+                    }
+                    return 0.0F;
+                }
+            );
         });
     }
 
@@ -202,6 +236,44 @@ public class ClientModBusEvents {
             case "transmuters_stone_speed":
             case "transmuters_stone_con_save":
             case "transmuters_stone_resistance": return 0.07F;
+            case "rage": return 0.08F;
+            case "reckless_attack": return 0.09F;
+            case "frenzy": return 0.10F;
+            case "sacred_weapon": return 0.11F;
+            case "radiance_of_the_dawn": return 0.12F;
+            case "vow_of_enmity": return 0.13F;
+            case "bardic_inspiration": return 0.14F;
+            case "cutting_words": return 0.15F;
+            case "revert_form": return 0.16F;
+            case "dash": return 0.17F;
+            case "second_wind": return 0.18F;
+            case "action_surge": return 0.19F;
+            case "uncanny_dodge": return 0.20F;
+            case "weapon_bond": return 0.21F;
+            case "minor_alchemy": return 0.22F;
+            default: return 0.0F;
+        }
+    }
+
+    private static float getManeuverPropertyVal(String maneuverId) {
+        if (maneuverId == null) return 0.0F;
+        switch (maneuverId) {
+            case "riposte": return 0.01F;
+            case "parry": return 0.02F;
+            case "precision_attack": return 0.03F;
+            case "pushing_attack": return 0.04F;
+            case "disarming_attack": return 0.05F;
+            default: return 0.0F;
+        }
+    }
+
+    private static float getMetamagicPropertyVal(String metaId) {
+        if (metaId == null) return 0.0F;
+        switch (metaId) {
+            case "quickened_spell": return 0.01F;
+            case "twinned_spell": return 0.02F;
+            case "distant_spell": return 0.03F;
+            case "subtle_spell": return 0.04F;
             default: return 0.0F;
         }
     }
