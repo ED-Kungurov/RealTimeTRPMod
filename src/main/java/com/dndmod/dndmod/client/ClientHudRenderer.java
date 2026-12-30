@@ -79,6 +79,14 @@ public class ClientHudRenderer {
     private static final ResourceLocation DIVINITY_ACTIVE = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/divinity_active.png");
     private static final ResourceLocation DIVINITY_SPENT = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/divinity_spent.png");
 
+    private static final ResourceLocation WILD_SHAPE_ACTIVE = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/wild_shape_active.png");
+    private static final ResourceLocation WILD_SHAPE_SPENT = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/wild_shape_spent.png");
+
+    private static final ResourceLocation WIZARD_RECOVERY_ACTIVE = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/wizard_recovery_active.png");
+    private static final ResourceLocation WIZARD_RECOVERY_SPENT = ResourceLocation.fromNamespaceAndPath("dndmod", "textures/gui/wizard_recovery_spent.png");
+
+    private static final ResourceLocation HOTBAR_OFFHAND_LEFT_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_left");
+
     private static final int[] DIE_ROLL_THRESHOLDS = {0, 1, 2, 3, 5, 7, 9, 12, 15, 19, 24, 30, 40};
 
     @SubscribeEvent
@@ -310,6 +318,7 @@ public class ClientHudRenderer {
         boolean isHoldingLeveledSpell = false;
         int spellBaseLevel = 0;
         String heldSpellId = "";
+        boolean isHoldingSlotRestoreSelector = false;
         ItemStack stack = mc.player.getInventory().getSelected();
         String spellId = ClientInputHandler.extractHeldAbilityOrSpellId(stack);
         if (!spellId.isEmpty()) {
@@ -318,6 +327,9 @@ public class ClientHudRenderer {
                 isHoldingLeveledSpell = true;
                 spellBaseLevel = spell.getLevel();
                 heldSpellId = spellId;
+            }
+            if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd && dd.isSpellSlotRestoreSelector()) {
+                isHoldingSlotRestoreSelector = true;
             }
         }
 
@@ -341,6 +353,7 @@ public class ClientHudRenderer {
 
             boolean isDimmed = false;
             if (isHoldingLeveledSpell
+                    && !isHoldingSlotRestoreSelector
                     && !"arcane_recovery".equals(heldSpellId)
                     && !"slot_to_sorcery_points".equals(heldSpellId)
                     && !"sorcery_points_to_slot".equals(heldSpellId)) {
@@ -420,22 +433,17 @@ public class ClientHudRenderer {
             case SORCERER -> renderResourceBadge(guiGraphics, startX, y, current > 0 ? METAMAGIC_ACTIVE : METAMAGIC_SPENT, current, 0xFF400D0D);
             case CLERIC, PALADIN -> renderResourceBadge(guiGraphics, startX, y, current > 0 ? DIVINITY_ACTIVE : DIVINITY_SPENT, current, 0xFF926329);
             case WIZARD -> {
-                guiGraphics.fill(startX, y, startX + 9, y + 9, 0xFF000000);
-                guiGraphics.fill(startX + 1, y + 1, startX + 8, y + 8, current > 0 ? 0xFF3B44B7 : 0xFF2E2E2E);
-                if (current > 0) {
-                    drawCenteredRoman(guiGraphics, current, startX, y, 0xFF7A80DF);
-                }
-            }
-            case DRUID -> {
                 RenderSystem.enableBlend();
                 RenderSystem.defaultBlendFunc();
                 guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-                guiGraphics.fill(startX, y, startX + 9, y + 9, 0xFF000000);
-                guiGraphics.fill(startX + 1, y + 1, startX + 8, y + 8, current > 0 ? 0xFF2E8B57 : 0xFF1C2D1F);
-                if (current > 1) {
-                    drawCenteredRoman(guiGraphics, current, startX, y, 0xFF0B260B);
+                guiGraphics.blit(current > 0 ? WIZARD_RECOVERY_ACTIVE : WIZARD_RECOVERY_SPENT,
+                        startX, y, 0.0f, 0.0f, 9, 9, 9, 9);
+                if (current > 0) {
+                    drawCenteredRoman(guiGraphics, current, startX, y, 0xFFEAE8FF);
                 }
             }
+            case DRUID -> renderResourceBadge(guiGraphics, startX, y,
+                    current > 0 ? WILD_SHAPE_ACTIVE : WILD_SHAPE_SPENT, current, 0xFF0B260B);
             default -> { }
         }
         HudResourceAnimator.renderClassBadgeOverlay(guiGraphics, mc, cls, startX, y, current, heldSpellId);
@@ -539,14 +547,17 @@ public class ClientHudRenderer {
 
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
-        int slotX = width / 2 - 91 - 29 - 22 - 4;
-        int slotY = height - 22;
+        // ФИКС БАГА: Слот концентрации отображался как квадратная золотая рамка вместо ванильного слота левой руки.
+        // ПРИЧИНА СБОЯ: Ранее рамка рисовалась тремя renderOutline(...) вместо спрайта hud/hotbar_offhand_left.
+        int slotX = width / 2 - 91 - 29 - 26;
+        int slotY = height - 23;
 
-        // Render gold concentration slot frame
-        guiGraphics.renderOutline(slotX, slotY, 22, 22, 0xFF2C2C2C);
-        guiGraphics.renderOutline(slotX + 1, slotY + 1, 20, 20, 0xFFE0B042);
-        guiGraphics.renderOutline(slotX + 2, slotY + 2, 18, 18, 0xFF8A6518);
-        guiGraphics.fill(slotX + 3, slotY + 3, slotX + 19, slotY + 19, 0x990A0A0A);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        guiGraphics.setColor(1.0F, 0.84F, 0.28F, 1.0F);
+        guiGraphics.blitSprite(HOTBAR_OFFHAND_LEFT_SPRITE, slotX, slotY, 29, 24);
+        guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
 
         ItemStack scrollItem;
         if ("fireball".equals(activeSpell)) {
@@ -566,12 +577,14 @@ public class ClientHudRenderer {
             scrollItem.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         }
 
-        guiGraphics.renderItem(scrollItem, slotX + 3, slotY + 3);
-        HudResourceAnimator.renderConcentrationOverlay(guiGraphics, slotX, slotY);
+        int itemX = slotX + 3;
+        int itemY = height - 19;
+        guiGraphics.renderItem(scrollItem, itemX, itemY);
+        HudResourceAnimator.renderConcentrationOverlay(guiGraphics, slotX, slotY, HOTBAR_OFFHAND_LEFT_SPRITE);
 
         if (ClientCharacterData.huntersMarkCanRecast) {
-            guiGraphics.fill(slotX + 15, slotY + 4, slotX + 18, slotY + 5, 0xFFFFFFFF);
-            guiGraphics.fill(slotX + 17, slotY + 5, slotX + 18, slotY + 7, 0xFFFFFFFF);
+            guiGraphics.fill(itemX + 12, itemY + 1, itemX + 15, itemY + 2, 0xFFFFFFFF);
+            guiGraphics.fill(itemX + 14, itemY + 2, itemX + 15, itemY + 4, 0xFFFFFFFF);
         }
     }
 

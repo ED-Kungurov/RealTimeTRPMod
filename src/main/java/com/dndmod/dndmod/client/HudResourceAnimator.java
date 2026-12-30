@@ -451,9 +451,10 @@ public final class HudResourceAnimator {
                     case 1 -> 0xFFA8F590;
                     default -> 0xFF2E8B57;
                 };
-                spawnOne(bx + RNG.nextFloat() * 8.0f, by + 1.0f + RNG.nextFloat() * 4.0f,
-                        (RNG.nextFloat() - 0.5f) * 6.0f, -8.0f - RNG.nextFloat() * 6.0f,
-                        0.75f + RNG.nextFloat() * 0.35f, col, 1, ParticleStyle.LEAF);
+                // Листья срывает ветром влево и чуть вниз от значка дикого облика
+                spawnOne(bx + 4.0f + RNG.nextFloat() * 5.0f, by + 1.0f + RNG.nextFloat() * 5.0f,
+                        -14.0f - RNG.nextFloat() * 10.0f, 3.5f + RNG.nextFloat() * 4.0f,
+                        0.70f + RNG.nextFloat() * 0.35f, col, 1, ParticleStyle.LEAF);
             }
         }
 
@@ -811,7 +812,7 @@ public final class HudResourceAnimator {
 
     // ── Концентрация ──
 
-    public static void renderConcentrationOverlay(GuiGraphics g, int slotX, int slotY) {
+    public static void renderConcentrationOverlay(GuiGraphics g, int slotX, int slotY, ResourceLocation offhandSprite) {
         lastConcX = slotX;
         lastConcY = slotY;
         hasConcPos = true;
@@ -819,12 +820,14 @@ public final class HudResourceAnimator {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         float breathe = 0.5f + 0.5f * (float) Math.sin(timeSec * 3.8f);
-        int borderAlpha = Math.round((0.18f + 0.35f * breathe) * 255.0f);
-        g.renderOutline(slotX, slotY, 22, 22, (borderAlpha << 24) | 0xFFE58A);
+        float alpha = 0.14f + 0.24f * breathe;
+        g.setColor(1.0F, 0.94F, 0.55F, alpha);
+        g.blitSprite(offhandSprite, slotX, slotY, 29, 24);
+        g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
         if (concentrationStartFlash > 0.0f) {
             int fa = Math.round((concentrationStartFlash / 0.45f) * 160.0f);
-            g.fill(slotX + 3, slotY + 3, slotX + 19, slotY + 19, (fa << 24) | 0xFFF3B0);
+            g.fill(slotX + 3, slotY + 4, slotX + 19, slotY + 20, (fa << 24) | 0xFFF3B0);
         }
         RenderSystem.disableBlend();
     }
@@ -873,8 +876,9 @@ public final class HudResourceAnimator {
                     p.vy -= 10.0f * d;
                 }
                 case LEAF -> {
-                    p.x += (float) Math.sin(timeSec * 5.0f + p.phase) * 14.0f * d;
-                    p.vy += 4.0f * d;
+                    // Ветер сносит листья влево и чуть вниз с лёгким покачиванием
+                    p.vy += (float) Math.sin(timeSec * 6.5f + p.phase) * 7.0f * d;
+                    p.vx -= 3.0f * d;
                 }
                 case SPARKLE, RISING -> {
                     p.vx *= (1.0f - Math.min(1.0f, d * 2.5f));
