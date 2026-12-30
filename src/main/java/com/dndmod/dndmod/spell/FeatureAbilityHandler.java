@@ -234,6 +234,9 @@ public final class FeatureAbilityHandler {
         }
         applyCooldown(player, activeLayout, isCreative);
         player.getPersistentData().putBoolean("FrenzyActive", true);
+        // ФИКС БАГА: Клиент не получал состояние Бешенства варвара, поэтому HUD не мог отличить Бешенство от обычной Ярости.
+        // ПРИЧИНА СБОЯ: FrenzyActive записывался только в серверный NBT без синхронизации через DamageRelations.setStatusTick.
+        DamageRelations.setStatusTick(player, "FrenzyTicks", 1);
         CombatLogManager.logAndSync("Варвар впадает в бешенство!", player);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.0f, 1.2f);

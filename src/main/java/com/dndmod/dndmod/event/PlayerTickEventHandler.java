@@ -408,6 +408,15 @@ public class PlayerTickEventHandler {
                     com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL,
                     serverPlayer.getPersistentData().getInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL));
 
+            // ФИКС БАГА: При перезаходе во время Ярости/Бешенства клиент терял визуальные эффекты HUD.
+            // ПРИЧИНА СБОЯ: onPlayerLoggedIn не синхронизировал RageTicks и FrenzyTicks.
+            int loginRageTicks = serverPlayer.getPersistentData().getInt("RageTicks");
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(serverPlayer, "RageTicks", loginRageTicks);
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(
+                    serverPlayer,
+                    "FrenzyTicks",
+                    (loginRageTicks > 0 && serverPlayer.getPersistentData().getBoolean("FrenzyActive")) ? 1 : 0);
+
             // Sync concentration state (in case player had active concentration before
             // disconnect)
             com.dndmod.dndmod.spell.SpellRegistry.syncConcentration(serverPlayer);
@@ -448,6 +457,14 @@ public class PlayerTickEventHandler {
                     serverPlayer,
                     com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL,
                     serverPlayer.getPersistentData().getInt(com.dndmod.dndmod.util.NbtKeys.EXHAUSTION_LEVEL));
+
+            // ФИКС БАГА: После гибели во время Ярости/Бешенства у клиента оставалась красная рамка и эффект огня на значке Ярости.
+            // ПРИЧИНА СБОЯ: onPlayerRespawn не сбрасывал и не синхронизировал RageTicks/FrenzyActive/FrenzyTicks на клиенте.
+            serverPlayer.getPersistentData().remove("RageTicks");
+            serverPlayer.getPersistentData().remove("FrenzyActive");
+            serverPlayer.getPersistentData().remove("FrenzyTicks");
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(serverPlayer, "RageTicks", 0);
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(serverPlayer, "FrenzyTicks", 0);
 
             if (data.isCharacterCreated()
                     && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.NATURAL_EXPLORER)) {
@@ -1211,6 +1228,8 @@ public class PlayerTickEventHandler {
                 com.dndmod.dndmod.character.ClassFeatureMechanicsManager.onRageEnd(sp);
                 if (sp.getPersistentData().getBoolean("FrenzyActive")) {
                     sp.getPersistentData().remove("FrenzyActive");
+                    com.dndmod.dndmod.combat.DamageRelations.setStatusTick(sp, "FrenzyTicks", 0);
+                    sp.getPersistentData().remove("FrenzyTicks");
                     // БАГФИКС: Окончание Бешенства могло бесконечно поднимать ExhaustionLevel выше максимума (6).
                     // ПРИЧИНА: Прибавление +1 выполнялось напрямую без ограничения диапазона 0..6.
                     int newExhaust = ExhaustionManager.addExhaustion(sp, 1);
