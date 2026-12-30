@@ -309,5 +309,21 @@
         260
       ]
     }
+  },
+  "aoeEffect": {
+    "enabled": true,
+    "blockId": "dndmod:frost_wave",
+    "spreadMode": "CENTER_OUT",
+    "dissolveMode": "CENTER_OUT",
+    "expandDurationSec": 0.3,
+    "dissolveDelaySec": 0.2,
+    "dissolveDurationSec": 0.35,
+    "damageLayerByLayer": true,
+    "hollowShellOnly": false,
+    "blockDensity": 1.0,
+    "onlyInAir": true,
+    "trailParticleId": "minecraft:snowflake",
+    "particlesPerLayer": 8,
+    "colorHex": "#8ED8FF"
   }
 }

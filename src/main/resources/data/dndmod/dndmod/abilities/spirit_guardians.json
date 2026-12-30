@@ -4,8 +4,8 @@
   "id": "spirit_guardians",
   "nameRu": "Стражи духа",
   "nameEn": "Spirit Guardians",
-  "descriptionRu": "",
-  "descriptionEn": "",
+  "descriptionRu": "Вы призываете духов в сфере радиусом 15 фт, следующей за вами до 60 сек (концентрация). Враги в зоне проходят спасбросок Мудрости, получая 3к8 урона излучением (половина при успехе) и замедление на 3 сек.",
+  "descriptionEn": "You call forth spirits in a 15-foot sphere following you for up to 60 seconds (concentration). Hostile creatures inside make a Wisdom save or take 3d8 radiant damage (half on success) and are slowed for 3 seconds.",
   "iconPreset": "",
   "school": "CONJURATION",
   "level": 3,
@@ -16,6 +16,7 @@
   "emeraldCost": 0,
   "concentration": true,
   "ritual": false,
+  "durationSeconds": 60,
   "allowedClasses": [
     "cleric"
   ],
@@ -23,7 +24,9 @@
   "autoKnown": false,
   "targeting": {
     "mode": "SELF",
-    "rangeFeet": 0.0
+    "rangeFeet": 0.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 15.0
   },
   "resolution": {
     "type": "AUTO"
@@ -96,123 +99,129 @@
         "elseChildren": []
       },
       {
-        "uid": "144e253c",
-        "type": "FLOW_REPEAT",
+        "uid": "sg_zone_1",
+        "type": "EFF_CREATE_ZONE",
         "params": {
-          "count": "6"
+          "shape": "SPHERE",
+          "radiusFeet": "15",
+          "heightFeet": "15",
+          "tickSec": "2.0",
+          "seconds": "60",
+          "followCaster": "true"
         },
         "slots": {},
         "children": [
           {
-            "uid": "6d766af9",
-            "type": "CHECK_SAVING_THROW",
+            "uid": "sg_ev_stay",
+            "type": "FLOW_ZONE_EVENT",
             "params": {
-              "saveStat": "WISDOM",
-              "onSuccess": "HALF_DAMAGE",
-              "disadvUndeadFiend": "false"
+              "event": "ON_STAY"
             },
-            "slots": {
-              "target": {
-                "uid": "58afc697",
-                "type": "TAG_TARGET",
-                "params": {
-                  "mode": "AOE_SELF",
-                  "rangeFeet": "0",
-                  "aoeShape": "SPHERE",
-                  "aoeSizeFeet": "15",
-                  "maxTargets": "1",
-                  "includeCaster": "false"
-                },
-                "slots": {
-                  "behavior": {
-                    "uid": "0d57a53d",
-                    "type": "TAG_BEHAVIOR",
-                    "params": {
-                      "behavior": "HOSTILE"
-                    },
-                    "slots": {},
-                    "children": [],
-                    "elseChildren": []
-                  }
-                },
-                "children": [],
-                "elseChildren": []
-              }
-            },
+            "slots": {},
             "children": [
               {
-                "uid": "b6770493",
-                "type": "EFF_DAMAGE",
+                "uid": "6d766af9",
+                "type": "CHECK_SAVING_THROW",
                 "params": {
-                  "dice": "3",
-                  "sides": "8",
-                  "flat": "0",
-                  "damageType": "RADIANT",
-                  "upcastDice": "1",
-                  "addSpellMod": "false",
-                  "cantripScale": "false",
-                  "lifesteal": "0.0"
+                  "saveStat": "WISDOM",
+                  "onSuccess": "HALF_DAMAGE",
+                  "disadvUndeadFiend": "false"
                 },
-                "slots": {},
-                "children": [
-                  {
-                    "uid": "d4241384",
+                "slots": {
+                  "target": {
+                    "uid": "58afc697",
                     "type": "TAG_TARGET",
                     "params": {
                       "mode": "EVENT_TARGET",
-                      "rangeFeet": "60",
+                      "rangeFeet": "0",
                       "aoeShape": "NONE",
                       "aoeSizeFeet": "0",
                       "maxTargets": "1",
                       "includeCaster": "false"
                     },
-                    "slots": {},
+                    "slots": {
+                      "behavior": {
+                        "uid": "0d57a53d",
+                        "type": "TAG_BEHAVIOR",
+                        "params": {
+                          "behavior": "HOSTILE"
+                        },
+                        "slots": {},
+                        "children": [],
+                        "elseChildren": []
+                      }
+                    },
                     "children": [],
                     "elseChildren": []
                   }
-                ],
-                "elseChildren": []
-              },
-              {
-                "uid": "e294988e",
-                "type": "EFF_APPLY_STATUS",
-                "params": {
-                  "effectId": "minecraft:slowness",
-                  "seconds": "3",
-                  "amplifier": "0",
-                  "showIcon": "true"
                 },
-                "slots": {},
                 "children": [
                   {
-                    "uid": "073a8593",
-                    "type": "TAG_TARGET",
+                    "uid": "b6770493",
+                    "type": "EFF_DAMAGE",
                     "params": {
-                      "mode": "EVENT_TARGET",
-                      "rangeFeet": "60",
-                      "aoeShape": "NONE",
-                      "aoeSizeFeet": "0",
-                      "maxTargets": "1",
-                      "includeCaster": "false"
+                      "dice": "3",
+                      "sides": "8",
+                      "flat": "0",
+                      "damageType": "RADIANT",
+                      "upcastDice": "1",
+                      "addSpellMod": "false",
+                      "cantripScale": "false",
+                      "lifesteal": "0.0"
                     },
                     "slots": {},
-                    "children": [],
+                    "children": [
+                      {
+                        "uid": "d4241384",
+                        "type": "TAG_TARGET",
+                        "params": {
+                          "mode": "EVENT_TARGET",
+                          "rangeFeet": "60",
+                          "aoeShape": "NONE",
+                          "aoeSizeFeet": "0",
+                          "maxTargets": "1",
+                          "includeCaster": "false"
+                        },
+                        "slots": {},
+                        "children": [],
+                        "elseChildren": []
+                      }
+                    ],
+                    "elseChildren": []
+                  },
+                  {
+                    "uid": "e294988e",
+                    "type": "EFF_APPLY_STATUS",
+                    "params": {
+                      "effectId": "minecraft:slowness",
+                      "seconds": "3",
+                      "amplifier": "0",
+                      "showIcon": "true"
+                    },
+                    "slots": {},
+                    "children": [
+                      {
+                        "uid": "073a8593",
+                        "type": "TAG_TARGET",
+                        "params": {
+                          "mode": "EVENT_TARGET",
+                          "rangeFeet": "60",
+                          "aoeShape": "NONE",
+                          "aoeSizeFeet": "0",
+                          "maxTargets": "1",
+                          "includeCaster": "false"
+                        },
+                        "slots": {},
+                        "children": [],
+                        "elseChildren": []
+                      }
+                    ],
                     "elseChildren": []
                   }
                 ],
                 "elseChildren": []
               }
             ],
-            "elseChildren": []
-          },
-          {
-            "uid": "c4a62be7",
-            "type": "FLOW_WAIT",
-            "params": {
-              "seconds": "2.0"
-            },
-            "slots": {},
-            "children": [],
             "elseChildren": []
           }
         ],

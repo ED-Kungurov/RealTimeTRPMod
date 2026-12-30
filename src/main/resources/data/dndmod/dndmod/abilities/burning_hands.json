@@ -4,8 +4,8 @@
   "id": "burning_hands",
   "nameRu": "Огненные ладони",
   "nameEn": "Burning Hands",
-  "descriptionRu": "",
-  "descriptionEn": "",
+  "descriptionRu": "Тонкий слой пламени вырывается из ваших рук конусом 15 фт. Существа проходят спасбросок Ловкости, получая 3к6 урона огнём (половина при успехе).",
+  "descriptionEn": "A thin sheet of flames shoots forth in a 15-foot cone. Creatures make a Dexterity save or take 3d6 fire damage (half on success).",
   "iconPreset": "",
   "school": "EVOCATION",
   "level": 1,
@@ -234,5 +234,21 @@
         340
       ]
     }
+  },
+  "aoeEffect": {
+    "enabled": true,
+    "blockId": "dndmod:fire_wave",
+    "spreadMode": "CENTER_OUT",
+    "dissolveMode": "CENTER_OUT",
+    "expandDurationSec": 0.3,
+    "dissolveDelaySec": 0.2,
+    "dissolveDurationSec": 0.35,
+    "damageLayerByLayer": true,
+    "hollowShellOnly": false,
+    "blockDensity": 1.0,
+    "onlyInAir": true,
+    "trailParticleId": "minecraft:flame",
+    "particlesPerLayer": 8,
+    "colorHex": "#FF7A18"
   }
 }

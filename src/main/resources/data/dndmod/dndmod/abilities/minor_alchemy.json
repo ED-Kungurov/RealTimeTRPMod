@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "CLASS_ABILITY",
+  "id": "minor_alchemy",
+  "nameRu": "Малая алхимия",
+  "nameEn": "Minor Alchemy",
+  "descriptionRu": "Вы временно преобразуете поверхность выбранного блока (в пределах 15 фт), снижая его прочность и требуемый инструмент до уровня камня на 60 сек.",
+  "descriptionEn": "You temporarily alter the physical properties of a targeted block (within 15 ft), lowering its hardness and harvest tier to that of stone for 60 seconds.",
+  "iconPreset": "",
+  "school": "TRANSMUTATION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": false,
+  "material": false,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "school_of_transmutation"
+  ],
+  "minLevel": 2,
+  "autoKnown": true,
+  "targeting": {
+    "mode": "POINT",
+    "rangeFeet": 15.0
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:enchant",
+    "particleCount": 14,
+    "spread": 0.4,
+    "speed": 0.06,
+    "castSound": "minecraft:block.amethyst_block.chime"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "ma_comp_1",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "ma_kind",
+            "type": "TAG_ABILITY_KIND",
+            "params": {
+              "kind": "CLASS_ABILITY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ma_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ma_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "TRANSMUTATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ma_cls",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ma_sub",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "school_of_transmutation"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ma_lvl",
+            "type": "TAG_MIN_LEVEL",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "ma_auto",
+            "type": "TAG_AUTO_KNOWN",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "ma_eff_1",
+        "type": "EFF_WORLD_UTILITY",
+        "params": {
+          "action": "SOFTEN_BLOCK",
+          "seconds": "60"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

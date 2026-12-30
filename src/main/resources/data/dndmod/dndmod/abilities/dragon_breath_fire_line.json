@@ -298,5 +298,21 @@
         260
       ]
     }
+  },
+  "aoeEffect": {
+    "enabled": true,
+    "blockId": "dndmod:fire_wave",
+    "spreadMode": "CENTER_OUT",
+    "dissolveMode": "CENTER_OUT",
+    "expandDurationSec": 0.28,
+    "dissolveDelaySec": 0.18,
+    "dissolveDurationSec": 0.32,
+    "damageLayerByLayer": true,
+    "hollowShellOnly": false,
+    "blockDensity": 1.0,
+    "onlyInAir": true,
+    "trailParticleId": "minecraft:flame",
+    "particlesPerLayer": 8,
+    "colorHex": "#FF7A18"
   }
 }
