@@ -54,7 +54,14 @@ public final class ClientRangerMapData {
         }
 
         if (packet.structuresTag() != null && !packet.structuresTag().isEmpty()) {
+            boolean isNether = "minecraft:the_nether".equals(activeDimension);
             for (DiscoveredStructure ds : RangerMapData.decodeStructures(packet.structuresTag())) {
+                if (RangerMapData.isHiddenStructureType(ds.type())) {
+                    continue;
+                }
+                if (isNether && "generic_structure".equals(ds.type())) {
+                    continue;
+                }
                 STRUCTURES.put(ds.uniqueKey(), ds);
             }
         }
@@ -80,7 +87,8 @@ public final class ClientRangerMapData {
         }
         int lx = wx & 15;
         int lz = wz & 15;
-        if (snap.getCategory(lx, lz) == RangerMapData.CAT_UNEXPLORED) {
+        byte cat = snap.getCategory(lx, lz);
+        if (cat == RangerMapData.CAT_UNEXPLORED || RangerMapData.isVoid(cat)) {
             return Integer.MIN_VALUE;
         }
         return snap.getHeight(lx, lz);

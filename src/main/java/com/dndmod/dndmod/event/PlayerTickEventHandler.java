@@ -3753,6 +3753,14 @@ public class PlayerTickEventHandler {
         mapData.migrateLegacyIfNeeded(player);
         com.dndmod.dndmod.map.RangerMapSavedData.PlayerMapState state = mapData.getState(player.getUUID());
 
+        // Очищаем уже сохранённые подземные структуры и старые иконки останков Незера (generic_structure)
+        boolean isNetherDim = level.dimension() == net.minecraft.world.level.Level.NETHER;
+        if (state.structures.entrySet().removeIf(e ->
+                com.dndmod.dndmod.map.RangerMapData.isHiddenStructureType(e.getValue().type())
+                        || (isNetherDim && "generic_structure".equals(e.getValue().type())))) {
+            mapData.setDirty();
+        }
+
         net.minecraft.nbt.CompoundTag structuresTag = com.dndmod.dndmod.map.RangerMapData.encodeStructures(state.structures.values());
         net.minecraft.nbt.CompoundTag markersTag = com.dndmod.dndmod.map.RangerMapData.encodeMarkers(state.markers);
 

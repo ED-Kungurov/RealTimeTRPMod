@@ -139,9 +139,11 @@ public class RangerMapSavedData extends SavedData {
                     dirty = true;
                 }
 
-                // Структуры проверяем всегда для загруженных чанков 5x5 (нужно для подземных комплексов,
-                // которые открываются только когда игрок спускается глубже Y=45).
+                // Структуры проверяем для загруженных чанков 5x5 (включая детализацию зданий деревни)
                 for (DiscoveredStructure ds : RangerMapTerrainSampler.scanStructuresInChunk(level, chunk, player)) {
+                    if (RangerMapData.isHiddenStructureType(ds.type())) {
+                        continue;
+                    }
                     if (state.structures.putIfAbsent(ds.uniqueKey(), ds) == null) {
                         newStructures.add(ds);
                         dirty = true;
@@ -232,6 +234,9 @@ public class RangerMapSavedData extends SavedData {
             }
             if (pTag.contains(TAG_STRUCTURES, Tag.TAG_COMPOUND)) {
                 for (DiscoveredStructure ds : RangerMapData.decodeStructures(pTag.getCompound(TAG_STRUCTURES))) {
+                    if (RangerMapData.isHiddenStructureType(ds.type())) {
+                        continue;
+                    }
                     state.structures.put(ds.uniqueKey(), ds);
                 }
             }

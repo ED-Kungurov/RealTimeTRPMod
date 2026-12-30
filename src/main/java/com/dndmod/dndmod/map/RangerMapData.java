@@ -50,6 +50,11 @@ public final class RangerMapData {
     public static final byte CAT_MYCELIUM = 21;
     public static final byte CAT_NETHER_TERRAIN = 22;
     public static final byte CAT_END_TERRAIN = 23;
+    public static final byte CAT_CRIMSON_FOREST = 24;
+    public static final byte CAT_WARPED_FOREST = 25;
+    public static final byte CAT_SOUL_VALLEY = 26;
+    public static final byte CAT_VOID = 27;
+    public static final byte CAT_CHORUS = 28;
 
     public static final int MAX_MARKERS = 64;
     public static final int MAX_MARKER_NAME_LEN = 32;
@@ -59,6 +64,23 @@ public final class RangerMapData {
 
     public static boolean isWater(byte category) {
         return category >= CAT_WATER_SHALLOW && category <= CAT_WATER_SWAMP;
+    }
+
+    public static boolean isVoid(byte category) {
+        return category == CAT_VOID;
+    }
+
+    /**
+     * Подземные и мусорные структуры, которые не должны отображаться на карте следопыта.
+     */
+    public static boolean isHiddenStructureType(String type) {
+        if (type == null || type.isEmpty()) {
+            return true;
+        }
+        return "ancient_city".equals(type)
+                || "stronghold".equals(type)
+                || "trial_chambers".equals(type)
+                || "trail_ruins".equals(type);
     }
 
     /**

@@ -46,7 +46,9 @@ public class RangerMapScreen extends Screen {
 
     static {
         String[] types = {
-                "village", "pillager_outpost", "desert_pyramid", "jungle_pyramid",
+                "village", "village_center", "village_house", "village_smithy",
+                "village_church", "village_library", "village_farm",
+                "pillager_outpost", "desert_pyramid", "jungle_pyramid",
                 "swamp_hut", "igloo", "ruined_portal", "shipwreck",
                 "monument", "mansion", "ocean_ruin", "trail_ruins",
                 "trial_chambers", "ancient_city", "stronghold",
@@ -57,7 +59,7 @@ public class RangerMapScreen extends Screen {
         }
     }
 
-    private static final int FOG_TILE_SIZE = 256;
+    private static final int FOG_TILE_SIZE = 128;
     private static final float MIN_ZOOM = 0.20f;
     private static final float MAX_ZOOM = 6.0f;
     private static final double ZOOM_WHEEL_STEP = 1.22;
@@ -295,21 +297,23 @@ public class RangerMapScreen extends Screen {
         for (DiscoveredStructure s : ClientRangerMapData.getStructures()) {
             double sx = centerX + (s.x() - camX) * renderZoom;
             double sy = centerY + (s.z() - camZ) * renderZoom;
-            if (sx + structHalf < mapX || sx - structHalf > mapX + mapW
-                    || sy + structHalf < mapY || sy - structHalf > mapY + mapH) {
+            float sScale = s.type().startsWith("village_") ? iconScale * 0.85f : iconScale;
+            double sHalf = 8.0 * sScale;
+            if (sx + sHalf < mapX || sx - sHalf > mapX + mapW
+                    || sy + sHalf < mapY || sy - sHalf > mapY + mapH) {
                 continue;
             }
 
             g.pose().pushPose();
             g.pose().translate((float) sx, (float) sy, 0.0f);
-            g.pose().scale(iconScale, iconScale, 1.0f);
+            g.pose().scale(sScale, sScale, 1.0f);
             g.blit(getStructureIcon(s.type()), -8, -8, 16, 16, 0.0f, 0.0f, 16, 16, 16, 16);
             g.pose().popPose();
 
             double dx = mx - sx;
             double dy = my - sy;
             double dSq = dx * dx + dy * dy;
-            double hitR = structHalf + 3.0;
+            double hitR = sHalf + 3.0;
             if (dSq <= hitR * hitR && dSq < bestStructDistSq) {
                 bestStructDistSq = dSq;
                 hoveredStructure = s;
@@ -393,12 +397,15 @@ public class RangerMapScreen extends Screen {
             } else {
                 int wx = (int) Math.floor(camX + (mx - centerX) / renderZoom);
                 int wz = (int) Math.floor(camZ + (my - centerY) / renderZoom);
-                int wy = ClientRangerMapData.getHeightAt(wx, wz);
-                if (wy != Integer.MIN_VALUE) {
+                byte cat = ClientRangerMapData.getCategoryAt(wx, wz);
+                if (cat != RangerMapData.CAT_UNEXPLORED) {
                     int biomeCat = ClientRangerMapData.getBiomeCategoryAtChunk(wx >> 4, wz >> 4);
                     List<Component> tooltip = new ArrayList<>();
                     tooltip.add(getBiomeNameComponent(biomeCat));
-                    tooltip.add(Component.translatable("gui.dndmod.ranger_map.elevation", wy));
+                    int wy = ClientRangerMapData.getHeightAt(wx, wz);
+                    if (wy != Integer.MIN_VALUE && !RangerMapData.isVoid(cat)) {
+                        tooltip.add(Component.translatable("gui.dndmod.ranger_map.elevation", wy));
+                    }
                     tooltip.add(Component.literal("X: " + wx + ", Z: " + wz));
                     g.renderComponentTooltip(font, tooltip, mx, my);
                 }

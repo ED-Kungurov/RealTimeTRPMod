@@ -26,7 +26,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.neoforged.neoforge.common.Tags;
 
@@ -124,8 +126,8 @@ public final class RangerMapTerrainSampler {
                     }
                 }
 
-                categories[idx] = foundCat;
-                rawHeights[idx] = foundY;
+                categories[idx] = (foundCat == RangerMapData.CAT_UNEXPLORED) ? RangerMapData.CAT_VOID : foundCat;
+                rawHeights[idx] = (foundCat == RangerMapData.CAT_UNEXPLORED) ? 0 : foundY;
                 if (foundCat != RangerMapData.CAT_UNEXPLORED && foundY < minY) {
                     minY = foundY;
                 }
@@ -175,28 +177,35 @@ public final class RangerMapTerrainSampler {
     private static byte classifyNaturalBlock(BlockState state, Holder<Biome> biomeHolder, ResourceKey<Level> dimension) {
         Block block = state.getBlock();
 
-        // ── НЕЗЕР: только природные блоки Незера ──
+        // ── НЕЗЕР: только природные блоки Незера с раздельными цветами лесов и долин песка душ ──
         if (dimension == Level.NETHER) {
             if (state.getFluidState().is(FluidTags.LAVA) || block == Blocks.MAGMA_BLOCK) {
                 return RangerMapData.CAT_LAVA;
             }
-            if (block == Blocks.NETHERRACK || block == Blocks.CRIMSON_NYLIUM || block == Blocks.WARPED_NYLIUM
-                    || block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL
-                    || block == Blocks.NETHER_QUARTZ_ORE || block == Blocks.NETHER_GOLD_ORE
-                    || block == Blocks.ANCIENT_DEBRIS || block == Blocks.NETHER_WART_BLOCK
-                    || block == Blocks.WARPED_WART_BLOCK) {
-                return RangerMapData.CAT_NETHER_TERRAIN;
+            if (block == Blocks.CRIMSON_NYLIUM || block == Blocks.NETHER_WART_BLOCK) {
+                return RangerMapData.CAT_CRIMSON_FOREST;
+            }
+            if (block == Blocks.WARPED_NYLIUM || block == Blocks.WARPED_WART_BLOCK) {
+                return RangerMapData.CAT_WARPED_FOREST;
+            }
+            if (block == Blocks.SOUL_SAND || block == Blocks.SOUL_SOIL) {
+                return RangerMapData.CAT_SOUL_VALLEY;
             }
             if (state.is(BlockTags.LOGS) && (block == Blocks.CRIMSON_STEM || block == Blocks.WARPED_STEM)) {
                 if (!state.hasProperty(RotatedPillarBlock.AXIS)
                         || state.getValue(RotatedPillarBlock.AXIS) == net.minecraft.core.Direction.Axis.Y) {
-                    return RangerMapData.CAT_NETHER_TERRAIN;
+                    return block == Blocks.CRIMSON_STEM
+                            ? RangerMapData.CAT_CRIMSON_FOREST
+                            : RangerMapData.CAT_WARPED_FOREST;
                 }
                 return RangerMapData.CAT_UNEXPLORED;
             }
-            if (block == Blocks.BASALT || block == Blocks.SMOOTH_BASALT
-                    || block == Blocks.BLACKSTONE || block == Blocks.GILDED_BLACKSTONE
-                    || block == Blocks.BEDROCK) {
+            if (block == Blocks.NETHERRACK || block == Blocks.NETHER_QUARTZ_ORE
+                    || block == Blocks.NETHER_GOLD_ORE || block == Blocks.ANCIENT_DEBRIS) {
+                return RangerMapData.CAT_NETHER_TERRAIN;
+            }
+            // Чернокамень (BLACKSTONE, GILDED_BLACKSTONE) намеренно исключён: из него состоят бастионы.
+            if (block == Blocks.BASALT || block == Blocks.SMOOTH_BASALT || block == Blocks.BEDROCK) {
                 return RangerMapData.CAT_DEEPSLATE;
             }
             if (block == Blocks.GRAVEL) {
@@ -205,8 +214,11 @@ public final class RangerMapTerrainSampler {
             return RangerMapData.CAT_UNEXPLORED;
         }
 
-        // ── ЭНД: только природный камень Энда ──
+        // ── ЭНД: камень Энда и природные растения хоруса ──
         if (dimension == Level.END) {
+            if (block == Blocks.CHORUS_PLANT || block == Blocks.CHORUS_FLOWER) {
+                return RangerMapData.CAT_CHORUS;
+            }
             if (block == Blocks.END_STONE) {
                 return RangerMapData.CAT_END_TERRAIN;
             }
@@ -387,11 +399,13 @@ public final class RangerMapTerrainSampler {
     }
 
     /**
-     * Обнаруживает структуры, присутствующие в чанке, с дедупликацией по стартовому чанку.
-     * Глубокие подземные структуры (Древний город, Крепость, Дворец испытаний) не раскрываются с поверхности.
+     * Обнаруживает наземные структуры в чанке с дедупликацией.
+     * Подземные комплексы (Древний город, Крепость, Дворец испытаний, Руины троп), останки в Незере,
+     * шахты и клады не добавляются. Для деревень формируются отдельные иконки по категориям зданий.
      */
     public static List<DiscoveredStructure> scanStructuresInChunk(ServerLevel level, LevelChunk chunk, ServerPlayer player) {
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        ResourceKey<Level> dimension = level.dimension();
         Map<String, DiscoveredStructure> found = new HashMap<>();
 
         for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
@@ -399,7 +413,7 @@ public final class RangerMapTerrainSampler {
             if (start == null || !start.isValid()) {
                 continue;
             }
-            addStructureCandidate(registry, entry.getKey(), chunk.getPos(), start, player, found);
+            addStructureCandidate(registry, entry.getKey(), chunk.getPos(), start, dimension, found);
         }
 
         for (Map.Entry<Structure, LongSet> entry : chunk.getAllReferences().entrySet()) {
@@ -412,7 +426,7 @@ public final class RangerMapTerrainSampler {
                 if (loaded != null) {
                     start = loaded.getStartForStructure(structure);
                 }
-                addStructureCandidate(registry, structure, startPos, start, player, found);
+                addStructureCandidate(registry, structure, startPos, start, dimension, found);
             }
         }
 
@@ -424,25 +438,30 @@ public final class RangerMapTerrainSampler {
             Structure structure,
             ChunkPos startChunkPos,
             StructureStart start,
-            ServerPlayer player,
+            ResourceKey<Level> dimension,
             Map<String, DiscoveredStructure> out
     ) {
         ResourceLocation id = registry.getKey(structure);
         if (id == null) {
             return;
         }
-        String iconType = classifyStructureIcon(id.getPath());
+        String iconType = classifyStructureIcon(id.getPath(), dimension);
         if (iconType == null) {
             return;
         }
 
         BoundingBox bb = (start != null && start.isValid()) ? start.getBoundingBox() : null;
-        if (isDeepUndergroundStructure(iconType)) {
-            // Не спойлерим подземные комплексы, пока следопыт сам не спустится близко к их уровню
-            if (bb != null && bb.maxY() < 45 && Math.abs(player.getBlockY() - bb.getCenter().getY()) > 40) {
-                return;
-            }
-            if (bb == null && player.getBlockY() > 45) {
+        // БАГФИКС: Подземные структуры и модовые подземные данжи не должны появляться на наземной карте.
+        if (dimension != Level.NETHER && "generic_structure".equals(iconType) && bb != null && bb.maxY() < 55) {
+            return;
+        }
+
+        if ("village".equals(iconType) && start != null && start.isValid()) {
+            List<DiscoveredStructure> villageBuildings = extractVillageBuildings(start);
+            if (!villageBuildings.isEmpty()) {
+                for (DiscoveredStructure building : villageBuildings) {
+                    out.putIfAbsent(building.uniqueKey(), building);
+                }
                 return;
             }
         }
@@ -454,22 +473,101 @@ public final class RangerMapTerrainSampler {
         out.putIfAbsent(ds.uniqueKey(), ds);
     }
 
-    private static boolean isDeepUndergroundStructure(String iconType) {
-        return "ancient_city".equals(iconType)
-                || "stronghold".equals(iconType)
-                || "trial_chambers".equals(iconType);
+    private static List<DiscoveredStructure> extractVillageBuildings(StructureStart start) {
+        List<DiscoveredStructure> special = new ArrayList<>();
+        List<DiscoveredStructure> houses = new ArrayList<>();
+
+        for (StructurePiece rawPiece : start.getPieces()) {
+            if (!(rawPiece instanceof PoolElementStructurePiece piece)) {
+                continue;
+            }
+            String elemStr = piece.getElement().toString().toLowerCase(Locale.ROOT);
+            String category = classifyVillageBuilding(elemStr);
+            if (category == null) {
+                continue;
+            }
+            BoundingBox pbb = piece.getBoundingBox();
+            int bx = pbb.getCenter().getX();
+            int bz = pbb.getCenter().getZ();
+            long dedupKey = BlockPos.asLong(bx, 0, bz);
+            DiscoveredStructure ds = new DiscoveredStructure(category, bx, bz, dedupKey);
+            if ("village_house".equals(category)) {
+                houses.add(ds);
+            } else {
+                special.add(ds);
+            }
+        }
+
+        // Анти-скученность: специализированные здания всегда видны, а обычные жилые дома прореживаем в радиусе 10 блоков
+        List<DiscoveredStructure> result = new ArrayList<>(special);
+        for (DiscoveredStructure house : houses) {
+            boolean tooClose = false;
+            for (DiscoveredStructure existing : result) {
+                double dx = existing.x() - house.x();
+                double dz = existing.z() - house.z();
+                if (dx * dx + dz * dz < 100.0) {
+                    tooClose = true;
+                    break;
+                }
+            }
+            if (!tooClose) {
+                result.add(house);
+            }
+        }
+        return result;
+    }
+
+    private static String classifyVillageBuilding(String elemStr) {
+        if (elemStr.contains("streets/") || elemStr.contains("terminators/")
+                || elemStr.contains("decor/") || elemStr.contains("lamp")
+                || elemStr.contains("hay") || elemStr.contains("pile")
+                || elemStr.contains("tree") || elemStr.contains("villagers/")
+                || elemStr.contains("cats/") || elemStr.contains("zombies/")) {
+            return null;
+        }
+        if (elemStr.contains("town_centers") || elemStr.contains("meeting_point") || elemStr.contains("well")) {
+            return "village_center";
+        }
+        if (elemStr.contains("weaponsmith") || elemStr.contains("armorer")
+                || elemStr.contains("toolsmith") || elemStr.contains("smith")
+                || elemStr.contains("mason")) {
+            return "village_smithy";
+        }
+        if (elemStr.contains("temple") || elemStr.contains("church")) {
+            return "village_church";
+        }
+        if (elemStr.contains("library") || elemStr.contains("cartographer")) {
+            return "village_library";
+        }
+        if (elemStr.contains("farm") || elemStr.contains("animal_pen")
+                || elemStr.contains("stable") || elemStr.contains("butcher")
+                || elemStr.contains("shepherd") || elemStr.contains("tannery")
+                || elemStr.contains("fisher") || elemStr.contains("fletcher")) {
+            return "village_farm";
+        }
+        if (elemStr.contains("houses/") || elemStr.contains("small_house")
+                || elemStr.contains("medium_house") || elemStr.contains("big_house")
+                || elemStr.contains("large_house") || elemStr.contains("two_room")
+                || elemStr.contains("cottage") || elemStr.contains("house")) {
+            return "village_house";
+        }
+        return null;
     }
 
     /**
      * Сопоставляет ID структуры Minecraft (или мода) с каноничной иконкой Antique Atlas.
-     * Возвращает {@code null} для структур, которые не должны засорять карту (шахты, клады).
+     * Возвращает {@code null} для подземных комплексов, шахт, кладов, останков и прочего шума Незера.
      */
-    public static String classifyStructureIcon(String rawPath) {
+    public static String classifyStructureIcon(String rawPath, ResourceKey<Level> dimension) {
         if (rawPath == null || rawPath.isEmpty()) {
             return null;
         }
         String path = rawPath.toLowerCase(Locale.ROOT);
-        if (path.contains("mineshaft") || path.contains("buried_treasure")) {
+        if (path.contains("mineshaft") || path.contains("buried_treasure")
+                || path.contains("ancient_city") || path.contains("stronghold")
+                || path.contains("trial_chambers") || path.contains("trail_ruins")
+                || path.contains("fossil") || path.contains("nether_fossil")
+                || path.contains("monster_room") || path.contains("dungeon")) {
             return null;
         }
         if (path.contains("village")) return "village";
@@ -483,13 +581,13 @@ public final class RangerMapTerrainSampler {
         if (path.contains("monument")) return "monument";
         if (path.contains("mansion")) return "mansion";
         if (path.contains("ocean_ruin")) return "ocean_ruin";
-        if (path.contains("trail_ruins")) return "trail_ruins";
-        if (path.contains("trial_chambers")) return "trial_chambers";
-        if (path.contains("ancient_city")) return "ancient_city";
-        if (path.contains("stronghold")) return "stronghold";
         if (path.contains("fortress")) return "fortress";
         if (path.contains("bastion")) return "bastion";
         if (path.contains("end_city")) return "end_city";
+        // БАГФИКС: В Незере останки и мелкие неопознанные структуры засыпали биомы иконкой generic_structure.
+        if (dimension == Level.NETHER) {
+            return null;
+        }
         return "generic_structure";
     }
 }

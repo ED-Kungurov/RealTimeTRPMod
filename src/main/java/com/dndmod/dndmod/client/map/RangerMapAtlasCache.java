@@ -3,12 +3,15 @@ package com.dndmod.dndmod.client.map;
 import com.dndmod.dndmod.DnDMod;
 import com.dndmod.dndmod.map.RangerMapData;
 import com.dndmod.dndmod.map.RangerMapData.ChunkTerrainSnapshot;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 /**
  * GPU-кеш регион-тайлов (16x16 чанков = 256x256 px) для плавной и быстрой отрисовки карты следопыта.
@@ -80,6 +83,7 @@ public final class RangerMapAtlasCache {
 
         if (!tile.filterInitialized || tile.lastLinearFilter != smoothOverview) {
             tile.texture.setFilter(smoothOverview, false);
+            applyClampToEdge(tile.texture);
             tile.lastLinearFilter = smoothOverview;
             tile.filterInitialized = true;
         }
@@ -154,17 +158,23 @@ public final class RangerMapAtlasCache {
                         byte catW = ClientRangerMapData.getCategoryAt(wx - 1, wz);
                         byte catE = ClientRangerMapData.getCategoryAt(wx + 1, wz);
 
-                        if (RangerMapData.isWater(cat)) {
+                        if (RangerMapData.isVoid(cat)) {
+                            // Исследованная пустота (воид): плоский чернильный индиго без рельефа и изолиний
+                            int vGrain = (((wx * 73856093) ^ (wz * 19349663)) & 3) - 1;
+                            r = clampByte(r + vGrain);
+                            g = clampByte(g + vGrain);
+                            b = clampByte(b + vGrain);
+                        } else if (RangerMapData.isWater(cat)) {
                             // Вода плоская, но с лёгкой тенью от северного/западного берега
-                            boolean bankN = catN != RangerMapData.CAT_UNEXPLORED && !RangerMapData.isWater(catN);
-                            boolean bankW = catW != RangerMapData.CAT_UNEXPLORED && !RangerMapData.isWater(catW);
+                            boolean bankN = catN != RangerMapData.CAT_UNEXPLORED && !RangerMapData.isWater(catN) && !RangerMapData.isVoid(catN);
+                            boolean bankW = catW != RangerMapData.CAT_UNEXPLORED && !RangerMapData.isWater(catW) && !RangerMapData.isVoid(catW);
                             if (bankN || bankW) {
                                 r = clampByte((int) (r * 0.90f));
                                 g = clampByte((int) (g * 0.90f));
                                 b = clampByte((int) (b * 0.92f));
                             }
                         } else {
-                            // NW hillshade (освещение склонов в стиле Xaero)
+                            // NW hillshade (освещение склонов в стиле Xaero; пустоту воида в расчёте не учитываем)
                             int dhN = (yN != Integer.MIN_VALUE) ? (y - yN) : 0;
                             int dhW = (yW != Integer.MIN_VALUE) ? (y - yW) : 0;
                             int slope = Math.max(-5, Math.min(5, dhN + dhW));
@@ -191,9 +201,11 @@ public final class RangerMapAtlasCache {
                                 b = mixChannel(b, INK_CONTOUR_RGB & 0xFF, inkMix);
                             }
 
-                            // Картографическая береговая линия на стыке суши и воды
+                            // Картографическая береговая линия / край острова на стыке суши с водой или воидом
                             if (RangerMapData.isWater(catN) || RangerMapData.isWater(catS)
-                                    || RangerMapData.isWater(catW) || RangerMapData.isWater(catE)) {
+                                    || RangerMapData.isWater(catW) || RangerMapData.isWater(catE)
+                                    || RangerMapData.isVoid(catN) || RangerMapData.isVoid(catS)
+                                    || RangerMapData.isVoid(catW) || RangerMapData.isVoid(catE)) {
                                 r = mixChannel(r, (INK_SHORE_RGB >> 16) & 0xFF, 0.30f);
                                 g = mixChannel(g, (INK_SHORE_RGB >> 8) & 0xFF, 0.30f);
                                 b = mixChannel(b, INK_SHORE_RGB & 0xFF, 0.30f);
@@ -216,7 +228,18 @@ public final class RangerMapAtlasCache {
         }
 
         tile.texture.upload();
+        // БАГФИКС ПОЛОСОК НА КАРТЕ: На границах 256-блочных регионов появлялись заметные полосы при масштабировании.
+        // ПРИЧИНА: DynamicTexture по умолчанию использует режим GL_REPEAT, из-за чего при линейной фильтрации
+        // крайние пиксели 0 и 255 региона смешивались с противоположной стороной той же текстуры.
+        // РЕШЕНИЕ: Принудительно задаём GL_CLAMP_TO_EDGE по обеим осям S и T после загрузки и смены фильтра.
+        applyClampToEdge(tile.texture);
         tile.dirty = false;
+    }
+
+    private static void applyClampToEdge(DynamicTexture texture) {
+        texture.bind();
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
     }
 
     private static boolean isCanopy(byte cat) {
@@ -254,6 +277,11 @@ public final class RangerMapAtlasCache {
             case RangerMapData.CAT_MYCELIUM -> 0xA38C96;
             case RangerMapData.CAT_NETHER_TERRAIN -> 0x9E685C;
             case RangerMapData.CAT_END_TERRAIN -> 0xD5CCA8;
+            case RangerMapData.CAT_CRIMSON_FOREST -> 0x8C434A;
+            case RangerMapData.CAT_WARPED_FOREST -> 0x59867C;
+            case RangerMapData.CAT_SOUL_VALLEY -> 0x6E5D50;
+            case RangerMapData.CAT_VOID -> 0x292430;
+            case RangerMapData.CAT_CHORUS -> 0x8E699A;
             default -> 0xC9B98A;
         };
     }
