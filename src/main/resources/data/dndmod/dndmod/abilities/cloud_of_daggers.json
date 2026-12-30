@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "cloud_of_daggers",
+  "nameRu": "Облако кинжалов",
+  "nameEn": "Cloud of Daggers",
+  "descriptionRu": "Крутящиеся кинжалы заполняют куб 5×5×5 блоков в пределах 30 бл (60 фт) на 1 мин (концентрация). Существо получает 4к4 рубящего урона при входе и каждые 6 сек внутри (+2к4 за уровень выше 2-го).",
+  "descriptionEn": "Spinning daggers fill a 5x5x5 block cube within 30 blocks (60 ft) for 1 min (concentration). Creatures take 4d4 slashing damage on entry and every 6 seconds inside (+2d4 per slot above 2nd).",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": true,
+  "materialItem": "minecraft:glass_pane",
+  "materialCount": 1,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 60,
+  "allowedClasses": [
+    "bard",
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "allowedSubclasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 90.0,
+    "aoeShape": "CUBE",
+    "aoeSizeFeet": 15.0,
+    "aoeHeightFeet": 15.0,
+    "maxTargets": 32,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:crit",
+    "particleCount": 24,
+    "castSound": "minecraft:item.trident.throw"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "cloud_of_daggers_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "cloud_of_daggers_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "CONJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_m",
+            "type": "TAG_MATERIAL_OPTIONAL",
+            "params": {
+              "consume": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "cloud_of_daggers_mi",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:glass_pane",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_conc",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_c1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_c2",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "cloud_of_daggers_c3",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "cod_zone",
+        "type": "EFF_CREATE_ZONE",
+        "params": {
+          "shape": "CUBE",
+          "radiusFeet": "7.5",
+          "heightFeet": "15.0",
+          "tickSec": "6.0",
+          "seconds": "60",
+          "followCaster": "false",
+          "particleId": "minecraft:crit"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "cod_enter",
+            "type": "FLOW_ZONE_EVENT",
+            "params": {
+              "event": "ON_ENTER"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "cod_edmg",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "4",
+                  "sides": "4",
+                  "flat": "0",
+                  "damageType": "SLASHING",
+                  "upcastDice": "2",
+                  "addSpellMod": "false",
+                  "cantripScale": "false"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "cod_et",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "90.0",
+                      "aoeShape": "NONE",
+                      "aoeSizeFeet": "0",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "cod_stay",
+            "type": "FLOW_ZONE_EVENT",
+            "params": {
+              "event": "ON_STAY"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "cod_sdmg",
+                "type": "EFF_DAMAGE",
+                "params": {
+                  "dice": "4",
+                  "sides": "4",
+                  "flat": "0",
+                  "damageType": "SLASHING",
+                  "upcastDice": "2",
+                  "addSpellMod": "false",
+                  "cantripScale": "false"
+                },
+                "slots": {},
+                "children": [
+                  {
+                    "uid": "cod_st",
+                    "type": "TAG_TARGET",
+                    "params": {
+                      "mode": "EVENT_TARGET",
+                      "rangeFeet": "90.0",
+                      "aoeShape": "NONE",
+                      "aoeSizeFeet": "0",
+                      "maxTargets": "1",
+                      "includeCaster": "false"
+                    },
+                    "slots": {},
+                    "children": [],
+                    "elseChildren": []
+                  }
+                ],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

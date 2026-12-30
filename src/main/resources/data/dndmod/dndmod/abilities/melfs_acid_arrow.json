@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "melfs_acid_arrow",
+  "nameRu": "Мельфова кислотная стрела",
+  "nameEn": "Melf's Acid Arrow",
+  "descriptionRu": "Дальнобойная атака заклинанием (45 бл / 90 фт): 4к4 урона кислотой сразу и 2к4 через 6 сек (+1к4 к обоим за апкаст). При промахе цель получает половину первого урона.",
+  "descriptionEn": "Ranged spell attack (45 blocks / 90 ft): 4d4 acid damage immediately and 2d4 after 6 seconds (+1d4 to each per slot above 2nd). On a miss, deals half the initial damage only.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": true,
+  "materialItem": "minecraft:slime_ball",
+  "materialCount": 1,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 0,
+  "allowedClasses": [
+    "wizard"
+  ],
+  "allowedSubclasses": [
+    "circle_of_land"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 135.0,
+    "maxTargets": 1,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SPELL_ATTACK"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:item_slime",
+    "particleCount": 20,
+    "castSound": "minecraft:entity.arrow.shoot"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "melfs_acid_arrow_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "melfs_acid_arrow_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_m",
+            "type": "TAG_MATERIAL_OPTIONAL",
+            "params": {
+              "consume": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "melfs_acid_arrow_mi",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:slime_ball",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "melfs_acid_arrow_sc0",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "circle_of_land"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "maa_atk",
+        "type": "CHECK_SPELL_ATTACK",
+        "params": {
+          "stat": "DEFAULT"
+        },
+        "slots": {
+          "target": {
+            "uid": "maa_t",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "135.0",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "maa_t_b",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "HOSTILE"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "maa_d1",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "4",
+              "sides": "4",
+              "flat": "0",
+              "damageType": "ACID",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "maa_dt1",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "135.0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "maa_wait",
+            "type": "FLOW_WAIT",
+            "params": {
+              "seconds": "6.0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "maa_d2",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "2",
+              "sides": "4",
+              "flat": "0",
+              "damageType": "ACID",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "maa_dt2",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "135.0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": [
+          {
+            "uid": "maa_miss",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "4",
+              "sides": "4",
+              "flat": "0",
+              "damageType": "ACID",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false",
+              "damageMultiplier": "0.5"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "maa_dt3",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "135.0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ]
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

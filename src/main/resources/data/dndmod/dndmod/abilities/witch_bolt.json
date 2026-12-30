@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "witch_bolt",
+  "nameRu": "Ведьмин снаряд",
+  "nameEn": "Witch Bolt",
+  "descriptionRu": "Дальнобойная атака заклинанием (15 бл / 30 фт): 1к12 урона электричеством (+1к12 за апкаст). Пока активна концентрация (до 1 мин), повторное действие автоматически наносит 1к12 урона. Не бьёт сквозь блоки и спадает при другом действии.",
+  "descriptionEn": "Ranged spell attack (15 blocks / 30 ft): 1d12 lightning damage (+1d12 upcast). While concentrating (up to 1 min), recast as an action to deal 1d12 automatically. Blocked by solid blocks and ends on other actions.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": true,
+  "materialItem": "minecraft:charcoal",
+  "materialCount": 1,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 60,
+  "allowedClasses": [
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "allowedSubclasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 45.0,
+    "maxTargets": 1,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SPELL_ATTACK"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BEAM",
+    "particleId": "minecraft:electric_spark",
+    "particleCount": 18,
+    "castSound": "minecraft:entity.lightning_bolt.impact"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "witch_bolt_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "witch_bolt_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_m",
+            "type": "TAG_MATERIAL_OPTIONAL",
+            "params": {
+              "consume": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "witch_bolt_mi",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:charcoal",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_conc",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_c1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "witch_bolt_c2",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "wb_cast",
+        "type": "EFF_WORLD_UTILITY",
+        "params": {
+          "action": "WITCH_BOLT_CAST",
+          "seconds": "60"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "wb_recast",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true",
+          "moveZone": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "wb_rc_eff",
+            "type": "EFF_WORLD_UTILITY",
+            "params": {
+              "action": "WITCH_BOLT_RECAST",
+              "seconds": "60"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

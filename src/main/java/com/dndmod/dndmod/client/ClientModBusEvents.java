@@ -214,6 +214,14 @@ public class ClientModBusEvents {
             case "hellish_rebuke": return 0.59F;
             case "mage_hand": return 0.60F;
             case "beast_sense": return 0.61F;
+            case "inflict_wounds": return 0.62F;
+            case "witch_bolt": return 0.63F;
+            case "cloud_of_daggers": return 0.64F;
+            case "melfs_acid_arrow": return 0.65F;
+            case "prayer_of_healing": return 0.66F;
+            case "call_lightning": return 0.67F;
+            case "phantasmal_killer": return 0.68F;
+            case "flame_strike": return 0.69F;
             default: {
                 com.dndmod.dndmod.spell.Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                 if (spell != null && !spell.getIconPreset().isEmpty() && !spellId.equals(spell.getIconPreset())) {

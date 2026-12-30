@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "flame_strike",
+  "nameRu": "Небесный огонь",
+  "nameEn": "Flame Strike",
+  "descriptionRu": "Вертикальная колонна божественного пламени (радиус 5 бл / 10 фт, высота 20 бл / 40 фт) в пределах 30 бл (60 фт). Спасбросок Ловкости: 4к6 урона излучением + 4к6 огнём (половина при успехе, +1к6 к типу без сопротивления за апкаст).",
+  "descriptionEn": "A vertical column of divine fire (5-block / 10 ft radius, 20-block / 40 ft height) within 30 blocks (60 ft). Dexterity save: 4d6 radiant + 4d6 fire damage (half on success; +1d6 to an unresisted type per upcast).",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 5,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": true,
+  "materialItem": "minecraft:gunpowder",
+  "materialCount": 1,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 0,
+  "allowedClasses": [
+    "cleric"
+  ],
+  "allowedSubclasses": [
+    "war_domain",
+    "light_domain",
+    "fiend_patron",
+    "oath_of_devotion"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 90.0,
+    "aoeShape": "CYLINDER",
+    "aoeSizeFeet": 15.0,
+    "aoeHeightFeet": 60.0,
+    "maxTargets": 32,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "COLUMN",
+    "particleId": "minecraft:flame",
+    "particleCount": 32,
+    "castSound": "minecraft:entity.generic.explode"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "flame_strike_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "flame_strike_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "5"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_m",
+            "type": "TAG_MATERIAL_OPTIONAL",
+            "params": {
+              "consume": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "flame_strike_mi",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:gunpowder",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_sc0",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "war_domain"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_sc1",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "light_domain"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_sc2",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "fiend_patron"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "flame_strike_sc3",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "oath_of_devotion"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "fs_cast",
+        "type": "EFF_WORLD_UTILITY",
+        "params": {
+          "action": "FLAME_STRIKE_CAST",
+          "seconds": "1"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

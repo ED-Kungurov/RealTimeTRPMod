@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "call_lightning",
+  "nameRu": "Призыв молнии",
+  "nameEn": "Call Lightning",
+  "descriptionRu": "Удар настоящей молнии в видимую точку (60 бл / 120 фт). Спасбросок Ловкости в радиусе 2.5 бл (5 фт): 3к10 урона электричеством (половина при успехе, +1к10 в грозу и за апкаст). Под землёй бьёт по поверхности. Повторным действием до 10 мин.",
+  "descriptionEn": "A lightning bolt strikes a visible point (60 blocks / 120 ft). Dexterity save within 2.5 blocks (5 ft): 3d10 lightning damage (half on success, +1d10 in a storm and per upcast). Strikes the surface when cast underground. Recast as an action for up to 10 min.",
+  "iconPreset": "",
+  "school": "CONJURATION",
+  "level": 3,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": false,
+  "materialItem": "",
+  "materialCount": 0,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 600,
+  "allowedClasses": [
+    "druid"
+  ],
+  "allowedSubclasses": [
+    "circle_of_land",
+    "tempest_domain"
+  ],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_POINT",
+    "rangeFeet": 180.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 7.5,
+    "maxTargets": 16,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "DEXTERITY",
+    "onSaveSuccess": "HALF_DAMAGE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "COLUMN",
+    "particleId": "minecraft:electric_spark",
+    "particleCount": 26,
+    "castSound": "minecraft:entity.lightning_bolt.thunder"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "call_lightning_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "call_lightning_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "3"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "CONJURATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_conc",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "druid"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_sc0",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "circle_of_land"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "call_lightning_sc1",
+            "type": "TAG_SUBCLASS",
+            "params": {
+              "subclassId": "tempest_domain"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "cl_cast",
+        "type": "EFF_WORLD_UTILITY",
+        "params": {
+          "action": "CALL_LIGHTNING_CAST",
+          "seconds": "600"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      },
+      {
+        "uid": "cl_recast",
+        "type": "FLOW_ON_RECAST",
+        "params": {
+          "freeSlot": "true",
+          "moveZone": "false"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "cl_rc_eff",
+            "type": "EFF_WORLD_UTILITY",
+            "params": {
+              "action": "CALL_LIGHTNING_RECAST",
+              "seconds": "600"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

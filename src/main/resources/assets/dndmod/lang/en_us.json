@@ -2821,5 +2821,21 @@
   "spell.dndmod.transmuters_stone_speed": "Transmuter's Stone: Speed",
   "spell.dndmod.transmuters_stone_speed.desc": "As an action, create a Transmuter's Stone increasing its carrier's speed by 20% of human speed (+6 ft.). Creating a new stone evaporates any previous one.",
   "spell.dndmod.vicious_mockery.desc": "You unleash a string of insults laced with enchantment. Wisdom save or take 1d4 psychic damage and suffer disadvantage on the next attack.",
-  "spell.dndmod.water_walk.desc": "You grant a creature the ability to move across liquid surfaces as if they were solid ground."
+  "spell.dndmod.water_walk.desc": "You grant a creature the ability to move across liquid surfaces as if they were solid ground.",
+  "spell.dndmod.inflict_wounds": "Inflict Wounds",
+  "spell.dndmod.inflict_wounds.desc": "Melee spell attack (touch). On a hit, the target takes 3d10 necrotic damage (+1d10 per slot level above 1st).",
+  "spell.dndmod.witch_bolt": "Witch Bolt",
+  "spell.dndmod.witch_bolt.desc": "Ranged spell attack (15 blocks / 30 ft): 1d12 lightning damage (+1d12 upcast). While concentrating (up to 1 min), recast as an action to deal 1d12 automatically. Blocked by solid blocks and ends on other actions.",
+  "spell.dndmod.cloud_of_daggers": "Cloud of Daggers",
+  "spell.dndmod.cloud_of_daggers.desc": "Spinning daggers fill a 5x5x5 block cube within 30 blocks (60 ft) for 1 min (concentration). Creatures take 4d4 slashing damage on entry and every 6 seconds inside (+2d4 per slot above 2nd).",
+  "spell.dndmod.melfs_acid_arrow": "Melf's Acid Arrow",
+  "spell.dndmod.melfs_acid_arrow.desc": "Ranged spell attack (45 blocks / 90 ft): 4d4 acid damage immediately and 2d4 after 6 seconds (+1d4 to each per slot above 2nd). On a miss, deals half the initial damage only.",
+  "spell.dndmod.prayer_of_healing": "Prayer of Healing",
+  "spell.dndmod.prayer_of_healing.desc": "Up to 6 visible allies within 15 blocks (30 ft) regain 2d8 + spellcasting modifier HP (+1d8 per slot above 2nd). No effect on undead or constructs.",
+  "spell.dndmod.call_lightning": "Call Lightning",
+  "spell.dndmod.call_lightning.desc": "A lightning bolt strikes a visible point (60 blocks / 120 ft). Dexterity save within 2.5 blocks (5 ft): 3d10 lightning damage (half on success, +1d10 in a storm and per upcast). Strikes the surface when cast underground. Recast as an action for up to 10 min.",
+  "spell.dndmod.phantasmal_killer": "Phantasmal Killer",
+  "spell.dndmod.phantasmal_killer.desc": "Target within 60 blocks (120 ft) makes a Wisdom save or is frightened (concentration up to 1 min). Every 6 seconds it repeats the save, taking 4d10 psychic damage on failure (+1d10 upcast) or ending the spell on success.",
+  "spell.dndmod.flame_strike": "Flame Strike",
+  "spell.dndmod.flame_strike.desc": "A vertical column of divine fire (5-block / 10 ft radius, 20-block / 40 ft height) within 30 blocks (60 ft). Dexterity save: 4d6 radiant + 4d6 fire damage (half on success; +1d6 to an unresisted type per upcast)."
 }

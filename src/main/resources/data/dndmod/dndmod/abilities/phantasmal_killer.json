@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "phantasmal_killer",
+  "nameRu": "Воображаемый убийца",
+  "nameEn": "Phantasmal Killer",
+  "descriptionRu": "Цель в пределах 60 бл (120 фт) проходит спасбросок Мудрости или оказывается испуганной (концентрация до 1 мин). Каждые 6 сек цель повторяет спасбросок, получая 4к10 урона психической энергией при провале (+1к10 за апкаст), либо завершая заклинание при успехе.",
+  "descriptionEn": "Target within 60 blocks (120 ft) makes a Wisdom save or is frightened (concentration up to 1 min). Every 6 seconds it repeats the save, taking 4d10 psychic damage on failure (+1d10 upcast) or ending the spell on success.",
+  "iconPreset": "",
+  "school": "ILLUSION",
+  "level": 4,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": false,
+  "materialItem": "",
+  "materialCount": 0,
+  "emeraldCost": 0,
+  "concentration": true,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 60,
+  "allowedClasses": [
+    "bard",
+    "wizard"
+  ],
+  "allowedSubclasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 180.0,
+    "maxTargets": 1,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SAVING_THROW",
+    "saveStat": "WISDOM",
+    "onSaveSuccess": "NONE"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:witch",
+    "particleCount": 22,
+    "castSound": "minecraft:entity.vex.ambient"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "phantasmal_killer_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "phantasmal_killer_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "4"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "ILLUSION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_conc",
+            "type": "TAG_CONCENTRATION",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "phantasmal_killer_c1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "pk_cast",
+        "type": "EFF_WORLD_UTILITY",
+        "params": {
+          "action": "PHANTASMAL_KILLER_CAST",
+          "seconds": "60"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

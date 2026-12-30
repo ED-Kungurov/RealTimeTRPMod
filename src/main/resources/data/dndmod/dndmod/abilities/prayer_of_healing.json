@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "prayer_of_healing",
+  "nameRu": "Молебен лечения",
+  "nameEn": "Prayer of Healing",
+  "descriptionRu": "До 6 видимых союзников в пределах 15 бл (30 фт) восстанавливают 2к8 + мод. базовой характеристики ОЗ (+1к8 за уровень выше 2-го). Не действует на Нежить и Конструктов.",
+  "descriptionEn": "Up to 6 visible allies within 15 blocks (30 ft) regain 2d8 + spellcasting modifier HP (+1d8 per slot above 2nd). No effect on undead or constructs.",
+  "iconPreset": "",
+  "school": "EVOCATION",
+  "level": 2,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": false,
+  "material": false,
+  "materialItem": "",
+  "materialCount": 0,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 0,
+  "allowedClasses": [
+    "cleric",
+    "paladin"
+  ],
+  "allowedSubclasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "AOE_SELF",
+    "rangeFeet": 45.0,
+    "aoeShape": "SPHERE",
+    "aoeSizeFeet": 45.0,
+    "maxTargets": 6,
+    "includeCaster": true,
+    "targetFilter": "ALLIES"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "RING",
+    "particleId": "minecraft:happy_villager",
+    "particleCount": 22,
+    "castSound": "minecraft:block.beacon.power_select"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "prayer_of_healing_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "prayer_of_healing_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "2"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "prayer_of_healing_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "prayer_of_healing_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "EVOCATION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "prayer_of_healing_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "prayer_of_healing_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "prayer_of_healing_c1",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "paladin"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "poh_heal",
+        "type": "EFF_HEAL",
+        "params": {
+          "dice": "2",
+          "sides": "8",
+          "flat": "0",
+          "upcastDice": "1",
+          "addSpellMod": "true",
+          "skipUndeadConstructs": "true",
+          "requireSight": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "poh_t",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "AOE_SELF",
+              "rangeFeet": "45.0",
+              "aoeShape": "SPHERE",
+              "aoeSizeFeet": "45.0",
+              "maxTargets": "6",
+              "includeCaster": "true"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "poh_t_b",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "ALLY"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "inflict_wounds",
+  "nameRu": "Нанесение ран",
+  "nameEn": "Inflict Wounds",
+  "descriptionRu": "Рукопашная атака заклинанием (касание). При попадании цель получает 3к10 урона некротической энергией (+1к10 за уровень ячейки выше 1-го).",
+  "descriptionEn": "Melee spell attack (touch). On a hit, the target takes 3d10 necrotic damage (+1d10 per slot level above 1st).",
+  "iconPreset": "",
+  "school": "NECROMANCY",
+  "level": 1,
+  "bonusAction": false,
+  "verbal": true,
+  "somatic": true,
+  "material": false,
+  "materialItem": "",
+  "materialCount": 0,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 0,
+  "allowedClasses": [
+    "cleric"
+  ],
+  "allowedSubclasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "SINGLE",
+    "rangeFeet": 9.0,
+    "maxTargets": 1,
+    "targetFilter": "ENEMIES"
+  },
+  "resolution": {
+    "type": "SPELL_ATTACK"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:squid_ink",
+    "particleCount": 18,
+    "castSound": "minecraft:entity.wither.shoot"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "inflict_wounds_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "inflict_wounds_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "1"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "inflict_wounds_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "inflict_wounds_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "NECROMANCY"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "inflict_wounds_v",
+            "type": "TAG_VERBAL",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "inflict_wounds_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "inflict_wounds_c0",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "cleric"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "iw_atk",
+        "type": "CHECK_SPELL_ATTACK",
+        "params": {
+          "stat": "DEFAULT"
+        },
+        "slots": {
+          "target": {
+            "uid": "iw_t",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "SELECTED",
+              "rangeFeet": "9.0",
+              "aoeShape": "NONE",
+              "aoeSizeFeet": "0",
+              "maxTargets": "1",
+              "includeCaster": "false"
+            },
+            "slots": {
+              "behavior": {
+                "uid": "iw_t_b",
+                "type": "TAG_BEHAVIOR",
+                "params": {
+                  "behavior": "HOSTILE"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            },
+            "children": [],
+            "elseChildren": []
+          }
+        },
+        "children": [
+          {
+            "uid": "iw_dmg",
+            "type": "EFF_DAMAGE",
+            "params": {
+              "dice": "3",
+              "sides": "10",
+              "flat": "0",
+              "damageType": "NECROTIC",
+              "upcastDice": "1",
+              "addSpellMod": "false",
+              "cantripScale": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "iw_dt",
+                "type": "TAG_TARGET",
+                "params": {
+                  "mode": "EVENT_TARGET",
+                  "rangeFeet": "9.0",
+                  "aoeShape": "NONE",
+                  "aoeSizeFeet": "0",
+                  "maxTargets": "1",
+                  "includeCaster": "false"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [],
+    "vfx": []
+  }
+}

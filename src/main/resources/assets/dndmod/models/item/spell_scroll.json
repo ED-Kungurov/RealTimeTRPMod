@@ -61,6 +61,14 @@
     { "predicate": { "dndmod:spell_id": 0.58 }, "model": "dndmod:item/faerie_fire" },
     { "predicate": { "dndmod:spell_id": 0.59 }, "model": "dndmod:item/hellish_rebuke" },
     { "predicate": { "dndmod:spell_id": 0.60 }, "model": "dndmod:item/mage_hand" },
-    { "predicate": { "dndmod:spell_id": 0.61 }, "model": "dndmod:item/beast_sense" }
+    { "predicate": { "dndmod:spell_id": 0.61 }, "model": "dndmod:item/beast_sense" },
+    { "predicate": { "dndmod:spell_id": 0.62 }, "model": "dndmod:item/inflict_wounds" },
+    { "predicate": { "dndmod:spell_id": 0.63 }, "model": "dndmod:item/witch_bolt" },
+    { "predicate": { "dndmod:spell_id": 0.64 }, "model": "dndmod:item/cloud_of_daggers" },
+    { "predicate": { "dndmod:spell_id": 0.65 }, "model": "dndmod:item/melfs_acid_arrow" },
+    { "predicate": { "dndmod:spell_id": 0.66 }, "model": "dndmod:item/prayer_of_healing" },
+    { "predicate": { "dndmod:spell_id": 0.67 }, "model": "dndmod:item/call_lightning" },
+    { "predicate": { "dndmod:spell_id": 0.68 }, "model": "dndmod:item/phantasmal_killer" },
+    { "predicate": { "dndmod:spell_id": 0.69 }, "model": "dndmod:item/flame_strike" }
   ]
 }
