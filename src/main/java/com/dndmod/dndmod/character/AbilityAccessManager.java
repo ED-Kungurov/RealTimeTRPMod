@@ -152,6 +152,11 @@ public class AbilityAccessManager {
                 && level >= 3) {
             return true;
         }
+        if ("spirit_walker".equals(abilityId)) {
+            return cls == CharacterClass.BARBARIAN
+                    && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
+                    && level >= 10;
+        }
         if ("war_magic_attack".equals(abilityId)) {
             return cls == CharacterClass.WARRIOR && SubclassIdentifiers.ELDRITCH_KNIGHT.equals(subclass) && level >= 7;
         }
@@ -496,6 +501,11 @@ public class AbilityAccessManager {
                 && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
                 && level >= 3) {
             return true;
+        }
+        if ("spirit_walker".equals(abilityId)) {
+            return cls == CharacterClass.BARBARIAN
+                    && SubclassIdentifiers.TOTEM_WARRIOR.equals(subclass)
+                    && level >= 10;
         }
 
         // Перевёртыш (Школа Преобразования, 10 ур.): «Превращение» всегда в книге заклинаний.

@@ -186,6 +186,7 @@ public class ClientModBusEvents {
             case "divine_punishment": return 0.03F;
             case "turn_undead": return 0.04F;
             case "preserve_life": return 0.05F;
+            case "spirit_walker": return 0.06F;
             default: return 0.0F;
         }
     }

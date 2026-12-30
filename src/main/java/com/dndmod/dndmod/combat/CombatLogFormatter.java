@@ -369,16 +369,49 @@ public final class CombatLogFormatter {
         // Отношения к урону
         out = out.replace("Resistance and Vulnerability Cancelled", "Сопротивление и уязвимость взаимно погашены");
         out = out.replace("Resistance Applied (non-magical)", "Применено сопротивление (×0.5, от немагич.)");
-        out = out.replace("Resistance Applied (non-silvered)", "Применено сопротивление (×0.5, от непосеребр.)");
+        out = out.replace("Resistance Applied (non-silvered)", "Применено сопротивление (×0.5, от непозолоч.)");
         out = out.replace("Resistance Applied", "Применено сопротивление (×0.5)");
         out = out.replace("Vulnerability Applied", "Применена уязвимость (×2)");
         if (out.equals("Immune (non-magical)")) {
             out = "Иммунитет (×0, от немагич.)";
         } else if (out.equals("Immune (non-silvered)")) {
-            out = "Иммунитет (×0, от непосеребр.)";
+            out = "Иммунитет (×0, от непозолоч.)";
         } else if (out.equals("Immune")) {
             out = "Иммунитет (×0)";
         }
+
+        // Духовный странник (Commune with Nature) — RU локализация
+        out = out.replace("Spirit Walker (Commune with Nature):", "Духовный странник (Общение с природой):");
+        out = out.replace("Threats (48 blocks):", "Угрозы (48 блоков):");
+        out = out.replace("none sensed", "не обнаружено");
+        out = out.replace("nearest:", "ближайшая:");
+        out = out.replace("Earth & Water (14 blocks):", "Земля и вода (14 блоков):");
+        out = out.replace("nothing notable nearby", "ничего примечательного рядом");
+        out = out.replace("Settlements & Dungeons:", "Поселения и подземелья:");
+        out = out.replace("quiet wilds", "тихая дикая местность");
+        out = out.replace("blocks,", "бл.,");
+        out = out.replace(" b,", " бл.,");
+        out = out.replace(" b (", " бл. (");
+        out = out.replace(" m (", " бл. (");
+        out = out.replace("Diamond Ore", "Алмазная руда");
+        out = out.replace("Emerald Ore", "Изумрудная руда");
+        out = out.replace("Gold Ore", "Золотая руда");
+        out = out.replace("Iron Ore", "Железная руда");
+        out = out.replace("Water source", "Источник воды");
+        out = out.replace("Monster Spawner", "Спавнер монстров");
+        out = out.replace("Trial Spawner", "Спавнер испытаний");
+        out = out.replace("Chest", "Сундук");
+        out = out.replace("Villager", "Житель");
+        out = out.replace("Iron Golem", "Железный голем");
+        out = out.replace(" (N)", " (С)");
+        out = out.replace(" (NE)", " (СВ)");
+        out = out.replace(" (E)", " (В)");
+        out = out.replace(" (SE)", " (ЮВ)");
+        out = out.replace(" (S)", " (Ю)");
+        out = out.replace(" (SW)", " (ЮЗ)");
+        out = out.replace(" (W)", " (З)");
+        out = out.replace(" (NW)", " (СЗ)");
+        out = out.replace(" (here)", " (рядом)");
 
         // БАГФИКС: В русском комбат-логе записи состояний Распластан/Опутан/паутина/лёд/повышение уровня переводились на английский.
         // ПРИЧИНА: Ранее блок RU→EN замен случайно продублировался внутри translateTokensToRu (из-за общего якоря "// Спасброски").
@@ -692,9 +725,14 @@ public final class CombatLogFormatter {
         out = out.replace("vs Внимательность:", "vs Perception:");
         out = out.replace("теряет из виду", "loses sight of");
         out = out.replace("замечает", "spots");
+        out = out.replace("Resistance Applied (non-silvered)", "Resistance Applied (non-gilded)");
+        out = out.replace("Immune (non-silvered)", "Immune (non-gilded)");
+        out = out.replace("от непозолоч.", "non-gilded");
         out = out.replace("Короткий отдых", "Short Rest");
         out = out.replace("Долгий отдых", "Long Rest");
         out = out.replace("Песнь отдыха", "Song of Rest");
+        out = out.replace("за кость)", "per die)");
+        out = out.replace("Костей Хитов на этот отдых не осталось", "No Hit Dice remaining for this rest");
         out = out.replace("Второе дыхание", "Second Wind");
         out = out.replace("Кости хитов", "Hit Dice");
         out = out.replace("кость хитов", "Hit Die");
@@ -870,7 +908,8 @@ public final class CombatLogFormatter {
                 || h.contains("благословение обманщика") || h.contains("воззвание")
                 || h.contains("channel divinity") || h.contains("destructive wrath") || h.contains("entropic ward")
                 || h.contains("guided strike") || h.contains("second wind") || h.contains("song of rest")
-                || h.contains("uncanny dodge") || h.contains("misty escape")) {
+                || h.contains("uncanny dodge") || h.contains("misty escape")
+                || h.contains("духовный странник") || h.contains("spirit walker")) {
             return isRussian ? "Умение" : "Ability";
         }
         if (h.contains("ритуал") || h.contains("концентрац") || h.contains("заклинан") || h.contains("снаряд волшебных стрел")

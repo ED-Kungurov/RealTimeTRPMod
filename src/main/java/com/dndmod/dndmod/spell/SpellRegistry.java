@@ -112,6 +112,7 @@ public class SpellRegistry {
         register(new FeatureSpell("frenzy", "", true, java.util.Set.of(CharacterClass.BARBARIAN)));
         register(new FeatureSpell("frenzy_attack", "", true, java.util.Set.of(CharacterClass.BARBARIAN)));
         register(new FeatureSpell("phantom_eyes", "", java.util.Set.of(CharacterClass.BARBARIAN)));
+        register(new SpiritWalkerSpell());
         register(new FeatureSpell("second_wind", "", true, java.util.Set.of(CharacterClass.WARRIOR)));
         register(new FeatureSpell("action_surge", "", java.util.Set.of(CharacterClass.WARRIOR)));
         register(new FeatureSpell("war_magic_attack", "", true, java.util.Set.of(CharacterClass.WARRIOR)));
