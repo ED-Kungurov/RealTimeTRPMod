@@ -913,11 +913,9 @@ public class ClientHudRenderer {
                 mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         net.minecraft.sounds.SoundEvents.SOUL_ESCAPE.value(), 0.58f, 0.75f));
             } else {
-                // 3-й провал (гибель): тяжёлый удар сердца + низкий погребальный звон
+                // 3-й провал (гибель): тяжёлый глухой удар сердца (звук BELL_RESONATE убран по запросу)
                 mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                         net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 0.55f, 1.0f));
-                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.BELL_RESONATE, 0.52f, 0.80f));
             }
         }
 
