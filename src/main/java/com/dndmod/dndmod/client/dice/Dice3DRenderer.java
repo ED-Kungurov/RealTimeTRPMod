@@ -134,7 +134,6 @@ public final class Dice3DRenderer {
         PolyhedralDiceMesh.Face goldFace = null;
         float[] goldSx = new float[8];
         float[] goldSy = new float[8];
-        int goldShadeByte = 255;
 
         Vector3f tmpN = new Vector3f();
         Vector3f tmpV = new Vector3f();
@@ -203,11 +202,6 @@ public final class Dice3DRenderer {
                 goldFace = face;
                 System.arraycopy(visSx[fi], 0, goldSx, 0, count);
                 System.arraycopy(visSy[fi], 0, goldSy, 0, count);
-                float baseShade = cosmic
-                        ? Math.min(1.0f, (0.78f + 0.24f * ndotl) * dimFactor)
-                        : Math.min(1.12f, (0.56f + 0.44f * ndotl) * dimFactor);
-                int cByte = Math.max(0, Math.min(255, Math.round(baseShade * 255.0f)));
-                goldShadeByte = Math.max(190, Math.min(255, cByte + 18));
             }
 
             for (int i = 0; i < count && edgeCount < edgeX0.length; i++) {
@@ -294,26 +288,6 @@ public final class Dice3DRenderer {
             }
         }
 
-        // Проход 3.5: мягкий золотой оверлей цифры на лицевой стороне при успешном броске
-        if (goldFace != null) {
-            int goldAlpha = Math.max(0, Math.min(255, Math.round(alpha * goldAmount * 255.0f)));
-            if (goldAlpha > 1) {
-                RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-                RenderSystem.setShaderTexture(0, activeSkin.goldDigitsTexture());
-                BufferBuilder goldBuf = tess.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
-                int count = goldFace.vertices.length;
-                for (int i = 1; i < count - 1; i++) {
-                    goldBuf.addVertex(mat, goldSx[0], goldSy[0], 0.0f).setUv(goldFace.u[0], goldFace.v[0]).setColor(goldShadeByte, goldShadeByte, goldShadeByte, goldAlpha);
-                    goldBuf.addVertex(mat, goldSx[i], goldSy[i], 0.0f).setUv(goldFace.u[i], goldFace.v[i]).setColor(goldShadeByte, goldShadeByte, goldShadeByte, goldAlpha);
-                    goldBuf.addVertex(mat, goldSx[i + 1], goldSy[i + 1], 0.0f).setUv(goldFace.u[i + 1], goldFace.v[i + 1]).setColor(goldShadeByte, goldShadeByte, goldShadeByte, goldAlpha);
-                }
-                MeshData goldMesh = goldBuf.build();
-                if (goldMesh != null) {
-                    BufferUploader.drawWithShader(goldMesh);
-                }
-            }
-        }
-
         if (edgeCount > 0) {
             // ФИКС БАГА: В комбат-логе маленькие кубы (radius ~4.3..5.0) имели непропорционально толстые линии рёбер.
             // ПРИЧИНА СБОЯ: Нижний порог halfThick = 0.38f не давал толщине уменьшаться вместе с радиусом.
@@ -359,6 +333,39 @@ public final class Dice3DRenderer {
                 MeshData edgeMesh = edgeBuf.build();
                 if (edgeMesh != null) {
                     BufferUploader.drawWithShader(edgeMesh);
+                }
+            }
+
+            // Проход 4.5: белая подсветка граней лицевой плоскости при успешном броске (поверх обычных рёбер,
+            // чтобы соседние грани не перекрывали подсветку на общих рёбрах)
+            if (goldFace != null && goldAmount > 0.01f) {
+                float winHalfThick = halfThick * 1.18f;
+                int winAlpha = Math.max(0, Math.min(255, Math.round(alpha * goldAmount * (0.76f + 0.24f * tSize) * 255.0f)));
+                if (winAlpha > 1) {
+                    RenderSystem.setShader(GameRenderer::getPositionColorShader);
+                    BufferBuilder winBuf = tess.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                    boolean hasWinEdges = false;
+                    int count = goldFace.vertices.length;
+                    for (int i = 0; i < count; i++) {
+                        int j = (i + 1) % count;
+                        float dx = goldSx[j] - goldSx[i];
+                        float dy = goldSy[j] - goldSy[i];
+                        float len = (float) Math.hypot(dx, dy);
+                        if (len < 0.01f) continue;
+                        hasWinEdges = true;
+                        float nx = -dy / len * winHalfThick;
+                        float ny = dx / len * winHalfThick;
+                        winBuf.addVertex(mat, goldSx[i] + nx, goldSy[i] + ny, 0.0f).setColor(255, 255, 255, winAlpha);
+                        winBuf.addVertex(mat, goldSx[i] - nx, goldSy[i] - ny, 0.0f).setColor(255, 255, 255, winAlpha);
+                        winBuf.addVertex(mat, goldSx[j] - nx, goldSy[j] - ny, 0.0f).setColor(255, 255, 255, winAlpha);
+                        winBuf.addVertex(mat, goldSx[j] + nx, goldSy[j] + ny, 0.0f).setColor(255, 255, 255, winAlpha);
+                    }
+                    if (hasWinEdges) {
+                        MeshData winMesh = winBuf.build();
+                        if (winMesh != null) {
+                            BufferUploader.drawWithShader(winMesh);
+                        }
+                    }
                 }
             }
         }
