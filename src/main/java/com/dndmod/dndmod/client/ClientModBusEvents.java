@@ -288,6 +288,28 @@ public class ClientModBusEvents {
             case "dragon_breath_acid_line": return 0.55F;
             case "dragon_breath_lightning_line": return 0.56F;
             case "dragon_breath_poison_cone": return 0.57F;
+            case "minor_conjuration_brush": return 0.58F;
+            case "minor_conjuration_compass": return 0.59F;
+            case "minor_conjuration_flint_and_steel": return 0.60F;
+            case "minor_conjuration_shears": return 0.61F;
+            case "minor_conjuration_spyglass": return 0.62F;
+            case "wild_shape_armadillo": return 0.63F;
+            case "wild_shape_cat": return 0.64F;
+            case "wild_shape_goat": return 0.65F;
+            case "wild_shape_dolphin": return 0.66F;
+            case "wild_shape_spider": return 0.67F;
+            case "wild_shape_allay": return 0.68F;
+            case "wild_shape_wolf": return 0.69F;
+            case "wild_shape_guardian": return 0.70F;
+            case "wild_shape_strider": return 0.71F;
+            case "wild_shape_hoglin": return 0.72F;
+            case "wild_shape_creeper": return 0.73F;
+            case "wild_shape_ravager": return 0.74F;
+            case "wild_shape_blaze": return 0.75F;
+            case "wild_shape_parrot": return 0.76F;
+            case "wild_shape_slime": return 0.77F;
+            case "wild_shape_polar_bear": return 0.78F;
+            case "wild_shape_breeze": return 0.79F;
             default: return 0.0F;
         }
     }
