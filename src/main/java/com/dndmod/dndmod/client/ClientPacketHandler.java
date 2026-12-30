@@ -475,8 +475,7 @@ public class ClientPacketHandler {
                 mc.setScreen(new com.dndmod.dndmod.client.gui.DeathSaveChatScreen());
             }
         } else if (!packet.active() && wasActive) {
-            com.dndmod.dndmod.client.ClientDeathSaveData.lastSentRollCount = 0;
-            java.util.Arrays.fill(com.dndmod.dndmod.client.ClientDeathSaveData.rollStartMs, 0L);
+            com.dndmod.dndmod.client.ClientDeathSaveData.reset();
             if (mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen) {
                 mc.setScreen(null);
             }

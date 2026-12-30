@@ -2152,7 +2152,7 @@ public class PlayerTickEventHandler {
                         nbt.putInt("DeathSaveTimer", timer);
 
                         int[] rolls = nbt.getIntArray("DeathSaveRolls");
-                        if (rolls.length == 0 && timer == 30) {
+                        if (rolls.length == 0 && timer == 14) {
                             int roll = WeaponManager.roll(20);
 
                             if (roll == 20) {
@@ -2176,7 +2176,7 @@ public class PlayerTickEventHandler {
                                             failures));
 
                             if (successes >= 3 || failures >= 3) {
-                                nbt.putInt("DeathSavesResolutionDelay", 70);
+                                nbt.putInt("DeathSavesResolutionDelay", 38);
                             }
                         }
                     }

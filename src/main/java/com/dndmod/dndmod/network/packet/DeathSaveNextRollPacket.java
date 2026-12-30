@@ -61,7 +61,8 @@ public record DeathSaveNextRollPacket() implements CustomPacketPayload {
                         PacketDistributor.sendToPlayer(player, new DeathSavePacket(true, newRolls, successes, failures));
 
                         if (successes >= 3 || failures >= 3) {
-                            nbt.putInt("DeathSavesResolutionDelay", 70);
+                            // Сокращено с 70 до 38 тиков под темп новых 3D-кубов (720 мс посадка + ~1.2 с на чтение итога)
+                            nbt.putInt("DeathSavesResolutionDelay", 38);
                         }
                     }
                 }

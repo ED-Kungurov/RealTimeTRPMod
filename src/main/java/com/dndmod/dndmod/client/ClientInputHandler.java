@@ -734,8 +734,8 @@ public class ClientInputHandler {
         }
         boolean skipped = false;
         for (int i = 0; i < ClientDeathSaveData.rolls.length; i++) {
-            if (ClientDeathSaveData.animationTicks[i] < 100) {
-                ClientDeathSaveData.animationTicks[i] = 100;
+            if (ClientDeathSaveData.animationTicks[i] < ClientDeathSaveData.ROLL_INTERVAL_TICKS) {
+                ClientDeathSaveData.animationTicks[i] = ClientDeathSaveData.ROLL_INTERVAL_TICKS;
                 skipped = true;
             }
         }

@@ -874,18 +874,129 @@ public class ClientHudRenderer {
         }
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
-        g.fill(0, 0, width, height, 0xCC050505);
-
-        int centerX = width / 2;
-        int centerY = height / 2;
-        // ФИКС БАГА: Заголовок спасбросков от смерти был захардкожен на русском языке.
-        Component titleComp = Component.translatable("gui.dndmod.death_saves.title");
-        g.drawString(mc.font, titleComp, centerX - mc.font.width(titleComp) / 2, centerY - 56, 0xFFFFCC00, true);
 
         long nowMs = net.minecraft.Util.getMillis();
         ClientDeathSaveData.shiftStartTimesForPause(nowMs, mc.isPaused());
 
+        // Считаем уже «приземлившиеся» провалы, чтобы эффект близости к смерти срабатывал в момент остановки куба
         int numRolls = ClientDeathSaveData.rolls == null ? 0 : ClientDeathSaveData.rolls.length;
+        int settledFailures = 0;
+        for (int i = 0; i < numRolls && i < 5; i++) {
+            if (ClientDeathSaveData.rollStartMs[i] == 0L) {
+                ClientDeathSaveData.rollStartMs[i] = nowMs;
+            }
+            long el = Math.max(0L, nowMs - ClientDeathSaveData.rollStartMs[i]);
+            if (el >= ClientDeathSaveData.REVEAL_MS) {
+                int v = ClientDeathSaveData.rolls[i];
+                if (v == 1) {
+                    settledFailures += 2;
+                } else if (v <= 10) {
+                    settledFailures += 1;
+                }
+            }
+        }
+        settledFailures = Math.min(3, settledFailures);
+
+        if (!mc.isPaused() && settledFailures > ClientDeathSaveData.revealedFailures) {
+            ClientDeathSaveData.revealedFailures = settledFailures;
+            ClientDeathSaveData.failImpactMs = nowMs;
+            ClientDeathSaveData.failImpactSeverity = settledFailures;
+            ClientDeathSaveData.lastHeartbeatMs = nowMs;
+            if (settledFailures == 1) {
+                // Лёгкий эффект 1-го провала: глухой удар сердца
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 0.90f, 0.60f));
+            } else if (settledFailures == 2) {
+                // Тяжёлый эффект 2-го провала: глубокий удар сердца + леденящий шёпот душ
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 0.68f, 1.0f));
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.SOUL_ESCAPE.value(), 0.58f, 0.75f));
+            } else {
+                // 3-й провал (гибель): тяжёлый удар сердца + низкий погребальный звон
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 0.55f, 1.0f));
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.BELL_RESONATE, 0.52f, 0.80f));
+            }
+        }
+
+        // Периодическое сердцебиение между бросками
+        if (!mc.isPaused() && ClientDeathSaveData.revealedFailures > 0 && ClientDeathSaveData.revealedFailures < 3) {
+            long interval = ClientDeathSaveData.revealedFailures == 1 ? 1350L : 850L;
+            if (nowMs - ClientDeathSaveData.lastHeartbeatMs >= interval) {
+                ClientDeathSaveData.lastHeartbeatMs = nowMs;
+                float pitch = ClientDeathSaveData.revealedFailures == 1 ? 0.92f : 0.72f;
+                float vol = ClientDeathSaveData.revealedFailures == 1 ? 0.38f : 0.88f;
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, pitch, vol));
+            }
+        }
+
+        // Прогрессирующее потемнение фона по мере приближения к смерти
+        int fails = ClientDeathSaveData.revealedFailures;
+        int backdropCol = switch (fails) {
+            case 1 -> 0xD6080304;
+            case 2 -> 0xE60B0203;
+            case 3 -> 0xF2050101;
+            default -> 0xCC050505;
+        };
+        g.fill(0, 0, width, height, backdropCol);
+
+        // Виньетка близости к смерти и вспышка при провале (строго на HUD, БЕЗ тряски камеры)
+        float impactAgeMs = ClientDeathSaveData.failImpactMs > 0L
+                ? Math.max(0.0f, nowMs - ClientDeathSaveData.failImpactMs) : 99999.0f;
+        if (fails > 0) {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            double beatPeriod = fails == 1 ? 1350.0 : 850.0;
+            double beatPhase = ((nowMs - ClientDeathSaveData.lastHeartbeatMs) % beatPeriod) / beatPeriod;
+            if (beatPhase < 0.0) beatPhase += 1.0;
+            // Двойной удар «тук-тук» на тяжёлой стадии
+            float lubDub = fails == 1
+                    ? (0.5f + 0.5f * (float) Math.sin(beatPhase * Math.PI * 2.0))
+                    : (float) (Math.exp(-beatPhase * 9.0) + 0.65 * Math.exp(-Math.pow((beatPhase - 0.22) * 10.0, 2.0)));
+            lubDub = Math.max(0.0f, Math.min(1.0f, lubDub));
+
+            float vigAlpha = switch (fails) {
+                case 1 -> 0.12f + 0.14f * lubDub;
+                case 2 -> 0.42f + 0.30f * lubDub;
+                default -> 0.68f + 0.18f * lubDub;
+            };
+            int vigDepthX = Math.round(width * (fails == 1 ? 0.18f : (fails == 2 ? 0.34f : 0.44f)));
+            int vigDepthY = Math.round(height * (fails == 1 ? 0.18f : (fails == 2 ? 0.34f : 0.44f)));
+            int vigRgb = fails == 1 ? 0x6E0B14 : (fails == 2 ? 0x4A0309 : 0x160103);
+            renderDeathVignette(g, width, height, vigDepthX, vigDepthY, vigRgb, vigAlpha);
+
+            float flashDur = ClientDeathSaveData.failImpactSeverity >= 2 ? 650.0f : 450.0f;
+            if (impactAgeMs < flashDur) {
+                float ft = 1.0f - (impactAgeMs / flashDur);
+                float fAlpha = ft * ft * (ClientDeathSaveData.failImpactSeverity >= 2 ? 0.42f : 0.22f);
+                int fa = Math.max(0, Math.min(255, Math.round(fAlpha * 255.0f)));
+                if (fa > 1) {
+                    g.fill(0, 0, width, height, (fa << 24) | (ClientDeathSaveData.failImpactSeverity >= 2 ? 0x7A040C : 0x8A101C));
+                }
+            }
+            RenderSystem.disableBlend();
+            g.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+
+        // Лёгкая затухающая UI-дрожь только при тяжёлом 2-м / 3-м провале (камера не двигается)
+        int jitterX = 0;
+        int jitterY = 0;
+        if (!mc.isPaused() && ClientDeathSaveData.failImpactSeverity >= 2 && impactAgeMs < 350.0f) {
+            float jt = 1.0f - (impactAgeMs / 350.0f);
+            jitterX = Math.round((float) Math.sin(impactAgeMs * 0.11) * 2.5f * jt);
+            jitterY = Math.round((float) Math.cos(impactAgeMs * 0.14) * 2.0f * jt);
+        }
+
+        int centerX = width / 2 + jitterX;
+        int centerY = height / 2 + jitterY;
+        // ФИКС БАГА: Заголовок спасбросков от смерти был захардкожен на русском языке.
+        Component titleComp = Component.translatable("gui.dndmod.death_saves.title");
+        int titleColor = fails >= 2 ? 0xFFFF6666 : (fails == 1 ? 0xFFFFAA44 : 0xFFFFCC00);
+        g.drawString(mc.font, titleComp, centerX - mc.font.width(titleComp) / 2, centerY - 56, titleColor, true);
+
         for (int i = 0; i < 5; i++) {
             int slotX = (i < 3) ? centerX + (i - 1) * 58 : centerX + (i == 3 ? -29 : 29);
             int slotY = (i < 3) ? centerY + 6 : centerY + 56;
@@ -898,9 +1009,6 @@ public class ClientHudRenderer {
                 // ФИКС БАГА: Раньше elapsedMs считался как Math.min(2000, ticks * 50) — из-за этого анимация
                 // шла с частотой 20 FPS и полностью замирала через 2 секунды без idle-покачивания.
                 // РЕШЕНИЕ: Используем высокоточное время Util.getMillis() - ClientDeathSaveData.rollStartMs[i].
-                if (ClientDeathSaveData.rollStartMs[i] == 0L) {
-                    ClientDeathSaveData.rollStartMs[i] = nowMs;
-                }
                 long elapsedMs = Math.max(0L, nowMs - ClientDeathSaveData.rollStartMs[i]);
                 int outcome = val == 20
                         ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS
@@ -930,6 +1038,28 @@ public class ClientHudRenderer {
                         goldAmount,
                         com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
                 );
+            }
+        }
+    }
+
+    private static void renderDeathVignette(GuiGraphics g, int width, int height, int depthX, int depthY, int rgb, float maxAlpha) {
+        int step = 4;
+        for (int x = 0; x < depthX; x += step) {
+            float f = 1.0f - (x / (float) Math.max(1, depthX));
+            int a = Math.round(maxAlpha * f * f * 255.0f);
+            if (a > 1) {
+                int col = (a << 24) | rgb;
+                g.fill(x, 0, Math.min(depthX, x + step), height, col);
+                g.fill(Math.max(width - depthX, width - x - step), 0, width - x, height, col);
+            }
+        }
+        for (int y = 0; y < depthY; y += step) {
+            float f = 1.0f - (y / (float) Math.max(1, depthY));
+            int a = Math.round(maxAlpha * f * f * 255.0f);
+            if (a > 1) {
+                int col = (a << 24) | rgb;
+                g.fill(0, y, width, Math.min(depthY, y + step), col);
+                g.fill(0, Math.max(height - depthY, height - y - step), width, height - y, col);
             }
         }
     }

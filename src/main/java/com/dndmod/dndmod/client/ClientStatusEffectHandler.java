@@ -593,13 +593,16 @@ public class ClientStatusEffectHandler {
             }
             boolean canAdvance = !mc.isPaused() && (mc.screen == null || mc.screen instanceof com.dndmod.dndmod.client.gui.DeathSaveChatScreen);
             if (canAdvance && ClientDeathSaveData.rolls != null) {
+                // ФИКС БАГА: Между спасбросками от смерти была задержка 5 секунд (100 тиков), оставшаяся от старой 2D-анимации.
+                // ПРИЧИНА СБОЯ: После перехода на 3D-кубы (SETTLE_MS = 720 мс) порог ожидания следующего броска не обновлялся.
                 for (int i = 0; i < ClientDeathSaveData.rolls.length; i++) {
-                    if (ClientDeathSaveData.animationTicks[i] < 100) {
+                    if (ClientDeathSaveData.animationTicks[i] < ClientDeathSaveData.ROLL_INTERVAL_TICKS) {
                         ClientDeathSaveData.animationTicks[i]++;
                     }
                 }
                 int len = ClientDeathSaveData.rolls.length;
-                if (len > 0 && len > ClientDeathSaveData.lastSentRollCount && ClientDeathSaveData.animationTicks[len - 1] >= 100) {
+                if (len > 0 && len > ClientDeathSaveData.lastSentRollCount
+                        && ClientDeathSaveData.animationTicks[len - 1] >= ClientDeathSaveData.ROLL_INTERVAL_TICKS) {
                     PacketDistributor.sendToServer(new DeathSaveNextRollPacket());
                     ClientDeathSaveData.lastSentRollCount = len;
                 }
