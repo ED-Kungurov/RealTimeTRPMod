@@ -1358,6 +1358,20 @@ public final class ScriptExecutionEngine {
                     CombatLogManager.logAndSync(ctx.spell.getName() + ": иллюзорный двойник (" + (ticks / 20) + " сек)", ctx.caster);
                 }
             }
+            case "SOFTEN_BLOCK" -> {
+                double reach = Math.max(4.5, Spell.feetToBlocks(ctx.spell.getRangeFeet()));
+                HitResult hit = ctx.caster.pick(reach, 0.0F, false);
+                if (hit instanceof net.minecraft.world.phys.BlockHitResult bhr
+                        && hit.getType() == HitResult.Type.BLOCK) {
+                    boolean ok = com.dndmod.dndmod.character.MinorAlchemyManager.softenBlock(
+                            ctx.caster, bhr.getBlockPos(), ticks);
+                    if (!ok) {
+                        CombatLogManager.logAndSync(ctx.spell.getName() + ": этот блок нельзя размягчить.", ctx.caster);
+                    }
+                } else {
+                    CombatLogManager.logAndSync(ctx.spell.getName() + ": выберите блок в пределах досягаемости.", ctx.caster);
+                }
+            }
         }
     }
 

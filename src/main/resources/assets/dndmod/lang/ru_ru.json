@@ -1379,7 +1379,7 @@
   "gui.dndmod.sheet.racial_features": "Расовые особенности",
   "gui.dndmod.sheet.not_chosen": "не выбрано",
   "gui.dndmod.sheet.dragon_ancestry": "Наследие дракона %s",
-  "gui.dndmod.sheet.breath_soon": "Оружие дыхания (будет позже)",
+  "gui.dndmod.sheet.breath_soon": "Оружие дыхания",
   "gui.dndmod.sheet.resistance_item": "Сопротивление (%s)",
   "gui.dndmod.sheet.none": "нет",
   "gui.dndmod.sheet.resistances": "Сопротивления:",
@@ -2471,7 +2471,7 @@
   "message.dndmod.cannot_see_target": "Вы не видите цель!",
   "message.dndmod.racial_spell_used": "Расовое заклинание уже использовано до долгого отдыха.",
   "spell.dndmod.darkness": "Тьма",
-  "spell.dndmod.darkness.desc": "Магическая тьма заполняет сферу радиусом 5 блоков в указанной точке на срок до 10 минут (требуется концентрация). Полная механика тьмы будет добавлена позже.",
+  "spell.dndmod.darkness.desc": "Магическая тьма заполняет сферу радиусом 5 блоков (15 фт) чернильной пеленой до 10 минут (концентрация). Существа без особого зрения теряют обзор и цель внутри тьмы и сквозь неё.",
   "spell.dndmod.faerie_fire": "Огонь фей",
   "spell.dndmod.faerie_fire.desc": "Куб с ребром 10 блоков подсвечивает существ. При провале спасброска Ловкости цели теряют невидимость, не могут стать невидимыми и атаки по ним совершаются с преимуществом (концентрация до 1 мин.).",
   "spell.dndmod.hellish_rebuke": "Адское возмездие",
@@ -2643,8 +2643,8 @@
   "feature_desc.dndmod.malleable_illusions": "Эта особенность Школы Иллюзии будет реализована позже.",
   "feature.dndmod.illusory_self": "Собственная иллюзорность",
   "feature_desc.dndmod.illusory_self": "Реакцией на удачную атаку (включая крит) вы создаёте иллюзорную копию — атака автоматически промахивается. Восстанавливается после короткого или долгого отдыха.",
-  "feature.dndmod.minor_alchemy": "Малая алхимия (будет позже)",
-  "feature_desc.dndmod.minor_alchemy": "Эта особенность Школы Преобразования будет реализована позже.",
+  "feature.dndmod.minor_alchemy": "Малая алхимия",
+  "feature_desc.dndmod.minor_alchemy": "Вы можете временно преобразовать поверхность выбранного блока (в пределах 15 фт), снизив его прочность и требуемый инструмент до уровня камня на 60 секунд.",
   "feature.dndmod.transmuters_stone": "Камень преобразования",
   "feature_desc.dndmod.transmuters_stone": "Действием создайте Камень преобразования с одним из 4 эффектов (тёмное зрение, +20% скорости, спасброски Телосложения или случайное сопротивление). Новый камень испаряет предыдущий.",
   "feature.dndmod.shapechanger": "Перевёртыш",
@@ -2752,5 +2752,8 @@
   "gui.dndmod.trade.factor_rep_bad": "Отношение жителя: %s%%",
   "gui.dndmod.death_saves.title": "Спасброски от смерти",
   "gui.dndmod.creation.roll_pack_btn": "Бросить 4к6",
-  "gui.dndmod.creation.confirm_dice": "Подтвердить"
+  "gui.dndmod.creation.confirm_dice": "Подтвердить",
+  "spell.dndmod.minor_alchemy": "Малая алхимия",
+  "spell.dndmod.minor_alchemy.desc": "Временно снижает прочность выбранного блока (в пределах 15 фт) до уровня камня на 60 сек.",
+  "block.dndmod.darkness_smoke": "Клубящаяся тьма"
 }

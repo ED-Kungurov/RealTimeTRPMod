@@ -198,6 +198,10 @@ public class ClientModBusEvents {
             case "turn_undead": return 0.04F;
             case "preserve_life": return 0.05F;
             case "spirit_walker": return 0.06F;
+            case "transmuters_stone_darkvision":
+            case "transmuters_stone_speed":
+            case "transmuters_stone_con_save":
+            case "transmuters_stone_resistance": return 0.07F;
             default: return 0.0F;
         }
     }

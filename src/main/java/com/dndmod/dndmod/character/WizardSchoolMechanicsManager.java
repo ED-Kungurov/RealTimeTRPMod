@@ -828,8 +828,7 @@ public final class WizardSchoolMechanicsManager {
         // Испаряем все предыдущие Камни преобразования этого владельца у онлайн-игроков и в загруженных чанках
         removePreviousTransmuterStones(caster.getServer(), ownerUuid, newUid);
 
-        // TODO: Заменить временную текстуру/модель ванильного алмаза (Items.DIAMOND) на кастомный ассет Камня преобразования.
-        ItemStack stack = new ItemStack(net.minecraft.world.item.Items.DIAMOND, 1);
+        ItemStack stack = new ItemStack(com.dndmod.dndmod.item.ModItems.TRANSMUTERS_STONE.get(), 1);
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(KEY_TRANSMUTER_STONE, true);
         tag.putUUID(KEY_TRANSMUTER_STONE_OWNER, ownerUuid);

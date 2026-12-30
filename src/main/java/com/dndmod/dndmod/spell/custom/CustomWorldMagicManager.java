@@ -1,5 +1,6 @@
 package com.dndmod.dndmod.spell.custom;
 
+import com.dndmod.dndmod.block.ModBlocks;
 import com.dndmod.dndmod.capability.CharacterCapability;
 import com.dndmod.dndmod.character.CharacterData;
 import com.dndmod.dndmod.combat.CombatLogManager;
@@ -105,6 +106,7 @@ public final class CustomWorldMagicManager {
         final Vec3 center;
         final double radiusBlocks;
         final String kind; // DARKNESS, FOG_CLOUD, SILENCE
+        final Map<BlockPos, BlockState> savedBlocks = new LinkedHashMap<>();
         int remainingTicks;
         int tickAccum;
 
@@ -119,6 +121,80 @@ public final class CustomWorldMagicManager {
             this.kind = kind;
             this.remainingTicks = Math.max(20, durationTicks);
         }
+
+        void restoreBlocks(MinecraftServer server) {
+            if (savedBlocks.isEmpty()) return;
+            java.util.Set<BlockPos> dimSet = DARKNESS_POSITIONS.get(dimension);
+            ServerLevel lvl = server != null ? server.getLevel(dimension) : null;
+            for (Map.Entry<BlockPos, BlockState> e : savedBlocks.entrySet()) {
+                BlockPos pos = e.getKey();
+                if (dimSet != null) {
+                    dimSet.remove(pos);
+                }
+                if (lvl != null && lvl.isLoaded(pos) && lvl.getBlockState(pos).is(ModBlocks.DARKNESS_SMOKE.get())) {
+                    lvl.setBlock(pos, e.getValue(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+                }
+            }
+            savedBlocks.clear();
+            if (dimSet != null && dimSet.isEmpty()) {
+                DARKNESS_POSITIONS.remove(dimension);
+            }
+        }
+    }
+
+    private static final Map<ResourceKey<Level>, java.util.Set<BlockPos>> DARKNESS_POSITIONS = new ConcurrentHashMap<>();
+
+    public static boolean isDarknessBlockPos(ResourceKey<Level> dimension, BlockPos pos) {
+        if (dimension == null || pos == null) return false;
+        java.util.Set<BlockPos> set = DARKNESS_POSITIONS.get(dimension);
+        return set != null && set.contains(pos);
+    }
+
+    public static boolean hasBlindsightOrDevilsSight(LivingEntity entity) {
+        if (entity == null) return false;
+        if (entity instanceof net.minecraft.world.entity.monster.warden.Warden) {
+            return true;
+        }
+        if (entity instanceof ServerPlayer sp) {
+            CharacterData data = CharacterCapability.getCharacterData(sp);
+            return data != null && data.hasEldritchInvocation("devil_sight");
+        }
+        return false;
+    }
+
+    public static boolean isEntityInDarkness(LivingEntity entity) {
+        if (entity == null) return false;
+        Level lvl = entity.level();
+        java.util.Set<BlockPos> set = DARKNESS_POSITIONS.get(lvl.dimension());
+        if (set == null || set.isEmpty()) return false;
+        Vec3 eye = entity.getEyePosition();
+        BlockPos eyePos = BlockPos.containing(eye);
+        if (set.contains(eyePos)) return true;
+        return set.contains(entity.blockPosition());
+    }
+
+    public static boolean isSightBlockedByDarkness(Level level, Vec3 from, Vec3 to) {
+        if (level == null || from == null || to == null) return false;
+        java.util.Set<BlockPos> set = DARKNESS_POSITIONS.get(level.dimension());
+        if (set == null || set.isEmpty()) return false;
+        double dist = from.distanceTo(to);
+        if (dist <= 0.01) {
+            return set.contains(BlockPos.containing(from));
+        }
+        int steps = Math.max(2, (int) Math.ceil(dist / 0.6));
+        double inv = 1.0 / steps;
+        for (int i = 0; i <= steps; i++) {
+            double t = i * inv;
+            BlockPos bp = BlockPos.containing(
+                    from.x + (to.x - from.x) * t,
+                    from.y + (to.y - from.y) * t,
+                    from.z + (to.z - from.z) * t
+            );
+            if (set.contains(bp)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static final class ActiveFlight {
@@ -278,10 +354,38 @@ public final class CustomWorldMagicManager {
                                            String cloudTypeRaw, double radiusBlocks, int durationTicks) {
         if (caster == null || spell == null || center == null) return;
         String kind = (cloudTypeRaw != null && "FOG_CLOUD".equalsIgnoreCase(cloudTypeRaw)) ? "FOG_CLOUD" : "DARKNESS";
-        CLOUDS.add(new ActiveEnvironmentCloud(
+        ActiveEnvironmentCloud cloud = new ActiveEnvironmentCloud(
                 caster.getUUID(), spell.getId(), caster.level().dimension(),
                 spell.isRequiresConcentration(), center, radiusBlocks, kind, durationTicks
-        ));
+        );
+        if ("DARKNESS".equals(kind)) {
+            ServerLevel lvl = caster.serverLevel();
+            BlockState smokeState = ModBlocks.DARKNESS_SMOKE.get().defaultBlockState();
+            java.util.Set<BlockPos> dimSet = DARKNESS_POSITIONS.computeIfAbsent(
+                    lvl.dimension(), k -> ConcurrentHashMap.newKeySet());
+            int rCeil = (int) Math.ceil(cloud.radiusBlocks);
+            double rSq = cloud.radiusBlocks * cloud.radiusBlocks + 0.25;
+            int cx = (int) Math.floor(center.x);
+            int cy = (int) Math.floor(center.y);
+            int cz = (int) Math.floor(center.z);
+            for (int dx = -rCeil; dx <= rCeil; dx++) {
+                for (int dy = -rCeil; dy <= rCeil; dy++) {
+                    for (int dz = -rCeil; dz <= rCeil; dz++) {
+                        if (dx * dx + dy * dy + dz * dz > rSq) continue;
+                        BlockPos pos = new BlockPos(cx + dx, cy + dy, cz + dz);
+                        if (!lvl.isInWorldBounds(pos) || !lvl.isLoaded(pos)) continue;
+                        BlockState existing = lvl.getBlockState(pos);
+                        if (existing.isAir()) {
+                            BlockPos imm = pos.immutable();
+                            cloud.savedBlocks.put(imm, existing);
+                            dimSet.add(imm);
+                            lvl.setBlock(imm, smokeState, net.minecraft.world.level.block.Block.UPDATE_ALL);
+                        }
+                    }
+                }
+            }
+        }
+        CLOUDS.add(cloud);
         CombatLogManager.logAndSync(spell.getName() + ": " + ("DARKNESS".equals(kind) ? "зона тьмы" : "облако тумана")
                 + " (" + (durationTicks / 20) + " сек).", caster);
     }
@@ -585,6 +689,7 @@ public final class CustomWorldMagicManager {
         }
         for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
             if (c.dimension.equals(level.dimension()) && c.center.distanceTo(point) <= radiusBlocks + c.radiusBlocks) {
+                c.restoreBlocks(server);
                 CLOUDS.remove(c);
                 count++;
             }
@@ -596,6 +701,7 @@ public final class CustomWorldMagicManager {
         if (server == null) return;
 
         AoEWaveEffectManager.tickServer(server);
+        com.dndmod.dndmod.character.MinorAlchemyManager.tickServer(server);
 
         // 1. Временные стены и трудная местность
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
@@ -675,10 +781,12 @@ public final class CustomWorldMagicManager {
         for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
             ServerPlayer caster = server.getPlayerList().getPlayer(c.casterUuid);
             if (c.concentration && (caster == null || !c.spellId.equals(caster.getPersistentData().getString(NbtKeys.ACTIVE_CONCENTRATION_SPELL)))) {
+                c.restoreBlocks(server);
                 CLOUDS.remove(c);
                 continue;
             }
             if (--c.remainingTicks <= 0) {
+                c.restoreBlocks(server);
                 CLOUDS.remove(c);
                 continue;
             }
@@ -700,20 +808,28 @@ public final class CustomWorldMagicManager {
                             c.center.x + Math.cos(ang) * c.radiusBlocks, c.center.y + 0.5, c.center.z + Math.sin(ang) * c.radiusBlocks,
                             1, 0, 0.02, 0, 0.01);
                 }
-            } else {
-                boolean isDark = "DARKNESS".equals(c.kind);
-                for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, area, LivingEntity::isAlive)) {
-                    if (isDark && e instanceof ServerPlayer sp) {
-                        CharacterData data = CharacterCapability.getCharacterData(sp);
-                        if (data != null && data.hasEldritchInvocation("devil_sight")) {
-                            continue;
-                        }
+            } else if ("DARKNESS".equals(c.kind)) {
+                // Магическая тьма реализована блоками DARKNESS_SMOKE и клиентским оверлеем без MobEffects.BLINDNESS:
+                // мобы внутри тьмы, либо чей таргет находится внутри или перекрыт тьмой, теряют цель.
+                AABB senseArea = area.inflate(32.0);
+                for (Mob mob : lvl.getEntitiesOfClass(Mob.class, senseArea, Mob::isAlive)) {
+                    if (hasBlindsightOrDevilsSight(mob)) continue;
+                    LivingEntity tgt = mob.getTarget();
+                    if (tgt == null) continue;
+                    if (isEntityInDarkness(mob) || isEntityInDarkness(tgt)
+                            || isSightBlockedByDarkness(lvl, mob.getEyePosition(), tgt.getEyePosition())) {
+                        mob.setTarget(null);
+                        mob.getNavigation().stop();
                     }
+                }
+                lvl.sendParticles(ParticleTypes.SQUID_INK, c.center.x, c.center.y + 1.0, c.center.z,
+                        4, c.radiusBlocks * 0.55, 0.8, c.radiusBlocks * 0.55, 0.01);
+            } else {
+                for (LivingEntity e : lvl.getEntitiesOfClass(LivingEntity.class, area, LivingEntity::isAlive)) {
                     e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false, false));
                 }
-                var pt = isDark ? ParticleTypes.SQUID_INK : ParticleTypes.CAMPFIRE_COSY_SMOKE;
-                lvl.sendParticles(pt, c.center.x, c.center.y + 1.0, c.center.z,
-                        isDark ? 14 : 10, c.radiusBlocks * 0.5, 0.9, c.radiusBlocks * 0.5, 0.01);
+                lvl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.center.x, c.center.y + 1.0, c.center.z,
+                        10, c.radiusBlocks * 0.5, 0.9, c.radiusBlocks * 0.5, 0.01);
             }
         }
 
@@ -816,7 +932,12 @@ public final class CustomWorldMagicManager {
                 TEMP_BLOCKS.remove(rec);
             }
         }
-        CLOUDS.removeIf(c -> c.concentration && uuid.equals(c.casterUuid) && spellId.equals(c.spellId));
+        for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
+            if (c.concentration && uuid.equals(c.casterUuid) && spellId.equals(c.spellId)) {
+                c.restoreBlocks(server);
+                CLOUDS.remove(c);
+            }
+        }
         if (server != null) {
             for (Map.Entry<UUID, ActiveFlight> e : new ArrayList<>(ACTIVE_FLIGHTS.entrySet())) {
                 ActiveFlight fl = e.getValue();
@@ -856,7 +977,12 @@ public final class CustomWorldMagicManager {
                 TEMP_BLOCKS.remove(rec);
             }
         }
-        CLOUDS.removeIf(c -> uuid.equals(c.casterUuid));
+        for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
+            if (uuid.equals(c.casterUuid)) {
+                c.restoreBlocks(server);
+                CLOUDS.remove(c);
+            }
+        }
         for (ActiveAiControl ctrl : new ArrayList<>(ACTIVE_AI_CONTROLS)) {
             if (uuid.equals(ctrl.casterUuid) || uuid.equals(ctrl.targetUuid)) {
                 if (server != null) {
@@ -877,11 +1003,16 @@ public final class CustomWorldMagicManager {
 
     public static void restoreAllAndClear(MinecraftServer server) {
         AoEWaveEffectManager.restoreAllAndClear(server);
+        com.dndmod.dndmod.character.MinorAlchemyManager.clearServer();
         for (ActiveTempBlocks rec : new ArrayList<>(TEMP_BLOCKS)) {
             rec.restoreBlocks(server);
         }
         TEMP_BLOCKS.clear();
+        for (ActiveEnvironmentCloud c : new ArrayList<>(CLOUDS)) {
+            c.restoreBlocks(server);
+        }
         CLOUDS.clear();
+        DARKNESS_POSITIONS.clear();
         if (server != null) {
             for (UUID targetUuid : new ArrayList<>(ACTIVE_FLIGHTS.keySet())) {
                 ServerPlayer sp = server.getPlayerList().getPlayer(targetUuid);

@@ -185,7 +185,7 @@ public final class BlockPaletteCatalog {
     private static final List<String> BUFF_TYPES = List.of("AC_BONUS", "RESISTANCE", "VULNERABILITY", "IMMUNITY", "ADVANTAGE");
     private static final List<String> MOVE_TYPES = List.of("KNOCKBACK", "PULL", "TELEPORT", "TELEPORT_OR_SWAP", "DASH");
     private static final List<String> SPECIAL_MOVES = List.of("SPIDER_CLIMB", "WATER_WALK", "GASEOUS_FORM", "SLOW_FALL");
-    private static final List<String> WORLD_ACTIONS = List.of("REPAIR_HAND", "GROW_PLANTS", "DISARM", "PREVENT_HEAL", "CLONE_DECOY");
+    private static final List<String> WORLD_ACTIONS = List.of("REPAIR_HAND", "GROW_PLANTS", "DISARM", "PREVENT_HEAL", "CLONE_DECOY", "SOFTEN_BLOCK");
     private static final List<String> ANCHORS = List.of("CASTER", "TARGET", "POINT");
     private static final List<String> VFX_SHAPES = List.of("BURST", "BEAM", "RING", "CONE", "SPIRAL", "COLUMN", "TARGET_HALO");
     private static final List<String> REVERB_ROOMS = List.of("SMALL", "HALL", "CATHEDRAL");

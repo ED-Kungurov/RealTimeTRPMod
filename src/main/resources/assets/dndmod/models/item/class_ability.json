@@ -6,6 +6,7 @@
     { "predicate": { "dndmod:ability_id": 0.03 }, "model": "dndmod:item/divine_smite" },
     { "predicate": { "dndmod:ability_id": 0.04 }, "model": "dndmod:item/turn_undead" },
     { "predicate": { "dndmod:ability_id": 0.05 }, "model": "dndmod:item/preserve_life" },
-    { "predicate": { "dndmod:ability_id": 0.06 }, "model": "dndmod:item/spirit_walker" }
+    { "predicate": { "dndmod:ability_id": 0.06 }, "model": "dndmod:item/spirit_walker" },
+    { "predicate": { "dndmod:ability_id": 0.07 }, "model": "dndmod:item/transmuters_stone" }
   ]
 }

@@ -54,6 +54,8 @@ public final class ClientSessionStateResetter {
         com.dndmod.dndmod.client.map.ClientRangerMapData.clear();
         ClientMageHandController.reset();
         ClientMisleadController.reset();
+        ClientDarknessRenderer.reset();
+        com.dndmod.dndmod.character.MinorAlchemyManager.resetClient();
         RangerMapScreen.resetCamera();
         ClientEditorState.reset();
         CustomIconRegistry.reset();

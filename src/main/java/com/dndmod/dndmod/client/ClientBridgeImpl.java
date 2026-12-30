@@ -58,6 +58,8 @@ public final class ClientBridgeImpl implements ClientBridge.Provider {
         ClientBridge.registerS2CHandler(SyncMerchantSalePreviewPacket.TYPE, ClientPacketHandler::handleSyncMerchantSalePreview);
         ClientBridge.registerS2CHandler(SyncMageHandControlPacket.TYPE, ClientPacketHandler::handleSyncMageHandControl);
         ClientBridge.registerS2CHandler(SyncMisleadBodyPacket.TYPE, ClientPacketHandler::handleSyncMisleadBody);
+        ClientBridge.registerS2CHandler(com.dndmod.dndmod.network.packet.SyncSoftenedBlockPacket.TYPE,
+                ClientPacketHandler::handleSyncSoftenedBlock);
     }
 
     @Override

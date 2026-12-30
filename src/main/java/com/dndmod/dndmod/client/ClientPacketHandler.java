@@ -767,4 +767,9 @@ public class ClientPacketHandler {
                 packet.decoySneaking()
         );
     }
+
+    public static void handleSyncSoftenedBlock(
+            com.dndmod.dndmod.network.packet.SyncSoftenedBlockPacket packet) {
+        com.dndmod.dndmod.character.MinorAlchemyManager.applyClientSync(packet.pos(), packet.active());
+    }
 }

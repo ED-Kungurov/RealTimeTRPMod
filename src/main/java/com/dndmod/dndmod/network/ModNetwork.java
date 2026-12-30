@@ -577,5 +577,12 @@ public class ModNetwork {
                 com.dndmod.dndmod.network.packet.MisleadBodyControlPacket.CODEC,
                 com.dndmod.dndmod.network.packet.MisleadBodyControlPacket::handle
         );
+
+        // Сервер → Клиент: синхронизация размягчённых блоков («Малая алхимия» волшебника)
+        registrar.playToClient(
+                com.dndmod.dndmod.network.packet.SyncSoftenedBlockPacket.TYPE,
+                com.dndmod.dndmod.network.packet.SyncSoftenedBlockPacket.CODEC,
+                com.dndmod.dndmod.network.packet.SyncSoftenedBlockPacket::handle
+        );
     }
 }
