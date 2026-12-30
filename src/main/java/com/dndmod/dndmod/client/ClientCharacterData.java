@@ -48,6 +48,8 @@ public class ClientCharacterData {
     public static int thirdEyeState = 0;
     public static final java.util.List<Integer> portentRolls = new java.util.ArrayList<>();
     public static final java.util.List<Integer> rolledHpRolls = new java.util.ArrayList<>();
+    public static int pendingHpRollLevel = 0;
+    public static int pendingHpRollValue = 0;
     public static int worldGenMode = com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_UNSET;
     public static boolean isWorldHost = false;
     public static boolean hasPendingRolledPool = false;

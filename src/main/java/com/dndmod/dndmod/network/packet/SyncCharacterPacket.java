@@ -51,7 +51,9 @@ public record SyncCharacterPacket(
         int[] rolledHpRolls,
         java.util.Collection<String> knownLoreItems,
         java.util.Collection<String> artisanTools,
-        java.util.Collection<String> discoveredConjurationItems
+        java.util.Collection<String> discoveredConjurationItems,
+        int pendingHpRollLevel,
+        int pendingHpRollValue
 ) implements CustomPacketPayload {
 
     public static final ResourceLocation ID =
@@ -123,7 +125,9 @@ public record SyncCharacterPacket(
                 hpRolls,
                 new java.util.ArrayList<>(data.getKnownLoreItems()),
                 toolIds,
-                new java.util.ArrayList<>(data.getDiscoveredConjurationItems())
+                new java.util.ArrayList<>(data.getDiscoveredConjurationItems()),
+                data.getPendingHpRollLevel(),
+                data.getPendingHpRollValue()
         );
     }
 
@@ -178,6 +182,8 @@ public record SyncCharacterPacket(
         buf.writeCollection(p.knownLoreItems, (b, s) -> b.writeUtf(s));
         buf.writeCollection(p.artisanTools, (b, s) -> b.writeUtf(s));
         buf.writeCollection(p.discoveredConjurationItems, (b, s) -> b.writeUtf(s));
+        buf.writeInt(p.pendingHpRollLevel);
+        buf.writeInt(p.pendingHpRollValue);
     }
 
     private static SyncCharacterPacket decode(FriendlyByteBuf buf) {
@@ -235,7 +241,9 @@ public record SyncCharacterPacket(
         java.util.List<String> knownLoreItems = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
         java.util.List<String> artisanTools = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
         java.util.List<String> discoveredConjurationItems = buf.readCollection(java.util.ArrayList::new, b -> b.readUtf());
-        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions, rolledHpRolls, knownLoreItems, artisanTools, discoveredConjurationItems);
+        int pendingHpRollLevel = buf.readInt();
+        int pendingHpRollValue = buf.readInt();
+        return new SyncCharacterPacket(created, cls, race, subrace, name, scores, chosen, xp, level, successList, failList, background, skills, appliedASI, subclass, fightingStyle, fightingStyle2, expertise, dragonAncestry, subclassOption, feats, eldritchInvocations, chosenMetamagic, knownCantrips, knownSpells, spellSlots, classResourceCharges, shortRestsTaken, isSitting, bardicInspirationDice, combatInspirationDice, fiendishResilienceType, thirdEyeState, portentRolls, reactionPriorityOrder, disabledReactions, rolledHpRolls, knownLoreItems, artisanTools, discoveredConjurationItems, pendingHpRollLevel, pendingHpRollValue);
     }
 
     @Override

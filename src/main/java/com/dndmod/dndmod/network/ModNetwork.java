@@ -29,6 +29,13 @@ public class ModNetwork {
                 LevelUpPacket::handle
         );
 
+        // Клиент → Сервер: предварительный бросок куба ХП внутри окна повышения уровня
+        registrar.playToServer(
+                com.dndmod.dndmod.network.packet.RollLevelUpHpPacket.TYPE,
+                com.dndmod.dndmod.network.packet.RollLevelUpHpPacket.CODEC,
+                com.dndmod.dndmod.network.packet.RollLevelUpHpPacket::handle
+        );
+
         // Клиент → Сервер: запрос на посадку (сидение)
         registrar.playToServer(
                 com.dndmod.dndmod.network.packet.SitRequestPacket.TYPE,

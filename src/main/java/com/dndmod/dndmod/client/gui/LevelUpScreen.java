@@ -72,6 +72,37 @@ public class LevelUpScreen extends Screen {
     private int hpRollConMod = 0;
     private long hpRollStartMs = 0L;
 
+    // Встроенный бросок кости хитов прямо в окне повышения уровня (сохраняется на сервере за уровнем)
+    private boolean awaitingInlineHpRoll = false;
+    private long inlineHpRollAnimStartMs = 0L;
+    private Button rollHpBtn;
+
+    public boolean isAwaitingInlineHpRoll() {
+        return awaitingInlineHpRoll;
+    }
+
+    public void onInlineHpRollReceived(int value) {
+        this.awaitingInlineHpRoll = false;
+        this.inlineHpRollAnimStartMs = net.minecraft.Util.getMillis();
+        if (rollHpBtn != null) {
+            rollHpBtn.visible = false;
+            rollHpBtn.active = false;
+        }
+        updateButtonsActive();
+    }
+
+    private boolean needsInlineHpRoll(boolean pendingASI) {
+        return ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE
+                && !pendingASI
+                && (ClientCharacterData.level + 1) >= 2;
+    }
+
+    private boolean hasPendingHpRollForNextLevel() {
+        int nextLevel = ClientCharacterData.level + 1;
+        return ClientCharacterData.pendingHpRollLevel == nextLevel
+                && ClientCharacterData.pendingHpRollValue > 0;
+    }
+
     public boolean isAwaitingHpRoll() {
         return awaitingHpRoll;
     }
@@ -137,7 +168,7 @@ public class LevelUpScreen extends Screen {
         for (com.dndmod.dndmod.spell.Spell spell : com.dndmod.dndmod.spell.SpellRegistry.getRegisteredSpells().values()) {
             if (spell instanceof com.dndmod.dndmod.spell.FeatureSpell) continue;
             if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd
-                    && (dd.isFeatureLike() || dd.isPassiveFeature())) {
+                    && (dd.isFeatureLike() || dd.isPassiveFeature() || !dd.getPairedParentSpellId().isEmpty())) {
                 continue;
             }
             if (spell.getLevel() < 0 || spell.getLevel() > 3) continue;
@@ -175,6 +206,10 @@ public class LevelUpScreen extends Screen {
             }
         }
         for (com.dndmod.dndmod.spell.Spell spell : com.dndmod.dndmod.spell.SpellRegistry.getRegisteredSpells().values()) {
+            if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd
+                    && !dd.getPairedParentSpellId().isEmpty()) {
+                continue;
+            }
             if (spell.getAllowedClasses() != null && spell.getAllowedClasses().contains(com.dndmod.dndmod.character.CharacterClass.WIZARD)) {
                 if (spell.getLevel() <= maxSelectableSpellLevel) {
                     list.add(spell);
@@ -391,10 +426,7 @@ public class LevelUpScreen extends Screen {
                         chosenSpells.add(selectedSpell2);
                     }
                 }
-                boolean expectsDiceHpRoll =
-                        ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE
-                                && !lastHasPendingASI
-                                && (ClientCharacterData.level + 1) >= 2;
+                boolean expectsDiceHpRoll = needsInlineHpRoll(lastHasPendingASI) && !hasPendingHpRollForNextLevel();
                 PacketDistributor.sendToServer(new LevelUpPacket(
                         newBase, selectedSubclass, selectedFightingStyle, chosenFeatId, expertiseIds, chosenSkillIds,
                         selectedSubclassOption, chosenSpells, java.util.Collections.emptyList(), "none", "none",
@@ -439,6 +471,25 @@ public class LevelUpScreen extends Screen {
             btn -> Minecraft.getInstance().setScreen(new ProgressionRoadmapScreen(this))
             ).pos(cx + panelW / 2 + 5, y + 10).size(75, 20).build());
 
+            if (needsInlineHpRoll(hasPending)) {
+                int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
+                rollHpBtn = Button.builder(
+                        Component.translatable("gui.dndmod.levelup.roll_hp", hitDie),
+                        btn -> {
+                            if (awaitingInlineHpRoll || hasPendingHpRollForNextLevel()) return;
+                            awaitingInlineHpRoll = true;
+                            btn.active = false;
+                            PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.RollLevelUpHpPacket());
+                        }
+                ).pos(cx + panelW / 2 + 9, y + 76).size(67, 20).build();
+                boolean alreadyRolled = hasPendingHpRollForNextLevel();
+                rollHpBtn.visible = !alreadyRolled;
+                rollHpBtn.active = !alreadyRolled && !awaitingInlineHpRoll;
+                this.addRenderableWidget(rollHpBtn);
+            } else {
+                rollHpBtn = null;
+            }
+
             updateButtonsActive();
         }
     }
@@ -477,8 +528,15 @@ public class LevelUpScreen extends Screen {
         if (ClientCharacterData.worldGenMode == com.dndmod.dndmod.world.WorldCharacterRulesData.MODE_DICE
                 && !pendingASI && targetLevel >= 2) {
             int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
-            list.add(Component.translatable("gui.dndmod.levelup.hp_roll_preview",
-                    oldHp, hitDie, AbilityType.formatModifier(conScore)).getString());
+            if (ClientCharacterData.pendingHpRollLevel == targetLevel && ClientCharacterData.pendingHpRollValue > 0) {
+                int rolled = ClientCharacterData.pendingHpRollValue;
+                int gained = Math.max(1, rolled + AbilityType.modifier(conScore));
+                list.add(Component.translatable("gui.dndmod.levelup.hp_rolled_preview",
+                        oldHp, oldHp + gained, rolled, AbilityType.formatModifier(conScore)).getString());
+            } else {
+                list.add(Component.translatable("gui.dndmod.levelup.hp_roll_preview",
+                        oldHp, hitDie, AbilityType.formatModifier(conScore)).getString());
+            }
         } else if (newHp > oldHp || !pendingASI) {
             list.add(Component.translatable("gui.dndmod.levelup.max_hp", newHp, oldHp).getString());
         }
@@ -690,6 +748,9 @@ public class LevelUpScreen extends Screen {
                     }
                 }
                 if (!spellsComplete) {
+                    active = false;
+                }
+                if (needsInlineHpRoll(lastHasPendingASI) && !hasPendingHpRollForNextLevel()) {
                     active = false;
                 }
 
@@ -1727,6 +1788,43 @@ public class LevelUpScreen extends Screen {
 
         if (!monsterWarning.isEmpty()) {
             drawCenter(g, monsterWarning, cx, y + panelH - 62, COL_RED);
+        }
+
+        // Компактная карточка встроенного броска кости хитов справа от окна повышения уровня
+        if (needsInlineHpRoll(hasPending)) {
+            int cardX = x + panelW + 5;
+            int cardY = y + 36;
+            int cardW = 75;
+            int cardH = 82;
+            GuiRenderHelper.renderVanillaPanel(g, cardX, cardY, cardW, cardH);
+            int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
+            int cardCx = cardX + cardW / 2;
+            drawCenter(g, "1d" + hitDie, cardCx, cardY + 8, COL_TITLE);
+            if (hasPendingHpRollForNextLevel()) {
+                int rolled = ClientCharacterData.pendingHpRollValue;
+                int conMod = AbilityType.modifier(finalConScore);
+                int gained = Math.max(1, rolled + conMod);
+                com.dndmod.dndmod.client.dice.DieType dieType =
+                        com.dndmod.dndmod.client.dice.DieType.fromSides(hitDie);
+                // Если куб только что прокинут — плавная анимация; если уже сохранён ранее — сразу спокойный результат без переброса
+                long elapsed = inlineHpRollAnimStartMs > 0L
+                        ? (net.minecraft.Util.getMillis() - inlineHpRollAnimStartMs)
+                        : (2000L + (net.minecraft.Util.getMillis() % 60000L));
+                float radius = 16.0f;
+                com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                        com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
+                                dieType, rolled, elapsed, radius, 910 + hitDie * 17 + rolled);
+                com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                        g, dieType, rolled,
+                        cardCx + pose.offsetX(), cardY + 42 + pose.offsetY(),
+                        radius * pose.scale(), pose.rotation(), 1.0f, 1.0f, 0,
+                        com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
+                );
+                String modTxt = (conMod >= 0 ? "+" : "") + conMod;
+                drawCenter(g, rolled + modTxt + " = +" + gained, cardCx, cardY + 66, COL_GREEN);
+            } else {
+                drawCenter(g, "?", cardCx, cardY + 24, COL_VALUE);
+            }
         }
 
         super.render(g, mx, my, pt);

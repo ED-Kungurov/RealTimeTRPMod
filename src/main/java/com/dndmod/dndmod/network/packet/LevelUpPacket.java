@@ -341,7 +341,13 @@ public record LevelUpPacket(
                 com.dndmod.dndmod.world.WorldCharacterRulesData rules = com.dndmod.dndmod.world.WorldCharacterRulesData.get(sp.getServer());
                 if (rules.isDiceMode()) {
                     int hitDie = CharacterRules.getHitDieSize(data.getCharacterClass());
-                    int rolled = com.dndmod.dndmod.weapon.WeaponManager.roll(hitDie);
+                    int rolled;
+                    if (data.getPendingHpRollLevel() == nextLevel && data.getPendingHpRollValue() > 0) {
+                        rolled = data.getPendingHpRollValue();
+                        data.clearPendingHpRoll();
+                    } else {
+                        rolled = com.dndmod.dndmod.weapon.WeaponManager.roll(hitDie);
+                    }
                     data.recordRolledHpForLevel(nextLevel, rolled);
                     int conMod = data.getAbilityModifier(AbilityType.CONSTITUTION);
                     int gained = Math.max(1, rolled + conMod);

@@ -273,6 +273,8 @@ public class ClientPacketHandler {
         for (int r : packet.rolledHpRolls()) {
             ClientCharacterData.rolledHpRolls.add(r);
         }
+        ClientCharacterData.pendingHpRollLevel = packet.pendingHpRollLevel();
+        ClientCharacterData.pendingHpRollValue = packet.pendingHpRollValue();
         ClientCharacterData.reactionPriorityOrder.clear();
         ClientCharacterData.reactionPriorityOrder.addAll(packet.reactionPriorityOrder());
         ClientCharacterData.disabledReactions.clear();
@@ -373,6 +375,7 @@ public class ClientPacketHandler {
                 for (int r : packet.rolledHpRolls()) {
                     clientData.getRolledHpRolls().add(r);
                 }
+                clientData.setPendingHpRoll(packet.pendingHpRollLevel(), packet.pendingHpRollValue());
             }
         }
         if (!packet.characterCreated() && mc.player != null && !(mc.screen instanceof CharacterCreationScreen)) {
@@ -383,7 +386,11 @@ public class ClientPacketHandler {
             int expected = ClassFeatureRegistry.getExpectedASICount(ClientCharacterData.characterClass, ClientCharacterData.level);
             boolean hasPendingASI = ClientCharacterData.appliedASICount < expected;
             if (mc.screen instanceof com.dndmod.dndmod.client.gui.LevelUpScreen lus) {
-                if (lus.isAwaitingHpRoll()) {
+                if (lus.isAwaitingInlineHpRoll()
+                        && packet.pendingHpRollLevel() == ClientCharacterData.level + 1
+                        && packet.pendingHpRollValue() > 0) {
+                    lus.onInlineHpRollReceived(packet.pendingHpRollValue());
+                } else if (lus.isAwaitingHpRoll()) {
                     if (packet.level() > lus.getLevelBeforeRoll()) {
                         int[] arr = packet.rolledHpRolls();
                         int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);

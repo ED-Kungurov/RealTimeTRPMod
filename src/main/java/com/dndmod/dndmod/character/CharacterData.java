@@ -67,6 +67,8 @@ public class CharacterData {
 
     private final java.util.List<Integer> portentRolls = new java.util.ArrayList<>();
     private final java.util.List<Integer> rolledHpRolls = new java.util.ArrayList<>();
+    private int pendingHpRollLevel = 0;
+    private int pendingHpRollValue = 0;
     private int thirdEyeState = 0;
     private final java.util.List<String> reactionPriorityOrder = new java.util.ArrayList<>();
     private final java.util.Set<String> disabledReactions = new java.util.HashSet<>();
@@ -310,6 +312,19 @@ public class CharacterData {
     public void addXp(int amount) { this.xp = Math.max(0, this.xp + amount); }
 
     public java.util.List<Integer> getRolledHpRolls() { return rolledHpRolls; }
+
+    public int getPendingHpRollLevel() { return pendingHpRollLevel; }
+    public int getPendingHpRollValue() { return pendingHpRollValue; }
+
+    public void setPendingHpRoll(int targetLevel, int value) {
+        this.pendingHpRollLevel = Math.max(0, targetLevel);
+        this.pendingHpRollValue = Math.max(0, value);
+    }
+
+    public void clearPendingHpRoll() {
+        this.pendingHpRollLevel = 0;
+        this.pendingHpRollValue = 0;
+    }
 
     public void recordRolledHpForLevel(int targetLevel, int rolledDieValue) {
         if (targetLevel < 2) return;
@@ -801,6 +816,8 @@ public class CharacterData {
             hpArr[i] = rolledHpRolls.get(i);
         }
         tag.putIntArray("rolledHpRolls", hpArr);
+        tag.putInt("pendingHpRollLevel", pendingHpRollLevel);
+        tag.putInt("pendingHpRollValue", pendingHpRollValue);
 
         return tag;
     }
@@ -1003,6 +1020,8 @@ public class CharacterData {
                 rolledHpRolls.add(r);
             }
         }
+        pendingHpRollLevel = tag.getInt("pendingHpRollLevel");
+        pendingHpRollValue = tag.getInt("pendingHpRollValue");
 
         portentRolls.clear();
         if (tag.contains("portentRolls", net.minecraft.nbt.Tag.TAG_LIST)) {
@@ -1112,6 +1131,8 @@ public class CharacterData {
         this.portentRolls.addAll(other.portentRolls);
         this.rolledHpRolls.clear();
         this.rolledHpRolls.addAll(other.rolledHpRolls);
+        this.pendingHpRollLevel = other.pendingHpRollLevel;
+        this.pendingHpRollValue = other.pendingHpRollValue;
         this.thirdEyeState = other.thirdEyeState;
         this.reactionPriorityOrder.clear();
         this.reactionPriorityOrder.addAll(other.reactionPriorityOrder);
@@ -1150,6 +1171,8 @@ public class CharacterData {
         this.knownSpells.clear();
         this.portentRolls.clear();
         this.rolledHpRolls.clear();
+        this.pendingHpRollLevel = 0;
+        this.pendingHpRollValue = 0;
         this.thirdEyeState = 0;
         this.reactionPriorityOrder.clear();
         this.disabledReactions.clear();
