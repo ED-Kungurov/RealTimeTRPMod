@@ -68,6 +68,11 @@ public class ModCreativeTabs {
 
                         // 2. Dynamic Spells/Features (scrolls/class abilities)
                         for (Spell spell : SpellRegistry.getRegisteredSpells().values()) {
+                            // Кнопки создания Камня преобразования — внутренние классовые триггеры, не должны лежать в креативе
+                            // (сам предмет Камня создаётся способностью с уникальным NBT-эффектом).
+                            if (spell.getId().startsWith("transmuters_stone_")) {
+                                continue;
+                            }
                             ItemStack stack = SpellScrollHelper.createSpellItemStack(spell.getId());
                             if (!stack.isEmpty()) {
                                 output.accept(stack);
@@ -101,6 +106,9 @@ public class ModCreativeTabs {
                         for (Spell spell : collectibleSpells) {
                             ItemStack scroll = WrittenSpellScrollItem.createForSpell(spell);
                             if (!scroll.isEmpty()) {
+                                // Свитки в креативном табе помечаются опознанными, чтобы отображалось название заклинания
+                                // и работал поиск (в сундуках выживания они по-прежнему требуют проверки Магии).
+                                ItemIdentificationManager.markBoughtItemKnown(scroll);
                                 output.accept(scroll);
                             }
                         }

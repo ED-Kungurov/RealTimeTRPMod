@@ -31,7 +31,14 @@ public class ClassAbilityItem extends Item {
         if (!abilityId.isEmpty()) {
             Spell spell = SpellRegistry.getSpell(abilityId);
             if (spell != null) {
-                return Component.translatable("spell.dndmod." + abilityId);
+                // ФИКС БАГА: Для data-driven способностей (например, dragon_breath_*) без ключа в lang-файлах
+                // справа снизу и в инвентаре отображался сырой системный ключ "spell.dndmod.dragon_breath_fire_cone".
+                // РЕШЕНИЕ: Используем перевод, если ключ есть в текущем языке, иначе fallback на spell.getName().
+                String langKey = "spell.dndmod." + abilityId;
+                if (net.minecraft.locale.Language.getInstance().has(langKey)) {
+                    return Component.translatable(langKey);
+                }
+                return Component.literal(spell.getName());
             }
         }
         return super.getName(stack);
