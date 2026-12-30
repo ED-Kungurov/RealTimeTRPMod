@@ -476,6 +476,12 @@ public class LevelUpScreen extends Screen {
             ).pos(cx + panelW / 2 + 5, y + 10).size(75, 20).build());
 
             updateButtonsActive();
+
+            // Автоматически пробрасываем куб ХП один раз при открытии окна (после отмены результат уже сохранён на сервере)
+            if (needsInlineHpRoll(hasPending) && !hasPendingHpRollForNextLevel() && !awaitingInlineHpRoll) {
+                awaitingInlineHpRoll = true;
+                PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.RollLevelUpHpPacket());
+            }
         }
     }
 
@@ -1437,17 +1443,21 @@ public class LevelUpScreen extends Screen {
                         if (!hasPendingHpRollForNextLevel()) {
                             String prefix = "• " + Component.translatable("gui.dndmod.levelup.hp_inline_prefix", oldHp).getString();
                             g.drawString(font, prefix, x + 25, renderFeatureY + 5, COL_VALUE, false);
-                            String btnLabel = Component.translatable("gui.dndmod.levelup.roll_hp", hitDie).getString();
-                            int btnX = x + 25 + font.width(prefix);
-                            int btnY = renderFeatureY + 1;
-                            int btnW = font.width(btnLabel) + 10;
-                            int btnH = 16;
-                            boolean btnHovered = !awaitingInlineHpRoll
-                                    && mx >= btnX && mx <= btnX + btnW
-                                    && my >= btnY && my <= btnY + btnH
-                                    && my >= innerTop && my <= innerBottom;
-                            drawScrollableButton(g, btnX, btnY, btnW, btnH, btnLabel, !awaitingInlineHpRoll, btnHovered);
-                            g.drawString(font, " " + modStr, btnX + btnW, renderFeatureY + 5, COL_VALUE, false);
+                            int afterPrefixX = x + 25 + font.width(prefix);
+                            if (awaitingInlineHpRoll) {
+                                String rollingTxt = "d" + hitDie + "... " + modStr;
+                                g.drawString(font, rollingTxt, afterPrefixX, renderFeatureY + 5, COL_VALUE, false);
+                            } else {
+                                String btnLabel = Component.translatable("gui.dndmod.levelup.roll_hp", hitDie).getString();
+                                int btnY = renderFeatureY + 1;
+                                int btnW = font.width(btnLabel) + 10;
+                                int btnH = 16;
+                                boolean btnHovered = mx >= afterPrefixX && mx <= afterPrefixX + btnW
+                                        && my >= btnY && my <= btnY + btnH
+                                        && my >= innerTop && my <= innerBottom;
+                                drawScrollableButton(g, afterPrefixX, btnY, btnW, btnH, btnLabel, true, btnHovered);
+                                g.drawString(font, " " + modStr, afterPrefixX + btnW, renderFeatureY + 5, COL_VALUE, false);
+                            }
                         } else {
                             int rolled = ClientCharacterData.pendingHpRollValue;
                             int gained = Math.max(1, rolled + conMod);
