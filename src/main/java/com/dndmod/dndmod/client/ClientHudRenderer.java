@@ -1174,32 +1174,32 @@ public class ClientHudRenderer {
         List<String> vulns = new ArrayList<>();
         List<ActiveRelation> spyglassIcons = new ArrayList<>();
 
-        if (hasKnowYourEnemy && target instanceof LivingEntity livingTarget) {
+        if (target instanceof LivingEntity livingTarget) {
             String nmTag = Component.translatable("gui.dndmod.hud.nonmagic_tag").getString();
             String nsTag = Component.translatable("gui.dndmod.hud.nonsilver_tag").getString();
             for (DamageType type : DamageType.values()) {
                 if (DamageRelations.isImmune(livingTarget, type)) {
-                    immunities.add(type.getDisplayName());
+                    if (hasKnowYourEnemy) immunities.add(type.getDisplayName());
                     spyglassIcons.add(new ActiveRelation(type, "immune", -1));
                 } else if (DamageRelations.isNonMagicalImmune(livingTarget, type)) {
-                    immunities.add(type.getDisplayName() + " " + nmTag);
+                    if (hasKnowYourEnemy) immunities.add(type.getDisplayName() + " " + nmTag);
                     spyglassIcons.add(new ActiveRelation(type, "nonmagic_immune", -1));
                 } else if (DamageRelations.isNonSilveredImmune(livingTarget, type)) {
-                    immunities.add(type.getDisplayName() + " " + nsTag);
+                    if (hasKnowYourEnemy) immunities.add(type.getDisplayName() + " " + nsTag);
                     spyglassIcons.add(new ActiveRelation(type, "nonsilver_immune", -1));
                 } else {
                     if (DamageRelations.isResistant(livingTarget, type)) {
-                        resists.add(type.getDisplayName());
+                        if (hasKnowYourEnemy) resists.add(type.getDisplayName());
                         spyglassIcons.add(new ActiveRelation(type, "resistant", -1));
                     } else if (DamageRelations.isNonMagicalResistant(livingTarget, type)) {
-                        resists.add(type.getDisplayName() + " " + nmTag);
+                        if (hasKnowYourEnemy) resists.add(type.getDisplayName() + " " + nmTag);
                         spyglassIcons.add(new ActiveRelation(type, "nonmagic_resistant", -1));
                     } else if (DamageRelations.isNonSilveredResistant(livingTarget, type)) {
-                        resists.add(type.getDisplayName() + " " + nsTag);
+                        if (hasKnowYourEnemy) resists.add(type.getDisplayName() + " " + nsTag);
                         spyglassIcons.add(new ActiveRelation(type, "nonsilver_resistant", -1));
                     }
                     if (DamageRelations.isVulnerable(livingTarget, type)) {
-                        vulns.add(type.getDisplayName());
+                        if (hasKnowYourEnemy) vulns.add(type.getDisplayName());
                         spyglassIcons.add(new ActiveRelation(type, "vulnerable", -1));
                     }
                 }
@@ -1216,10 +1216,13 @@ public class ClientHudRenderer {
             resistLines = mc.font.split(Component.translatable("gui.dndmod.hud.resists", resists.isEmpty() ? noneText : String.join(", ", resists)), boxWidth - 12);
             immunityLines = mc.font.split(Component.translatable("gui.dndmod.hud.immunities", immunities.isEmpty() ? noneText : String.join(", ", immunities)), boxWidth - 12);
             vulnLines = mc.font.split(Component.translatable("gui.dndmod.hud.vulns", vulns.isEmpty() ? noneText : String.join(", ", vulns)), boxWidth - 12);
-            extraLines = resistLines.size() + immunityLines.size() + vulnLines.size() + 1;
+            extraLines = resistLines.size() + immunityLines.size() + vulnLines.size();
         }
 
-        int boxHeight = 170 + extraLines * 9 + iconRows * 11;
+        // Динамическая высота панели: базовая часть (128) + блок текста Know Your Enemy + сетка иконок в футере
+        int boxHeight = 128
+                + (hasKnowYourEnemy ? 6 + extraLines * 9 : 0)
+                + (!spyglassIcons.isEmpty() ? 8 + iconRows * 11 : 0);
         int boxX = Math.max(5, viewportLeft - boxWidth - 5);
         int boxY = height / 2 - boxHeight / 2;
 
@@ -1301,26 +1304,22 @@ public class ClientHudRenderer {
                 guiGraphics.drawString(mc.font, line, boxX + 6, textY, 0xFFFF5555, true);
                 textY += 9;
             }
-            if (!spyglassIcons.isEmpty()) {
-                RenderSystem.enableBlend();
-                for (int i = 0; i < spyglassIcons.size(); i++) {
-                    ActiveRelation rel = spyglassIcons.get(i);
-                    int ix = boxX + 6 + (i % 9) * 11;
-                    int iy = textY + (i / 9) * 11;
-                    ResourceLocation loc = ResourceLocation.fromNamespaceAndPath("dndmod",
-                            "textures/gui/damage_relations/" + rel.damageType.name().toLowerCase() + "_" + rel.relationType + ".png");
-                    guiGraphics.blit(loc, ix, iy, 0, 0, 9, 9, 16, 16);
-                }
-                RenderSystem.disableBlend();
-                textY += iconRows * 11;
-            }
         }
 
-        guiGraphics.fill(boxX + 6, textY + 2, boxX + boxWidth - 6, textY + 3, 0xFF3E3E3E);
-        textY += 6;
-        for (FormattedCharSequence line : mc.font.split(Component.translatable("gui.dndmod.spyglass.footer_wip"), boxWidth - 12)) {
-            guiGraphics.drawString(mc.font, line, boxX + 6, textY, 0xFF808080, true);
-            textY += 9;
+        // Вместо заглушки footer_wip отображаем иконки сопротивлений, уязвимостей и иммунитетов цели
+        if (!spyglassIcons.isEmpty()) {
+            guiGraphics.fill(boxX + 6, textY + 2, boxX + boxWidth - 6, textY + 3, 0xFF3E3E3E);
+            textY += 6;
+            RenderSystem.enableBlend();
+            for (int i = 0; i < spyglassIcons.size(); i++) {
+                ActiveRelation rel = spyglassIcons.get(i);
+                int ix = boxX + 6 + (i % 9) * 11;
+                int iy = textY + (i / 9) * 11;
+                ResourceLocation loc = ResourceLocation.fromNamespaceAndPath("dndmod",
+                        "textures/gui/damage_relations/" + rel.damageType.name().toLowerCase() + "_" + rel.relationType + ".png");
+                guiGraphics.blit(loc, ix, iy, 0, 0, 9, 9, 16, 16);
+            }
+            RenderSystem.disableBlend();
         }
     }
 
