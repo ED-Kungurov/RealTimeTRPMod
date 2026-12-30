@@ -102,6 +102,7 @@ public final class WildShapeManager {
         tag.remove("WildShapeHp");
         tag.remove("WildShapeMaxHp");
         tag.remove("ArmadilloHunkered");
+        com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.clearPlayerTransformRecord(player.getUUID());
 
         if ("slime".equals(formId)) {
             tag.remove("SlimeStage");

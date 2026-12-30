@@ -143,6 +143,8 @@ public class SpellEditorScreen extends Screen {
     private double lastMousePhysX = 0.0;
     private double lastMousePhysY = 0.0;
 
+    private String selectedTrackKey = "mechanics";
+    private String editingTrackIdKey = null;
     private String draggingTrackKey = null;
     private double trackDragStartX = 0.0;
     private double trackDragStartY = 0.0;
@@ -1090,19 +1092,35 @@ public class SpellEditorScreen extends Screen {
                 }
             }
 
+            double wmx = worldX(pmx);
+            double wmy = worldY(pmy);
+
             for (ScriptCanvasLayout.TrackCard t : layout.tracks()) {
                 VectorRenderer.fillRoundedRect(g, t.x(), t.y(), t.w(), t.h(), 3.0f, StudioTheme.BG_TRACK_BODY);
                 VectorRenderer.fillTopRoundedRect(g, t.x(), t.y(), t.w(), ScriptCanvasLayout.TRACK_HEADER_H, 3.0f, t.headerColor());
-                VectorRenderer.drawRoundedBorder(g, t.x(), t.y(), t.w(), t.h(), 3.0f, 1.0f, StudioTheme.BORDER_DEFAULT);
+                int borderCol = t.trackKey().equals(selectedTrackKey) ? StudioTheme.BORDER_ACTIVE : StudioTheme.BORDER_DEFAULT;
+                VectorRenderer.drawRoundedBorder(g, t.x(), t.y(), t.w(), t.h(), 3.0f, t.trackKey().equals(selectedTrackKey) ? 1.8f : 1.0f, borderCol);
 
                 VectorRenderer.fillCircle(g, t.inPinX(), t.inPinY(), 4.5f, StudioTheme.BG_TOOLBAR);
                 VectorRenderer.drawCircleOutline(g, t.inPinX(), t.inPinY(), 4.5f, 1.5f, StudioTheme.TEXT_SECONDARY);
                 VectorRenderer.fillCircle(g, t.outPinX(), t.outPinY(), 4.5f, t.headerColor());
                 VectorRenderer.drawCircleOutline(g, t.outPinX(), t.outPinY(), 4.5f, 1.5f, 0xFFFFFFFF);
-            }
 
-            double wmx = worldX(pmx);
-            double wmy = worldY(pmy);
+                if (t.actionChipW() > 0.0f) {
+                    boolean cHov = wmx >= t.actionChipX() && wmx <= t.actionChipX() + t.actionChipW()
+                            && wmy >= t.actionChipY() && wmy <= t.actionChipY() + t.actionChipH();
+                    VectorRenderer.drawScratchChip(g, t.actionChipX(), t.actionChipY(), t.actionChipW(), t.actionChipH(),
+                            cHov ? 0x55000000 : 0x33000000, cHov ? 0xAAFFFFFF : 0x00000000);
+                }
+                if (t.removable() && t.deleteBtnSize() > 0.0f) {
+                    boolean dHov = wmx >= t.deleteBtnX() && wmx <= t.deleteBtnX() + t.deleteBtnSize()
+                            && wmy >= t.deleteBtnY() && wmy <= t.deleteBtnY() + t.deleteBtnSize();
+                    VectorRenderer.fillRoundedRect(g, t.deleteBtnX(), t.deleteBtnY(), t.deleteBtnSize(), t.deleteBtnSize(), 3.0f,
+                            dHov ? 0xFF9B1C1C : 0x44000000);
+                    VectorRenderer.drawIconClose(g, t.deleteBtnX() + t.deleteBtnSize() * 0.5f,
+                            t.deleteBtnY() + t.deleteBtnSize() * 0.5f, 8.0f, 0xFFFFFFFF);
+                }
+            }
 
             for (ScriptCanvasLayout.BlockBox box : layout.blocks()) {
                 renderBlockShape(g, box);
@@ -1161,8 +1179,16 @@ public class SpellEditorScreen extends Screen {
 
             // Проход 2: весь текст канваса рисуется в 1:1 физических координатах (без PoseStack-скейла -> ноль мыла и ноль теней!)
             float trackTitlePx = scaledFont(15.0f);
+            float trackChipPx = scaledFont(11.5f);
             for (ScriptCanvasLayout.TrackCard t : layout.tracks()) {
                 StudioFont.draw(g, t.title(), screenX(t.x() + 14.0f), screenY(t.y() + 11.0f), trackTitlePx, 0xFFFFFFFF, true);
+                if (t.actionChipW() > 0.0f) {
+                    String chipTxt = t.actionId().isEmpty() ? "id" : t.actionId();
+                    StudioFont.drawCentered(g, chipTxt,
+                            screenX(t.actionChipX() + t.actionChipW() * 0.5f),
+                            screenY(t.actionChipY() + 4.0f),
+                            trackChipPx, 0xFFEAE8FF, false);
+                }
             }
 
             for (ScriptCanvasLayout.BlockBox box : layout.blocks()) {
@@ -1312,10 +1338,11 @@ public class SpellEditorScreen extends Screen {
         drawButton(g, togglePal, pmx, pmy);
         VectorRenderer.drawIconChevron(g, togglePal.x + 16.0f, togglePal.y + 13.0f, 12.0f, paletteOpen, StudioTheme.TEXT_PRIMARY);
 
+        float rightTrackX = togglePal.x - 8.0f;
         if (paletteOpen && activeCategory == BlockPaletteCatalog.PaletteCategory.SOUND) {
             String upLbl = tr("gui.dndmod.studio.sfx.btn_upload");
             float upW = Math.round(Math.max(120.0f, StudioFont.width(upLbl, 12.0f, true) + 20.0f));
-            float upX = togglePal.x - upW - 8.0f;
+            float upX = rightTrackX - upW;
             if (upX > tx + 6.0f) {
                 UiBtn upBtn = new UiBtn("upload_sfx", upX, py + 5.0f, upW, 26.0f, upLbl, true, false, false,
                         () -> onUploadCustomSound(fullId -> {
@@ -1328,6 +1355,26 @@ public class SpellEditorScreen extends Screen {
                         }));
                 paletteTabButtons.add(upBtn);
                 drawButton(g, upBtn, pmx, pmy);
+                rightTrackX = upX - 6.0f;
+            }
+        }
+        if (draft != null && draft.script != null) {
+            String[] addLabels = {
+                    tr("gui.dndmod.studio.btn.add_vfx"),
+                    tr("gui.dndmod.studio.btn.add_sound"),
+                    tr("gui.dndmod.studio.btn.add_mechanics")
+            };
+            String[] addKinds = {"VFX", "SOUND", "MECHANICS"};
+            for (int ai = 0; ai < 3; ai++) {
+                float bw = Math.round(Math.max(66.0f, StudioFont.width(addLabels[ai], 11.5f, true) + 14.0f));
+                float bx = rightTrackX - bw;
+                if (bx <= tx + 4.0f) break;
+                final String kind = addKinds[ai];
+                UiBtn addBtn = new UiBtn("add_track_" + kind, bx, py + 5.0f, bw, 26.0f, addLabels[ai], false, false, false,
+                        () -> addExtraTrackFromUi(kind));
+                paletteTabButtons.add(addBtn);
+                drawButton(g, addBtn, pmx, pmy);
+                rightTrackX = bx - 5.0f;
             }
         }
 
@@ -1724,7 +1771,23 @@ public class SpellEditorScreen extends Screen {
             }
 
             for (ScriptCanvasLayout.TrackCard t : layout.tracks()) {
+                if (t.removable() && t.deleteBtnSize() > 0.0f
+                        && wmx >= t.deleteBtnX() && wmx <= t.deleteBtnX() + t.deleteBtnSize()
+                        && wmy >= t.deleteBtnY() && wmy <= t.deleteBtnY() + t.deleteBtnSize()) {
+                    pushUndoBeforeMutation();
+                    draft.script.removeExtraTrack(t.trackKey());
+                    if (t.trackKey().equals(selectedTrackKey)) selectedTrackKey = "mechanics";
+                    commitMutation();
+                    return true;
+                }
+                if (t.actionChipW() > 0.0f
+                        && wmx >= t.actionChipX() && wmx <= t.actionChipX() + t.actionChipW()
+                        && wmy >= t.actionChipY() && wmy <= t.actionChipY() + t.actionChipH()) {
+                    openTrackActionIdEditor(t);
+                    return true;
+                }
                 if (wmx >= t.x() && wmx <= t.x() + t.w() && wmy >= t.y() && wmy <= t.y() + ScriptCanvasLayout.TRACK_HEADER_H) {
+                    selectedTrackKey = t.trackKey();
                     draggingTrackKey = t.trackKey();
                     trackDragStartX = pmx;
                     trackDragStartY = pmy;
@@ -2009,29 +2072,88 @@ public class SpellEditorScreen extends Screen {
                 setStatus(tr("gui.dndmod.studio.ui.drag_pill_hint"), StudioTheme.TEXT_WARN);
                 return;
             }
-            draft.script.sound.add(block);
+            com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack et = draft.script.getExtraTrack(selectedTrackKey);
+            if (et != null && "SOUND".equalsIgnoreCase(et.kind)) {
+                et.blocks.add(block);
+            } else {
+                draft.script.sound.add(block);
+            }
         } else if (item.category() == BlockPaletteCatalog.PaletteCategory.VFX) {
             if (ScriptBlock.TAG_PARTICLE.equalsIgnoreCase(type) || ScriptBlock.isVisualFxType(type)) {
                 setStatus(tr("gui.dndmod.studio.ui.drag_pill_hint"), StudioTheme.TEXT_WARN);
                 return;
             }
-            draft.script.vfx.add(block);
+            com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack et = draft.script.getExtraTrack(selectedTrackKey);
+            if (et != null && "VFX".equalsIgnoreCase(et.kind)) {
+                et.blocks.add(block);
+            } else {
+                draft.script.vfx.add(block);
+            }
         } else if (BlockPaletteCatalog.isPillType(type)) {
             setStatus(tr("gui.dndmod.studio.ui.drag_pill_hint"), StudioTheme.TEXT_WARN);
             return;
         } else {
-            draft.script.mechanics.add(block);
+            com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack et = draft.script.getExtraTrack(selectedTrackKey);
+            if (et != null && "MECHANICS".equalsIgnoreCase(et.kind)) {
+                et.blocks.add(block);
+            } else {
+                draft.script.mechanics.add(block);
+            }
         }
         selectedBlockUid = block.uid;
         commitMutation();
     }
 
+    private void addExtraTrackFromUi(String kind) {
+        if (draft == null || draft.script == null) return;
+        pushUndoBeforeMutation();
+        int count = draft.script.extraTracks != null ? draft.script.extraTracks.size() : 0;
+        int x = "MECHANICS".equals(kind) ? 40 : 660;
+        int y = 420 + count * 220;
+        String baseTitle = switch (kind) {
+            case "SOUND" -> tr("gui.dndmod.studio.track.sound_extra");
+            case "VFX" -> tr("gui.dndmod.studio.track.vfx_extra");
+            default -> tr("gui.dndmod.studio.track.mechanics_extra");
+        };
+        String actionId = "MECHANICS".equals(kind) ? (draft.id + "_alt" + (count + 1)) : "";
+        com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack created =
+                draft.script.addExtraTrack(kind, baseTitle + " " + (count + 1), actionId, x, y);
+        if ("MECHANICS".equals(kind)) {
+            created.blocks.add(ScriptBlock.of(ScriptBlock.COMPONENTS));
+        }
+        selectedTrackKey = created.key;
+        commitMutation();
+    }
+
+    private void openTrackActionIdEditor(ScriptCanvasLayout.TrackCard t) {
+        if (draft == null || draft.script == null) return;
+        com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack et = draft.script.getExtraTrack(t.trackKey());
+        if (et == null) return;
+        editingTrackIdKey = t.trackKey();
+        editingBlock = null;
+        editingParam = null;
+        chipEditorX = t.actionChipX();
+        chipEditorY = t.actionChipY();
+        chipEditorW = Math.max(t.actionChipW(), 140.0f);
+        chipEditorH = Math.max(t.actionChipH(), 22.0f);
+        StudioTextInput ti = new StudioTextInput(et.actionId, "action_id", 64)
+                .onCommit(this::commitChipEditIfOpen)
+                .onCancel(this::cancelChipEdit);
+        ti.selectAllAndFocus();
+        chipEditor = ti;
+    }
+
     private ScriptBlock findOrCreateComponents() {
-        for (ScriptBlock b : draft.script.mechanics) {
+        List<ScriptBlock> list = draft.script.mechanics;
+        com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack et = draft.script.getExtraTrack(selectedTrackKey);
+        if (et != null && "MECHANICS".equalsIgnoreCase(et.kind)) {
+            list = et.blocks;
+        }
+        for (ScriptBlock b : list) {
             if (b != null && ScriptBlock.COMPONENTS.equalsIgnoreCase(b.type)) return b;
         }
         ScriptBlock comps = ScriptBlock.of(ScriptBlock.COMPONENTS);
-        draft.script.mechanics.add(0, comps);
+        list.add(0, comps);
         return comps;
     }
 
@@ -2137,6 +2259,17 @@ public class SpellEditorScreen extends Screen {
     }
 
     private void commitChipEditIfOpen() {
+        if (chipEditor != null && editingTrackIdKey != null && draft != null && draft.script != null) {
+            com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack target = draft.script.getExtraTrack(editingTrackIdKey);
+            String val = chipEditor.getValue().trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
+            cancelChipEdit();
+            if (target != null) {
+                pushUndoBeforeMutation();
+                target.actionId = val;
+                commitMutation();
+            }
+            return;
+        }
         if (chipEditor != null && editingBlock != null && editingParam != null) {
             pushUndoBeforeMutation();
             String val = chipEditor.getValue().trim();
@@ -2164,6 +2297,7 @@ public class SpellEditorScreen extends Screen {
 
     private void cancelChipEdit() {
         chipEditor = null;
+        editingTrackIdKey = null;
         editingBlock = null;
         editingParam = null;
     }

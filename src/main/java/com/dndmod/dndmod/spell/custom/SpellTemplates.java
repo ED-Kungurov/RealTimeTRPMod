@@ -19,7 +19,8 @@ public final class SpellTemplates {
         SMITE("smite"),
         MANEUVER("maneuver"),
         PERIODIC_PULSE("periodic_pulse"),
-        DELAYED_SMITE("delayed_smite");
+        DELAYED_SMITE("delayed_smite"),
+        ARCANE_RECOVERY("arcane_recovery");
 
         private final String idPrefix;
 
@@ -51,7 +52,67 @@ public final class SpellTemplates {
             case MANEUVER -> createManeuverTemplate(uniqueId);
             case PERIODIC_PULSE -> createPeriodicPulseTemplate(uniqueId);
             case DELAYED_SMITE -> createDelayedSmiteTemplate(uniqueId);
+            case ARCANE_RECOVERY -> createArcaneRecoveryTemplate(uniqueId);
         };
+    }
+
+    private static SpellDefinition createArcaneRecoveryTemplate(String id) {
+        SpellDefinition def = new SpellDefinition();
+        def.abilityKind = "CLASS_ABILITY";
+        def.id = id;
+        def.nameRu = "Магическое восстановление";
+        def.nameEn = "Arcane Recovery";
+        def.descriptionRu = "Бонусное действие: тратит заряды восстановления (равные выбранному кругу) и возвращает 1 ячейку заклинаний.";
+        def.descriptionEn = "Bonus action: spends recovery charges equal to the chosen slot level and restores 1 spell slot.";
+        def.iconPreset = "magic_missile";
+        def.school = "EVOCATION";
+        def.level = 1;
+        def.minLevel = 1;
+        def.bonusAction = true;
+        def.autoKnown = true;
+        def.allowedClasses = new ArrayList<>(List.of("wizard"));
+
+        com.dndmod.dndmod.spell.custom.script.AbilityScript script = new com.dndmod.dndmod.spell.custom.script.AbilityScript();
+        com.dndmod.dndmod.spell.custom.script.ScriptBlock comps = com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.COMPONENTS);
+        comps.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_CAST_TIME).param("castTime", "BONUS_ACTION"));
+        comps.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_SCHOOL).param("school", "EVOCATION"));
+        comps.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_CLASS).param("classId", "wizard"));
+        comps.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_ABILITY_KIND).param("kind", "CLASS_ABILITY"));
+        comps.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_AUTO_KNOWN));
+        comps.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.RES_CLASS_GENERIC).param("amount", "castLevel"));
+        script.mechanics.add(comps);
+
+        com.dndmod.dndmod.spell.custom.script.ScriptBlock restore = com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.EFF_RESTORE_RESOURCE);
+        restore.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_SPELL_SLOT).param("level", "castLevel"));
+        restore.addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_TARGET).param("mode", "SELF"));
+        script.mechanics.add(restore);
+
+        script.sound.add(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.SFX_PLAY)
+                .param("soundId", "minecraft:block.amethyst_block.chime")
+                .param("volume", "1.0")
+                .param("pitch", "1.4"));
+        script.vfx.add(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                com.dndmod.dndmod.spell.custom.script.ScriptBlock.VFX_EMIT)
+                .param("shape", "BURST")
+                .param("anchor", "CASTER")
+                .param("count", "14")
+                .addChild(com.dndmod.dndmod.spell.custom.script.ScriptBlock.of(
+                        com.dndmod.dndmod.spell.custom.script.ScriptBlock.TAG_PARTICLE).param("particleId", "minecraft:witch")));
+
+        def.script = script;
+        def.normalizeDefaults();
+        return def;
     }
 
     private static SpellDefinition createPeriodicPulseTemplate(String id) {

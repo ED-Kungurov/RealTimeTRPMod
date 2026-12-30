@@ -105,6 +105,39 @@ public final class CustomSpellManager {
                     if (def.isPassiveFeature()) {
                         PASSIVE_FEATURES.add(dd);
                     }
+                    // Парные действия из дополнительных треков MECHANICS регистрируются вместе с родительским заклинанием
+                    if (def.script != null && def.script.extraTracks != null && !def.script.extraTracks.isEmpty()) {
+                        int pairIdx = 1;
+                        for (com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack et : def.script.extraTracks) {
+                            if (et == null || !"MECHANICS".equalsIgnoreCase(et.kind) || et.blocks == null || et.blocks.isEmpty()) {
+                                continue;
+                            }
+                            SpellDefinition compDef = deepCopy(def);
+                            String rawId = (et.actionId != null && !et.actionId.isBlank())
+                                    ? et.actionId.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_]", "_")
+                                    : (def.id + "_alt" + pairIdx);
+                            if (rawId.equals(def.id)) {
+                                rawId = def.id + "_alt" + pairIdx;
+                            }
+                            compDef.id = rawId;
+                            compDef.pairedParentSpellId = def.id;
+                            String label = (et.title != null && !et.title.isBlank()) ? et.title.trim() : rawId;
+                            compDef.nameRu = label;
+                            compDef.nameEn = label;
+                            compDef.script = def.script.deepCopy();
+                            compDef.script.mechanics = et.deepCopy().blocks;
+                            compDef.script.extraTracks = new ArrayList<>();
+                            for (com.dndmod.dndmod.spell.custom.script.AbilityScript.ExtraTrack sv : def.script.extraTracks) {
+                                if (sv != null && ("SOUND".equalsIgnoreCase(sv.kind) || "VFX".equalsIgnoreCase(sv.kind))) {
+                                    compDef.script.extraTracks.add(sv.deepCopy());
+                                }
+                            }
+                            compDef.normalizeDefaults();
+                            DataDrivenSpell compSpell = new DataDrivenSpell(compDef);
+                            compiledSpells.add(compSpell);
+                            pairIdx++;
+                        }
+                    }
                 }
             }
         }

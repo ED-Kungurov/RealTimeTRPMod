@@ -35,11 +35,16 @@ public final class ScriptCanvasLayout {
 
     public record TrackCard(
             String trackKey,
+            String trackKind,
             String title,
             int headerColor,
+            boolean removable,
+            String actionId,
             float x, float y, float w, float h,
             float inPinX, float inPinY,
-            float outPinX, float outPinY
+            float outPinX, float outPinY,
+            float deleteBtnX, float deleteBtnY, float deleteBtnSize,
+            float actionChipX, float actionChipY, float actionChipW, float actionChipH
     ) {}
 
     public record BlockBox(
@@ -154,24 +159,51 @@ public final class ScriptCanvasLayout {
             return new LayoutResult(tracks, blocks, chips, sockets, listAppends, dropSlots, soundButtons, wires, 0, 0, 400, 300);
         }
 
-        String[] keys = {"mechanics", "sound", "vfx"};
-        int[] colors = {StudioTheme.TRACK_MECHANICS, StudioTheme.TRACK_SOUND, StudioTheme.TRACK_VFX};
-        String[] titles = {
-                tr("gui.dndmod.studio.track.mechanics"),
-                tr("gui.dndmod.studio.track.sound"),
-                tr("gui.dndmod.studio.track.vfx")
-        };
+        record TrackSpec(String key, String kind, String title, int color, boolean removable, String actionId,
+                         List<ScriptBlock> list, int defX, int defY) {}
+        List<TrackSpec> specs = new ArrayList<>();
+        specs.add(new TrackSpec("mechanics", "MECHANICS", tr("gui.dndmod.studio.track.mechanics"),
+                StudioTheme.TRACK_MECHANICS, false, "", script.mechanics, 40, 40));
+        specs.add(new TrackSpec("sound", "SOUND", tr("gui.dndmod.studio.track.sound"),
+                StudioTheme.TRACK_SOUND, false, "", script.sound, 660, 40));
+        specs.add(new TrackSpec("vfx", "VFX", tr("gui.dndmod.studio.track.vfx"),
+                StudioTheme.TRACK_VFX, false, "", script.vfx, 660, 340));
+        if (script.extraTracks != null) {
+            int ei = 0;
+            for (AbilityScript.ExtraTrack et : script.extraTracks) {
+                if (et == null || et.key == null || et.key.isBlank()) continue;
+                String kind = (et.kind != null ? et.kind : "MECHANICS").toUpperCase(Locale.ROOT);
+                int col = switch (kind) {
+                    case "SOUND" -> StudioTheme.TRACK_SOUND;
+                    case "VFX" -> StudioTheme.TRACK_VFX;
+                    default -> StudioTheme.TRACK_MECHANICS;
+                };
+                String defTitle = switch (kind) {
+                    case "SOUND" -> tr("gui.dndmod.studio.track.sound_extra");
+                    case "VFX" -> tr("gui.dndmod.studio.track.vfx_extra");
+                    default -> tr("gui.dndmod.studio.track.mechanics_extra");
+                };
+                String title = (et.title != null && !et.title.isBlank()) ? et.title : defTitle;
+                int defX = "MECHANICS".equals(kind) ? 40 : 660;
+                int defY = 420 + ei * 260;
+                specs.add(new TrackSpec(et.key, kind, title, col, true, et.actionId != null ? et.actionId : "",
+                        et.blocks, defX, defY));
+                ei++;
+            }
+        }
 
-        // 1. Сначала измеряем габариты всех 3 треков
-        List<MeasuredBlock>[] allMeasured = new List[3];
-        float[] tw = new float[3];
-        float[] th = new float[3];
-        int[] posX = new int[3];
-        int[] posY = new int[3];
-        List<ScriptBlock>[] trackLists = new List[]{script.mechanics, script.sound, script.vfx};
+        int trackCount = specs.size();
+        // 1. Сначала измеряем габариты всех треков (базовых и дополнительных)
+        @SuppressWarnings("unchecked")
+        List<MeasuredBlock>[] allMeasured = new List[trackCount];
+        float[] tw = new float[trackCount];
+        float[] th = new float[trackCount];
+        int[] posX = new int[trackCount];
+        int[] posY = new int[trackCount];
 
-        for (int ti = 0; ti < 3; ti++) {
-            List<ScriptBlock> list = trackLists[ti];
+        for (int ti = 0; ti < trackCount; ti++) {
+            TrackSpec spec = specs.get(ti);
+            List<ScriptBlock> list = spec.list;
             List<MeasuredBlock> measured = new ArrayList<>();
             float maxBlockW = MIN_TRACK_W - TRACK_PAD * 2.0f;
             if (list != null) {
@@ -196,7 +228,7 @@ public final class ScriptCanvasLayout {
                 contentH += 20.0f;
             }
             th[ti] = Math.round(TRACK_HEADER_H + TRACK_PAD * 2.0f + contentH);
-            int[] p = script.trackPositions.getOrDefault(keys[ti], new int[]{ti == 0 ? 40 : 660, ti == 2 ? 340 : 40});
+            int[] p = script.trackPositions.getOrDefault(spec.key, new int[]{spec.defX, spec.defY});
             posX[ti] = p[0];
             posY[ti] = p[1];
         }
@@ -222,20 +254,34 @@ public final class ScriptCanvasLayout {
         List<SignalAnchor> receivedSignals = new ArrayList<>();
         Map<String, TrackCard> trackMap = new LinkedHashMap<>();
 
-        for (int ti = 0; ti < 3; ti++) {
-            String key = keys[ti];
+        for (int ti = 0; ti < trackCount; ti++) {
+            TrackSpec spec = specs.get(ti);
+            String key = spec.key;
             float tx = posX[ti];
             float ty = posY[ti];
+            float delSize = spec.removable ? 20.0f : 0.0f;
+            float delX = spec.removable ? (tx + tw[ti] - 28.0f) : -10000.0f;
+            float delY = spec.removable ? (ty + 11.0f) : -10000.0f;
+            float chipX = -10000.0f, chipY = -10000.0f, chipW = 0.0f, chipH = 0.0f;
+            if (spec.removable && "MECHANICS".equals(spec.kind)) {
+                String chipLbl = spec.actionId.isEmpty() ? "id" : spec.actionId;
+                chipW = Math.min(180.0f, Math.max(48.0f, Math.round(StudioFont.width(chipLbl, 11.5f, false) + 16.0f)));
+                chipH = 20.0f;
+                chipX = delX - chipW - 8.0f;
+                chipY = ty + 11.0f;
+            }
             TrackCard card = new TrackCard(
-                    key, titles[ti], colors[ti],
+                    key, spec.kind, spec.title, spec.color, spec.removable, spec.actionId,
                     tx, ty, tw[ti], th[ti],
                     tx, Math.round(ty + TRACK_HEADER_H * 0.5f),
-                    tx + tw[ti], Math.round(ty + TRACK_HEADER_H * 0.5f)
+                    tx + tw[ti], Math.round(ty + TRACK_HEADER_H * 0.5f),
+                    delX, delY, delSize,
+                    chipX, chipY, chipW, chipH
             );
             tracks.add(card);
             trackMap.put(key, card);
 
-            List<ScriptBlock> list = trackLists[ti];
+            List<ScriptBlock> list = spec.list;
             List<MeasuredBlock> measured = allMeasured[ti];
             float cursorX = tx + TRACK_PAD;
             float cursorY = ty + TRACK_HEADER_H + TRACK_PAD;
@@ -256,13 +302,13 @@ public final class ScriptCanvasLayout {
         }
 
         TrackCard mech = trackMap.get("mechanics");
-        TrackCard snd = trackMap.get("sound");
-        TrackCard vfx = trackMap.get("vfx");
-        if (mech != null && snd != null) {
-            wires.add(new WireLink(mech.outPinX, mech.outPinY, snd.inPinX, snd.inPinY, StudioTheme.WIRE_DIRECT, false));
-        }
-        if (mech != null && vfx != null) {
-            wires.add(new WireLink(mech.outPinX, mech.outPinY, vfx.inPinX, vfx.inPinY, StudioTheme.WIRE_DIRECT, false));
+        if (mech != null) {
+            for (int ti = 1; ti < tracks.size(); ti++) {
+                TrackCard other = tracks.get(ti);
+                if ("SOUND".equals(other.trackKind) || "VFX".equals(other.trackKind)) {
+                    wires.add(new WireLink(mech.outPinX, mech.outPinY, other.inPinX, other.inPinY, StudioTheme.WIRE_DIRECT, false));
+                }
+            }
         }
         for (SignalAnchor em : emittedSignals) {
             if (em.signal == null || em.signal.isBlank()) continue;

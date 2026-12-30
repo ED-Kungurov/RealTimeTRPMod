@@ -13,10 +13,50 @@ import java.util.Map;
  */
 public class AbilityScript {
 
+    public static class ExtraTrack {
+        public String key = "";
+        public String kind = "MECHANICS"; // MECHANICS, SOUND, VFX
+        public String actionId = "";
+        public String title = "";
+        public String iconPreset = "";
+        public List<ScriptBlock> blocks = new ArrayList<>();
+
+        public ExtraTrack() {}
+
+        public ExtraTrack(String key, String kind, String actionId, String title) {
+            this.key = key != null ? key : "";
+            this.kind = kind != null ? kind.toUpperCase(java.util.Locale.ROOT) : "MECHANICS";
+            this.actionId = actionId != null ? actionId : "";
+            this.title = title != null ? title : "";
+            this.blocks = new ArrayList<>();
+        }
+
+        public void normalizeDefaults() {
+            if (key == null) key = "";
+            if (kind == null || kind.isBlank()) kind = "MECHANICS";
+            kind = kind.toUpperCase(java.util.Locale.ROOT);
+            if (actionId == null) actionId = "";
+            if (title == null) title = "";
+            if (iconPreset == null) iconPreset = "";
+            if (blocks == null) blocks = new ArrayList<>();
+            for (ScriptBlock b : blocks) {
+                if (b != null) b.normalizeDefaults();
+            }
+        }
+
+        public ExtraTrack deepCopy() {
+            ExtraTrack copy = new ExtraTrack(key, kind, actionId, title);
+            copy.iconPreset = iconPreset;
+            copy.blocks = copyList(blocks);
+            return copy;
+        }
+    }
+
     public int version = 1;
     public List<ScriptBlock> mechanics = new ArrayList<>();
     public List<ScriptBlock> sound = new ArrayList<>();
     public List<ScriptBlock> vfx = new ArrayList<>();
+    public List<ExtraTrack> extraTracks = new ArrayList<>();
     public Map<String, int[]> trackPositions = new LinkedHashMap<>();
 
     public AbilityScript() {
@@ -24,15 +64,24 @@ public class AbilityScript {
     }
 
     public boolean isEmpty() {
-        return (mechanics == null || mechanics.isEmpty())
-                && (sound == null || sound.isEmpty())
-                && (vfx == null || vfx.isEmpty());
+        if ((mechanics != null && !mechanics.isEmpty())
+                || (sound != null && !sound.isEmpty())
+                || (vfx != null && !vfx.isEmpty())) {
+            return false;
+        }
+        if (extraTracks != null) {
+            for (ExtraTrack et : extraTracks) {
+                if (et != null && et.blocks != null && !et.blocks.isEmpty()) return false;
+            }
+        }
+        return true;
     }
 
     public void normalizeDefaults() {
         if (mechanics == null) mechanics = new ArrayList<>();
         if (sound == null) sound = new ArrayList<>();
         if (vfx == null) vfx = new ArrayList<>();
+        if (extraTracks == null) extraTracks = new ArrayList<>();
         if (trackPositions == null) trackPositions = new LinkedHashMap<>();
         ensureDefaultTrackPositions();
         for (ScriptBlock b : mechanics) {
@@ -44,6 +93,49 @@ public class AbilityScript {
         for (ScriptBlock b : vfx) {
             if (b != null) b.normalizeDefaults();
         }
+        for (ExtraTrack et : extraTracks) {
+            if (et != null) et.normalizeDefaults();
+        }
+    }
+
+    public ExtraTrack addExtraTrack(String kind, String title, String actionId, int x, int y) {
+        if (extraTracks == null) extraTracks = new ArrayList<>();
+        String normKind = (kind != null ? kind : "MECHANICS").toUpperCase(java.util.Locale.ROOT);
+        int n = 1;
+        String key;
+        do {
+            key = normKind.toLowerCase(java.util.Locale.ROOT) + "_" + (n++);
+        } while (getExtraTrack(key) != null);
+        ExtraTrack et = new ExtraTrack(key, normKind, actionId != null ? actionId : "", title != null ? title : key);
+        extraTracks.add(et);
+        if (trackPositions == null) trackPositions = new LinkedHashMap<>();
+        trackPositions.put(key, new int[]{x, y});
+        return et;
+    }
+
+    public boolean removeExtraTrack(String key) {
+        if (extraTracks == null || key == null) return false;
+        boolean removed = extraTracks.removeIf(et -> et != null && key.equals(et.key));
+        if (removed && trackPositions != null) {
+            trackPositions.remove(key);
+        }
+        return removed;
+    }
+
+    public ExtraTrack getExtraTrack(String key) {
+        if (extraTracks == null || key == null) return null;
+        for (ExtraTrack et : extraTracks) {
+            if (et != null && key.equals(et.key)) return et;
+        }
+        return null;
+    }
+
+    public List<ScriptBlock> getTrackBlocks(String key) {
+        if ("mechanics".equals(key)) return mechanics;
+        if ("sound".equals(key)) return sound;
+        if ("vfx".equals(key)) return vfx;
+        ExtraTrack et = getExtraTrack(key);
+        return et != null ? et.blocks : mechanics;
     }
 
     private void ensureDefaultTrackPositions() {
@@ -58,6 +150,12 @@ public class AbilityScript {
         copy.mechanics = copyList(this.mechanics);
         copy.sound = copyList(this.sound);
         copy.vfx = copyList(this.vfx);
+        copy.extraTracks = new ArrayList<>();
+        if (this.extraTracks != null) {
+            for (ExtraTrack et : this.extraTracks) {
+                if (et != null) copy.extraTracks.add(et.deepCopy());
+            }
+        }
         copy.trackPositions = new LinkedHashMap<>();
         if (this.trackPositions != null) {
             for (Map.Entry<String, int[]> e : this.trackPositions.entrySet()) {

@@ -154,6 +154,53 @@ public class DataDrivenSpell extends Spell {
         return def.isRacialAbility();
     }
 
+    public String getPairedParentSpellId() {
+        return def.pairedParentSpellId != null ? def.pairedParentSpellId : "";
+    }
+
+    public boolean isSpellSlotRestoreSelector() {
+        return def.runtime != null && def.runtime.selectSpellSlotToRestore;
+    }
+
+    public int evaluateResourceAmount(SpellDefinition.ResourceCost rc, CharacterData data, int castLevel) {
+        if (rc == null) return 1;
+        String expr = rc.amountExpr != null ? rc.amountExpr.trim() : "";
+        if (expr.isEmpty()) {
+            return Math.max(1, rc.amount);
+        }
+        try {
+            return Math.max(1, Integer.parseInt(expr));
+        } catch (NumberFormatException ignored) {
+            java.util.Map<String, Double> vars = new java.util.HashMap<>();
+            vars.put("castLevel", (double) Math.max(1, castLevel));
+            vars.put("slotLevel", (double) Math.max(1, castLevel));
+            vars.put("baseLevel", (double) Math.max(0, getLevel()));
+            vars.put("level", (double) (data != null ? Math.max(1, data.getLevel()) : 1));
+            vars.put("prof", (double) (data != null ? data.getProficiencyBonus() : 2));
+            return Math.max(1, ScriptFormulaEvaluator.evalInt(
+                    expr,
+                    data,
+                    data != null ? resolveCastingAbility(data) : AbilityType.INTELLIGENCE,
+                    data != null ? data.getProficiencyBonus() : 2,
+                    Math.max(1, castLevel),
+                    vars,
+                    Math.max(1, rc.amount)));
+        }
+    }
+
+    public int getClassResourceCostForLevel(int castLevel) {
+        if (def.resourceCosts == null || def.resourceCosts.isEmpty()) return 0;
+        int total = 0;
+        for (SpellDefinition.ResourceCost rc : def.resourceCosts) {
+            if (rc == null || rc.resourceType == null || rc.resourceType.isBlank()) continue;
+            String rt = rc.resourceType.toUpperCase(Locale.ROOT);
+            if (!"HP".equals(rt) && !"HUNGER".equals(rt) && !"FOOD".equals(rt) && !"LAY_ON_HANDS".equals(rt)) {
+                total += evaluateResourceAmount(rc, null, castLevel);
+            }
+        }
+        return total;
+    }
+
     public boolean isPassiveFeature() {
         return def.isPassiveFeature();
     }
@@ -554,6 +601,20 @@ public class DataDrivenSpell extends Spell {
     }
 
     public boolean hasRequiredResources(ServerPlayer player, CharacterData data) {
+        return hasRequiredResources(player, data, Math.max(1, getLevel()));
+    }
+
+    public boolean hasRequiredResources(ServerPlayer player, CharacterData data, int castLevel) {
+        if (isSpellSlotRestoreSelector()) {
+            if (castLevel < 1 || castLevel > 5) {
+                player.displayClientMessage(Component.translatable("message.dndmod.spell_slots_full"), true);
+                return false;
+            }
+            if (data.getCurrentSpellSlots(castLevel) >= data.getMaxSpellSlots(castLevel)) {
+                player.displayClientMessage(Component.translatable("message.dndmod.spell_slots_full"), true);
+                return false;
+            }
+        }
         if (!hasCustomResourceCosts() || player.isCreative()) return true;
         if (!CustomAbilityResourceManager.canSpendAll(player, data, this)) {
             return false;
@@ -562,7 +623,7 @@ public class DataDrivenSpell extends Spell {
         for (SpellDefinition.ResourceCost rc : def.resourceCosts) {
             if (rc == null || rc.resourceType == null || rc.resourceType.isBlank()) continue;
             String rt = rc.resourceType.toUpperCase(Locale.ROOT);
-            int amt = Math.max(1, rc.amount);
+            int amt = evaluateResourceAmount(rc, data, castLevel);
             switch (rt) {
                 case "HP" -> {
                     if (player.getHealth() <= amt) {
@@ -593,13 +654,17 @@ public class DataDrivenSpell extends Spell {
     }
 
     public void consumeCustomResources(ServerPlayer player, CharacterData data) {
+        consumeCustomResources(player, data, Math.max(1, getLevel()));
+    }
+
+    public void consumeCustomResources(ServerPlayer player, CharacterData data, int castLevel) {
         if (!hasCustomResourceCosts() || player.isCreative()) return;
         CustomAbilityResourceManager.spendAll(player, data, this);
         if (def.resourceCosts == null) return;
         for (SpellDefinition.ResourceCost rc : def.resourceCosts) {
             if (rc == null || rc.resourceType == null || rc.resourceType.isBlank()) continue;
             String rt = rc.resourceType.toUpperCase(Locale.ROOT);
-            int amt = Math.max(1, rc.amount);
+            int amt = evaluateResourceAmount(rc, data, castLevel);
             switch (rt) {
                 case "HP" -> player.setHealth(Math.max(1.0f, player.getHealth() - amt));
                 case "HUNGER", "FOOD" -> player.getFoodData().setFoodLevel(Math.max(0, player.getFoodData().getFoodLevel() - amt));

@@ -172,10 +172,11 @@ public final class BlockPaletteCatalog {
     private static final List<String> TRANSFORM_FORMS;
     static {
         List<String> tf = new ArrayList<>();
+        tf.add("REVERT");
         for (String formId : com.dndmod.dndmod.spell.WildShapeFormRegistry.getAllForms().keySet()) {
             tf.add(formId);
         }
-        if (tf.isEmpty()) tf.add("sheep");
+        if (tf.size() == 1) tf.add("sheep");
         TRANSFORM_FORMS = List.copyOf(tf);
     }
     private static final List<String> ON_SAVE = List.of("HALF_DAMAGE", "NONE");
@@ -330,7 +331,7 @@ public final class BlockPaletteCatalog {
 
         reg(new BlockMeta(ScriptBlock.TAG_SPELL_SLOT, PaletteCategory.COMPONENTS, BlockShape.PILL,
                 "gui.dndmod.studio.blk.tag_spell_slot",
-                List.of(pInt("level", "gui.dndmod.studio.p.level")),
+                List.of(pExpr("level", "gui.dndmod.studio.p.level")),
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.TAG_SPELL_SLOT).param("level", "1")));
 
@@ -461,7 +462,7 @@ public final class BlockPaletteCatalog {
                 "gui.dndmod.studio.blk.tag_resource",
                 List.of(
                         pEnum("resource", "gui.dndmod.studio.p.resource", RESOURCES_LEGACY),
-                        pInt("amount", "gui.dndmod.studio.p.amount")
+                        pExpr("amount", "gui.dndmod.studio.p.amount")
                 ),
                 List.of(), false,
                 () -> ScriptBlock.of(ScriptBlock.TAG_RESOURCE).param("resource", "CHANNEL_DIVINITY").param("amount", "1")));
@@ -1300,7 +1301,7 @@ public final class BlockPaletteCatalog {
     private static void regResource(String type, String titleKey) {
         reg(new BlockMeta(type, PaletteCategory.COMPONENTS, BlockShape.PILL,
                 titleKey,
-                List.of(pInt("amount", "gui.dndmod.studio.p.amount")),
+                List.of(pExpr("amount", "gui.dndmod.studio.p.amount")),
                 List.of(), false,
                 () -> ScriptBlock.of(type).param("amount", "1")));
     }

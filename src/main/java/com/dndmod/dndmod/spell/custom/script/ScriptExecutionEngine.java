@@ -197,6 +197,14 @@ public final class ScriptExecutionEngine {
         if (script.vfx != null && !script.vfx.isEmpty()) {
             runTrackTopLevel(mechCtx.forkForSignal(), script.vfx);
         }
+        if (script.extraTracks != null && !script.extraTracks.isEmpty()) {
+            for (AbilityScript.ExtraTrack et : script.extraTracks) {
+                if (et == null || et.blocks == null || et.blocks.isEmpty()) continue;
+                if ("SOUND".equalsIgnoreCase(et.kind) || "VFX".equalsIgnoreCase(et.kind)) {
+                    runTrackTopLevel(mechCtx.forkForSignal(), et.blocks);
+                }
+            }
+        }
 
         // Если AoE-эффект включён, но не был запущен блоком CHECK_SAVING_THROW (например, мгновенный урон или бафф по зоне),
         // запускаем визуальную волну автоматически по форме AoEGeometryHelper заклинания.
@@ -1399,6 +1407,16 @@ public final class ScriptExecutionEngine {
         int hpOverride = Math.max(0, evalInt(ctx, block, "hpOverride", 0));
         String formRaw = block.getStr("formId", block.getStr("entityId", "sheep"));
         formRaw = resolveOptionPlaceholder(ctx, formRaw);
+        if ("revert".equalsIgnoreCase(formRaw) || "humanoid".equalsIgnoreCase(formRaw)) {
+            for (LivingEntity target : resolveTargets(ctx, findTargetBlock(block))) {
+                if (target instanceof ServerPlayer sp && !sp.getPersistentData().getString("ActiveWildShape").isEmpty()) {
+                    com.dndmod.dndmod.event.WildShapeManager.revertWildShape(sp, CharacterCapability.getCharacterData(sp));
+                } else {
+                    CustomWorldMagicManager.dispelTransform(target, ctx.caster.getServer());
+                }
+            }
+            return;
+        }
         if (formRaw.contains(":")) {
             formRaw = formRaw.substring(formRaw.indexOf(':') + 1);
         }
@@ -1467,8 +1485,14 @@ public final class ScriptExecutionEngine {
             if (data == null) continue;
 
             if (ScriptBlock.TAG_SPELL_SLOT.equalsIgnoreCase(resTag.type)) {
-                int lvl = Math.max(1, Math.min(5, evalInt(ctx, resTag, "level", 1)));
-                data.setCurrentSpellSlots(lvl, data.getCurrentSpellSlots(lvl) + 1);
+                int lvl = Math.max(1, Math.min(5, evalInt(ctx, resTag, "level", ctx.castLevel)));
+                int cur = data.getCurrentSpellSlots(lvl);
+                int max = data.getMaxSpellSlots(lvl);
+                if (cur >= max) {
+                    sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.dndmod.spell_slots_full"), true);
+                    continue;
+                }
+                data.setCurrentSpellSlots(lvl, cur + 1);
                 PacketDistributor.sendToPlayer(sp, SyncCharacterPacket.from(data));
                 CombatLogManager.logAndSync(ctx.spell.getName() + ": восстановлена ячейка " + lvl + "-го ур.", sp);
             } else if (ScriptBlock.TAG_CUSTOM_POOL.equalsIgnoreCase(resTag.type)) {

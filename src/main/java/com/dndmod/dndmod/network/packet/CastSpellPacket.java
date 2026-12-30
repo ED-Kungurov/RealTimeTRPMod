@@ -222,6 +222,15 @@ public record CastSpellPacket(
                     com.dndmod.dndmod.spell.FeatureAbilityHandler.tryHandle(player, data, spell, activeLayout, isCreative);
                     return;
                 }
+                // ФИКС БАГА: Друид не мог вернуться из дикого облика (revert_form) во время перезарядки раскладки C/Z.
+                // ПРИЧИНА СБОЯ: Проверка DndLayout1Cooldown/DndLayout2Cooldown срабатывала раньше вызова FeatureAbilityHandler.tryHandle.
+                if ("revert_form".equals(spell.getId())) {
+                    if (!(spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddRev
+                            && ddRev.getDefinition().script != null && !ddRev.getDefinition().script.isEmpty())) {
+                        com.dndmod.dndmod.spell.FeatureAbilityHandler.tryHandle(player, data, spell, activeLayout, isCreative);
+                        return;
+                    }
+                }
 
                 boolean isReactionSpell = com.dndmod.dndmod.combat.ReactionManager.isReactionAbility(spell.getId());
                 if (isReactionSpell) {
@@ -330,8 +339,10 @@ public record CastSpellPacket(
                         && ddRecastCheck.supportsRecast()
                         && ddRecastCheck.getId().equals(player.getPersistentData().getString(com.dndmod.dndmod.util.NbtKeys.ACTIVE_CONCENTRATION_SPELL))
                         && !player.isShiftKeyDown();
-                if (!isCreative && !isCustomRecast && spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddCheck && ddCheck.hasCustomResourceCosts()) {
-                    if (!ddCheck.hasRequiredResources(player, data)) {
+                int preCheckLevel = packet.castLevel() > 0 ? packet.castLevel() : spell.getLevel();
+                if (!isCreative && !isCustomRecast && spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddCheck
+                        && (ddCheck.hasCustomResourceCosts() || ddCheck.isSpellSlotRestoreSelector())) {
+                    if (!ddCheck.hasRequiredResources(player, data, preCheckLevel)) {
                         return;
                     }
                 }
@@ -624,7 +635,7 @@ public record CastSpellPacket(
                     characterSynced = true;
                 }
                 if (!isCreative && !isCustomRecast && spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddSpend && ddSpend.hasCustomResourceCosts()) {
-                    ddSpend.consumeCustomResources(player, data);
+                    ddSpend.consumeCustomResources(player, data, neededLevel);
                     characterSynced = true;
                 }
 

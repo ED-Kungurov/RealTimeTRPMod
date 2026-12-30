@@ -385,6 +385,19 @@ public class ClientInputHandler {
         }
 
         Spell spell = SpellRegistry.getSpell(spellId);
+        if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd && dd.isSpellSlotRestoreSelector()) {
+            int charges = ClientCharacterData.getClassResourceCharges();
+            for (int s = 1; s <= 5; s++) {
+                int cost = dd.getClassResourceCostForLevel(s);
+                if (ClientCharacterData.getMaxSpellSlots(s) > 0
+                        && ClientCharacterData.getCurrentSpellSlots(s) < ClientCharacterData.getMaxSpellSlots(s)
+                        && (cost <= 0 || charges >= cost)) {
+                    list.add(s);
+                }
+            }
+            if (list.isEmpty()) list.add(1);
+            return list;
+        }
         if (spell == null || spell.getLevel() < 1) return list;
 
         int baseLvl = spell.getLevel();
@@ -455,10 +468,14 @@ public class ClientInputHandler {
             }
             ItemStack held = mc.player.getMainHandItem();
             if (isSpellOrAbilityItem(held) && (event.isAttack() || event.isUseItem())) {
-                event.setCanceled(true);
-                event.setSwingHand(false);
-                PacketDistributor.sendToServer(new CastSpellPacket("revert_form", List.of(), null, 1));
-                return;
+                // ФИКС БАГА: В диком облике попытка использовать druid_recovery, рывок или смену формы перехватывалась и принудительно вызывала revert_form.
+                String heldId = extractHeldAbilityOrSpellId(held);
+                if (!"druid_recovery".equals(heldId) && !"dash".equals(heldId) && !com.dndmod.dndmod.spell.WildShapeFormRegistry.isWildShape(heldId)) {
+                    event.setCanceled(true);
+                    event.setSwingHand(false);
+                    PacketDistributor.sendToServer(new CastSpellPacket("revert_form", List.of(), null, 1));
+                    return;
+                }
             }
             if (event.isAttack()) {
                 event.setCanceled(true);

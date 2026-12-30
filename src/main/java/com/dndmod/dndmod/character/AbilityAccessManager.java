@@ -486,6 +486,13 @@ public class AbilityAccessManager {
         }
 
         if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddSpell
+                && !ddSpell.getPairedParentSpellId().isEmpty()) {
+            return isAbilityKnown(cls, subclass, level, ddSpell.getPairedParentSpellId(),
+                    knownSpells, knownCantrips, chosenMetamagic, eldritchInvocations,
+                    race, subrace, subclassOption, dragonAncestry);
+        }
+
+        if (spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell ddSpell
                 && (ddSpell.isFeatureLike() || ddSpell.isAutoKnown())) {
             return ddSpell.isEligibleFor(cls, subclass, level, race, subrace, subclassOption, dragonAncestry, eldritchInvocations);
         }

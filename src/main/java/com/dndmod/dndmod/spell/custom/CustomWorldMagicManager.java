@@ -530,6 +530,12 @@ public final class CustomWorldMagicManager {
         }
     }
 
+    public static void clearPlayerTransformRecord(UUID playerUuid) {
+        if (playerUuid != null) {
+            ACTIVE_TRANSFORMS.remove(playerUuid);
+        }
+    }
+
     public static boolean dispelTransform(LivingEntity target, MinecraftServer server) {
         if (target == null || server == null) return false;
         ActiveTransform tr = ACTIVE_TRANSFORMS.remove(target.getUUID());

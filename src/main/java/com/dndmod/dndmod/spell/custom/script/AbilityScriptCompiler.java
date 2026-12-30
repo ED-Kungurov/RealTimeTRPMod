@@ -68,8 +68,14 @@ public final class AbilityScriptCompiler {
                 }
                 if (ScriptBlock.isResourceBlockType(ctUpper)) {
                     String res = ScriptBlock.resourceKeyFromBlockType(child);
-                    int amount = Math.max(1, child.getInt("amount", 1));
-                    def.resourceCosts.add(new SpellDefinition.ResourceCost(res, amount));
+                    String rawAmt = child.getStr("amount", "1").trim();
+                    int amount = 1;
+                    try {
+                        amount = Math.max(1, Integer.parseInt(rawAmt));
+                    } catch (NumberFormatException ignored) {
+                        amount = 1;
+                    }
+                    def.resourceCosts.add(new SpellDefinition.ResourceCost(res, amount, rawAmt));
                     if ("SUPERIORITY_DIE".equals(res) && def.isManeuver() && def.maneuver != null) {
                         def.maneuver.superiorityDieCost = Math.max(0, Math.min(4, amount));
                     }
@@ -279,6 +285,7 @@ public final class AbilityScriptCompiler {
                 def.runtime.hasRecastHandler = true;
                 def.runtime.recastFreeSlot = recast.getBool("freeSlot", true);
             }
+            def.runtime.selectSpellSlotToRestore = hasDynamicSlotRestore(mech);
         }
 
         ScriptBlock firstEvent = findFirstByType(mech, ScriptBlock.FLOW_ON_EVENT);
@@ -352,6 +359,27 @@ public final class AbilityScriptCompiler {
             }
         }
         return null;
+    }
+
+    private static boolean hasDynamicSlotRestore(List<ScriptBlock> list) {
+        if (list == null) return false;
+        for (ScriptBlock b : list) {
+            if (b == null) continue;
+            if (ScriptBlock.EFF_RESTORE_RESOURCE.equalsIgnoreCase(b.type) && b.children != null) {
+                for (ScriptBlock c : b.children) {
+                    if (c != null && ScriptBlock.TAG_SPELL_SLOT.equalsIgnoreCase(c.type)) {
+                        String lvlExpr = c.getStr("level", "").toLowerCase(Locale.ROOT);
+                        if (lvlExpr.contains("castlevel")) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            if (hasDynamicSlotRestore(b.children) || hasDynamicSlotRestore(b.elseChildren)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ScriptBlock findFirstRecursive(List<ScriptBlock> list, String type) {

@@ -52,6 +52,7 @@ public class SpellDefinition {
     public String iconPreset = "";
     public String customIconBase64 = "";
     public String builtinBehavior = "";
+    public String pairedParentSpellId = "";
     public java.util.Map<String, int[]> nodePositions = new java.util.LinkedHashMap<>();
     public AbilityScript script = null;
     public List<MaterialEntry> optionalMaterials = new ArrayList<>();
@@ -75,12 +76,18 @@ public class SpellDefinition {
     public static class ResourceCost {
         public String resourceType = "CLASS_RESOURCE";
         public int amount = 1;
+        public String amountExpr = "";
 
         public ResourceCost() {}
 
         public ResourceCost(String resourceType, int amount) {
+            this(resourceType, amount, "");
+        }
+
+        public ResourceCost(String resourceType, int amount, String amountExpr) {
             this.resourceType = resourceType != null ? resourceType : "CLASS_RESOURCE";
             this.amount = Math.max(1, amount);
+            this.amountExpr = amountExpr != null ? amountExpr.trim() : "";
         }
     }
 
@@ -184,6 +191,7 @@ public class SpellDefinition {
         public int tickIntervalTicks = 20;
         public boolean hasRecastHandler = false;
         public boolean recastFreeSlot = true;
+        public boolean selectSpellSlotToRestore = false;
     }
 
     public static class ScalingSpec {
