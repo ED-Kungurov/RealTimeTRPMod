@@ -39,6 +39,9 @@ public class MageHandEntity extends PathfinderMob {
     public static final int DEFAULT_MAX_AGE_TICKS = 1200; // 1 минута
     public static final double HOVER_MIN_CLEARANCE = 0.36;
 
+    /** Клиентский коллбэк (устанавливается в ClientMageHandController), чтобы серверные пакеты не дёргали камеру. */
+    public static java.util.function.IntPredicate clientLocalControlCheck = id -> false;
+
     private static final DustParticleOptions SPELL_DUST_BASE =
             new DustParticleOptions(new Vector3f(0.522F, 0.459F, 0.988F), 0.65F); // #8575FC
     private static final DustParticleOptions SPELL_DUST_LIGHT =
@@ -56,6 +59,7 @@ public class MageHandEntity extends PathfinderMob {
     private int ageTicks = 0;
     private int maxAgeTicks = DEFAULT_MAX_AGE_TICKS;
     private boolean movingDownByControl = false;
+    private int pickupCooldown = 0;
 
     public MageHandEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -148,6 +152,26 @@ public class MageHandEntity extends PathfinderMob {
     }
 
     @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        // ФИКС БАГА РАББЕРБЭНДИНГА КАМЕРЫ: При повороте мыши в режиме управления рукой происходил сильный откат угла обзора.
+        // ПРИЧИНА: Серверные пакеты синхронизации приходили с задержкой 1–2 тика и через lerpTo возвращали yRot/xRot назад.
+        // РЕШЕНИЕ: Для локально управляемой руки сохраняем текущие клиентские углы вместо устаревших серверных.
+        if (this.level().isClientSide() && clientLocalControlCheck.test(this.getId())) {
+            super.lerpTo(x, y, z, this.getYRot(), this.getXRot(), steps);
+            return;
+        }
+        super.lerpTo(x, y, z, yRot, xRot, steps);
+    }
+
+    @Override
+    public void lerpHeadTo(float yRot, int steps) {
+        if (this.level().isClientSide() && clientLocalControlCheck.test(this.getId())) {
+            return;
+        }
+        super.lerpHeadTo(yRot, steps);
+    }
+
+    @Override
     public void tick() {
         super.tick();
         this.setNoGravity(true);
@@ -158,7 +182,7 @@ public class MageHandEntity extends PathfinderMob {
             return;
         }
 
-        // Серверная логика времени жизни и мягкого парения над землёй
+        // Серверная логика времени жизни, автоподбора предметов и мягкого парения над землёй
         ageTicks++;
         if (ageTicks >= maxAgeTicks) {
             dropHeldItem(false);
@@ -167,8 +191,58 @@ public class MageHandEntity extends PathfinderMob {
             return;
         }
 
+        if (pickupCooldown > 0) {
+            pickupCooldown--;
+        } else {
+            tryAutoPickupNearbyItem();
+        }
+
         applyHoverPhysics();
         movingDownByControl = false;
+    }
+
+    private void tryAutoPickupNearbyItem() {
+        ItemStack held = getHeldItem();
+        if (!held.isEmpty() && held.getCount() >= held.getMaxStackSize()) {
+            return;
+        }
+        java.util.List<ItemEntity> nearby = this.level().getEntitiesOfClass(
+                ItemEntity.class,
+                this.getBoundingBox().inflate(0.65),
+                e -> e.isAlive() && !e.hasPickUpDelay() && !e.getItem().isEmpty()
+        );
+        for (ItemEntity itemEntity : nearby) {
+            ItemStack incoming = itemEntity.getItem();
+            if (held.isEmpty()) {
+                setHeldItem(incoming.copy());
+                itemEntity.discard();
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                        net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.45F, 1.35F);
+                return;
+            }
+            if (ItemStack.isSameItemSameComponents(held, incoming)) {
+                int space = held.getMaxStackSize() - held.getCount();
+                if (space <= 0) {
+                    return;
+                }
+                int take = Math.min(space, incoming.getCount());
+                ItemStack updated = held.copy();
+                updated.grow(take);
+                setHeldItem(updated);
+                if (take >= incoming.getCount()) {
+                    itemEntity.discard();
+                } else {
+                    ItemStack rem = incoming.copy();
+                    rem.shrink(take);
+                    itemEntity.setItem(rem);
+                }
+                this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                        net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.45F, 1.35F);
+                return;
+            }
+        }
     }
 
     private void applyHoverPhysics() {
@@ -284,6 +358,7 @@ public class MageHandEntity extends PathfinderMob {
         drop.setDefaultPickUpDelay();
         this.level().addFreshEntity(drop);
         setHeldItem(ItemStack.EMPTY);
+        this.pickupCooldown = 25;
     }
 
     @Override

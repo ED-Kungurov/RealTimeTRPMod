@@ -26,6 +26,13 @@ public record SitRequestPacket() implements CustomPacketPayload {
             var player = context.player();
             if (!(player instanceof ServerPlayer sp)) return;
 
+            // ФИКС БАГА: Двойной Shift во время управления Волшебной рукой усаживал реальное тело игрока в отдых.
+            // РЕШЕНИЕ: При управлении рукой двойной Shift сначала возвращает игрока в тело (как выход из дикого облика).
+            if (com.dndmod.dndmod.spell.MageHandManager.isControlling(sp)) {
+                com.dndmod.dndmod.spell.MageHandManager.stopControl(sp);
+                return;
+            }
+
             boolean isSitting = sp.getPersistentData().getBoolean(com.dndmod.dndmod.util.NbtKeys.IS_SITTING);
 
             if (isSitting) {

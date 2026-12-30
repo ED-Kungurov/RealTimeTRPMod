@@ -3,12 +3,12 @@ package com.dndmod.dndmod.spell;
 import com.dndmod.dndmod.effect.ModEffects;
 import com.dndmod.dndmod.entity.MageHandEntity;
 import com.dndmod.dndmod.entity.ModEntities;
+import com.dndmod.dndmod.event.ModEvents;
 import com.dndmod.dndmod.network.packet.MageHandControlPacket;
 import com.dndmod.dndmod.network.packet.SyncMageHandControlPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -35,15 +35,16 @@ import java.util.UUID;
 
 /**
  * Серверный менеджер заговора «Волшебная рука» (Mage Hand).
- * Управляет призывом, переключением на прямое управление рукой (повторный каст),
- * полётным вводом, подбором/передачей предметов в 1 слот и дистанцией 30 футов (10 блоков).
+ * При призыве сразу переносит игрока в управление рукой (дальность управления 30 блоков).
+ * Выход обратно в тело: двойной Shift или переключение слота на C → клик по заклинанию.
  */
 public final class MageHandManager {
 
     public static final String NBT_HAND_UUID = "ActiveMageHandUuid";
     public static final String NBT_CONTROLLING = "IsControllingMageHand";
-    public static final double MAX_RANGE_BLOCKS = 10.0; // 30 футов
-    private static final double FLY_SPEED = 0.22;
+    public static final double SUMMON_RANGE_BLOCKS = 10.0; // 30 футов (дистанция призыва)
+    public static final double MAX_RANGE_BLOCKS = 30.0;    // 30 блоков (дальность управления рукой)
+    private static final double FLY_SPEED = 0.24;
     private static final DustParticleOptions SUMMON_DUST =
             new DustParticleOptions(new Vector3f(0.522F, 0.459F, 0.988F), 0.9F); // #8575FC
 
@@ -89,14 +90,15 @@ public final class MageHandManager {
 
         Vec3 casterPos = caster.position().add(0, 1.0, 0);
         Vec3 delta = spawnPos.subtract(casterPos);
-        if (delta.length() > MAX_RANGE_BLOCKS) {
-            spawnPos = casterPos.add(delta.normalize().scale(MAX_RANGE_BLOCKS));
+        if (delta.length() > SUMMON_RANGE_BLOCKS) {
+            spawnPos = casterPos.add(delta.normalize().scale(SUMMON_RANGE_BLOCKS));
         }
 
         ServerLevel level = caster.serverLevel();
         MageHandEntity hand = new MageHandEntity(ModEntities.MAGE_HAND.get(), level);
         hand.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
         hand.setYRot(caster.getYRot());
+        hand.setXRot(caster.getXRot());
         hand.setYHeadRot(caster.getYRot());
         hand.yBodyRot = caster.getYRot();
         hand.yBodyRotO = caster.getYRot();
@@ -104,24 +106,29 @@ public final class MageHandManager {
         level.addFreshEntity(hand);
 
         caster.getPersistentData().putUUID(NBT_HAND_UUID, hand.getUUID());
-        caster.getPersistentData().putBoolean(NBT_CONTROLLING, false);
 
         level.sendParticles(SUMMON_DUST, spawnPos.x, spawnPos.y + 0.2, spawnPos.z, 18, 0.25, 0.2, 0.25, 0.04);
         level.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.8F, 1.35F);
 
-        caster.displayClientMessage(Component.translatable("message.dndmod.mage_hand.summoned"), true);
+        // Вместо текстовых подсказок на экране открываем статью в Гайде
+        ModEvents.unlockTutorial(caster, "mage_hand", true);
+
+        // На момент спавна сразу переносим игрока в управление рукой
+        startControl(caster, hand);
+    }
+
+    private static void startControl(ServerPlayer caster, MageHandEntity hand) {
+        caster.getPersistentData().putBoolean(NBT_CONTROLLING, true);
+        hand.setControlled(true);
+        PacketDistributor.sendToPlayer(caster, new SyncMageHandControlPacket(hand.getId(), true));
     }
 
     private static void toggleControl(ServerPlayer caster, MageHandEntity hand) {
         if (isControlling(caster)) {
             stopControl(caster);
-            caster.displayClientMessage(Component.translatable("message.dndmod.mage_hand.returned"), true);
         } else {
-            caster.getPersistentData().putBoolean(NBT_CONTROLLING, true);
-            hand.setControlled(true);
-            PacketDistributor.sendToPlayer(caster, new SyncMageHandControlPacket(hand.getId(), true));
-            caster.displayClientMessage(Component.translatable("message.dndmod.mage_hand.controlling"), true);
+            startControl(caster, hand);
         }
     }
 
@@ -135,7 +142,6 @@ public final class MageHandManager {
 
         if (packet.action() == MageHandControlPacket.ACTION_EXIT) {
             stopControl(caster);
-            caster.displayClientMessage(Component.translatable("message.dndmod.mage_hand.returned"), true);
             return;
         }
 
@@ -164,7 +170,7 @@ public final class MageHandManager {
         hand.setMovingDownByControl(up < -0.1F);
         hand.setDeltaMovement(vx, vy, vz);
 
-        // Мягкое ограничение радиуса 30 футов (10 блоков) от заклинателя
+        // Мягкое ограничение радиуса 30 блоков от заклинателя
         Vec3 nextPos = hand.position().add(vx, vy, vz);
         Vec3 anchor = caster.position().add(0, 1.0, 0);
         Vec3 fromAnchor = nextPos.subtract(anchor);
@@ -282,14 +288,12 @@ public final class MageHandManager {
             if (nbt.getBoolean(NBT_CONTROLLING)) {
                 stopControl(player);
             }
-            player.displayClientMessage(Component.translatable("message.dndmod.mage_hand.vanished"), true);
             return;
         }
 
-        // Дистанция поддержания заклинания: 30 футов (+ небольшой запас против дёрганья)
+        // Дистанция поддержания заклинания: 30 блоков (+ небольшой запас против дёрганья)
         if (hand.distanceToSqr(player) > (MAX_RANGE_BLOCKS + 1.5) * (MAX_RANGE_BLOCKS + 1.5)) {
             dismissHand(player);
-            player.displayClientMessage(Component.translatable("message.dndmod.mage_hand.vanished"), true);
             return;
         }
 
@@ -334,7 +338,6 @@ public final class MageHandManager {
                 nbt.putBoolean(NBT_CONTROLLING, false);
                 PacketDistributor.sendToPlayer(owner, new SyncMageHandControlPacket(-1, false));
             }
-            owner.displayClientMessage(Component.translatable("message.dndmod.mage_hand.vanished"), true);
         }
     }
 }

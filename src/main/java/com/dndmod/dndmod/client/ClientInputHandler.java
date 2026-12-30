@@ -228,6 +228,12 @@ public class ClientInputHandler {
                 return;
             }
         }
+        if (ClientMageHandController.isActive()) {
+            if (KEY_HOTBAR_C.matches(event.getKey(), event.getScanCode())) {
+                ClientMageHandController.toggleActionLayout();
+            }
+            return;
+        }
         if (KEY_HOTBAR_C.matches(event.getKey(), event.getScanCode())) {
             int next = (HotbarAnimationManager.getActiveInteractiveLayout() == 1) ? 0 : 1;
             triggerHotbarSwap(next);
@@ -247,6 +253,10 @@ public class ClientInputHandler {
     @SubscribeEvent
     public static void onScreenOpening(ScreenEvent.Opening event) {
         if (event.getNewScreen() instanceof InventoryScreen) {
+            if (ClientMageHandController.isActive()) {
+                event.setCanceled(true);
+                return;
+            }
             Minecraft mc = Minecraft.getInstance();
             if (ModEffects.isIncapacitated(mc.player)) {
                 event.setCanceled(true);
@@ -623,7 +633,7 @@ public class ClientInputHandler {
                     }
                 }
 
-                if (event.isAttack()) {
+                if (event.isAttack() || ("mage_hand".equals(spellId) && event.isUseItem())) {
                     if (!"divine_punishment".equals(spellId) && !"reckless_attack".equals(spellId)
                             && !"frenzy_attack".equals(spellId) && !"war_magic_attack".equals(spellId)
                             && !"guided_strike".equals(spellId)) {

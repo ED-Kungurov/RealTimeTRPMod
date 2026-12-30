@@ -48,11 +48,6 @@ public class MageHandSpell extends Spell {
     }
 
     @Override
-    public boolean isSelfTargetableOnAirRightClick() {
-        return true;
-    }
-
-    @Override
     public void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel) {
         MageHandManager.summonOrToggleControl(caster, targetBlockPos);
     }

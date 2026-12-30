@@ -114,6 +114,23 @@ public class ClientHudRenderer {
             }
         }
 
+        if (ClientMageHandController.isActive()) {
+            var name = event.getName();
+            if (name.equals(VanillaGuiLayers.HOTBAR)
+                    || name.equals(VanillaGuiLayers.FOOD_LEVEL)
+                    || name.equals(VanillaGuiLayers.EXPERIENCE_BAR)
+                    || name.equals(VanillaGuiLayers.ARMOR_LEVEL)
+                    || name.equals(VanillaGuiLayers.AIR_LEVEL)) {
+                event.setCanceled(true);
+                return;
+            }
+            if (name.equals(VanillaGuiLayers.PLAYER_HEALTH)) {
+                event.setCanceled(true);
+                renderCustomHealthBar(event.getGuiGraphics());
+                return;
+            }
+        }
+
         if (ClientCharacterData.characterCreated) {
             if (event.getName().equals(VanillaGuiLayers.PLAYER_HEALTH)) {
                 event.setCanceled(true);
@@ -161,7 +178,11 @@ public class ClientHudRenderer {
 
         renderDamageRelationsOverlay(event.getGuiGraphics());
         com.dndmod.dndmod.client.dice.HudDiceTrayManager.renderHud(event.getGuiGraphics());
-        renderActiveMetamagicHotbarBorder(event.getGuiGraphics());
+        if (ClientMageHandController.isActive()) {
+            renderMageHandHotbar(event.getGuiGraphics(), mc);
+        } else {
+            renderActiveMetamagicHotbarBorder(event.getGuiGraphics());
+        }
         XpNotificationManager.render(event.getGuiGraphics());
 
         boolean usingSpyglass = (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.SPYGLASS)) || ClientModEvents.isPhantomEyesActive;
@@ -693,8 +714,45 @@ public class ClientHudRenderer {
 
     private static boolean shouldRenderHealthBar(Minecraft mc) {
         if (mc == null || mc.player == null) return false;
+        if (ClientMageHandController.isActive()) return true;
         if (mc.player.isCreative() || mc.player.isSpectator()) return false;
         return mc.gameMode == null || mc.gameMode.canHurtPlayer();
+    }
+
+    private static ItemStack cachedMageHandScrollIcon = ItemStack.EMPTY;
+
+    private static ItemStack getMageHandScrollIcon() {
+        if (cachedMageHandScrollIcon.isEmpty()) {
+            ItemStack stack = new ItemStack(ModItems.SPELL_SCROLL.get());
+            CompoundTag tag = new CompoundTag();
+            tag.putString("SpellId", "mage_hand");
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+            cachedMageHandScrollIcon = stack;
+        }
+        return cachedMageHandScrollIcon;
+    }
+
+    private static void renderMageHandHotbar(GuiGraphics g, Minecraft mc) {
+        com.dndmod.dndmod.entity.MageHandEntity hand = ClientMageHandController.getControlledHand(mc);
+        int width = mc.getWindow().getGuiScaledWidth();
+        int height = mc.getWindow().getGuiScaledHeight();
+        int slotX = width / 2 - 11;
+        int slotY = height - 23;
+
+        RenderSystem.enableBlend();
+        g.blitSprite(HOTBAR_OFFHAND_LEFT_SPRITE, slotX, slotY, 22, 22);
+        if (ClientMageHandController.isActionLayout()) {
+            g.renderOutline(slotX, slotY, 22, 22, 0xFF8575FC);
+        }
+        RenderSystem.disableBlend();
+
+        ItemStack display = ClientMageHandController.isActionLayout()
+                ? getMageHandScrollIcon()
+                : (hand != null ? hand.getHeldItem() : ItemStack.EMPTY);
+        if (!display.isEmpty()) {
+            g.renderItem(display, slotX + 3, slotY + 3);
+            g.renderItemDecorations(mc.font, display, slotX + 3, slotY + 3);
+        }
     }
 
     private static void renderCustomHealthBar(GuiGraphics guiGraphics) {
@@ -713,7 +771,15 @@ public class ClientHudRenderer {
         float maxHp = mc.player.getMaxHealth();
         int arcaneWardHp = mc.player.getPersistentData().getInt("ArcaneWardHp");
 
-        if (mc.player.getPersistentData().getBoolean("IsControllingClone")) {
+        if (ClientMageHandController.isActive()) {
+            com.dndmod.dndmod.entity.MageHandEntity hand = ClientMageHandController.getControlledHand(mc);
+            currentHp = hand != null ? hand.getHealth() : 1.0f;
+            maxHp = hand != null ? hand.getMaxHealth() : 1.0f;
+            tempHp = 0.0f;
+            arcaneWardHp = 0;
+            x = width / 2 - barWidth / 2;
+            y = height - 38;
+        } else if (mc.player.getPersistentData().getBoolean("IsControllingClone")) {
             currentHp = mc.player.getPersistentData().getFloat("PhysicalBodyHp");
             maxHp = mc.player.getPersistentData().getFloat("PhysicalBodyMaxHp");
             tempHp = mc.player.getPersistentData().getFloat("PhysicalBodyAbsorption");

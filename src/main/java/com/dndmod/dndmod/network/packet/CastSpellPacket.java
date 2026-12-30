@@ -233,7 +233,7 @@ public record CastSpellPacket(
                 }
 
                 boolean isExitingMageHand = "mage_hand".equals(spell.getId())
-                        && com.dndmod.dndmod.spell.MageHandManager.isControlling(player);
+                        && com.dndmod.dndmod.spell.MageHandManager.hasActiveHand(player);
                 boolean isReactionSpell = com.dndmod.dndmod.combat.ReactionManager.isReactionAbility(spell.getId());
                 if (isReactionSpell) {
                     if (!isCreative && !com.dndmod.dndmod.combat.ReactionManager.canTakeReaction(player)) {

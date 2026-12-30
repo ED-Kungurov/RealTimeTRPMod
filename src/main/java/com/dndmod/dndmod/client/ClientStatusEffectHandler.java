@@ -513,7 +513,7 @@ public class ClientStatusEffectHandler {
                 sitCooldown = 15;
             }
 
-            if (ClientModEvents.isSittingClient) {
+            if (ClientModEvents.isSittingClient && !ClientMageHandController.isActive()) {
                 if (player.getForcedPose() != Pose.SITTING) {
                     player.setForcedPose(Pose.SITTING);
                     player.refreshDimensions();
@@ -549,6 +549,15 @@ public class ClientStatusEffectHandler {
                     LocalPlayer player = mc.player;
                     if (player.getPersistentData().getInt("GaseousFormActive") > 0) {
                         PacketDistributor.sendToServer(new RevertGaseousFormPacket());
+                        sneakTapTimer = 0;
+                        tapCount = 0;
+                        wasSneakingPressedLastTick = isSneakDown;
+                        return;
+                    }
+                    if (ClientMageHandController.isActive()) {
+                        // Двойной Shift при управлении Волшебной рукой возвращает в тело (тело не садится)
+                        PacketDistributor.sendToServer(new SitRequestPacket());
+                        sitCooldown = 20;
                         sneakTapTimer = 0;
                         tapCount = 0;
                         wasSneakingPressedLastTick = isSneakDown;
