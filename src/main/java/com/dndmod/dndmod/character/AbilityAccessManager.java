@@ -543,6 +543,21 @@ public class AbilityAccessManager {
         return false;
     }
 
+    /**
+     * Проверяет, обладает ли класс/персонаж умением «Ритуальное колдовство» (PHB 5e).
+     * Доступно только Барду, Жрецу, Друиду и Волшебнику.
+     */
+    public static boolean hasRitualCasting(CharacterClass cls) {
+        return cls == CharacterClass.BARD
+                || cls == CharacterClass.CLERIC
+                || cls == CharacterClass.DRUID
+                || cls == CharacterClass.WIZARD;
+    }
+
+    public static boolean hasRitualCasting(CharacterData data) {
+        return data != null && data.isCharacterCreated() && hasRitualCasting(data.getCharacterClass());
+    }
+
     private static boolean isManeuverAvailable(CharacterClass cls, String subclass, int level, String abilityId,
                                                Collection<String> knownSpells, Maneuver maneuver,
                                                CharacterRace race, CharacterSubrace subrace,

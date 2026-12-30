@@ -410,8 +410,9 @@ public record CastSpellPacket(
                     CombatLogManager.logAndSync("Каст как Ритуал: Рядом нет врагов и вы не в Незере, ячейка заклинания не тратится.", player);
                 }
 
-                // If it's a ritual, check for nearby aggressive mobs
-                if (isRitual && useSlot) {
+                // ФИКС БАГА: ранее бесплатный каст ритуалом был доступен всем классам без умения «Ритуальное колдовство».
+                // По PHB ритуалом могут пользоваться только Бард, Жрец, Друид и Волшебник (исключение — Искатель духов для Животных чувств).
+                if (isRitual && useSlot && com.dndmod.dndmod.character.AbilityAccessManager.hasRitualCasting(data)) {
                     double radius = 32.0;
                     net.minecraft.world.phys.AABB area = player.getBoundingBox().inflate(radius);
                     List<net.minecraft.world.entity.Mob> hostiles = player.level().getEntitiesOfClass(

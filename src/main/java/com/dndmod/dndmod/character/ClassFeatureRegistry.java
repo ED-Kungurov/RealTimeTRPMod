@@ -435,17 +435,39 @@ public class ClassFeatureRegistry {
                                         .add(new ClassFeature(subclassLevel, ClassFeatureType.SUBCLASS_SELECTION,
                                                         subclasses));
 
-                        // 2b. Использование заклинаний
+                        // 2b. Использование заклинаний (разделено на отдельные пункты для компактности листа персонажа)
                         if (cls == CharacterClass.WIZARD || cls == CharacterClass.SORCERER ||
                             cls == CharacterClass.CLERIC || cls == CharacterClass.DRUID ||
-                            cls == CharacterClass.WARLOCK || cls == CharacterClass.BARD) {
+                            cls == CharacterClass.BARD) {
                                 levelMap.computeIfAbsent(1, k -> new ArrayList<>())
                                                 .add(new ClassFeature(1, ClassFeatureType.SPELLCASTING,
+                                                                Collections.emptyList()));
+                        }
+                        if (cls == CharacterClass.WARLOCK) {
+                                levelMap.computeIfAbsent(1, k -> new ArrayList<>())
+                                                .add(new ClassFeature(1, ClassFeatureType.PACT_MAGIC,
                                                                 Collections.emptyList()));
                         }
                         if (cls == CharacterClass.PALADIN || cls == CharacterClass.RANGER) {
                                 levelMap.computeIfAbsent(2, k -> new ArrayList<>())
                                                 .add(new ClassFeature(2, ClassFeatureType.SPELLCASTING,
+                                                                Collections.emptyList()));
+                        }
+                        if (AbilityAccessManager.hasRitualCasting(cls)) {
+                                levelMap.computeIfAbsent(1, k -> new ArrayList<>())
+                                                .add(new ClassFeature(1, ClassFeatureType.RITUAL_CASTING,
+                                                                Collections.emptyList()));
+                        }
+                        if (cls == CharacterClass.WIZARD || cls == CharacterClass.SORCERER ||
+                            cls == CharacterClass.CLERIC || cls == CharacterClass.DRUID ||
+                            cls == CharacterClass.BARD || cls == CharacterClass.WARLOCK) {
+                                levelMap.computeIfAbsent(1, k -> new ArrayList<>())
+                                                .add(new ClassFeature(1, ClassFeatureType.SPELLCASTING_FOCUS,
+                                                                Collections.emptyList()));
+                        }
+                        if (cls == CharacterClass.PALADIN) {
+                                levelMap.computeIfAbsent(2, k -> new ArrayList<>())
+                                                .add(new ClassFeature(2, ClassFeatureType.SPELLCASTING_FOCUS,
                                                                 Collections.emptyList()));
                         }
 
