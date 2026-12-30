@@ -263,6 +263,31 @@ public class ClientModBusEvents {
             case "arcane_recovery": return 0.31F;
             case "druid_recovery": return 0.32F;
             case "lay_on_hands": return 0.33F;
+            case "turn_the_faithless": return 0.34F;
+            case "war_gods_blessing": return 0.35F;
+            case "charm_animals_and_plants": return 0.36F;
+            case "elemental_affinity": return 0.37F;
+            case "blessing_of_the_trickster": return 0.38F;
+            case "phantom_eyes": return 0.39F;
+            case "war_magic_attack": return 0.40F;
+            case "indomitable": return 0.41F;
+            case "eldritch_strike": return 0.42F;
+            case "war_priest_attack": return 0.43F;
+            case "one_with_shadows": return 0.44F;
+            case "projected_ward": return 0.45F;
+            case "benign_transposition": return 0.46F;
+            case "hypnotic_gaze": return 0.47F;
+            case "illusory_self": return 0.48F;
+            case "instinctive_charm": return 0.49F;
+            case "intimidating_presence": return 0.50F;
+            case "tides_of_chaos": return 0.51F;
+            case "dragon_breath":
+            case "dragon_breath_fire_cone": return 0.52F;
+            case "dragon_breath_fire_line": return 0.53F;
+            case "dragon_breath_cold_cone": return 0.54F;
+            case "dragon_breath_acid_line": return 0.55F;
+            case "dragon_breath_lightning_line": return 0.56F;
+            case "dragon_breath_poison_cone": return 0.57F;
             default: return 0.0F;
         }
     }

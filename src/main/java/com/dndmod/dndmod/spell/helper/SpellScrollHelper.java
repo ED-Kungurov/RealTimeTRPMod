@@ -42,7 +42,11 @@ public final class SpellScrollHelper {
             "sorcery_points_to_slot",
             "invoke_duplicity",
             "cloak_of_shadows",
-            "preserve_life"
+            "preserve_life",
+            // ФИКС БАГА: BlessingOfTheTricksterSpell и CharmAnimalsAndPlantsSpell наследуют Spell (а не FeatureSpell),
+            // из-за чего без записи в CLASS_ABILITY_IDS создавались как SPELL_SCROLL вместо CLASS_ABILITY и не получали иконки.
+            "blessing_of_the_trickster",
+            "charm_animals_and_plants"
     );
 
     private SpellScrollHelper() {}
