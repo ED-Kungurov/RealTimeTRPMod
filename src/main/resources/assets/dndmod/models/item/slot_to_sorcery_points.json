@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "dndmod:item/slot_to_sorcery_points"
+  }
+}

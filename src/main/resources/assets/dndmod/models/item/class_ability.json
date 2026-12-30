@@ -22,6 +22,17 @@
     { "predicate": { "dndmod:ability_id": 0.19 }, "model": "dndmod:item/action_surge" },
     { "predicate": { "dndmod:ability_id": 0.20 }, "model": "dndmod:item/uncanny_dodge" },
     { "predicate": { "dndmod:ability_id": 0.21 }, "model": "dndmod:item/weapon_bond" },
-    { "predicate": { "dndmod:ability_id": 0.22 }, "model": "dndmod:item/minor_alchemy" }
+    { "predicate": { "dndmod:ability_id": 0.22 }, "model": "dndmod:item/minor_alchemy" },
+    { "predicate": { "dndmod:ability_id": 0.23 }, "model": "dndmod:item/frenzy_attack" },
+    { "predicate": { "dndmod:ability_id": 0.24 }, "model": "dndmod:item/guided_strike" },
+    { "predicate": { "dndmod:ability_id": 0.25 }, "model": "dndmod:item/turn_the_unholy" },
+    { "predicate": { "dndmod:ability_id": 0.26 }, "model": "dndmod:item/natures_wrath" },
+    { "predicate": { "dndmod:ability_id": 0.27 }, "model": "dndmod:item/abjure_enemy" },
+    { "predicate": { "dndmod:ability_id": 0.28 }, "model": "dndmod:item/combat_inspiration" },
+    { "predicate": { "dndmod:ability_id": 0.29 }, "model": "dndmod:item/slot_to_sorcery_points" },
+    { "predicate": { "dndmod:ability_id": 0.30 }, "model": "dndmod:item/sorcery_points_to_slot" },
+    { "predicate": { "dndmod:ability_id": 0.31 }, "model": "dndmod:item/arcane_recovery" },
+    { "predicate": { "dndmod:ability_id": 0.32 }, "model": "dndmod:item/druid_recovery" },
+    { "predicate": { "dndmod:ability_id": 0.33 }, "model": "dndmod:item/lay_on_hands" }
   ]
 }

@@ -213,6 +213,7 @@ public class ClientModBusEvents {
             case "faerie_fire": return 0.58F;
             case "hellish_rebuke": return 0.59F;
             case "mage_hand": return 0.60F;
+            case "beast_sense": return 0.61F;
             default: {
                 com.dndmod.dndmod.spell.Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                 if (spell != null && !spell.getIconPreset().isEmpty() && !spellId.equals(spell.getIconPreset())) {
@@ -251,6 +252,17 @@ public class ClientModBusEvents {
             case "uncanny_dodge": return 0.20F;
             case "weapon_bond": return 0.21F;
             case "minor_alchemy": return 0.22F;
+            case "frenzy_attack": return 0.23F;
+            case "guided_strike": return 0.24F;
+            case "turn_the_unholy": return 0.25F;
+            case "natures_wrath": return 0.26F;
+            case "abjure_enemy": return 0.27F;
+            case "combat_inspiration": return 0.28F;
+            case "slot_to_sorcery_points": return 0.29F;
+            case "sorcery_points_to_slot": return 0.30F;
+            case "arcane_recovery": return 0.31F;
+            case "druid_recovery": return 0.32F;
+            case "lay_on_hands": return 0.33F;
             default: return 0.0F;
         }
     }
@@ -263,6 +275,13 @@ public class ClientModBusEvents {
             case "precision_attack": return 0.03F;
             case "pushing_attack": return 0.04F;
             case "disarming_attack": return 0.05F;
+            case "lunging_attack": return 0.06F;
+            case "rally": return 0.07F;
+            case "goading_attack": return 0.08F;
+            case "feinting_attack": return 0.09F;
+            case "distracting_strike": return 0.10F;
+            case "sweeping_attack": return 0.11F;
+            case "evasive_footwork": return 0.12F;
             default: return 0.0F;
         }
     }
@@ -274,6 +293,10 @@ public class ClientModBusEvents {
             case "twinned_spell": return 0.02F;
             case "distant_spell": return 0.03F;
             case "subtle_spell": return 0.04F;
+            case "careful_spell": return 0.05F;
+            case "heightened_spell": return 0.06F;
+            case "extended_spell": return 0.07F;
+            case "empowered_spell": return 0.08F;
             default: return 0.0F;
         }
     }

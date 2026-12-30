@@ -4,6 +4,10 @@
     { "predicate": { "dndmod:metamagic_id": 0.01 }, "model": "dndmod:item/quickened_spell" },
     { "predicate": { "dndmod:metamagic_id": 0.02 }, "model": "dndmod:item/twinned_spell" },
     { "predicate": { "dndmod:metamagic_id": 0.03 }, "model": "dndmod:item/distant_spell" },
-    { "predicate": { "dndmod:metamagic_id": 0.04 }, "model": "dndmod:item/subtle_spell" }
+    { "predicate": { "dndmod:metamagic_id": 0.04 }, "model": "dndmod:item/subtle_spell" },
+    { "predicate": { "dndmod:metamagic_id": 0.05 }, "model": "dndmod:item/careful_spell" },
+    { "predicate": { "dndmod:metamagic_id": 0.06 }, "model": "dndmod:item/heightened_spell" },
+    { "predicate": { "dndmod:metamagic_id": 0.07 }, "model": "dndmod:item/extended_spell" },
+    { "predicate": { "dndmod:metamagic_id": 0.08 }, "model": "dndmod:item/empowered_spell" }
   ]
 }

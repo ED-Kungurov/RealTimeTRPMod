@@ -5,6 +5,13 @@
     { "predicate": { "dndmod:maneuver_id": 0.02 }, "model": "dndmod:item/parry" },
     { "predicate": { "dndmod:maneuver_id": 0.03 }, "model": "dndmod:item/precision_attack" },
     { "predicate": { "dndmod:maneuver_id": 0.04 }, "model": "dndmod:item/pushing_attack" },
-    { "predicate": { "dndmod:maneuver_id": 0.05 }, "model": "dndmod:item/disarming_attack" }
+    { "predicate": { "dndmod:maneuver_id": 0.05 }, "model": "dndmod:item/disarming_attack" },
+    { "predicate": { "dndmod:maneuver_id": 0.06 }, "model": "dndmod:item/lunging_attack" },
+    { "predicate": { "dndmod:maneuver_id": 0.07 }, "model": "dndmod:item/rally" },
+    { "predicate": { "dndmod:maneuver_id": 0.08 }, "model": "dndmod:item/goading_attack" },
+    { "predicate": { "dndmod:maneuver_id": 0.09 }, "model": "dndmod:item/feinting_attack" },
+    { "predicate": { "dndmod:maneuver_id": 0.10 }, "model": "dndmod:item/distracting_strike" },
+    { "predicate": { "dndmod:maneuver_id": 0.11 }, "model": "dndmod:item/sweeping_attack" },
+    { "predicate": { "dndmod:maneuver_id": 0.12 }, "model": "dndmod:item/evasive_footwork" }
   ]
 }

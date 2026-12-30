@@ -60,6 +60,7 @@
     { "predicate": { "dndmod:spell_id": 0.57 }, "model": "dndmod:item/darkness" },
     { "predicate": { "dndmod:spell_id": 0.58 }, "model": "dndmod:item/faerie_fire" },
     { "predicate": { "dndmod:spell_id": 0.59 }, "model": "dndmod:item/hellish_rebuke" },
-    { "predicate": { "dndmod:spell_id": 0.60 }, "model": "dndmod:item/mage_hand" }
+    { "predicate": { "dndmod:spell_id": 0.60 }, "model": "dndmod:item/mage_hand" },
+    { "predicate": { "dndmod:spell_id": 0.61 }, "model": "dndmod:item/beast_sense" }
   ]
 }
