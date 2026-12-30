@@ -128,11 +128,13 @@ public class ClientHudRenderer {
 
         GuiGraphics g = event.getGuiGraphics();
         Minecraft mc = Minecraft.getInstance();
+        HudResourceAnimator.beginFrame(mc);
         renderSpellSlots(g);
         renderClassResources(g, mc);
         renderInspiredIcon(g);
         renderOffhandIndicator(g);
         renderConcentrationSlot(g);
+        HudResourceAnimator.renderParticles(g);
 
         RenderSystem.depthMask(false);
         renderAllEdgeOverlays(g, mc);
@@ -348,15 +350,26 @@ public class ClientHudRenderer {
             }
 
             guiGraphics.fill(currentX, y, currentX + blockWidth, y + 9, isSelected ? 0xFF17193F : 0xFF000000);
+            int nextToSpendIndex = activeSlots - 1;
             for (int row = 0; row < 2; row++) {
                 for (int col = 0; col < cols; col++) {
                     if (col < 2) {
                         int index = row * 2 + col;
-                        drawSlot(guiGraphics, currentX + 1 + col * 4, y + 1 + row * 4, index < activeSlots, isDimmed);
+                        int gx = currentX + 1 + col * 4;
+                        int gy = y + 1 + row * 4;
+                        boolean active = index < activeSlots;
+                        drawSlot(guiGraphics, gx, gy, active, isDimmed);
+                        HudResourceAnimator.renderSpellGemOverlay(guiGraphics, level, index, gx, gy,
+                                active, index == nextToSpendIndex, isHoldingLeveledSpell && !isDimmed, isSelected);
                     } else {
                         int index = 4 + (col - 2) * 2 + row;
                         if (index < displaySlots) {
-                            drawSlot(guiGraphics, currentX + 1 + col * 4, y + 1 + row * 4, index < activeSlots, isDimmed);
+                            int gx = currentX + 1 + col * 4;
+                            int gy = y + 1 + row * 4;
+                            boolean active = index < activeSlots;
+                            drawSlot(guiGraphics, gx, gy, active, isDimmed);
+                            HudResourceAnimator.renderSpellGemOverlay(guiGraphics, level, index, gx, gy,
+                                    active, index == nextToSpendIndex, isHoldingLeveledSpell && !isDimmed, isSelected);
                         }
                     }
                 }
@@ -365,6 +378,8 @@ public class ClientHudRenderer {
             if (isSelected) {
                 guiGraphics.renderOutline(currentX, y, blockWidth, 9, 0xFF7A80DF);
             }
+            HudResourceAnimator.renderSpellBlockOverlay(guiGraphics, level, currentX, y, blockWidth,
+                    isSelected, isDimmed, isHoldingLeveledSpell, activeSlots);
 
             int romanWidth = getRomanWidth(level);
             int textX = currentX + (blockWidth - romanWidth) / 2;
@@ -387,8 +402,11 @@ public class ClientHudRenderer {
         if (max <= 0 || cls == null) return;
 
         int current = ClientCharacterData.getClassResourceCharges();
-        int startX = mc.getWindow().getGuiScaledWidth() / 2 - 19;
-        int y = mc.getWindow().getGuiScaledHeight() - 49;
+        int startX = mc.getWindow().getGuiScaledWidth() / 2 - 19 + HudResourceAnimator.getBadgeOffsetX(mc);
+        int y = mc.getWindow().getGuiScaledHeight() - 49 + HudResourceAnimator.getBadgeOffsetY(mc);
+        String heldSpellId = mc.player != null
+                ? ClientInputHandler.extractHeldAbilityOrSpellId(mc.player.getInventory().getSelected())
+                : "";
 
         switch (cls) {
             case BARBARIAN -> renderResourceBadge(guiGraphics, startX, y, current > 0 ? RAGE_ACTIVE : RAGE_SPENT, current, 0xFF64311A);
@@ -420,6 +438,7 @@ public class ClientHudRenderer {
             }
             default -> { }
         }
+        HudResourceAnimator.renderClassBadgeOverlay(guiGraphics, mc, cls, startX, y, current, heldSpellId);
     }
 
     private static void renderResourceBadge(GuiGraphics g, int x, int y, ResourceLocation tex, int current, int romanColor) {
@@ -486,7 +505,10 @@ public class ClientHudRenderer {
             ResourceLocation tex = (i < spentCount)
                     ? ((slotDieSize == 10) ? D10_SPENT : (slotDieSize == 8) ? D8_SPENT : D6_SPENT)
                     : ((slotDieSize == 10) ? D10_ACTIVE : (slotDieSize == 8) ? D8_ACTIVE : D6_ACTIVE);
-            guiGraphics.blit(tex, startX + i * 9, y, 0.0f, 0.0f, 9, 9, 9, 9);
+            int dx = startX + i * 9;
+            int dy = y + HudResourceAnimator.getSuperiorityDieOffsetY(i);
+            guiGraphics.blit(tex, dx, dy, 0.0f, 0.0f, 9, 9, 9, 9);
+            HudResourceAnimator.renderSuperiorityDieOverlay(guiGraphics, i, dx, dy);
         }
     }
 
@@ -496,7 +518,7 @@ public class ClientHudRenderer {
 
         int bardicDie = ClientCharacterData.bardicInspirationDice;
         int combatDie = ClientCharacterData.combatInspirationDice;
-        if (bardicDie <= 0 && combatDie <= 0) return;
+        if (bardicDie <= 0 && combatDie <= 0 && !HudResourceAnimator.hasInspiredGhost()) return;
 
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();
@@ -504,19 +526,8 @@ public class ClientHudRenderer {
         int currentX = hasClassPoints ? (width / 2 - 29) : (width / 2 - 19);
         int y = height - 49;
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-
-        if (bardicDie > 0) {
-            ResourceLocation tex = (bardicDie == 8) ? BARD_D8_ACTIVE : (bardicDie == 10) ? BARD_D10_ACTIVE : BARD_D6_ACTIVE;
-            guiGraphics.blit(tex, currentX, y, 0.0f, 0.0f, 9, 9, 9, 9);
-            currentX -= 10;
-        }
-        if (combatDie > 0) {
-            ResourceLocation tex = (combatDie == 8) ? BARD_D8_ACTIVE : (combatDie == 10) ? BARD_D10_ACTIVE : BARD_D6_ACTIVE;
-            guiGraphics.blit(tex, currentX, y, 0.0f, 0.0f, 9, 9, 9, 9);
-        }
+        HudResourceAnimator.renderInspiredAnimated(guiGraphics, currentX, y, bardicDie, combatDie,
+                BARD_D6_ACTIVE, BARD_D8_ACTIVE, BARD_D10_ACTIVE);
     }
 
     private static void renderConcentrationSlot(GuiGraphics guiGraphics) {
@@ -556,6 +567,7 @@ public class ClientHudRenderer {
         }
 
         guiGraphics.renderItem(scrollItem, slotX + 3, slotY + 3);
+        HudResourceAnimator.renderConcentrationOverlay(guiGraphics, slotX, slotY);
 
         if (ClientCharacterData.huntersMarkCanRecast) {
             guiGraphics.fill(slotX + 15, slotY + 4, slotX + 18, slotY + 5, 0xFFFFFFFF);
