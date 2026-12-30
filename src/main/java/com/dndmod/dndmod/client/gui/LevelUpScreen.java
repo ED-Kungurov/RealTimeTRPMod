@@ -72,10 +72,9 @@ public class LevelUpScreen extends Screen {
     private int hpRollConMod = 0;
     private long hpRollStartMs = 0L;
 
-    // Встроенный бросок кости хитов прямо в окне повышения уровня (сохраняется на сервере за уровнем)
+    // Встроенный бросок кости хитов прямо в строке изменения ОЗ (сохраняется на сервере за уровнем)
     private boolean awaitingInlineHpRoll = false;
     private long inlineHpRollAnimStartMs = 0L;
-    private Button rollHpBtn;
 
     public boolean isAwaitingInlineHpRoll() {
         return awaitingInlineHpRoll;
@@ -84,10 +83,6 @@ public class LevelUpScreen extends Screen {
     public void onInlineHpRollReceived(int value) {
         this.awaitingInlineHpRoll = false;
         this.inlineHpRollAnimStartMs = net.minecraft.Util.getMillis();
-        if (rollHpBtn != null) {
-            rollHpBtn.visible = false;
-            rollHpBtn.active = false;
-        }
         updateButtonsActive();
     }
 
@@ -101,6 +96,15 @@ public class LevelUpScreen extends Screen {
         int nextLevel = ClientCharacterData.level + 1;
         return ClientCharacterData.pendingHpRollLevel == nextLevel
                 && ClientCharacterData.pendingHpRollValue > 0;
+    }
+
+    private int getInlineOldHp() {
+        int oldConScore = originalBaseScores != null
+                ? originalBaseScores[AbilityType.CONSTITUTION.ordinal()]
+                : ClientCharacterData.abilityScores.getBase(AbilityType.CONSTITUTION);
+        int racialConBonus = ClientCharacterData.characterSubrace.getTotalBonus(
+                AbilityType.CONSTITUTION, ClientCharacterData.abilityScores.getChosenBonusType());
+        return calculateClientMaxHp(ClientCharacterData.level, oldConScore + racialConBonus);
     }
 
     public boolean isAwaitingHpRoll() {
@@ -471,25 +475,6 @@ public class LevelUpScreen extends Screen {
             btn -> Minecraft.getInstance().setScreen(new ProgressionRoadmapScreen(this))
             ).pos(cx + panelW / 2 + 5, y + 10).size(75, 20).build());
 
-            if (needsInlineHpRoll(hasPending)) {
-                int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
-                rollHpBtn = Button.builder(
-                        Component.translatable("gui.dndmod.levelup.roll_hp", hitDie),
-                        btn -> {
-                            if (awaitingInlineHpRoll || hasPendingHpRollForNextLevel()) return;
-                            awaitingInlineHpRoll = true;
-                            btn.active = false;
-                            PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.RollLevelUpHpPacket());
-                        }
-                ).pos(cx + panelW / 2 + 9, y + 76).size(67, 20).build();
-                boolean alreadyRolled = hasPendingHpRollForNextLevel();
-                rollHpBtn.visible = !alreadyRolled;
-                rollHpBtn.active = !alreadyRolled && !awaitingInlineHpRoll;
-                this.addRenderableWidget(rollHpBtn);
-            } else {
-                rollHpBtn = null;
-            }
-
             updateButtonsActive();
         }
     }
@@ -770,6 +755,7 @@ public class LevelUpScreen extends Screen {
         int featuresTitleY;
         List<String> features;
         int[] featureYOffsets;
+        boolean hasInlineHpRow = false;
         int targetLevel;
         ClassFeature subclassFeature;
         boolean needsSubclassSelection;
@@ -827,12 +813,13 @@ public class LevelUpScreen extends Screen {
 
         m.features = getFeaturesList(hasPending, finalConScore);
         m.featureYOffsets = new int[m.features.size()];
+        m.hasInlineHpRow = needsInlineHpRoll(hasPending) && !m.features.isEmpty();
         if (m.features.isEmpty()) {
             currentY += 12;
         } else {
             for (int i = 0; i < m.features.size(); i++) {
                 m.featureYOffsets[i] = currentY;
-                currentY += 11;
+                currentY += (i == 0 && m.hasInlineHpRow) ? 20 : 11;
             }
         }
 
@@ -1076,6 +1063,23 @@ public class LevelUpScreen extends Screen {
             int finalConScore = currentConBase + racialConBonus;
 
             LayoutMetrics m = computeLayout(lastHasPendingASI, finalConScore);
+
+            if (m.hasInlineHpRow && !hasPendingHpRollForNextLevel() && !awaitingInlineHpRoll) {
+                int oldHp = getInlineOldHp();
+                int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
+                String prefix = "• " + Component.translatable("gui.dndmod.levelup.hp_inline_prefix", oldHp).getString();
+                String btnLabel = Component.translatable("gui.dndmod.levelup.roll_hp", hitDie).getString();
+                int btnX = x + 25 + font.width(prefix);
+                int btnY = innerTop + m.featureYOffsets[0] - (int) scrollAmount + 1;
+                int btnW = font.width(btnLabel) + 10;
+                int btnH = 16;
+                if (mouseX >= btnX && mouseX <= btnX + btnW && mouseY >= btnY && mouseY <= btnY + btnH) {
+                    awaitingInlineHpRoll = true;
+                    Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    PacketDistributor.sendToServer(new com.dndmod.dndmod.network.packet.RollLevelUpHpPacket());
+                    return true;
+                }
+            }
 
             if (m.needsSubclassSelection && m.subclassFeature != null) {
                 List<String> options = m.subclassFeature.getData();
@@ -1424,6 +1428,53 @@ public class LevelUpScreen extends Screen {
         } else {
             for (int i = 0; i < m.features.size(); i++) {
                 int renderFeatureY = innerTop + m.featureYOffsets[i] - (int) scrollAmount;
+                if (i == 0 && m.hasInlineHpRow) {
+                    if (renderFeatureY >= innerTop - 20 && renderFeatureY <= innerBottom) {
+                        int oldHp = getInlineOldHp();
+                        int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
+                        int conMod = AbilityType.modifier(finalConScore);
+                        String modStr = AbilityType.formatModifier(finalConScore);
+                        if (!hasPendingHpRollForNextLevel()) {
+                            String prefix = "• " + Component.translatable("gui.dndmod.levelup.hp_inline_prefix", oldHp).getString();
+                            g.drawString(font, prefix, x + 25, renderFeatureY + 5, COL_VALUE, false);
+                            String btnLabel = Component.translatable("gui.dndmod.levelup.roll_hp", hitDie).getString();
+                            int btnX = x + 25 + font.width(prefix);
+                            int btnY = renderFeatureY + 1;
+                            int btnW = font.width(btnLabel) + 10;
+                            int btnH = 16;
+                            boolean btnHovered = !awaitingInlineHpRoll
+                                    && mx >= btnX && mx <= btnX + btnW
+                                    && my >= btnY && my <= btnY + btnH
+                                    && my >= innerTop && my <= innerBottom;
+                            drawScrollableButton(g, btnX, btnY, btnW, btnH, btnLabel, !awaitingInlineHpRoll, btnHovered);
+                            g.drawString(font, " " + modStr, btnX + btnW, renderFeatureY + 5, COL_VALUE, false);
+                        } else {
+                            int rolled = ClientCharacterData.pendingHpRollValue;
+                            int gained = Math.max(1, rolled + conMod);
+                            String text = "• " + Component.translatable("gui.dndmod.levelup.hp_inline_rolled", oldHp, oldHp + gained).getString();
+                            g.drawString(font, text, x + 25, renderFeatureY + 5, COL_GREEN, false);
+                            int dieCx = x + 25 + font.width(text) + 12;
+                            int dieCy = renderFeatureY + 9;
+                            com.dndmod.dndmod.client.dice.DieType dieType =
+                                    com.dndmod.dndmod.client.dice.DieType.fromSides(hitDie);
+                            long elapsed = inlineHpRollAnimStartMs > 0L
+                                    ? (net.minecraft.Util.getMillis() - inlineHpRollAnimStartMs)
+                                    : (2000L + (net.minecraft.Util.getMillis() % 60000L));
+                            float radius = 7.5f;
+                            com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
+                                    com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
+                                            dieType, rolled, elapsed, radius, 910 + hitDie * 17 + rolled);
+                            com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
+                                    g, dieType, rolled,
+                                    dieCx + pose.offsetX(), dieCy + pose.offsetY(),
+                                    radius * pose.scale(), pose.rotation(), 1.0f, 1.0f, 0,
+                                    com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
+                            );
+                            g.drawString(font, "(" + modStr + ")", dieCx + 12, renderFeatureY + 5, COL_VALUE, false);
+                        }
+                    }
+                    continue;
+                }
                 if (renderFeatureY >= innerTop - 11 && renderFeatureY <= innerBottom) {
                     String feat = m.features.get(i);
                     g.drawString(font, "• " + feat, x + 25, renderFeatureY, COL_VALUE, false);
@@ -1788,43 +1839,6 @@ public class LevelUpScreen extends Screen {
 
         if (!monsterWarning.isEmpty()) {
             drawCenter(g, monsterWarning, cx, y + panelH - 62, COL_RED);
-        }
-
-        // Компактная карточка встроенного броска кости хитов справа от окна повышения уровня
-        if (needsInlineHpRoll(hasPending)) {
-            int cardX = x + panelW + 5;
-            int cardY = y + 36;
-            int cardW = 75;
-            int cardH = 82;
-            GuiRenderHelper.renderVanillaPanel(g, cardX, cardY, cardW, cardH);
-            int hitDie = CharacterRules.getHitDieSize(ClientCharacterData.characterClass);
-            int cardCx = cardX + cardW / 2;
-            drawCenter(g, "1d" + hitDie, cardCx, cardY + 8, COL_TITLE);
-            if (hasPendingHpRollForNextLevel()) {
-                int rolled = ClientCharacterData.pendingHpRollValue;
-                int conMod = AbilityType.modifier(finalConScore);
-                int gained = Math.max(1, rolled + conMod);
-                com.dndmod.dndmod.client.dice.DieType dieType =
-                        com.dndmod.dndmod.client.dice.DieType.fromSides(hitDie);
-                // Если куб только что прокинут — плавная анимация; если уже сохранён ранее — сразу спокойный результат без переброса
-                long elapsed = inlineHpRollAnimStartMs > 0L
-                        ? (net.minecraft.Util.getMillis() - inlineHpRollAnimStartMs)
-                        : (2000L + (net.minecraft.Util.getMillis() % 60000L));
-                float radius = 16.0f;
-                com.dndmod.dndmod.client.dice.DiceRollAnimation.Pose pose =
-                        com.dndmod.dndmod.client.dice.DiceRollAnimation.computeRollPose(
-                                dieType, rolled, elapsed, radius, 910 + hitDie * 17 + rolled);
-                com.dndmod.dndmod.client.dice.Dice3DRenderer.renderDie(
-                        g, dieType, rolled,
-                        cardCx + pose.offsetX(), cardY + 42 + pose.offsetY(),
-                        radius * pose.scale(), pose.rotation(), 1.0f, 1.0f, 0,
-                        com.dndmod.dndmod.client.dice.DiceSkin.activeSkin()
-                );
-                String modTxt = (conMod >= 0 ? "+" : "") + conMod;
-                drawCenter(g, rolled + modTxt + " = +" + gained, cardCx, cardY + 66, COL_GREEN);
-            } else {
-                drawCenter(g, "?", cardCx, cardY + 24, COL_VALUE);
-            }
         }
 
         super.render(g, mx, my, pt);

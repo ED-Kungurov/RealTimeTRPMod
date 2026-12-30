@@ -2527,6 +2527,8 @@
   "spell.dndmod.spirit_walker.desc": "Ritual (out of combat and outside the Nether): commune with nature spirits to reveal nearby threats, ore/water, and settlements/dungeons in the log, and highlight hostiles within 48 blocks for 10s.",
   "message.dndmod.spirit_walker_cooldown": "The nature spirits are not ready to answer yet (wait a moment).",
   "gui.dndmod.levelup.roll_hp": "Roll d%s",
+  "gui.dndmod.levelup.hp_inline_prefix": "Max HP: %s + ",
+  "gui.dndmod.levelup.hp_inline_rolled": "Max HP: %s → %s",
   "gui.dndmod.levelup.hp_rolled_preview": "Max HP: %s → %s (die %s, CON %s)",
   "gui.dndmod.editor.template.arcane_recovery": "Arcane Recovery (Template)",
   "gui.dndmod.studio.btn.add_mechanics": "+ Action",

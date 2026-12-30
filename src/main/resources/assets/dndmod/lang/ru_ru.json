@@ -2527,6 +2527,8 @@
   "spell.dndmod.spirit_walker.desc": "Ритуал (вне боя и вне Незера): обращение к духам природы раскрывает угрозы, залежи руд или воду и следы поселений/подземелий поблизости, а также подсвечивает врагов в радиусе 48 блоков на 10 сек.",
   "message.dndmod.spirit_walker_cooldown": "Духи природы ещё не готовы ответить (подождите немного).",
   "gui.dndmod.levelup.roll_hp": "Бросить d%s",
+  "gui.dndmod.levelup.hp_inline_prefix": "Макс. ОЗ: %s + ",
+  "gui.dndmod.levelup.hp_inline_rolled": "Макс. ОЗ: %s → %s",
   "gui.dndmod.levelup.hp_rolled_preview": "Макс. ОЗ: %s → %s (куб %s, ТЕЛ %s)",
   "gui.dndmod.editor.template.arcane_recovery": "Магическое восстановление (шаблон)",
   "gui.dndmod.studio.btn.add_mechanics": "+ Действие",
