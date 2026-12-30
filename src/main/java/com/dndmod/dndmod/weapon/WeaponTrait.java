@@ -14,7 +14,11 @@ public enum WeaponTrait {
     LIGHT("light"),
     VERSATILE("versatile"),
     FINESSE("finesse"),
-    HEAVY("heavy");
+    HEAVY("heavy"),
+    THROWN("thrown"),
+    REACH("reach"),
+    LOADING("loading"),
+    SILVERED("silvered");
 
     private final String id;
 
