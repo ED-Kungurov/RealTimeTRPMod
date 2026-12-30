@@ -395,7 +395,7 @@
   "message.dndmod.levelup_monsters_nearby": "§cВы не можете повысить уровень сейчас, рядом находятся монстры",
   "message.dndmod.verbal_restricted": "§cВербальный компонент ограничен эффектом дикой магии!",
   "message.dndmod.verbal_restricted_generic": "§cВербальный компонент ограничен!",
-  "message.dndmod.somatic_armor_restricted": "§cДоспехи, которыми вы не владеете, мешают жестикуляции!",
+  "message.dndmod.somatic_armor_restricted": "§cВы не можете накладывать заклинания в доспехах, которыми не владеете!",
   "message.dndmod.somatic_hand_busy": "§cВаша правая рука занята, что мешает соматическим жестам!",
   "message.dndmod.insufficient_materials": "§cНедостаточно материалов для заклинания!",
   "message.dndmod.projected_ward.no_ward": "§cУ вас должна быть активна Магическая защита, чтобы использовать Проекцию защиты!",

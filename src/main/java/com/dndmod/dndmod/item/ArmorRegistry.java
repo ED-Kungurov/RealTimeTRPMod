@@ -164,4 +164,51 @@ public class ArmorRegistry {
         }
         return false;
     }
+
+    /**
+     * Требуемое значение Силы для ношения тяжёлого доспеха без штрафа скорости -10 фт (PHB с. 144).
+     * Незерит (латы): 15, Железо (кольчужный доспех): 13.
+     */
+    public static int getArmorStrengthRequirement(Item item) {
+        if (getArmorType(item) != ArmorType.HEAVY) {
+            return 0;
+        }
+        String path = getArmorMaterialPath(item);
+        if (path.contains("netherite")) {
+            return 15;
+        }
+        if (path.contains("iron")) {
+            return 13;
+        }
+        return 0;
+    }
+
+    public static int getRequiredHeavyArmorStrength(net.minecraft.world.entity.player.Player player) {
+        if (player == null) return 0;
+        int maxReq = 0;
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            if (slot.isArmor()) {
+                net.minecraft.world.item.ItemStack stack = player.getItemBySlot(slot);
+                if (!stack.isEmpty()) {
+                    maxReq = Math.max(maxReq, getArmorStrengthRequirement(stack.getItem()));
+                }
+            }
+        }
+        return maxReq;
+    }
+
+    // ФИКС БАГА: Штраф скорости -10 фт за тяжёлую броню ошибочно отменялся при владении тяжёлой бронёй
+    // и использовал порог STR <= 15 вместо строгого < req (13 для железа, 15 для незерита).
+    // По PHB (с. 144) штраф действует на всех с низкой Силой (кроме Дварфов), даже при владении доспехом.
+    public static boolean hasHeavyArmorStrengthPenalty(net.minecraft.world.entity.player.Player player,
+                                                       com.dndmod.dndmod.character.CharacterData data) {
+        if (player == null || data == null || !data.isCharacterCreated()) {
+            return false;
+        }
+        if (data.getCharacterRace() == com.dndmod.dndmod.character.CharacterRace.DWARF) {
+            return false;
+        }
+        int requiredStr = getRequiredHeavyArmorStrength(player);
+        return requiredStr > 0 && data.getAbilityScore(com.dndmod.dndmod.character.AbilityType.STRENGTH) < requiredStr;
+    }
 }

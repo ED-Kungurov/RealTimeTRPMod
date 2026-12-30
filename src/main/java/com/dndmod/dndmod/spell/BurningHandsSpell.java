@@ -134,7 +134,7 @@ public class BurningHandsSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetDexMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -153,7 +153,7 @@ public class BurningHandsSpell extends Spell {
                     targetDexMod = mobScores.getModifier(AbilityType.DEXTERITY);
                 }
                 saveValue = saveRoll + targetDexMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 saveSucceeded = com.dndmod.dndmod.weapon.WeaponManager.checkMobSave(target, AbilityType.DEXTERITY, saveSucceeded);
             }
 
@@ -166,9 +166,9 @@ public class BurningHandsSpell extends Spell {
             if (isSculpted) {
                 finalDmg = 0;
             } else if (hasEvasion) {
-                finalDmg = saveSucceeded ? 0 : (int) Math.ceil(baseDmg / 2.0);
+                finalDmg = saveSucceeded ? 0 : (baseDmg / 2);
             } else {
-                finalDmg = saveSucceeded ? (int) Math.ceil(baseDmg / 2.0) : baseDmg;
+                finalDmg = saveSucceeded ? (baseDmg / 2) : baseDmg;
             }
 
             String saveResultText;

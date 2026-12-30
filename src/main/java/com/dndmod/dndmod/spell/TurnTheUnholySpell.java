@@ -135,7 +135,7 @@ public class TurnTheUnholySpell extends Spell {
                 }
             }
             int saveValue = saveRoll + targetWisMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
 
             String logMsg = "Спасбросок Мудрости [" + target.getName().getString() + "]: " + rollFormatted +
                     " + " + targetWisMod + " (Wis) + " + targetProfBonus + " (Prof) = " + saveValue + " vs СЛ " + dc + " -> " +
@@ -160,7 +160,7 @@ public class TurnTheUnholySpell extends Spell {
             }
             int auraBonus = WeaponManager.getAuraOfProtectionBonus(target);
             int saveValue = saveRoll + targetWisMod + auraBonus;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
 
             String auraStr = auraBonus > 0 ? " + " + auraBonus + " (Аура защиты)" : "";
             String logMsg = "Спасбросок Мудрости [" + target.getName().getString() + "]: " + rollFormatted +

@@ -250,6 +250,13 @@ public abstract class Spell {
         }
         boolean isSubtle = "subtle_spell".equals(player.getPersistentData().getString("ActiveMetamagic"));
 
+        // ФИКС БАГА: Запрет колдовства в доспехах без владения ранее проверялся только при somatic && !isSubtle.
+        // По PHB (с. 144, 201) доспехи без владения блокируют ЛЮБЫЕ заклинания (даже чисто вербальные и с Subtle Spell).
+        if (com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, data.getCharacterClass())) {
+            player.displayClientMessage(Component.translatable("message.dndmod.somatic_armor_restricted"), true);
+            return false;
+        }
+
         // 1. Verbal components check
         if (verbal && !isSubtle) {
             if (player.getPersistentData().getBoolean("Silenced") 
@@ -269,10 +276,6 @@ public abstract class Spell {
 
         // 2. Somatic components check
         if (somatic && !isSubtle) {
-            if (com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, data.getCharacterClass())) {
-                player.displayClientMessage(Component.translatable("message.dndmod.somatic_armor_restricted"), true);
-                return false;
-            }
             ItemStack mainHand = player.getMainHandItem();
             if (!mainHand.isEmpty() && !isSpellcastingFocusFor(player, mainHand) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.FIREBALL_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.FIREBOLT_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.MAGIC_MISSILE_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.MISTY_STEP_SCROLL.get()) && !mainHand.is(com.dndmod.dndmod.item.ModItems.SCORCHING_RAY_SCROLL.get())) {
                 player.displayClientMessage(Component.translatable("message.dndmod.somatic_hand_busy"), true);

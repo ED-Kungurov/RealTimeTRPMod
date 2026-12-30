@@ -310,7 +310,7 @@ public class IceStormSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetDexMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -329,7 +329,7 @@ public class IceStormSpell extends Spell {
                     targetDexMod = mobScores.getModifier(AbilityType.DEXTERITY);
                 }
                 saveValue = saveRoll + targetDexMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 saveSucceeded = com.dndmod.dndmod.weapon.WeaponManager.checkMobSave(target, AbilityType.DEXTERITY, saveSucceeded);
             }
 
@@ -344,11 +344,11 @@ public class IceStormSpell extends Spell {
                 finalBludgeoning = 0;
                 finalCold = 0;
             } else if (hasEvasion) {
-                finalBludgeoning = saveSucceeded ? 0 : (int) Math.ceil(baseBludgeoning / 2.0);
-                finalCold = saveSucceeded ? 0 : (int) Math.ceil(baseCold / 2.0);
+                finalBludgeoning = saveSucceeded ? 0 : (baseBludgeoning / 2);
+                finalCold = saveSucceeded ? 0 : (baseCold / 2);
             } else {
-                finalBludgeoning = saveSucceeded ? (int) Math.ceil(baseBludgeoning / 2.0) : baseBludgeoning;
-                finalCold = saveSucceeded ? (int) Math.ceil(baseCold / 2.0) : baseCold;
+                finalBludgeoning = saveSucceeded ? (baseBludgeoning / 2) : baseBludgeoning;
+                finalCold = saveSucceeded ? (baseCold / 2) : baseCold;
             }
 
             String saveResultText;

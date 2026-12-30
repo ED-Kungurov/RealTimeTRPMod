@@ -362,7 +362,7 @@ public class LightningBoltSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetDexMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -381,7 +381,7 @@ public class LightningBoltSpell extends Spell {
                     targetDexMod = mobScores.getModifier(AbilityType.DEXTERITY);
                 }
                 saveValue = saveRoll + targetDexMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 saveSucceeded = com.dndmod.dndmod.weapon.WeaponManager.checkMobSave(entity, AbilityType.DEXTERITY, saveSucceeded);
             }
 
@@ -406,7 +406,7 @@ public class LightningBoltSpell extends Spell {
             }
 
             if (!isSculpted && saveSucceeded) {
-                dmg = (int) Math.ceil(dmg / 2.0); // take half damage (rounded up)
+                dmg = (dmg / 2); // take half damage (rounded up)
             }
 
             // Play hit sounds and particles

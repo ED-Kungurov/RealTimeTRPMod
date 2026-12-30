@@ -1211,7 +1211,7 @@ public class EntityAiEventHandler {
                 boolean wisProf = data.hasProficiency(com.dndmod.dndmod.character.Skill.WISDOM_SAVE);
                 int saveProfBonus = wisProf ? data.getProficiencyBonus() : 0;
                 int saveValue = saveRoll + wisMod + saveProfBonus;
-                boolean saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                boolean saveSucceeded = saveValue >= dc;
 
                 com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue, saveSucceeded);
 

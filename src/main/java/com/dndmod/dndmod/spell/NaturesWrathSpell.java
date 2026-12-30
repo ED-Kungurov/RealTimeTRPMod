@@ -154,7 +154,7 @@ public class NaturesWrathSpell extends Spell {
                 }
             }
             int saveValue = saveRoll + targetMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
 
             String logMsg = "Спасбросок " + (stat == AbilityType.STRENGTH ? "Силы" : "Ловкости") + " [" + target.getName().getString() + "]: " + rollFormatted +
                     " + " + targetMod + " (" + (stat == AbilityType.STRENGTH ? "Str" : "Dex") + ") + " + targetProfBonus + " (Prof) = " + saveValue + " vs СЛ " + dc + " -> " +
@@ -181,7 +181,7 @@ public class NaturesWrathSpell extends Spell {
             }
             int auraBonus = WeaponManager.getAuraOfProtectionBonus(target);
             int saveValue = saveRoll + targetMod + auraBonus;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
 
             String auraStr = auraBonus > 0 ? " + " + auraBonus + " (Аура защиты)" : "";
             String logMsg = "Спасбросок " + (stat == AbilityType.STRENGTH ? "Силы" : "Ловкости") + " [" + target.getName().getString() + "]: " + rollFormatted +

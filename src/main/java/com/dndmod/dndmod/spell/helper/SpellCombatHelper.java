@@ -150,8 +150,6 @@ public final class SpellCombatHelper {
             D20RollResult saveRollResult = WeaponManager.rollSavingThrow(targetPlayer, stat, damageType, true, dc);
             saveRoll = saveRollResult.getFinalRoll();
             rollFormatted = saveRollResult.getFormattedRolls();
-            if (saveRollResult.isCritSuccess()) rollFormatted += " (Критический успех!)";
-            else if (saveRollResult.isCritFailure()) rollFormatted += " (Критический провал!)";
 
             CharacterData targetData = CharacterCapability.getCharacterData(targetPlayer);
             if (targetData != null) {
@@ -174,7 +172,8 @@ public final class SpellCombatHelper {
                 }
             }
             saveValue = saveRoll + targetMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+            // ФИКС БАГА: на обычных спасбросках натуральные 20/1 не дают авто-успеха/провала (PHB 5e).
+            saveSucceeded = saveValue >= dc;
             WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
         } else {
             RollType baseMobSaveRoll = (effectiveDisadvantage
@@ -194,8 +193,6 @@ public final class SpellCombatHelper {
                 saveRoll = Math.min(r1, r2);
                 rollFormatted = saveRoll + " (Помеха: " + r1 + ", " + r2 + ")";
             }
-            if (saveRoll == 20) rollFormatted += " (Критический успех!)";
-            else if (saveRoll == 1) rollFormatted += " (Критический провал!)";
 
             MobAbilityScores mobScores = MobStats.getMobScores(target);
             if (mobScores != null) {
@@ -209,7 +206,7 @@ public final class SpellCombatHelper {
             } else if (mobCustomBonus < 0) {
                 rollFormatted += " - " + Math.abs(mobCustomBonus) + " (Штраф)";
             }
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
             saveSucceeded = WeaponManager.checkMobSave(target, stat, saveSucceeded);
         }
 
@@ -244,10 +241,11 @@ public final class SpellCombatHelper {
         if (!halfOnSave) {
             return outcome.succeeded() ? 0 : baseDmg;
         }
+        // ФИКС БАГА: половинный урон при успешном спасброске округлялся вверх (Math.ceil) вместо вниз (PHB с. 7).
         if (outcome.hasEvasion()) {
-            return outcome.succeeded() ? 0 : (int) Math.ceil(baseDmg / 2.0);
+            return outcome.succeeded() ? 0 : (baseDmg / 2);
         }
-        return outcome.succeeded() ? (int) Math.ceil(baseDmg / 2.0) : baseDmg;
+        return outcome.succeeded() ? (baseDmg / 2) : baseDmg;
     }
 
     public static void spawnParticleBeam(ServerPlayer caster, Vec3 start, Vec3 end, ParticleOptions particle, int densityPerBlock) {

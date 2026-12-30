@@ -567,8 +567,7 @@ public class CombatEventHandler {
                     }
                 }
                 int saveValue = saveRoll + targetDexMod + targetProfBonus;
-                boolean saveSucceeded = saveRollResult.isCritSuccess()
-                        || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                boolean saveSucceeded = saveValue >= dc;
 
                 com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                         saveSucceeded);
@@ -657,12 +656,11 @@ public class CombatEventHandler {
                                 chosenStat == AbilityType.DEXTERITY ? Skill.DEXTERITY_SAVE : Skill.WISDOM_SAVE);
                         int profBonus = isProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + statMod + profBonus;
-                        saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
-                        finalDamage = saveSucceeded ? (int) Math.ceil(rolledDmg / 2.0) : rolledDmg;
+                        finalDamage = saveSucceeded ? (rolledDmg / 2) : rolledDmg;
                         com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
                                 .calculate(targetPlayer, DamageType.FORCE, finalDamage);
                         float damageToDeal = relResult.finalDamage;
@@ -704,9 +702,9 @@ public class CombatEventHandler {
                     int saveRoll = WeaponManager.roll(20);
                     int bonus = Math.max(dexMod, wisMod);
                     int saveValue = saveRoll + bonus;
-                    saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= 17);
+                    saveSucceeded = saveValue >= 17;
 
-                    finalDamage = saveSucceeded ? (int) Math.ceil(rolledDmg / 2.0) : rolledDmg;
+                    finalDamage = saveSucceeded ? (rolledDmg / 2) : rolledDmg;
                     com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
                             .calculate(target, DamageType.FORCE, finalDamage);
 
@@ -765,13 +763,13 @@ public class CombatEventHandler {
                     }
                 }
                 saveValue = saveRoll + targetDexMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                         saveSucceeded);
 
                 int dmgBeforeRelations = rolledDmg;
                 if (saveSucceeded) {
-                    dmgBeforeRelations = (int) Math.ceil(rolledDmg / 2.0);
+                    dmgBeforeRelations = (rolledDmg / 2);
                 }
 
                 com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
@@ -812,11 +810,11 @@ public class CombatEventHandler {
                     targetDexMod = mobScores.getModifier(AbilityType.DEXTERITY);
                 }
                 saveValue = saveRoll + targetDexMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
 
                 int dmgBeforeRelations = rolledDmg;
                 if (saveSucceeded) {
-                    dmgBeforeRelations = (int) Math.ceil(rolledDmg / 2.0);
+                    dmgBeforeRelations = (rolledDmg / 2);
                 }
 
                 com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
@@ -869,13 +867,13 @@ public class CombatEventHandler {
                     }
                 }
                 saveValue = saveRoll + targetWisMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                         saveSucceeded);
 
                 int dmgBeforeRelations = rolledDmg;
                 if (saveSucceeded) {
-                    dmgBeforeRelations = (int) Math.ceil(rolledDmg / 2.0);
+                    dmgBeforeRelations = (rolledDmg / 2);
                 }
 
                 com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
@@ -916,11 +914,11 @@ public class CombatEventHandler {
                     targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
                 }
                 saveValue = saveRoll + targetWisMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
 
                 int dmgBeforeRelations = rolledDmg;
                 if (saveSucceeded) {
-                    dmgBeforeRelations = (int) Math.ceil(rolledDmg / 2.0);
+                    dmgBeforeRelations = (rolledDmg / 2);
                 }
 
                 com.dndmod.dndmod.combat.DamageRelations.Result relResult = com.dndmod.dndmod.combat.DamageRelations
@@ -2547,8 +2545,7 @@ public class CombatEventHandler {
                                                     ? targetData.getProficiencyBonus()
                                                     : 0;
                                     saveValue = saveRoll + targetStrMod + targetProfBonus;
-                                    saveSucceeded = saveRollResult.isCritSuccess()
-                                            || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                    saveSucceeded = saveValue >= dc;
                                     WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                             saveSucceeded);
                                 }
@@ -2565,7 +2562,7 @@ public class CombatEventHandler {
                                     targetStrMod = mobScores.getModifier(AbilityType.STRENGTH);
                                 }
                                 saveValue = saveRoll + targetStrMod;
-                                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                                saveSucceeded = saveValue >= dc;
                             }
 
                             String saveBreakdown;
@@ -2638,8 +2635,7 @@ public class CombatEventHandler {
                                                     ? targetData.getProficiencyBonus()
                                                     : 0;
                                     saveValue = saveRoll + targetWisMod + targetProfBonus;
-                                    saveSucceeded = saveRollResult.isCritSuccess()
-                                            || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                    saveSucceeded = saveValue >= dc;
                                     WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                             saveSucceeded);
                                 }
@@ -2656,7 +2652,7 @@ public class CombatEventHandler {
                                     targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
                                 }
                                 saveValue = saveRoll + targetWisMod;
-                                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                                saveSucceeded = saveValue >= dc;
                             }
 
                             String saveBreakdown;
@@ -2720,8 +2716,7 @@ public class CombatEventHandler {
                                                     ? targetData.getProficiencyBonus()
                                                     : 0;
                                     saveValue = saveRoll + targetStrMod + targetProfBonus;
-                                    saveSucceeded = saveRollResult.isCritSuccess()
-                                            || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                    saveSucceeded = saveValue >= dc;
                                     WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                             saveSucceeded);
                                 }
@@ -2738,7 +2733,7 @@ public class CombatEventHandler {
                                     targetStrMod = mobScores.getModifier(AbilityType.STRENGTH);
                                 }
                                 saveValue = saveRoll + targetStrMod;
-                                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                                saveSucceeded = saveValue >= dc;
                             }
 
                             String saveBreakdown;
@@ -3797,7 +3792,7 @@ public class CombatEventHandler {
                                     }
                                 }
                                 saveValue = saveRoll + targetStrMod + targetProfBonus;
-                                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                saveSucceeded = saveValue >= dc;
                             } else {
                                 saveRoll = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
                                 rollFormatted = String.valueOf(saveRoll);
@@ -3809,7 +3804,7 @@ public class CombatEventHandler {
                                     targetStrMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.STRENGTH);
                                 }
                                 saveValue = saveRoll + targetStrMod;
-                                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                                saveSucceeded = saveValue >= dc;
                             }
                             if (saveSucceeded) {
                                 smiteLog += String.format("\nСпасбросок Силы: %s преуспел (Сила: %s + %d + %d = %d vs СЛ %d). Эффект отталкивания и замедления проигнорирован.",
@@ -4105,8 +4100,7 @@ public class CombatEventHandler {
                         boolean intProf = targetData.hasProficiency(Skill.INTELLIGENCE_SAVE);
                         int saveProfBonus = intProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + intMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -4208,8 +4202,7 @@ public class CombatEventHandler {
                                 boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                                 int saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                                 int saveValue = saveRoll + dexMod + saveProfBonus;
-                                boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                        || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                boolean saveSucceeded = saveValue >= dc;
                                 com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult,
                                         saveValue, saveSucceeded);
 
@@ -4237,11 +4230,11 @@ public class CombatEventHandler {
                                         .hasFeature(com.dndmod.dndmod.character.ClassFeatureType.EVASION);
                                 int finalDmg;
                                 if (hasEvasion) {
-                                    finalDmg = saveSucceeded ? 0 : (int) Math.ceil(damage / 2.0);
+                                    finalDmg = saveSucceeded ? 0 : (damage / 2);
                                     saveResultStr = saveSucceeded ? "Success (No Damage due to Evasion)"
                                             : "Failed (Half Damage due to Evasion)";
                                 } else {
-                                    finalDmg = saveSucceeded ? (int) Math.ceil(damage / 2.0) : damage;
+                                    finalDmg = saveSucceeded ? (damage / 2) : damage;
                                 }
 
                                 String damageCalcStr = potionRolls.toString() + " (6d6) + 4 = " + damage;
@@ -4310,8 +4303,7 @@ public class CombatEventHandler {
                         boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                         int saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + dexMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -4378,8 +4370,7 @@ public class CombatEventHandler {
                         boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                         int saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + dexMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -4410,7 +4401,7 @@ public class CombatEventHandler {
                         int rolled = r1 + r2 + r3 + r4;
                         int damage;
                         if (hasEvasion) {
-                            damage = saveSucceeded ? 0 : (int) Math.ceil(rolled / 2.0);
+                            damage = saveSucceeded ? 0 : (rolled / 2);
                         } else {
                             damage = saveSucceeded ? (int) Math.floor(rolled / 2.0) : rolled;
                         }
@@ -4568,8 +4559,7 @@ public class CombatEventHandler {
                         boolean isProficient = targetData.hasProficiency(skill);
                         int saveProfBonus = isProficient ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + abilityMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -4798,9 +4788,9 @@ public class CombatEventHandler {
                         }
                         int damage;
                         if (hasEvasion) {
-                            damage = saveSucceeded ? 0 : (int) Math.ceil(rolled / 2.0);
+                            damage = saveSucceeded ? 0 : (rolled / 2);
                         } else {
-                            damage = saveSucceeded ? (int) Math.ceil(rolled / 2.0) : rolled;
+                            damage = saveSucceeded ? (rolled / 2) : rolled;
                         }
 
                         String damageCalcStr = creeperRolls.toString() + " (8d6) = " + rolled;
@@ -5433,8 +5423,7 @@ public class CombatEventHandler {
                             boolean conProf = targetData.hasProficiency(Skill.CONSTITUTION_SAVE);
                             int saveProfBonus = conProf ? targetData.getProficiencyBonus() : 0;
                             int saveValue = saveRoll + targetConMod + saveProfBonus;
-                            boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                    || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                            boolean saveSucceeded = saveValue >= dc;
                             com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult,
                                     saveValue, saveSucceeded);
 
@@ -5697,8 +5686,7 @@ public class CombatEventHandler {
                         boolean conProf = targetData.hasProficiency(Skill.CONSTITUTION_SAVE);
                         int saveProfBonus = conProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + conMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -5940,8 +5928,7 @@ public class CombatEventHandler {
                         boolean conProf = targetData.hasProficiency(Skill.CONSTITUTION_SAVE);
                         int saveProfBonus = conProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + conMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -5992,8 +5979,7 @@ public class CombatEventHandler {
                         boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                         int saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + dexMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -6039,8 +6025,7 @@ public class CombatEventHandler {
                         boolean conProf = targetData.hasProficiency(Skill.CONSTITUTION_SAVE);
                         int saveProfBonus = conProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + conMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -6089,8 +6074,7 @@ public class CombatEventHandler {
                         boolean conProf = targetData.hasProficiency(Skill.CONSTITUTION_SAVE);
                         int saveProfBonus = conProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + conMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -6148,8 +6132,7 @@ public class CombatEventHandler {
                         boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                         int saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + dexMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -7046,8 +7029,7 @@ public class CombatEventHandler {
                             boolean wisProf = data.hasProficiency(Skill.WISDOM_SAVE);
                             int saveProfBonus = wisProf ? data.getProficiencyBonus() : 0;
                             int saveValue = saveRoll + wisMod + saveProfBonus;
-                            boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                    || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                            boolean saveSucceeded = saveValue >= dc;
                             com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue,
                                     saveSucceeded);
 
@@ -7111,8 +7093,7 @@ public class CombatEventHandler {
                         boolean conProf = data.hasProficiency(Skill.CONSTITUTION_SAVE);
                         int saveProfBonus = conProf ? data.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + conMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -7160,8 +7141,7 @@ public class CombatEventHandler {
                         boolean wisProf = data.hasProficiency(Skill.WISDOM_SAVE);
                         int saveProfBonus = wisProf ? data.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + wisMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -7209,8 +7189,7 @@ public class CombatEventHandler {
                         boolean conProf = data.hasProficiency(Skill.CONSTITUTION_SAVE);
                         int saveProfBonus = conProf ? data.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + conMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -7258,8 +7237,7 @@ public class CombatEventHandler {
                         boolean dexProf = data.hasProficiency(Skill.DEXTERITY_SAVE);
                         int saveProfBonus = dexProf ? data.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + dexMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue,
                                 saveSucceeded);
 
@@ -7307,8 +7285,7 @@ public class CombatEventHandler {
                         boolean wisProf = data.hasProficiency(Skill.WISDOM_SAVE);
                         int saveProfBonus = wisProf ? data.getProficiencyBonus() : 0;
                         int saveValue = saveRoll + wisMod + saveProfBonus;
-                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                        boolean saveSucceeded = saveValue >= dc;
                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult, saveValue,
                                 saveSucceeded);
 

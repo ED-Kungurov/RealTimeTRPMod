@@ -222,7 +222,7 @@ public class PolymorphSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetWisMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -238,7 +238,7 @@ public class PolymorphSpell extends Spell {
                     targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
                 }
                 saveValue = saveRoll + targetWisMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 saveSucceeded = WeaponManager.checkMobSave(target, AbilityType.WISDOM, saveSucceeded);
             }
 

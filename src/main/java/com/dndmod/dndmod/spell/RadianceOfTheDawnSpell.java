@@ -144,7 +144,7 @@ public class RadianceOfTheDawnSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetConMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -163,10 +163,10 @@ public class RadianceOfTheDawnSpell extends Spell {
                     targetConMod = mobScores.getModifier(AbilityType.CONSTITUTION);
                 }
                 saveValue = saveRoll + targetConMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             }
 
-            int finalDmg = saveSucceeded ? (int) Math.ceil(baseDamage / 2.0) : baseDamage;
+            int finalDmg = saveSucceeded ? (baseDamage / 2) : baseDamage;
 
             CombatLogManager.logAndSync("  -> " + entity.getName().getString() + " (Телосложение: " + rollFormatted + " + " + targetConMod + " + " + targetProfBonus + " = " + saveValue + " vs DC " + dc + ") -> " + (saveSucceeded ? "Успех! (Получено половину: " + finalDmg + " урона)" : "Провал! (Получено: " + finalDmg + " урона)"), caster);
 

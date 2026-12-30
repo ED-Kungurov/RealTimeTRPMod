@@ -252,7 +252,7 @@ public class DragonBreathSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetStatMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -271,7 +271,7 @@ public class DragonBreathSpell extends Spell {
                     targetStatMod = mobScores.getModifier(saveType);
                 }
                 saveValue = saveRoll + targetStatMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 saveSucceeded = com.dndmod.dndmod.weapon.WeaponManager.checkMobSave(target, saveType, saveSucceeded);
             }
 

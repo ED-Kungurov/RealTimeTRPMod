@@ -113,7 +113,7 @@ public class ViciousMockerySpell extends Spell {
                 }
             }
             saveValue = saveRoll + targetWisMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
             WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
         } else {
             int r1 = WeaponManager.roll(20);
@@ -136,7 +136,7 @@ public class ViciousMockerySpell extends Spell {
                 targetWisMod = mobScores.getModifier(AbilityType.WISDOM);
             }
             saveValue = saveRoll + targetWisMod;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
         }
 
         boolean isPotent = Spell.hasPotentCantrip(caster);
@@ -150,7 +150,7 @@ public class ViciousMockerySpell extends Spell {
                 dmg += WeaponManager.roll(4);
             }
 
-            int finalDmg = saveSucceeded ? (int) Math.ceil(dmg / 2.0) : dmg;
+            int finalDmg = saveSucceeded ? (dmg / 2) : dmg;
 
             if (saveSucceeded) {
                 CombatLogManager.logAndSync("Spell [Vicious Mockery]: " + target.getName().getString() + " преуспел в спасброске Мудрости (Мудрость: " + rollFormatted + " + " + targetWisMod + " + " + targetProfBonus + " = " + saveValue + " vs СЛ " + dc + ") -> получил " + finalDmg + " психического урона (Мощный заговор).", caster);

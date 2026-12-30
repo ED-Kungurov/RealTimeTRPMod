@@ -238,7 +238,7 @@ public class ConeOfColdSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetConMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -257,7 +257,7 @@ public class ConeOfColdSpell extends Spell {
                     targetConMod = mobScores.getModifier(AbilityType.CONSTITUTION);
                 }
                 saveValue = saveRoll + targetConMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 // Фикс бага: спасброски мобов в ConeOfColdSpell не вызывали checkMobSave, из-за чего
                 // сопротивления магии и легендарные сопротивления боссов игнорировались.
                 saveSucceeded = WeaponManager.checkMobSave(target, AbilityType.CONSTITUTION, saveSucceeded);
@@ -268,7 +268,7 @@ public class ConeOfColdSpell extends Spell {
                 saveSucceeded = true;
             }
 
-            int finalDmg = isSculpted ? 0 : (saveSucceeded ? (int) Math.ceil(baseDmg / 2.0) : baseDmg);
+            int finalDmg = isSculpted ? 0 : (saveSucceeded ? (baseDmg / 2) : baseDmg);
 
             String saveResultText;
             if (isSculpted) {

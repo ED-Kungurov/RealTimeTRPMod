@@ -143,7 +143,7 @@ public class ThunderwaveSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetConMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -162,7 +162,7 @@ public class ThunderwaveSpell extends Spell {
                     targetConMod = mobScores.getModifier(AbilityType.CONSTITUTION);
                 }
                 saveValue = saveRoll + targetConMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             }
 
             boolean isSculpted = Spell.shouldSculpt(entity, caster);
@@ -170,7 +170,7 @@ public class ThunderwaveSpell extends Spell {
                 saveSucceeded = true;
             }
 
-            int finalDmg = isSculpted ? 0 : (saveSucceeded ? (int) Math.ceil(baseThunderDmg / 2.0) : baseThunderDmg);
+            int finalDmg = isSculpted ? 0 : (saveSucceeded ? (baseThunderDmg / 2) : baseThunderDmg);
 
             CombatLogManager.logAndSync("  -> " + entity.getName().getString() + " (Телосложение: " + rollFormatted + " + " + targetConMod + " + " + targetProfBonus + " = " + saveValue + ") -> " + (isSculpted ? "Авто-успех (0 урона из-за Построения заклинаний)" : (saveSucceeded ? "Успех! (Получено половину: " + finalDmg + " урона)" : "Провал! (Получено: " + finalDmg + " урона и отталкивание)")), caster);
 

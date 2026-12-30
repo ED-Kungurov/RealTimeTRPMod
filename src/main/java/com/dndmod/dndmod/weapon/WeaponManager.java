@@ -151,16 +151,21 @@ public class WeaponManager {
 
     /**
      * Возвращает модификатор характеристики для броска атаки/урона.
-     * Если оружие фехтовальное (Finesse) — возвращается модификатор Ловкости (Dexterity).
-     * Иначе — Силы (Strength).
+     * ФИКС БАГА: Фехтовальное оружие (Finesse) ранее жёстко брало только Ловкость.
+     * По PHB (с. 147) оно даёт выбор между Силой и Ловкостью — выбирается максимальный модификатор.
      */
     public static int getAttackModifier(Player player, ItemStack weaponStack, CharacterData characterData) {
         WeaponProperties properties = WeaponStatsRegistry.getStats(weaponStack.getItem());
         boolean isRanged = weaponStack.getItem() instanceof net.minecraft.world.item.BowItem || weaponStack.getItem() instanceof net.minecraft.world.item.CrossbowItem;
-        if (isRanged || (properties != null && properties.hasTrait(WeaponTrait.FINESSE))) {
+        if (isRanged) {
             return characterData.getAbilityModifier(AbilityType.DEXTERITY);
         }
-        return characterData.getAbilityModifier(AbilityType.STRENGTH);
+        int strMod = characterData.getAbilityModifier(AbilityType.STRENGTH);
+        if (properties != null && properties.hasTrait(WeaponTrait.FINESSE)) {
+            int dexMod = characterData.getAbilityModifier(AbilityType.DEXTERITY);
+            return Math.max(strMod, dexMod);
+        }
+        return strMod;
     }
 
     /**
@@ -344,12 +349,14 @@ public class WeaponManager {
             int saveRoll = firstRoll.getFinalRoll();
             int mod = getSavingThrowModifier(player, ability);
             int total = saveRoll + mod;
-            boolean succeeded = firstRoll.isCritSuccess() || (!firstRoll.isCritFailure() && total >= dc);
+            // ФИКС БАГА: Натуральные 20 и 1 ошибочно давали авто-успех/авто-провал на обычных спасбросках.
+            // По PHB 5e авто-исход от nat 20/1 действует только на атаки и спасброски от смерти.
+            boolean succeeded = total >= dc;
 
             if (!succeeded && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.PORTENT) && !data.getPortentRolls().isEmpty()) {
                 int modifier = mod + firstRoll.getAuraBonus() + firstRoll.getInspirationBonus();
                 int rawRoll = firstRoll.getFinalRoll() - firstRoll.getAuraBonus() - firstRoll.getInspirationBonus();
-                int newRoll = data.checkAndApplyPortent(player, rawRoll, modifier, dc, firstRoll.isCritFailure());
+                int newRoll = data.checkAndApplyPortent(player, rawRoll, modifier, dc, firstRoll.isCritFailure(), false);
                 if (newRoll != -1) {
                     firstRoll = firstRoll.withPortentRoll(newRoll);
                     saveRoll = firstRoll.getFinalRoll();
@@ -363,7 +370,7 @@ public class WeaponManager {
                 com.dndmod.dndmod.event.ModEvents.getPersistedData(player).putBoolean("IndomitableUsed", true);
 
                 int secondTotal = secondRoll.getFinalRoll() + mod;
-                boolean secondSucceeded = secondRoll.isCritSuccess() || (!secondRoll.isCritFailure() && secondTotal >= dc);
+                boolean secondSucceeded = secondTotal >= dc;
 
                 String logMsg = "Упорный: Спасбросок " + ability.getDisplayName() + " провален (Итог: " + total + " против СЛ " + dc + "). Вы перебрасываете! Первый бросок: " + saveRoll + ", Новый бросок: " + secondRoll.getFinalRoll() + " (Итог: " + secondTotal + ").";
                 if (player instanceof ServerPlayer serverPlayer) {
@@ -380,7 +387,7 @@ public class WeaponManager {
                         // Теперь бонус хранится отдельно в darkLuckBonus и отображается отдельным 3D-кубом d10.
                         D20RollResult newRoll = secondRoll.withDarkLuckBonus(bonusLuck);
                         int newTotal = newRoll.getFinalRoll() + mod;
-                        boolean newSucceeded = newRoll.isCritSuccess() || (!newRoll.isCritFailure() && newTotal >= dc);
+                        boolean newSucceeded = newTotal >= dc;
                         String luckLogMsg = "Удача Темнейшего: Спасбросок после переброса все еще провален (Итог: " + secondTotal + " против СЛ " + dc + "). Вы добавляете 1d10 к броску! Бросок: " + secondRoll.getFinalRoll() + " + " + bonusLuck + " = " + newRoll.getFinalRoll() + " (Итог: " + newTotal + "). Результат: " + (newSucceeded ? "Успех" : "Провал") + ".";
                         if (player instanceof ServerPlayer serverPlayer) {
                             com.dndmod.dndmod.combat.CombatLogManager.logAndSync(luckLogMsg, serverPlayer);
@@ -399,7 +406,7 @@ public class WeaponManager {
                     int bonusLuck = roll(10);
                     D20RollResult newRoll = firstRoll.withDarkLuckBonus(bonusLuck);
                     int newTotal = newRoll.getFinalRoll() + mod;
-                    boolean newSucceeded = newRoll.isCritSuccess() || (!newRoll.isCritFailure() && newTotal >= dc);
+                    boolean newSucceeded = newTotal >= dc;
                     String luckLogMsg = "Удача Темнейшего: Спасбросок " + ability.getDisplayName() + " провален (Итог: " + total + " против СЛ " + dc + "). Вы добавляете 1d10 к броску! Бросок: " + firstRoll.getFinalRoll() + " + " + bonusLuck + " = " + newRoll.getFinalRoll() + " (Итог: " + newTotal + "). Результат: " + (newSucceeded ? "Успех" : "Провал") + ".";
                     if (player instanceof ServerPlayer serverPlayer) {
                         com.dndmod.dndmod.combat.CombatLogManager.logAndSync(luckLogMsg, serverPlayer);
@@ -863,14 +870,8 @@ public class WeaponManager {
         // ФИКС БАГА: Ранее на клиент отправлялся суммарный totalValue (с модификаторами и бонусами),
         // а otherRoll вычислялся через (getFinalRoll() - getAuraBonus()), что ломалось при активном
         // Благословении/Вдохновении. Теперь передаются чистые 3D-кубы через D20RollResult.toVisualDice().
-        int outcome;
-        if (rollResult.isCritSuccess()) {
-            outcome = DiceRollVisual.OUTCOME_CRIT_SUCCESS;
-        } else if (rollResult.isCritFailure()) {
-            outcome = DiceRollVisual.OUTCOME_CRIT_FAIL;
-        } else {
-            outcome = success ? DiceRollVisual.OUTCOME_SUCCESS : DiceRollVisual.OUTCOME_FAIL;
-        }
+        // Также убрана крит-подсветка nat 20/1 на обычных спасбросках (исход зависит только от итог >= СЛ).
+        int outcome = success ? DiceRollVisual.OUTCOME_SUCCESS : DiceRollVisual.OUTCOME_FAIL;
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(serverPlayer,
                 new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
                         DiceRollVisual.SLOT_HUD_SAVING_THROW, outcome, false, rollResult.toVisualDice()));

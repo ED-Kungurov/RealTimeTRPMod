@@ -395,7 +395,7 @@
   "message.dndmod.levelup_monsters_nearby": "§cYou cannot level up right now, there are monsters nearby",
   "message.dndmod.verbal_restricted": "§cVerbal component is restricted by Wild Magic surge!",
   "message.dndmod.verbal_restricted_generic": "§cVerbal component is restricted!",
-  "message.dndmod.somatic_armor_restricted": "§cNon-proficient armor restricts somatic gestures!",
+  "message.dndmod.somatic_armor_restricted": "§cYou cannot cast spells while wearing armor you are not proficient with!",
   "message.dndmod.somatic_hand_busy": "§cMain hand is occupied, restricting somatic gestures!",
   "message.dndmod.insufficient_materials": "§cInsufficient materials for the spell!",
   "message.dndmod.projected_ward.no_ward": "§cYou must have an active Arcane Ward to use Projected Ward!",

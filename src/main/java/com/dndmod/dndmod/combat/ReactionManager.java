@@ -1102,8 +1102,7 @@ public final class ReactionManager {
                 int attackerProfBonus = attackerData.hasProficiency(Skill.DEXTERITY_SAVE)
                         ? attackerData.getProficiencyBonus() : 0;
                 saveValue = saveRoll + attackerDexMod + attackerProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess()
-                        || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(attackerPlayer, saveRollResult, saveValue, saveSucceeded);
             }
         } else {
@@ -1116,7 +1115,7 @@ public final class ReactionManager {
                 attackerDexMod = mobScores.getModifier(AbilityType.DEXTERITY);
             }
             saveValue = saveRoll + attackerDexMod;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
         }
 
         int baseDmg = WeaponManager.roll(8) + WeaponManager.roll(8);

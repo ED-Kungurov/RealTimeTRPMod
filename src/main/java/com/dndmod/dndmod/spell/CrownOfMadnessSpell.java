@@ -115,7 +115,7 @@ public class CrownOfMadnessSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetWisMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             } else {
                 int r1 = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
                 saveRoll = r1;
@@ -133,7 +133,7 @@ public class CrownOfMadnessSpell extends Spell {
                     targetWisMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
                 }
                 saveValue = saveRoll + targetWisMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             }
         } finally {
             target.getPersistentData().remove("DndSaveVsCharmed");

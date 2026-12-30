@@ -136,7 +136,7 @@ public class FireworkRocketMixin {
                             boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                             saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                             saveValue = saveRoll + dexMod + saveProfBonus;
-                            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                            saveSucceeded = saveValue >= dc;
                             WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
 
                             saveRollDisplay = saveRollResult.getFormattedRolls();
@@ -151,7 +151,7 @@ public class FireworkRocketMixin {
                         }
                         int saveRoll = target.getRandom().nextInt(20) + 1;
                         saveValue = saveRoll + dexMod;
-                        saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                        saveSucceeded = saveValue >= dc;
 
                         saveRollDisplay = String.valueOf(saveRoll);
                         if (saveRoll == 20) saveRollDisplay += " (Критический успех!)";

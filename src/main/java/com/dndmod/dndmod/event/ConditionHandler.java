@@ -126,20 +126,12 @@ public final class ConditionHandler {
             dc = COBWEB_ESCAPE_DC;
         }
 
-        AbilityType stat = chooseStrongerStrOrDex(player);
-        if (stat == AbilityType.STRENGTH) {
-            player.getPersistentData().putBoolean("DndAspectBearBreakout", true);
-        }
-        SaveCheckResult result;
-        try {
-            result = rollEntitySavingThrow(player, stat, dc);
-        } finally {
-            player.getPersistentData().remove("DndAspectBearBreakout");
-        }
+        // ФИКС БАГА: Освобождение из состояния «Опутан» использовало спасбросок СИЛ/ЛОВ (с бонусом мастерства
+        // спасброска и Аурой защиты паладина). По PHB это простая проверка Силы (без бонуса спасбросков).
+        SaveCheckResult result = rollPlainStrengthCheck(player, dc);
 
-        String statShort = stat == AbilityType.STRENGTH ? "(STR)" : "(DEX)";
-        String logMsg = "[Опутан] Попытка вырваться из пут [" + player.getName().getString() + "]: "
-                + result.formattedRoll + " + " + result.totalBonus + " " + statShort + " = " + result.total
+        String logMsg = "[Опутан] Проверка Силы чтобы вырваться [" + player.getName().getString() + "]: "
+                + result.formattedRoll + " + " + result.totalBonus + " (STR) = " + result.total
                 + " vs DC " + dc + " → " + (result.succeeded ? "Success" : "Failed");
         CombatLogManager.logAndSync(logMsg, player);
 
@@ -734,6 +726,46 @@ public final class ConditionHandler {
     private record SaveCheckResult(int total, int totalBonus, String formattedRoll, boolean succeeded) {
     }
 
+    private static SaveCheckResult rollPlainStrengthCheck(ServerPlayer player, int dc) {
+        CharacterData data = CharacterCapability.getCharacterData(player);
+        boolean hasLucky = data != null && data.isCharacterCreated() && data.getCharacterRace() == CharacterRace.HALFLING;
+        boolean hasAdv = false;
+        boolean hasDisadv = false;
+
+        if (data != null && data.isCharacterCreated()) {
+            // Аспект медведя и Ярость варвара дают преимущество на проверки Силы
+            if (data.hasSubclassOption("aspect_bear") || player.getPersistentData().getInt("RageTicks") > 0) {
+                hasAdv = true;
+            }
+            if (com.dndmod.dndmod.item.ArmorRegistry.wearsNonProficientArmor(player, data.getCharacterClass())) {
+                hasDisadv = true;
+            }
+        }
+        if (player.getPersistentData().getInt("ExhaustionLevel") >= 1
+                || player.hasEffect(net.minecraft.world.effect.MobEffects.POISON)) {
+            hasDisadv = true;
+        }
+        RollType rollType = CustomSpellRuntimeManager.combineRollType(RollType.NORMAL, hasAdv, hasDisadv);
+        D20RollResult rollResult = WeaponManager.rollD20(
+                player, rollType, hasLucky, 0,
+                WeaponManager.RollContext.SKILL_CHECK, true, AbilityType.STRENGTH, null);
+        int strMod = data != null ? data.getAbilityModifier(AbilityType.STRENGTH) : 0;
+        int joatBonus = 0;
+        if (data != null && data.isCharacterCreated() && data.hasFeature(ClassFeatureType.JACK_OF_ALL_TRADES)) {
+            joatBonus = data.getProficiencyBonus() / 2;
+        }
+        int bonus = strMod + joatBonus;
+        int total = rollResult.getFinalRoll() + bonus;
+        // Простая проверка характеристики: натур. 20/1 не дают авто-успеха/провала
+        boolean succeeded = total >= dc;
+        int outcome = succeeded
+                ? com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS
+                : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL;
+        PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncDiceRollPacket(
+                com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY, outcome, false, rollResult.toVisualDice()));
+        return new SaveCheckResult(total, bonus, rollResult.getFormattedRolls(), succeeded);
+    }
+
     private static SaveCheckResult rollEntitySavingThrow(LivingEntity entity, AbilityType stat, int dc) {
         if (entity instanceof ServerPlayer sp) {
             D20RollResult rollResult = WeaponManager.rollSavingThrow(sp, stat, null, true, dc);
@@ -743,7 +775,7 @@ public final class ConditionHandler {
             int prof = (data != null && data.hasProficiency(saveSkill)) ? data.getProficiencyBonus() : 0;
             int bonus = mod + prof;
             int total = rollResult.getFinalRoll() + bonus;
-            boolean succeeded = rollResult.isCritSuccess() || (!rollResult.isCritFailure() && total >= dc);
+            boolean succeeded = total >= dc;
             WeaponManager.syncSavingThrow(sp, rollResult, total, succeeded);
             return new SaveCheckResult(total, bonus, rollResult.getFormattedRolls(), succeeded);
         }
@@ -769,7 +801,7 @@ public final class ConditionHandler {
         int customBonus = CustomSpellRuntimeManager.consumeRollBonuses(entity, WeaponManager.RollContext.SAVING_THROW, stat, null);
         int bonus = mod + auraBonus + customBonus;
         int total = roll + bonus;
-        boolean succeeded = (roll == 20) || (roll != 1 && total >= dc);
+        boolean succeeded = total >= dc;
         succeeded = WeaponManager.checkMobSave(entity, stat, succeeded);
         return new SaveCheckResult(total, bonus, formatted, succeeded);
     }

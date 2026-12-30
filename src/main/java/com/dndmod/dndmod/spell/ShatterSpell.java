@@ -159,7 +159,7 @@ public class ShatterSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetConMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
                 WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
             } else {
                 int r1 = WeaponManager.roll(20);
@@ -178,7 +178,7 @@ public class ShatterSpell extends Spell {
                     targetConMod = mobScores.getModifier(AbilityType.CONSTITUTION);
                 }
                 saveValue = saveRoll + targetConMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             }
 
             boolean isSculpted = Spell.shouldSculpt(target, caster);
@@ -186,7 +186,7 @@ public class ShatterSpell extends Spell {
                 saveSucceeded = true;
             }
 
-            int finalDmg = isSculpted ? 0 : (saveSucceeded ? (int) Math.ceil(baseDmg / 2.0) : baseDmg);
+            int finalDmg = isSculpted ? 0 : (saveSucceeded ? (baseDmg / 2) : baseDmg);
 
             String saveResultText;
             if (isSculpted) {

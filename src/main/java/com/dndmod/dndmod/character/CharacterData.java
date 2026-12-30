@@ -126,6 +126,10 @@ public class CharacterData {
     }
 
     public int checkAndApplyPortent(net.minecraft.world.entity.player.Player player, int rawRoll, int modifier, int dc, boolean isCritFailure) {
+        return checkAndApplyPortent(player, rawRoll, modifier, dc, isCritFailure, true);
+    }
+
+    public int checkAndApplyPortent(net.minecraft.world.entity.player.Player player, int rawRoll, int modifier, int dc, boolean isCritFailure, boolean allowNatCritAuto) {
         if (portentRolls.isEmpty()) return -1;
         if (!hasFeature(ClassFeatureType.PORTENT)) return -1;
 
@@ -134,7 +138,10 @@ public class CharacterData {
 
         for (int i = 0; i < portentRolls.size(); i++) {
             int pRoll = portentRolls.get(i);
-            boolean wouldSucceed = (pRoll == 20) || (pRoll != 1 && (pRoll + modifier >= dc));
+            // На обычных спасбросках (allowNatCritAuto = false) натур. 20/1 не дают авто-успеха/провала (PHB 5e).
+            boolean wouldSucceed = allowNatCritAuto
+                    ? ((pRoll == 20) || (pRoll != 1 && (pRoll + modifier >= dc)))
+                    : (pRoll + modifier >= dc);
             if (wouldSucceed) {
                 if (selectedPortent == -1 || pRoll < selectedPortent) {
                     selectedPortent = pRoll;

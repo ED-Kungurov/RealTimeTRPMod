@@ -539,8 +539,7 @@ public class PlayerTickEventHandler {
                             ? targetData.getProficiencyBonus()
                             : 0;
                     int saveValue = saveRoll + targetWisMod + targetProf;
-                    saveSucceeded = saveRollResult.isCritSuccess()
-                            || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                    saveSucceeded = saveValue >= dc;
                     formattedRolls = saveRollResult.getFormattedRolls();
                 } else {
                     var mobScores = com.dndmod.dndmod.character.MobStats.getMobScores(target);
@@ -548,7 +547,7 @@ public class PlayerTickEventHandler {
                         targetWisMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
                     }
                     int saveValue = saveRoll + targetWisMod;
-                    saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                    saveSucceeded = saveValue >= dc;
                 }
 
                 int finalSaveValue = saveRoll + targetWisMod + targetProf;
@@ -894,8 +893,7 @@ public class PlayerTickEventHandler {
                                         boolean conProf = targetData.hasProficiency(Skill.CONSTITUTION_SAVE);
                                         int saveProfBonus = conProf ? targetData.getProficiencyBonus() : 0;
                                         int saveValue = saveRoll + targetConMod + saveProfBonus;
-                                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                        boolean saveSucceeded = saveValue >= dc;
                                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
 
                                         String saveRollDisplay = saveRollResult.getFormattedRolls();
@@ -1790,13 +1788,9 @@ public class PlayerTickEventHandler {
                         }
                     }
 
-                    // БАГФИКС: Дварфы получали штраф скорости за тяжёлую броню при низкой Силе.
-                    // ПРИЧИНА: Отсутствовало исключение расы DWARF (по D&D 5e PHB скорость дварфа не снижается тяжёлой бронёй).
-                    boolean needsHeavyArmorPenalty = isWearingDndHeavyArmor(sp)
-                            && data.getCharacterRace() != com.dndmod.dndmod.character.CharacterRace.DWARF
-                            && !com.dndmod.dndmod.item.ArmorRegistry.isProficient(sp, data.getCharacterClass(),
-                                    com.dndmod.dndmod.item.ArmorType.HEAVY)
-                            && data.getAbilityScore(com.dndmod.dndmod.character.AbilityType.STRENGTH) <= 15;
+                    // БАГФИКС: Штраф скорости -10 фт за тяжёлую броню переведён на единый ArmorRegistry.hasHeavyArmorStrengthPenalty
+                    // (действует на всех кроме Дварфов даже при владении, строгий порог < 13 железо / < 15 незерит по PHB с. 144).
+                    boolean needsHeavyArmorPenalty = com.dndmod.dndmod.item.ArmorRegistry.hasHeavyArmorStrengthPenalty(sp, data);
                     boolean hasPenalty = speedAttr.getModifier(ModEvents.HEAVY_ARMOR_SPEED_PENALTY_MOD_ID) != null;
                     if (needsHeavyArmorPenalty != hasPenalty) {
                         if (needsHeavyArmorPenalty) {
@@ -2507,8 +2501,7 @@ public class PlayerTickEventHandler {
                                         boolean dexProf = targetData.hasProficiency(Skill.DEXTERITY_SAVE);
                                         int saveProfBonus = dexProf ? targetData.getProficiencyBonus() : 0;
                                         int saveValue = saveRoll + dexMod + saveProfBonus;
-                                        boolean saveSucceeded = saveRollResult.isCritSuccess()
-                                                || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                                        boolean saveSucceeded = saveValue >= dc;
                                         com.dndmod.dndmod.weapon.WeaponManager.syncSavingThrow(player, saveRollResult,
                                                 saveValue, saveSucceeded);
 
@@ -2884,7 +2877,7 @@ public class PlayerTickEventHandler {
                                 }
                             }
                             saveValue = saveRoll + targetWisMod + targetProfBonus;
-                            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                            saveSucceeded = saveValue >= dc;
                         } else {
                             int r1 = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
                             saveRoll = r1;
@@ -2902,7 +2895,7 @@ public class PlayerTickEventHandler {
                                 targetWisMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
                             }
                             saveValue = saveRoll + targetWisMod;
-                            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                            saveSucceeded = saveValue >= dc;
                         }
                         
                         String logMsg;

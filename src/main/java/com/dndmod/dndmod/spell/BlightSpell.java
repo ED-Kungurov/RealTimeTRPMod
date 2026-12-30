@@ -119,7 +119,7 @@ public class BlightSpell extends Spell {
                 }
             }
             saveValue = saveRoll + targetConMod + targetProfBonus;
-            saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
             WeaponManager.syncSavingThrow(targetPlayer, saveRollResult, saveValue, saveSucceeded);
         } else {
             int saveRoll;
@@ -139,7 +139,7 @@ public class BlightSpell extends Spell {
                 targetConMod = mobScores.getModifier(AbilityType.CONSTITUTION);
             }
             saveValue = saveRoll + targetConMod;
-            saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+            saveSucceeded = saveValue >= dc;
             saveSucceeded = WeaponManager.checkMobSave(target, AbilityType.CONSTITUTION, saveSucceeded);
         }
 

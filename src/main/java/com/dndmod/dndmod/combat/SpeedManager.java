@@ -113,11 +113,9 @@ public final class SpeedManager {
                             && !PlayerTickEventHandler.isWearingHeavyArmor(player)) {
                         speed += 10;
                     }
-                    boolean hasHeavyPenalty = PlayerTickEventHandler.isWearingDndHeavyArmor(player)
-                            && data.getCharacterRace() != CharacterRace.DWARF
-                            && !ArmorRegistry.isProficient(player, data.getCharacterClass(), ArmorType.HEAVY)
-                            && data.getAbilityScore(com.dndmod.dndmod.character.AbilityType.STRENGTH) <= 15;
-                    if (hasHeavyPenalty) {
+                    // ФИКС БАГА: Штраф -10 фт за тяжёлую броню проверяется через единый ArmorRegistry.hasHeavyArmorStrengthPenalty
+                    // (без исключения для владеющих тяжёлой бронёй и со строгим порогом < 13 железо / < 15 незерит).
+                    if (ArmorRegistry.hasHeavyArmorStrengthPenalty(player, data)) {
                         speed -= 10;
                     }
                 }

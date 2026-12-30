@@ -147,7 +147,7 @@ public class HeatMetalSpell extends Spell {
                     }
                 }
                 saveValue = saveRoll + targetConMod + targetProfBonus;
-                saveSucceeded = saveRollResult.isCritSuccess() || (!saveRollResult.isCritFailure() && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             } else {
                 saveRoll = com.dndmod.dndmod.weapon.WeaponManager.roll(20);
                 rollFormatted = String.valueOf(saveRoll);
@@ -159,7 +159,7 @@ public class HeatMetalSpell extends Spell {
                     targetConMod = mobScores.getModifier(com.dndmod.dndmod.character.AbilityType.CONSTITUTION);
                 }
                 saveValue = saveRoll + targetConMod;
-                saveSucceeded = (saveRoll == 20) || (saveRoll != 1 && saveValue >= dc);
+                saveSucceeded = saveValue >= dc;
             }
 
             String saveLog;
