@@ -1019,15 +1019,36 @@ public class ClientHudRenderer {
         List<String> resists = new ArrayList<>();
         List<String> immunities = new ArrayList<>();
         List<String> vulns = new ArrayList<>();
+        List<ActiveRelation> spyglassIcons = new ArrayList<>();
 
         if (hasKnowYourEnemy && target instanceof LivingEntity livingTarget) {
+            String nmTag = Component.translatable("gui.dndmod.hud.nonmagic_tag").getString();
+            String nsTag = Component.translatable("gui.dndmod.hud.nonsilver_tag").getString();
             for (DamageType type : DamageType.values()) {
                 if (DamageRelations.isImmune(livingTarget, type)) {
                     immunities.add(type.getDisplayName());
-                } else if (DamageRelations.isResistant(livingTarget, type)) {
-                    resists.add(type.getDisplayName());
-                } else if (DamageRelations.isVulnerable(livingTarget, type)) {
-                    vulns.add(type.getDisplayName());
+                    spyglassIcons.add(new ActiveRelation(type, "immune", -1));
+                } else if (DamageRelations.isNonMagicalImmune(livingTarget, type)) {
+                    immunities.add(type.getDisplayName() + " " + nmTag);
+                    spyglassIcons.add(new ActiveRelation(type, "nonmagic_immune", -1));
+                } else if (DamageRelations.isNonSilveredImmune(livingTarget, type)) {
+                    immunities.add(type.getDisplayName() + " " + nsTag);
+                    spyglassIcons.add(new ActiveRelation(type, "nonsilver_immune", -1));
+                } else {
+                    if (DamageRelations.isResistant(livingTarget, type)) {
+                        resists.add(type.getDisplayName());
+                        spyglassIcons.add(new ActiveRelation(type, "resistant", -1));
+                    } else if (DamageRelations.isNonMagicalResistant(livingTarget, type)) {
+                        resists.add(type.getDisplayName() + " " + nmTag);
+                        spyglassIcons.add(new ActiveRelation(type, "nonmagic_resistant", -1));
+                    } else if (DamageRelations.isNonSilveredResistant(livingTarget, type)) {
+                        resists.add(type.getDisplayName() + " " + nsTag);
+                        spyglassIcons.add(new ActiveRelation(type, "nonsilver_resistant", -1));
+                    }
+                    if (DamageRelations.isVulnerable(livingTarget, type)) {
+                        vulns.add(type.getDisplayName());
+                        spyglassIcons.add(new ActiveRelation(type, "vulnerable", -1));
+                    }
                 }
             }
         }
@@ -1035,6 +1056,7 @@ public class ClientHudRenderer {
         List<FormattedCharSequence> resistLines = new ArrayList<>();
         List<FormattedCharSequence> immunityLines = new ArrayList<>();
         List<FormattedCharSequence> vulnLines = new ArrayList<>();
+        int iconRows = spyglassIcons.isEmpty() ? 0 : ((spyglassIcons.size() + 8) / 9);
         int extraLines = 0;
         if (hasKnowYourEnemy) {
             String noneText = Component.translatable("gui.dndmod.hud.none").getString();
@@ -1044,7 +1066,7 @@ public class ClientHudRenderer {
             extraLines = resistLines.size() + immunityLines.size() + vulnLines.size() + 1;
         }
 
-        int boxHeight = 170 + extraLines * 9;
+        int boxHeight = 170 + extraLines * 9 + iconRows * 11;
         int boxX = Math.max(5, viewportLeft - boxWidth - 5);
         int boxY = height / 2 - boxHeight / 2;
 
@@ -1126,6 +1148,19 @@ public class ClientHudRenderer {
                 guiGraphics.drawString(mc.font, line, boxX + 6, textY, 0xFFFF5555, true);
                 textY += 9;
             }
+            if (!spyglassIcons.isEmpty()) {
+                RenderSystem.enableBlend();
+                for (int i = 0; i < spyglassIcons.size(); i++) {
+                    ActiveRelation rel = spyglassIcons.get(i);
+                    int ix = boxX + 6 + (i % 9) * 11;
+                    int iy = textY + (i / 9) * 11;
+                    ResourceLocation loc = ResourceLocation.fromNamespaceAndPath("dndmod",
+                            "textures/gui/damage_relations/" + rel.damageType.name().toLowerCase() + "_" + rel.relationType + ".png");
+                    guiGraphics.blit(loc, ix, iy, 0, 0, 9, 9, 16, 16);
+                }
+                RenderSystem.disableBlend();
+                textY += iconRows * 11;
+            }
         }
 
         guiGraphics.fill(boxX + 6, textY + 2, boxX + boxWidth - 6, textY + 3, 0xFF3E3E3E);
@@ -1177,13 +1212,13 @@ public class ClientHudRenderer {
         for (DamageType type : DamageType.values()) {
             if (DamageRelations.isImmune(mc.player, type)) {
                 relations.add(new ActiveRelation(type, "immune", -1));
+            } else if (DamageRelations.isNonMagicalImmune(mc.player, type)) {
+                relations.add(new ActiveRelation(type, "nonmagic_immune", -1));
+            } else if (DamageRelations.isNonSilveredImmune(mc.player, type)) {
+                relations.add(new ActiveRelation(type, "nonsilver_immune", -1));
             } else {
                 if (DamageRelations.isResistant(mc.player, type)) {
                     int dur = -1;
-                    if (mc.player.getPersistentData().getInt("StoneskinTicks") > 0
-                            && (type == DamageType.BLUDGEONING || type == DamageType.PIERCING || type == DamageType.SLASHING)) {
-                        dur = mc.player.getPersistentData().getInt("StoneskinTicks");
-                    }
                     if (mc.player.getPersistentData().getInt("ElementalAffinityTicks") > 0) {
                         DragonAncestry ancestry = DragonAncestry.fromId(ClientCharacterData.dragonAncestry);
                         if (ancestry != DragonAncestry.NONE && type == ancestry.getDamageType()) {
@@ -1197,6 +1232,15 @@ public class ClientHudRenderer {
                         dur = mc.player.getEffect(MobEffects.FIRE_RESISTANCE).getDuration();
                     }
                     relations.add(new ActiveRelation(type, "resistant", dur));
+                } else if (DamageRelations.isNonMagicalResistant(mc.player, type)) {
+                    int dur = -1;
+                    if (mc.player.getPersistentData().getInt("StoneskinTicks") > 0
+                            && DamageRelations.isPhysical(type)) {
+                        dur = mc.player.getPersistentData().getInt("StoneskinTicks");
+                    }
+                    relations.add(new ActiveRelation(type, "nonmagic_resistant", dur));
+                } else if (DamageRelations.isNonSilveredResistant(mc.player, type)) {
+                    relations.add(new ActiveRelation(type, "nonsilver_resistant", -1));
                 }
                 if (DamageRelations.isVulnerable(mc.player, type)) {
                     relations.add(new ActiveRelation(type, "vulnerable", getVulnerabilityRemainingTicks(mc.player, type)));

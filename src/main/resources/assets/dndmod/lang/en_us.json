@@ -1407,6 +1407,8 @@
   "gui.dndmod.hud.resists": "Res.: %s",
   "gui.dndmod.hud.immunities": "Imm.: %s",
   "gui.dndmod.hud.vulns": "Vuln.: %s",
+  "gui.dndmod.hud.nonmagic_tag": "(non-mag.)",
+  "gui.dndmod.hud.nonsilver_tag": "(non-silv.)",
   "gui.dndmod.hud.none": "None",
   "gui.dndmod.tutorial.title": "Tutorial",
   "gui.dndmod.tutorial.search": "Search...",

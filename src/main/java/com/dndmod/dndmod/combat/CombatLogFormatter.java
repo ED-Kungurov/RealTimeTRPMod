@@ -368,9 +368,15 @@ public final class CombatLogFormatter {
 
         // Отношения к урону
         out = out.replace("Resistance and Vulnerability Cancelled", "Сопротивление и уязвимость взаимно погашены");
+        out = out.replace("Resistance Applied (non-magical)", "Применено сопротивление (×0.5, от немагич.)");
+        out = out.replace("Resistance Applied (non-silvered)", "Применено сопротивление (×0.5, от непосеребр.)");
         out = out.replace("Resistance Applied", "Применено сопротивление (×0.5)");
         out = out.replace("Vulnerability Applied", "Применена уязвимость (×2)");
-        if (out.equals("Immune")) {
+        if (out.equals("Immune (non-magical)")) {
+            out = "Иммунитет (×0, от немагич.)";
+        } else if (out.equals("Immune (non-silvered)")) {
+            out = "Иммунитет (×0, от непосеребр.)";
+        } else if (out.equals("Immune")) {
             out = "Иммунитет (×0)";
         }
 

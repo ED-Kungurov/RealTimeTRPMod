@@ -1058,6 +1058,8 @@ public class CombatEventHandler {
                 }
             }
 
+            // Заклинательный урон (в т.ч. физический, например Ice Storm / Thorn Whip / Ice Knife) считается магическим
+            // и обходит сопротивления/иммунитеты к немагическому и непосеребрённому урону.
             boolean primImmune = com.dndmod.dndmod.combat.DamageRelations.isImmune(target, primaryType);
 
             float origAmount = event.getAmount();
@@ -1074,7 +1076,7 @@ public class CombatEventHandler {
 
                 // Primary type factor
                 if (primRes && !primVul) {
-                    amount = (float) Math.ceil(amount / 2.0F);
+                    amount = (float) Math.floor(amount / 2.0F);
                     logParts.add("Сопротивление к " + primaryType.getDisplayNameRu());
                 } else if (!primRes && primVul) {
                     amount = amount * 2.0F;
@@ -5798,10 +5800,10 @@ public class CombatEventHandler {
                             CharacterData ownerData = CharacterCapability.getCharacterData(spOwner);
                             if (ownerData != null && ownerData.isCharacterCreated() && ownerData
                                     .hasFeature(com.dndmod.dndmod.character.ClassFeatureType.EXCEPTIONAL_TRAINING)) {
-                                if (com.dndmod.dndmod.combat.DamageRelations.isResistant(target, dmgType)) {
-                                    dmgType = DamageType.FORCE;
-                                    damageCalcStr += " (Исключительная дрессировка: Магический урон)";
-                                }
+                                // ФИКС БАГА: ранее Исключительная дрессировка подменяла реальный тип урона на FORCE.
+                                // Теперь DamageRelations.resolvePhysicalFlags помечает атаку спутника как магическую,
+                                // сохраняя настоящий физический тип урона и обходя немагические сопротивления/иммунитеты.
+                                damageCalcStr += " (Исключительная дрессировка: магический урон)";
                             }
                         }
                     }

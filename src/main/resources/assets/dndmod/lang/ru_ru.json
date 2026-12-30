@@ -1407,6 +1407,8 @@
   "gui.dndmod.hud.resists": "Сопр.: %s",
   "gui.dndmod.hud.immunities": "Иммун.: %s",
   "gui.dndmod.hud.vulns": "Уязв.: %s",
+  "gui.dndmod.hud.nonmagic_tag": "(немаг.)",
+  "gui.dndmod.hud.nonsilver_tag": "(непосер.)",
   "gui.dndmod.hud.none": "Нет",
   "gui.dndmod.tutorial.title": "Обучение",
   "gui.dndmod.tutorial.search": "Поиск...",

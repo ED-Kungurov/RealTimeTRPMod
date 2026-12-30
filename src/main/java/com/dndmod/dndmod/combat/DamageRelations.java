@@ -143,6 +143,191 @@ public class DamageRelations {
         return DamageType.BLUDGEONING;
     }
 
+    public record PhysicalDamageFlags(boolean magical, boolean silvered) {
+        public static final PhysicalDamageFlags PLAIN = new PhysicalDamageFlags(false, false);
+        public static final PhysicalDamageFlags MAGICAL = new PhysicalDamageFlags(true, false);
+    }
+
+    public static boolean isPhysical(DamageType type) {
+        return type == DamageType.BLUDGEONING || type == DamageType.PIERCING || type == DamageType.SLASHING;
+    }
+
+    /**
+     * Определяет, является ли физический урон магическим и/или посеребрённым (золотое оружие = посеребрённое).
+     */
+    public static PhysicalDamageFlags resolvePhysicalFlags(LivingIncomingDamageEvent event) {
+        if (event == null || event.getSource() == null) {
+            return PhysicalDamageFlags.PLAIN;
+        }
+        var src = event.getSource();
+        var target = event.getEntity();
+        var direct = src.getDirectEntity();
+        var attacker = src.getEntity();
+
+        boolean magical = false;
+        boolean silvered = false;
+
+        if (target != null && target.getPersistentData().getBoolean("IsSpellDamage")) {
+            magical = true;
+        }
+        if (src.is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                || src.is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC)) {
+            magical = true;
+        }
+
+        if (direct instanceof net.minecraft.world.entity.projectile.ShulkerBullet
+                || direct instanceof net.minecraft.world.entity.projectile.WitherSkull
+                || direct instanceof net.minecraft.world.entity.projectile.DragonFireball
+                || direct instanceof net.minecraft.world.entity.projectile.SmallFireball
+                || direct instanceof net.minecraft.world.entity.projectile.LargeFireball
+                || direct instanceof net.minecraft.world.entity.projectile.ThrownEnderpearl) {
+            magical = true;
+        } else if (direct instanceof net.minecraft.world.entity.projectile.ThrownTrident trident) {
+            var stack = trident.getPickupItemStackOrigin();
+            if (stack != null && !stack.isEmpty()) {
+                if (stack.isEnchanted()) magical = true;
+                if (isSilveredItem(stack.getItem())) silvered = true;
+            }
+        } else if (direct instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow) {
+            if (arrow.getPersistentData().getBoolean("DndMagicalArrow")) magical = true;
+            if (arrow.getPersistentData().getBoolean("DndSilveredArrow")) silvered = true;
+            if (attacker instanceof Player shooter) {
+                if (shooter.getMainHandItem().isEnchanted()
+                        && (shooter.getMainHandItem().getItem() instanceof net.minecraft.world.item.BowItem
+                        || shooter.getMainHandItem().getItem() instanceof net.minecraft.world.item.CrossbowItem)) {
+                    magical = true;
+                }
+            }
+        }
+
+        if (attacker instanceof Player player) {
+            var main = player.getMainHandItem();
+            var off = player.getOffhandItem();
+            if (direct == player || direct == null) {
+                if (!main.isEmpty()) {
+                    if (main.isEnchanted()) magical = true;
+                    if (isSilveredItem(main.getItem())) silvered = true;
+                }
+                if (!off.isEmpty() && player.getPersistentData().getBoolean("IsOffhandAttack")) {
+                    if (off.isEnchanted()) magical = true;
+                    if (isSilveredItem(off.getItem())) silvered = true;
+                }
+            }
+            if (player.getPersistentData().getBoolean("SacredWeaponActive")) {
+                magical = true;
+            }
+            if (!player.getPersistentData().getString("ActiveWildShape").isEmpty()) {
+                CharacterData pData = CharacterCapability.getCharacterData(player);
+                if (pData != null && pData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.PRIMAL_STRIKE)) {
+                    magical = true;
+                }
+            }
+        } else if (attacker instanceof LivingEntity livingAttacker) {
+            if (livingAttacker.getPersistentData().getBoolean("IsRangerCompanion")
+                    && livingAttacker.getPersistentData().hasUUID("RangerOwner")
+                    && livingAttacker.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                var owner = sl.getEntity(livingAttacker.getPersistentData().getUUID("RangerOwner"));
+                if (owner instanceof Player ownerPlayer) {
+                    CharacterData ownerData = CharacterCapability.getCharacterData(ownerPlayer);
+                    if (ownerData != null && ownerData.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.EXCEPTIONAL_TRAINING)) {
+                        magical = true;
+                    }
+                }
+            }
+            if (livingAttacker instanceof WitherBoss
+                    || livingAttacker instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+                    || livingAttacker instanceof net.minecraft.world.entity.monster.warden.Warden
+                    || livingAttacker instanceof net.minecraft.world.entity.monster.Evoker
+                    || livingAttacker instanceof net.minecraft.world.entity.monster.Vex
+                    || livingAttacker instanceof Blaze
+                    || livingAttacker instanceof net.minecraft.world.entity.monster.breeze.Breeze
+                    || livingAttacker instanceof net.minecraft.world.entity.monster.Shulker) {
+                magical = true;
+            }
+            var held = livingAttacker.getMainHandItem();
+            if (!held.isEmpty()) {
+                if (held.isEnchanted()) magical = true;
+                if (isSilveredItem(held.getItem())) silvered = true;
+            }
+        }
+
+        return new PhysicalDamageFlags(magical, silvered);
+    }
+
+    public static boolean isSilveredItem(net.minecraft.world.item.Item item) {
+        if (item == null) return false;
+        var props = com.dndmod.dndmod.weapon.WeaponStatsRegistry.getStats(item);
+        if (props != null && props.hasTrait(com.dndmod.dndmod.weapon.WeaponTrait.SILVERED)) {
+            return true;
+        }
+        String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath();
+        return path.contains("golden_");
+    }
+
+    /**
+     * Иммунитет к физическому урону от НЕМАГИЧЕСКИХ атак (пробивается любой магической атакой).
+     */
+    public static boolean isNonMagicalImmune(LivingEntity entity, DamageType type) {
+        return false;
+    }
+
+    /**
+     * Иммунитет к физическому урону от НЕМАГИЧЕСКИХ и НЕПОСЕРЕБРЁННЫХ атак
+     * (пробивается магическим или золотым/посеребрённым оружием).
+     */
+    public static boolean isNonSilveredImmune(LivingEntity entity, DamageType type) {
+        if (entity == null || !isPhysical(type)) return false;
+        if (!(entity instanceof Player)) {
+            // Железный голем: иммунитет к немагическому непосеребрённому колющему и режущему
+            // (уязвимость к дробящему и кислоте сохраняется)
+            if (entity instanceof net.minecraft.world.entity.animal.IronGolem
+                    && (type == DamageType.PIERCING || type == DamageType.SLASHING)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Сопротивление физическому урону от НЕМАГИЧЕСКИХ атак.
+     */
+    public static boolean isNonMagicalResistant(LivingEntity entity, DamageType type) {
+        if (entity == null || !isPhysical(type)) return false;
+        // Каменная кожа (Stoneskin): по PHB даёт сопротивление только немагическому физ. урону
+        if (entity.getPersistentData().getInt("StoneskinTicks") > 0) {
+            return true;
+        }
+        if (!(entity instanceof Player)) {
+            if (entity instanceof WitherBoss
+                    || entity instanceof net.minecraft.world.entity.monster.warden.Warden
+                    || entity instanceof net.minecraft.world.entity.monster.Shulker
+                    || entity instanceof net.minecraft.world.entity.monster.breeze.Breeze
+                    || entity instanceof net.minecraft.world.entity.monster.ElderGuardian) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Сопротивление физическому урону от НЕМАГИЧЕСКИХ и НЕПОСЕРЕБРЁННЫХ атак
+     * (пробивается магическим или золотым/посеребрённым оружием).
+     */
+    public static boolean isNonSilveredResistant(LivingEntity entity, DamageType type) {
+        if (entity == null || !isPhysical(type)) return false;
+        if (!(entity instanceof Player)) {
+            if (entity instanceof Blaze
+                    || entity instanceof Ghast
+                    || entity instanceof WitherSkeleton
+                    || entity instanceof net.minecraft.world.entity.monster.piglin.PiglinBrute
+                    || entity instanceof net.minecraft.world.entity.monster.Phantom
+                    || entity instanceof net.minecraft.world.entity.monster.Vex) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isImmune(LivingEntity entity, DamageType type) {
         if (entity == null || type == null) return false;
 
@@ -322,11 +507,7 @@ public class DamageRelations {
                 return true;
             }
         }
-        if (nbt.getInt("StoneskinTicks") > 0) {
-            if (type == DamageType.BLUDGEONING || type == DamageType.PIERCING || type == DamageType.SLASHING) {
-                return true;
-            }
-        }
+        // Stoneskin перенесён в isNonMagicalResistant (по PHB сопротивление только немагическому физ. урону).
         if (nbt.getInt("ElementalAffinityTicks") > 0 && entity instanceof Player player) {
             String ancestryStr = player.level().isClientSide()
                     ? com.dndmod.dndmod.util.ClientBridge.getDragonAncestry()
@@ -445,41 +626,29 @@ public class DamageRelations {
                 }
             }
 
-            // Shulker: Resistance to SLASHING, PIERCING, BLUDGEONING
-            if (entity instanceof net.minecraft.world.entity.monster.Shulker) {
-                if (type == DamageType.SLASHING || type == DamageType.PIERCING || type == DamageType.BLUDGEONING) {
-                    return true;
-                }
-            }
+            // Shulker, WitherSkeleton, WitherBoss, Blaze, Breeze и IronGolem перенесены в
+            // isNonMagicalResistant / isNonSilveredResistant / isNonSilveredImmune,
+            // чтобы магическое и золотое (посеребрённое) оружие обходило их защиту.
+            // Shulker: no unconditional physical resistance here anymore.
 
-            // Wither Skeleton: Resistance to FIRE, PIERCING, SLASHING
+            // Wither Skeleton: Resistance to FIRE
             if (entity instanceof WitherSkeleton) {
-                if (type == DamageType.FIRE || type == DamageType.PIERCING || type == DamageType.SLASHING) {
+                if (type == DamageType.FIRE) {
                     return true;
                 }
             }
 
-            // Wither Boss: Resistance to PIERCING, SLASHING, POISON, ACID, LIGHTNING
+            // Wither Boss: Resistance to POISON, ACID, LIGHTNING
             if (entity instanceof WitherBoss) {
-                if (type == DamageType.PIERCING || type == DamageType.SLASHING || type == DamageType.POISON || type == DamageType.ACID || type == DamageType.LIGHTNING) {
+                if (type == DamageType.POISON || type == DamageType.ACID || type == DamageType.LIGHTNING) {
                     return true;
                 }
             }
 
-            // Blaze, Breeze, Iron Golem, PolarBear, Panda: Resistance to SLASHING
+            // PolarBear, Panda: Resistance to SLASHING
             if (type == DamageType.SLASHING) {
-                if (entity instanceof Blaze ||
-                    entity instanceof net.minecraft.world.entity.monster.breeze.Breeze ||
-                    entity instanceof net.minecraft.world.entity.animal.IronGolem ||
-                    entity instanceof net.minecraft.world.entity.animal.PolarBear ||
+                if (entity instanceof net.minecraft.world.entity.animal.PolarBear ||
                     entity instanceof net.minecraft.world.entity.animal.Panda) {
-                    return true;
-                }
-            }
-
-            // Iron Golem: Resistance to PIERCING
-            if (type == DamageType.PIERCING) {
-                if (entity instanceof net.minecraft.world.entity.animal.IronGolem) {
                     return true;
                 }
             }
@@ -682,17 +851,28 @@ public class DamageRelations {
     }
 
     public static Result calculate(LivingEntity entity, DamageType type, int originalDamage, LivingIncomingDamageEvent event) {
+        PhysicalDamageFlags flags = resolvePhysicalFlags(event);
+        return calculate(entity, type, originalDamage, event, flags.magical(), flags.silvered());
+    }
+
+    public static Result calculate(LivingEntity entity, DamageType type, int originalDamage,
+                                   LivingIncomingDamageEvent event, boolean magical, boolean silvered) {
         if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
-            boolean hasRes = isResistant(player, type);
+            boolean hasRes = isResistant(player, type) || isNonMagicalResistant(player, type) || isNonSilveredResistant(player, type);
             boolean hasVul = isVulnerable(player, type, event);
-            boolean hasImm = isImmune(player, type);
+            boolean hasImm = isImmune(player, type) || isNonMagicalImmune(player, type) || isNonSilveredImmune(player, type);
             if (hasRes || hasVul || hasImm) {
                 com.dndmod.dndmod.event.ModEvents.unlockResistsTutorial(player, hasRes, hasVul, hasImm);
             }
         }
 
-        if (isImmune(entity, type)) {
-            return new Result(0, "Immune", true);
+        boolean phys = isPhysical(type);
+        boolean baseImm = isImmune(entity, type);
+        boolean nmImm = phys && !magical && isNonMagicalImmune(entity, type);
+        boolean nsImm = phys && !magical && !silvered && isNonSilveredImmune(entity, type);
+        if (baseImm || nmImm || nsImm) {
+            String reason = baseImm ? "Immune" : (nmImm ? "Immune (non-magical)" : "Immune (non-silvered)");
+            return new Result(0, reason, true);
         }
 
         int baseDmg = originalDamage;
@@ -703,7 +883,10 @@ public class DamageRelations {
             suffix = "+ " + extra + " (Уязвимость к Бризу)";
         }
 
-        boolean resistant = isResistant(entity, type);
+        boolean baseRes = isResistant(entity, type);
+        boolean nmRes = phys && !magical && isNonMagicalResistant(entity, type);
+        boolean nsRes = phys && !magical && !silvered && isNonSilveredResistant(entity, type);
+        boolean resistant = baseRes || nmRes || nsRes;
         boolean vulnerable = isVulnerable(entity, type, event);
 
         if (resistant && vulnerable) {
@@ -711,8 +894,9 @@ public class DamageRelations {
         }
 
         if (resistant) {
-            int finalDmg = (int) Math.ceil(baseDmg / 2.0);
-            return new Result(finalDmg, suffix != null ? "Применено Сопротивление (" + suffix + ")" : "Resistance Applied", true);
+            int finalDmg = baseDmg / 2;
+            String resTag = baseRes ? "Resistance Applied" : (nmRes ? "Resistance Applied (non-magical)" : "Resistance Applied (non-silvered)");
+            return new Result(finalDmg, suffix != null ? resTag + " (" + suffix + ")" : resTag, true);
         }
 
         if (vulnerable) {
