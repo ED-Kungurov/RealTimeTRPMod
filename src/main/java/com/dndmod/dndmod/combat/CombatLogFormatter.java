@@ -428,6 +428,43 @@ public final class CombatLogFormatter {
         out = out.replace("Con Save:", "Спасбросок ТЕЛ:");
         out = out.replace("Str Save:", "Спасбросок СИЛ:");
 
+        // Проверки навыков (единый многострочный формат из CharacterData.rollSkillCheck и MobStealthManager)
+        out = out.replace("Stealth Check", "Проверка Скрытности");
+        out = out.replace("Investigation Check", "Проверка Анализа");
+        out = out.replace("Perception Check", "Проверка Внимательности");
+        out = out.replace("Athletics Check", "Проверка Атлетики");
+        out = out.replace("Acrobatics Check", "Проверка Акробатики");
+        out = out.replace("Sleight of Hand Check", "Проверка Ловкости рук");
+        out = out.replace("Arcana Check", "Проверка Магии");
+        out = out.replace("History Check", "Проверка Истории");
+        out = out.replace("Nature Check", "Проверка Природы");
+        out = out.replace("Religion Check", "Проверка Религии");
+        out = out.replace("Medicine Check", "Проверка Медицины");
+        out = out.replace("Insight Check", "Проверка Проницательности");
+        out = out.replace("Survival Check", "Проверка Выживания");
+        out = out.replace("Animal Handling Check", "Проверка Ухода за животными");
+        out = out.replace("Deception Check", "Проверка Обмана");
+        out = out.replace("Intimidation Check", "Проверка Запугивания");
+        out = out.replace("Performance Check", "Проверка Выступления");
+        out = out.replace("Persuasion Check", "Проверка Убеждения");
+        out = out.replace("Strength Modifier:", "Модификатор Силы:");
+        out = out.replace("Dexterity Modifier:", "Модификатор Ловкости:");
+        out = out.replace("Constitution Modifier:", "Модификатор Телосложения:");
+        out = out.replace("Intelligence Modifier:", "Модификатор Интеллекта:");
+        out = out.replace("Wisdom Modifier:", "Модификатор Мудрости:");
+        out = out.replace("Charisma Modifier:", "Модификатор Харизмы:");
+        out = out.replace("Proficiency Bonus:", "Бонус мастерства:");
+        out = out.replace("Remarkable Athlete Bonus:", "Бонус «Выдающийся атлет»:");
+        out = out.replace("Jack of All Trades Bonus:", "Бонус «Мастер на все руки»:");
+        out = out.replace("Dark One's Own Luck:", "Удача Темнейшего:");
+        out = out.replace("New Result:", "Новый итог:");
+        out = out.replace("DC:", "СЛ:");
+        if (out.equals("Success")) {
+            out = "Успех";
+        } else if (out.equals("Failure")) {
+            out = "Провал";
+        }
+
         // Метки
         out = out.replace("Attack Roll:", "Бросок атаки:");
         out = out.replace("Damage Roll:", "Бросок урона:");
@@ -669,6 +706,10 @@ public final class CombatLogFormatter {
         out = out.replace("Варвар совершает безрассудную атаку!", "Barbarian makes a Reckless Attack!");
         out = out.replace("Проверка Волны дикой магии от Потока хаоса: d20 = ",
                 "Wild Magic Surge check from Tides of Chaos: d20 = ");
+        // Страховка для уже записанных старых строк проверки скрытности
+        out = out.replace("Проверка Скрытности:", "Stealth Check:");
+        out = out.replace("+ ЛОВ (", "+ DEX (");
+        out = out.replace("+ Бонус мастерства (", "+ Proficiency Bonus (");
 
         out = out.replace("встал из состояния Распластан (скорость снижена вдвое на 6 сек.).",
                 "stood up from Prone (movement speed halved for 6 sec.).");

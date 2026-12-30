@@ -409,9 +409,22 @@ public class MobStealthManager {
         }
         int total = roll + abilityMod + profBonus;
 
-        // Логируем бросок в боевой лог
-        String rollLog = "Проверка Скрытности: d20 (" + rollResult.getFinalRoll() + ") + ЛОВ (" + abilityMod + ") + Бонус мастерства (" + profBonus + ") = " + total;
-        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(rollLog, player);
+        // ФИКС БАГА: Проверка скрытности в комбат-логе не переводилась на английский, не соответствовала общему
+        // многострочному стилю и не отображала 3D-кубы (в т.ч. парные при преимуществе/помехе).
+        // ПРИЧИНА: Запись формировалась одной захардкоженной русской строкой с "d20 (X)" вместо формата "d20: X".
+        StringBuilder sb = new StringBuilder();
+        sb.append("Stealth Check\n");
+        sb.append("d20: ").append(rollResult.getFormattedRolls()).append("\n");
+        sb.append("Dexterity Modifier: ").append(abilityMod >= 0 ? "+" + abilityMod : String.valueOf(abilityMod)).append("\n");
+        if (isProficient) {
+            sb.append("Proficiency Bonus: +").append(profBonus).append("\n");
+        } else if (profBonus > 0 && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.REMARKABLE_ATHLETE)) {
+            sb.append("Remarkable Athlete Bonus: +").append(profBonus).append("\n");
+        } else if (profBonus > 0 && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.JACK_OF_ALL_TRADES)) {
+            sb.append("Jack of All Trades Bonus: +").append(profBonus).append("\n");
+        }
+        sb.append("Result: ").append(total);
+        com.dndmod.dndmod.combat.CombatLogManager.logAndSync(sb.toString(), player);
 
         return total;
     }
