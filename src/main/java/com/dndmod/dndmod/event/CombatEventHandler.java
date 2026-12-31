@@ -130,9 +130,12 @@ public class CombatEventHandler {
             if (abilityId.isEmpty() && customData != null) {
                 abilityId = customData.copyTag().getString("SpellId");
             }
+            // БАГФИКС: Ранее «Божественная кара» (divine_punishment) проверялась только на предмете SPELL_SCROLL,
+            // из-за чего при размещении на хотбаре как CLASS_ABILITY не подтягивалось реальное оружие из Layout 0.
+            // ПРИЧИНА: Ветка CLASS_ABILITY не включала "divine_punishment".
             if ("reckless_attack".equals(abilityId) || "frenzy_attack".equals(abilityId)
                     || "war_magic_attack".equals(abilityId) || "guided_strike".equals(abilityId)
-                    || "war_priest_attack".equals(abilityId)) {
+                    || "war_priest_attack".equals(abilityId) || "divine_punishment".equals(abilityId)) {
                 ItemStack realWeapon = HotbarLayoutManager.getNormalHotbarItem(player, player.getInventory().selected);
                 if (realWeapon != null && !realWeapon.isEmpty()) {
                     return realWeapon;
@@ -2422,10 +2425,9 @@ public class CombatEventHandler {
 
             heldItem = player.getInventory().getSelected();
             boolean isDivinePunishmentActive = false;
-            if (heldItem.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get())) {
-                net.minecraft.world.item.component.CustomData customData = heldItem
-                        .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                String spellId = (customData != null) ? customData.copyTag().getString("SpellId") : "";
+            if (heldItem.is(com.dndmod.dndmod.item.ModItems.SPELL_SCROLL.get())
+                    || heldItem.is(com.dndmod.dndmod.item.ModItems.CLASS_ABILITY.get())) {
+                String spellId = com.dndmod.dndmod.spell.helper.SpellScrollHelper.extractAbilityId(heldItem);
                 if ("divine_punishment".equals(spellId)) {
                     isDivinePunishmentActive = true;
                 }

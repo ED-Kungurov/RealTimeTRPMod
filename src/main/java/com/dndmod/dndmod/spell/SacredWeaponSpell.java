@@ -43,8 +43,24 @@ public class SacredWeaponSpell extends Spell {
 
     @Override
     public void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel) {
-        ItemStack mainHand = caster.getMainHandItem();
-        if (mainHand.isEmpty()) {
+        // БАГФИКС: «Священное оружие» проверяло caster.getMainHandItem(), которым на раскладке действий (Layout 1)
+        // всегда является сам предмет способности CLASS_ABILITY, а не оружие в базовом хотбаре (Layout 0).
+        // ПРИЧИНА: Отсутствовало обращение к HotbarLayoutManager.getNormalHotbarItem(...) для базовой раскладки.
+        int activeLayout = com.dndmod.dndmod.event.HotbarLayoutManager.getActiveLayout(caster);
+        int targetSlot = (activeLayout == 0)
+                ? caster.getInventory().selected
+                : com.dndmod.dndmod.event.HotbarLayoutManager.loadLayoutSelectedSlot(caster, 0);
+        ItemStack realWeapon = com.dndmod.dndmod.event.HotbarLayoutManager.getNormalHotbarItem(caster, targetSlot);
+        if (realWeapon.isEmpty() && activeLayout != 0) {
+            for (int i = 0; i < 9; i++) {
+                ItemStack candidate = com.dndmod.dndmod.event.HotbarLayoutManager.getNormalHotbarItem(caster, i);
+                if (!candidate.isEmpty() && com.dndmod.dndmod.weapon.WeaponStatsRegistry.isWeapon(candidate.getItem())) {
+                    realWeapon = candidate;
+                    break;
+                }
+            }
+        }
+        if (realWeapon.isEmpty()) {
             caster.displayClientMessage(Component.translatable("message.dndmod.need_weapon_in_hand"), true);
             return;
         }

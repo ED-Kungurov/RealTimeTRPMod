@@ -425,6 +425,7 @@
   "message.dndmod.war_priest_no_target": "§cНет цели для атаки!",
   "message.dndmod.war_priest_invalid_target": "§cЦель мертва или не найдена!",
   "message.dndmod.war_priest_no_charges": "§cУ вас нет зарядов Боевого священника!",
+  "message.dndmod.divine_punishment_melee_hint": "§eБожественная кара активируется при успешной атаке ближнего боя!",
   "message.dndmod.cant_inspire_self": "§cВы не можете вдохновить себя!",
   "message.dndmod.rage_heavy_armor": "§cВы не можете войти в ярость в тяжелом доспехе!",
   "message.dndmod.no_rage_charges": "§cУ вас нет доступных зарядов ярости!",

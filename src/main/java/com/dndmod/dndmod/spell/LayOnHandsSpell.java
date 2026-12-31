@@ -53,7 +53,9 @@ public class LayOnHandsSpell extends Spell {
             return false;
         }
 
-        if (com.dndmod.dndmod.event.ModEvents.getPersistedData(player).getBoolean("LayOnHandsUsed")) {
+        // БАГФИКС: «Наложение рук» блокировалось и тратило заряд LayOnHandsUsed даже в режиме Творчества.
+        // ПРИЧИНА: Отсутствовала проверка isCreative() в canCast() и перед записью LayOnHandsUsed в cast().
+        if (!player.isCreative() && com.dndmod.dndmod.event.ModEvents.getPersistedData(player).getBoolean("LayOnHandsUsed")) {
             player.displayClientMessage(Component.translatable("message.dndmod.lay_on_hands_used"), true);
             return false;
         }
@@ -148,8 +150,10 @@ public class LayOnHandsSpell extends Spell {
                     15, 0.4, 0.4, 0.4, 0.15);
         }
 
-        // Set cooldown / flag as used
-        com.dndmod.dndmod.event.ModEvents.getPersistedData(caster).putBoolean("LayOnHandsUsed", true);
+        // Set cooldown / flag as used (outside creative)
+        if (!caster.isCreative()) {
+            com.dndmod.dndmod.event.ModEvents.getPersistedData(caster).putBoolean("LayOnHandsUsed", true);
+        }
 
         // Combat Log entries
         String logMsg = "Наложение рук: Паладин " + caster.getName().getString() + " восстановил " + healAmount + " хитов " +

@@ -425,6 +425,7 @@
   "message.dndmod.war_priest_no_target": "§cNo target to attack!",
   "message.dndmod.war_priest_invalid_target": "§cTarget is dead or not found!",
   "message.dndmod.war_priest_no_charges": "§cYou have no War Priest charges left!",
+  "message.dndmod.divine_punishment_melee_hint": "§eDivine Smite activates on a successful melee attack!",
   "message.dndmod.cant_inspire_self": "§cYou cannot inspire yourself!",
   "message.dndmod.rage_heavy_armor": "§cYou cannot rage in heavy armor!",
   "message.dndmod.no_rage_charges": "§cNo rage charges available!",

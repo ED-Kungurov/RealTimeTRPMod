@@ -47,6 +47,8 @@ public class DivinePunishmentSpell extends Spell {
 
     @Override
     public void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel) {
-        caster.displayClientMessage(Component.literal("§eБожественная кара активируется при успешной атаке ближнего боя!"), true);
+        // БАГФИКС: Подсказка «Божественной кары» была захардкожена на русском через Component.literal.
+        // ПРИЧИНА: Отсутствовал ключ локализации message.dndmod.divine_punishment_melee_hint.
+        caster.displayClientMessage(Component.translatable("message.dndmod.divine_punishment_melee_hint"), true);
     }
 }
