@@ -2,6 +2,7 @@ package com.dndmod.dndmod.client.fp;
 
 import com.dndmod.dndmod.client.ClientDeathSaveData;
 import com.dndmod.dndmod.client.ClientMageHandController;
+import com.dndmod.dndmod.client.fp.FpSpellLuteProfile.LuteFrame;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.ArmSample;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.Phase;
 import com.dndmod.dndmod.client.fp.FpSpellStaffProfile.GripSample;
@@ -28,17 +29,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Random;
 
 /**
  * Контроллер двуручных анимаций каста и подготовки заклинаний от первого лица для всех 8 школ магии.
- * Поддерживает два режима (стандарт Punchy! 2.5+ / 2.6, строго Camera Lock 0.0°):
- * 1. Без фокусировки: две видимые 3D-руки игрока + светящиеся 3D-эффекты школы между ладонями.
- * 2. С посохом/жезлом-фокусировкой в одной руке и пустой второй рукой: рука с фокусировкой + реальный
- *    предмет с каналом itemgrip + свободная 3D-рука + VFX на наконечнике. Полное зеркалирование RIGHT <-> LEFT.
- *    Лютня барда (LuteItem) намеренно исключена.
+ * Поддерживает три режима (стандарт Punchy! 2.5+ / 2.6, строго Camera Lock 0.0°):
+ * 1. BARE_HANDS — две видимые 3D-руки игрока + 3D-VFX школы между ладонями.
+ * 2. STAFF — посох/жезл в одной руке + itemgrip + пустая вторая рука + VFX на наконечнике (зеркалируется RIGHT <-> LEFT).
+ * 3. LUTE — обе руки всегда на лютне (левая на грифе, правая играет на струнах) + VFX из розетки + частицы NOTE.
  */
 public final class FpSpellCastController {
 
@@ -48,12 +49,22 @@ public final class FpSpellCastController {
         return INSTANCE;
     }
 
+    private enum FocusMode {
+        BARE_HANDS,
+        STAFF,
+        LUTE
+    }
+
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
     private static final float BLEND_FROM_CURRENT_SEC = 0.075F;
     private static final float PREP_END_SEC = 0.24F;
     private static final ArmSample HIDDEN_LOW = new ArmSample(0.48F, -0.56F, -0.60F, -78.0F, 8.0F, -22.0F, -10.0F, 0.78F);
     private static final ArmSample HIDDEN_FOCUS_LOW = new ArmSample(0.48F, -0.56F, -0.64F, -16.0F, -10.0F, -8.0F, -8.0F, 0.86F);
     private static final GripSample ZERO_GRIP = new GripSample(0.0F, 0.0F, 0.0F);
+    private static final LuteFrame HIDDEN_LUTE_LOW = new LuteFrame(
+            0.22F, -0.56F, -0.82F, -28.0F, 30.0F, -12.0F, FpSpellLuteProfile.IDLE_SCALE,
+            -0.020F, -10.0F, -6.0F, 0.020F, 0.095F, 0.025F, -6.0F, -4.0F, -8.0F, -6.0F
+    );
 
     // Пружины процедурных слоёв L2/L3a + адаптивная пружина перехода (AGGRESSIVE vs CALM)
     private final SecondOrderSpring blendSpring = new SecondOrderSpring(5.4F, 0.58F, 1.30F, 1.0F);
@@ -72,7 +83,7 @@ public final class FpSpellCastController {
 
     private Phase phase = Phase.IDLE;
     private MagicSchool activeSchool = null;
-    private boolean activeStaffMode = false;
+    private FocusMode activeMode = FocusMode.BARE_HANDS;
     private HumanoidArm activeFocusArm = HumanoidArm.RIGHT;
     private ItemStack activeFocusStack = ItemStack.EMPTY;
 
@@ -81,7 +92,7 @@ public final class FpSpellCastController {
     private float totalTime = 0.0F;
     private boolean castParticlesSpawned = false;
 
-    // Снимки поз для startFromCurrent (bare hands: left/right; staff mode: focus=right/free=left канонически)
+    // Снимки поз для startFromCurrent без аллокаций
     private final ArmSample currentLeft = new ArmSample();
     private final ArmSample currentRight = new ArmSample();
     private final ArmSample blendStartLeft = new ArmSample();
@@ -93,9 +104,18 @@ public final class FpSpellCastController {
     private final GripSample blendStartGrip = new GripSample();
     private final GripSample targetGrip = new GripSample();
 
-    private final Matrix4f tipMatrixScratch = new Matrix4f();
-    private final Vector3f tipLocalScratch = new Vector3f();
-    private final Vector3f tipCamScratch = new Vector3f();
+    private final LuteFrame currentLute = new LuteFrame();
+    private final LuteFrame blendStartLute = new LuteFrame();
+    private final LuteFrame targetLute = new LuteFrame();
+
+    // Временные матрицы и векторы для расчёта наконечника посоха и якорей лютни без аллокаций
+    private final Matrix4f matrixScratch = new Matrix4f();
+    private final Quaternionf luteRotScratch = new Quaternionf();
+    private final Vector3f vecA = new Vector3f();
+    private final Vector3f vecB = new Vector3f();
+    private final Vector3f vecC = new Vector3f();
+    private final Vector3f vecD = new Vector3f();
+    private final Vector3f vecE = new Vector3f();
 
     private float blendElapsed = 1.0F;
 
@@ -120,30 +140,39 @@ public final class FpSpellCastController {
         }
         LocalPlayer player = Minecraft.getInstance().player;
         ItemStack selectedHotbar = (player != null) ? player.getInventory().getSelected() : ItemStack.EMPTY;
-        StaffResolution res = (player != null) ? resolveStaffFocus(player, selectedHotbar) : StaffResolution.NONE;
+        FocusResolution res = (player != null) ? resolveFocus(player, selectedHotbar) : FocusResolution.NONE;
 
         MagicSchool school = spell.getSchool();
-        boolean useStaff = res.staffMode;
-        boolean switchingMode = (useStaff != activeStaffMode) || (useStaff && res.focusArm != activeFocusArm);
+        boolean switchingMode = (res.mode != activeMode) || (res.mode == FocusMode.STAFF && res.focusArm != activeFocusArm);
 
-        if (useStaff) {
-            FpSpellStaffProfile staffProfile = FpSpellStaffProfile.get(school);
+        if (res.mode == FocusMode.LUTE) {
+            FpSpellLuteProfile lp = FpSpellLuteProfile.get(school);
             if (phase == Phase.IDLE || switchingMode) {
-                snapshotForTransition(staffProfile.prepFree, staffProfile.prepFocus, staffProfile.prepGrip);
+                snapshotLute(lp.prepBase);
             } else {
-                snapshotForTransition(currentLeft, currentRight, currentGrip);
+                snapshotLute(currentLute);
             }
-            activeStaffMode = true;
+            activeMode = FocusMode.LUTE;
+            activeFocusArm = res.focusArm;
+            activeFocusStack = res.focusStack.copy();
+        } else if (res.mode == FocusMode.STAFF) {
+            FpSpellStaffProfile sp = FpSpellStaffProfile.get(school);
+            if (phase == Phase.IDLE || switchingMode) {
+                snapshotArms(sp.prepFree, sp.prepFocus, sp.prepGrip);
+            } else {
+                snapshotArms(currentLeft, currentRight, currentGrip);
+            }
+            activeMode = FocusMode.STAFF;
             activeFocusArm = res.focusArm;
             activeFocusStack = res.focusStack.copy();
         } else {
             FpSpellSchoolProfile profile = FpSpellSchoolProfile.get(school);
             if (phase == Phase.IDLE || switchingMode) {
-                snapshotForTransition(profile.prepLeft, profile.prepRight, ZERO_GRIP);
+                snapshotArms(profile.prepLeft, profile.prepRight, ZERO_GRIP);
             } else {
-                snapshotForTransition(currentLeft, currentRight, ZERO_GRIP);
+                snapshotArms(currentLeft, currentRight, ZERO_GRIP);
             }
-            activeStaffMode = false;
+            activeMode = FocusMode.BARE_HANDS;
             activeFocusStack = ItemStack.EMPTY;
         }
 
@@ -152,7 +181,7 @@ public final class FpSpellCastController {
         phaseTime = 0.0F;
         castParticlesSpawned = false;
 
-        boolean calmCast = useStaff ? FpSpellStaffProfile.get(school).calmCast : FpSpellSchoolProfile.get(school).calmCast;
+        boolean calmCast = isCalmCast(school, activeMode);
         if (calmCast) {
             blendSpring.reconfigure(2.8F, 0.85F, 0.15F);
         } else {
@@ -177,6 +206,7 @@ public final class FpSpellCastController {
             currentLeft.copyFrom(HIDDEN_LOW);
             currentRight.copyFrom(HIDDEN_LOW);
             currentGrip.copyFrom(ZERO_GRIP);
+            currentLute.copyFrom(HIDDEN_LUTE_LOW);
             initialized = true;
         }
 
@@ -209,78 +239,63 @@ public final class FpSpellCastController {
 
         if (isBlockedByOtherMode(player)) {
             if (phase != Phase.IDLE) {
-                phase = Phase.IDLE;
-                activeSchool = null;
-                activeStaffMode = false;
-                activeFocusStack = ItemStack.EMPTY;
+                clearActive();
             }
             return;
         }
 
         // ФИКС БАГА (не срабатывала подготовка и обрывался каст заклинаний на раскладках C/Z):
         // ПРИЧИНА СБОЯ: PlayerMixin.onGetItemBySlot(EquipmentSlot.MAINHAND) при activeLayout != 0 перенаправляет
-        // player.getMainHandItem() на предмет из раскладки 0 (например, посох или пустой слот), поэтому
+        // player.getMainHandItem() на предмет из раскладки 0 (например, посох, лютню или пустой слот), поэтому
         // ранее resolvePreparedSpell(player.getMainHandItem()) не видел свитки заклинаний на хотбарах C и Z.
         // РЕШЕНИЕ: Выбранное заклинание всегда читается из активного слота хотбара player.getInventory().getSelected().
         ItemStack selectedHotbar = player.getInventory().getSelected();
         Spell heldSpell = resolvePreparedSpell(selectedHotbar);
         MagicSchool heldSchool = (heldSpell != null) ? heldSpell.getSchool() : null;
-        StaffResolution res = resolveStaffFocus(player, selectedHotbar);
+        FocusResolution res = resolveFocus(player, selectedHotbar);
 
-        // Если во время каста игрок явно переключился на не-заклинательный предмет — сразу освобождаем руку
         if (phase == Phase.CAST && !selectedHotbar.isEmpty() && heldSpell == null) {
-            phase = Phase.IDLE;
-            activeSchool = null;
-            activeStaffMode = false;
-            activeFocusStack = ItemStack.EMPTY;
+            clearActive();
             return;
         }
 
-        // Обновление режима фокусировки и зеркалирования в реальном времени (при PREP_START/PREP_LOOP)
         if (phase == Phase.CAST) {
-            float castDur = activeStaffMode
-                    ? FpSpellStaffProfile.get(activeSchool).castDuration
-                    : FpSpellSchoolProfile.get(activeSchool).castDuration;
-            float castApex = activeStaffMode
-                    ? FpSpellStaffProfile.get(activeSchool).castApexTime
-                    : FpSpellSchoolProfile.get(activeSchool).castApexTime;
+            float castDur = getCastDuration(activeSchool, activeMode);
+            float castApex = getCastApexTime(activeSchool, activeMode);
             phaseTime += dt;
             float tNorm = Mth.clamp(phaseTime / castDur, 0.0F, 1.0F);
             if (!castParticlesSpawned && tNorm >= castApex) {
                 castParticlesSpawned = true;
-                FpSpellVfxRenderer.spawnCastApexParticles(player, activeSchool);
+                FpSpellVfxRenderer.spawnCastApexParticles(player, activeSchool, activeMode == FocusMode.LUTE);
             }
             if (phaseTime >= castDur) {
                 if (heldSchool != null) {
-                    if (heldSchool != activeSchool || res.staffMode != activeStaffMode || (res.staffMode && res.focusArm != activeFocusArm)) {
+                    boolean modeChanged = (res.mode != activeMode) || (res.mode == FocusMode.STAFF && res.focusArm != activeFocusArm);
+                    if (heldSchool != activeSchool || modeChanged) {
                         enterPrepStart(heldSchool, res);
                     } else {
-                        enterPrepLoop(heldSchool, activeStaffMode);
+                        enterPrepLoop(heldSchool, activeMode);
                     }
                 } else {
                     enterPrepEnd();
                 }
             }
         } else if (heldSchool != null) {
-            boolean modeChanged = (res.staffMode != activeStaffMode) || (res.staffMode && res.focusArm != activeFocusArm);
+            boolean modeChanged = (res.mode != activeMode) || (res.mode == FocusMode.STAFF && res.focusArm != activeFocusArm);
             if (phase == Phase.IDLE || phase == Phase.PREP_END || activeSchool != heldSchool || modeChanged) {
                 enterPrepStart(heldSchool, res);
             } else if (phase == Phase.PREP_START) {
-                float startDur = activeStaffMode
-                        ? FpSpellStaffProfile.get(activeSchool).prepStartDuration
-                        : FpSpellSchoolProfile.get(activeSchool).prepStartDuration;
-                if (activeStaffMode) {
+                float startDur = getPrepStartDuration(activeSchool, activeMode);
+                if (activeMode != FocusMode.BARE_HANDS) {
                     activeFocusStack = res.focusStack.copy();
                 }
                 phaseTime += dt;
                 if (phaseTime >= startDur) {
-                    enterPrepLoop(activeSchool, activeStaffMode);
+                    enterPrepLoop(activeSchool, activeMode);
                 }
             } else if (phase == Phase.PREP_LOOP) {
-                float loopDur = activeStaffMode
-                        ? FpSpellStaffProfile.get(activeSchool).prepLoopDuration
-                        : FpSpellSchoolProfile.get(activeSchool).prepLoopDuration;
-                if (activeStaffMode) {
+                float loopDur = getPrepLoopDuration(activeSchool, activeMode);
+                if (activeMode != FocusMode.BARE_HANDS) {
                     activeFocusStack = res.focusStack.copy();
                 }
                 loopTime += dt * cycleSpeed;
@@ -292,10 +307,7 @@ public final class FpSpellCastController {
             }
         } else {
             if (!selectedHotbar.isEmpty()) {
-                phase = Phase.IDLE;
-                activeSchool = null;
-                activeStaffMode = false;
-                activeFocusStack = ItemStack.EMPTY;
+                clearActive();
                 return;
             }
             if (phase == Phase.PREP_START || phase == Phase.PREP_LOOP) {
@@ -303,10 +315,7 @@ public final class FpSpellCastController {
             } else if (phase == Phase.PREP_END) {
                 phaseTime += dt;
                 if (phaseTime >= PREP_END_SEC) {
-                    phase = Phase.IDLE;
-                    activeSchool = null;
-                    activeStaffMode = false;
-                    activeFocusStack = ItemStack.EMPTY;
+                    clearActive();
                     return;
                 }
             }
@@ -322,25 +331,30 @@ public final class FpSpellCastController {
         blendSpring.update(dt, 1.0F);
 
         float pitchTiltRad = player.getXRot() * DEG2RAD;
-        if (activeStaffMode) {
+        float noise = organicNoise(totalTime * 0.65F);
+
+        if (activeMode == FocusMode.LUTE) {
+            FpSpellLuteProfile lp = FpSpellLuteProfile.get(activeSchool);
+            float tNorm = phaseNorm(lp.prepStartDuration, lp.prepLoopDuration, lp.castDuration);
+            switch (phase) {
+                case PREP_START -> lp.samplePrepStart(tNorm, targetLute);
+                case PREP_LOOP -> lp.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLute);
+                case CAST -> lp.sampleCast(tNorm, targetLute);
+                case PREP_END -> FpSpellLuteProfile.lerpFrame(blendStartLute, HIDDEN_LUTE_LOW, FpEasing.EASE_IN_OUT_SINE.eval(tNorm), targetLute);
+                default -> { }
+            }
+            if (phase != Phase.PREP_END && blendElapsed < BLEND_FROM_CURRENT_SEC) {
+                float alpha = FpEasing.EASE_OUT_CUBIC.eval(blendElapsed / BLEND_FROM_CURRENT_SEC);
+                FpSpellLuteProfile.lerpFrame(blendStartLute, targetLute, alpha, currentLute);
+            } else {
+                currentLute.copyFrom(targetLute);
+            }
+        } else if (activeMode == FocusMode.STAFF) {
             FpSpellStaffProfile sp = FpSpellStaffProfile.get(activeSchool);
-            float tNorm = switch (phase) {
-                case PREP_START -> Mth.clamp(phaseTime / sp.prepStartDuration, 0.0F, 1.0F);
-                case PREP_LOOP -> Mth.clamp(loopTime / sp.prepLoopDuration, 0.0F, 1.0F);
-                case CAST -> Mth.clamp(phaseTime / sp.castDuration, 0.0F, 1.0F);
-                case PREP_END -> Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F);
-                default -> 0.0F;
-            };
+            float tNorm = phaseNorm(sp.prepStartDuration, sp.prepLoopDuration, sp.castDuration);
             switch (phase) {
                 case PREP_START -> sp.samplePrepStart(tNorm, targetRight, targetGrip, targetLeft);
-                case PREP_LOOP -> sp.samplePrepLoop(
-                        loopTime,
-                        loopAmpSpring.value(),
-                        loopRollSpring.value(),
-                        organicNoise(totalTime * 0.65F),
-                        pitchTiltRad,
-                        targetRight, targetGrip, targetLeft
-                );
+                case PREP_LOOP -> sp.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight, targetGrip, targetLeft);
                 case CAST -> sp.sampleCast(tNorm, targetRight, targetGrip, targetLeft);
                 case PREP_END -> {
                     float u = FpEasing.EASE_IN_OUT_SINE.eval(tNorm);
@@ -348,46 +362,30 @@ public final class FpSpellCastController {
                     FpSpellSchoolProfile.slerpSample(blendStartRight, HIDDEN_FOCUS_LOW, u, targetRight);
                     FpSpellStaffProfile.slerpGrip(blendStartGrip, ZERO_GRIP, u, targetGrip);
                 }
-                default -> {
-                }
+                default -> { }
             }
+            blendCurrentArms();
         } else {
             FpSpellSchoolProfile profile = FpSpellSchoolProfile.get(activeSchool);
-            float tNorm = switch (phase) {
-                case PREP_START -> Mth.clamp(phaseTime / profile.prepStartDuration, 0.0F, 1.0F);
-                case PREP_LOOP -> Mth.clamp(loopTime / profile.prepLoopDuration, 0.0F, 1.0F);
-                case CAST -> Mth.clamp(phaseTime / profile.castDuration, 0.0F, 1.0F);
-                case PREP_END -> Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F);
-                default -> 0.0F;
-            };
+            float tNorm = phaseNorm(profile.prepStartDuration, profile.prepLoopDuration, profile.castDuration);
             targetGrip.copyFrom(ZERO_GRIP);
             switch (phase) {
                 case PREP_START -> profile.samplePrepStart(tNorm, targetLeft, targetRight);
-                case PREP_LOOP -> profile.samplePrepLoop(
-                        loopTime,
-                        loopAmpSpring.value(),
-                        loopRollSpring.value(),
-                        organicNoise(totalTime * 0.65F),
-                        pitchTiltRad,
-                        targetLeft, targetRight
-                );
+                case PREP_LOOP -> profile.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLeft, targetRight);
                 case CAST -> profile.sampleCast(tNorm, targetLeft, targetRight);
                 case PREP_END -> {
                     float u = FpEasing.EASE_IN_OUT_SINE.eval(tNorm);
                     FpSpellSchoolProfile.slerpSample(blendStartLeft, HIDDEN_LOW, u, targetLeft);
                     FpSpellSchoolProfile.slerpSample(blendStartRight, HIDDEN_LOW, u, targetRight);
                 }
-                default -> {
-                }
+                default -> { }
             }
+            blendCurrentArms();
         }
+    }
 
-        // Плавный старт из текущей позы (startFromCurrent)
-        if (phase == Phase.PREP_END) {
-            currentLeft.copyFrom(targetLeft);
-            currentRight.copyFrom(targetRight);
-            currentGrip.copyFrom(targetGrip);
-        } else if (blendElapsed < BLEND_FROM_CURRENT_SEC) {
+    private void blendCurrentArms() {
+        if (phase != Phase.PREP_END && blendElapsed < BLEND_FROM_CURRENT_SEC) {
             float alpha = FpEasing.EASE_OUT_CUBIC.eval(blendElapsed / BLEND_FROM_CURRENT_SEC);
             FpSpellSchoolProfile.slerpSample(blendStartLeft, targetLeft, alpha, currentLeft);
             FpSpellSchoolProfile.slerpSample(blendStartRight, targetRight, alpha, currentRight);
@@ -410,21 +408,17 @@ public final class FpSpellCastController {
             return false;
         }
 
-        // Отменяем обе ванильные руки (бумажный свиток не рисуется поверх рук; обе руки рисуются в MAIN_HAND)
         event.setCanceled(true);
         if (event.getHand() != InteractionHand.MAIN_HAND) {
             return true;
         }
 
         FpSpellSchoolProfile schoolProfile = FpSpellSchoolProfile.get(activeSchool);
-        float dur = switch (phase) {
-            case PREP_START -> activeStaffMode ? FpSpellStaffProfile.get(activeSchool).prepStartDuration : schoolProfile.prepStartDuration;
-            case PREP_LOOP -> activeStaffMode ? FpSpellStaffProfile.get(activeSchool).prepLoopDuration : schoolProfile.prepLoopDuration;
-            case CAST -> activeStaffMode ? FpSpellStaffProfile.get(activeSchool).castDuration : schoolProfile.castDuration;
-            case PREP_END -> PREP_END_SEC;
-            default -> 1.0F;
-        };
-        float tNorm = Mth.clamp((phase == Phase.PREP_LOOP ? loopTime : phaseTime) / dur, 0.0F, 1.0F);
+        float tNorm = phaseNorm(
+                getPrepStartDuration(activeSchool, activeMode),
+                getPrepLoopDuration(activeSchool, activeMode),
+                getCastDuration(activeSchool, activeMode)
+        );
 
         // L1 дыхание + L2 ходьба + L3a отставание от мыши (камера строго 0.0°!)
         float breathX = Mth.sin(totalTime * 1.35F) * 0.005F;
@@ -439,7 +433,7 @@ public final class FpSpellCastController {
         float vfxIntensity = schoolProfile.sampleVfxIntensity(phase, tNorm);
         float castSurge = 0.0F;
         if (phase == Phase.CAST) {
-            if (schoolProfile.calmCast) {
+            if (isCalmCast(activeSchool, activeMode)) {
                 castSurge = Mth.sin(tNorm * Mth.PI) * 0.55F;
             } else {
                 castSurge = tNorm < 0.34F
@@ -451,7 +445,9 @@ public final class FpSpellCastController {
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
 
-        if (activeStaffMode && !activeFocusStack.isEmpty()) {
+        if (activeMode == FocusMode.LUTE && !activeFocusStack.isEmpty()) {
+            renderLuteFocusScene(event, player, ps, schoolProfile, procX, offY, swayYaw, swayPitch, vfxIntensity, castSurge);
+        } else if (activeMode == FocusMode.STAFF && !activeFocusStack.isEmpty()) {
             renderStaffFocusScene(event, player, ps, schoolProfile, procX, offY, swayYaw, swayPitch, vfxIntensity, castSurge);
         } else {
             renderBareHandsScene(event, player, ps, schoolProfile, procX, offY, swayYaw, swayPitch, vfxIntensity, castSurge);
@@ -466,42 +462,27 @@ public final class FpSpellCastController {
             FpSpellSchoolProfile schoolProfile,
             float procX, float offY, float swayYaw, float swayPitch,
             float vfxIntensity, float castSurge) {
-        // 1. Левая видимая 3D-рука игрока
         FpArmRenderer.renderArm(
                 ps, event.getMultiBufferSource(), event.getPackedLight(),
                 player, HumanoidArm.LEFT,
-                currentLeft.x - procX,
-                currentLeft.y + offY,
-                currentLeft.z,
-                currentLeft.pitch + swayPitch,
-                currentLeft.yaw - swayYaw,
-                currentLeft.roll,
-                currentLeft.pronation,
-                currentLeft.scale
+                currentLeft.x - procX, currentLeft.y + offY, currentLeft.z,
+                currentLeft.pitch + swayPitch, currentLeft.yaw - swayYaw,
+                currentLeft.roll, currentLeft.pronation, currentLeft.scale
         );
-
-        // 2. Правая видимая 3D-рука игрока
         FpArmRenderer.renderArm(
                 ps, event.getMultiBufferSource(), event.getPackedLight(),
                 player, HumanoidArm.RIGHT,
-                currentRight.x + procX,
-                currentRight.y + offY,
-                currentRight.z,
-                currentRight.pitch + swayPitch,
-                currentRight.yaw + swayYaw,
-                currentRight.roll,
-                currentRight.pronation,
-                currentRight.scale
+                currentRight.x + procX, currentRight.y + offY, currentRight.z,
+                currentRight.pitch + swayPitch, currentRight.yaw + swayYaw,
+                currentRight.roll, currentRight.pronation, currentRight.scale
         );
 
-        // 3. Светящиеся 3D-эффекты школы точно между ладонями
         float midX = ((-currentLeft.x + currentRight.x) * 0.5F) + procX;
         float midY = ((currentLeft.y + currentRight.y) * 0.5F) + offY + 0.03F;
         float midZ = ((currentLeft.z + currentRight.z) * 0.5F) - 0.06F;
         FpSpellVfxRenderer.render(
                 ps, event.getMultiBufferSource(), schoolProfile,
-                midX, midY, midZ,
-                totalTime, vfxIntensity, castSurge
+                midX, midY, midZ, totalTime, vfxIntensity, castSurge
         );
     }
 
@@ -521,7 +502,6 @@ public final class FpSpellCastController {
         float fYaw = currentRight.yaw + focusSide * swayYaw;
         float fRoll = currentRight.roll;
 
-        // 1. Рука с фокусировкой (тот же pivot (0, -0.18, 0.28), что и в FpHandRenderHandler)
         ps.pushPose();
         ps.translate(focusSide * fx, fy, fz);
         ps.translate(0.0F, -0.18F, 0.28F);
@@ -535,7 +515,6 @@ public final class FpSpellCastController {
                 player, activeFocusArm, currentRight.pronation
         );
 
-        // 2. Посох/жезл с независимым каналом itemgrip вокруг центра рукояти
         ps.pushPose();
         ps.translate(focusSide * FpArmRenderer.HANDHELD_HILT_X, FpArmRenderer.HANDHELD_HILT_Y, FpArmRenderer.HANDHELD_HILT_Z);
         ps.mulPose(Axis.YP.rotationDegrees(focusSide * currentGrip.ry));
@@ -547,36 +526,23 @@ public final class FpSpellCastController {
                 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
                 : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
         Minecraft.getInstance().getItemRenderer().renderStatic(
-                player,
-                activeFocusStack,
-                ctx,
-                activeFocusArm == HumanoidArm.LEFT,
-                ps,
-                event.getMultiBufferSource(),
-                player.level(),
-                event.getPackedLight(),
-                OverlayTexture.NO_OVERLAY,
+                player, activeFocusStack, ctx, activeFocusArm == HumanoidArm.LEFT,
+                ps, event.getMultiBufferSource(), player.level(),
+                event.getPackedLight(), OverlayTexture.NO_OVERLAY,
                 player.getId() + ctx.ordinal()
         );
         ps.popPose();
         ps.popPose();
 
-        // 3. Свободная пустая рука (FpArmRenderer сам зеркалит ось X, yaw, roll и pronation по freeArm)
         FpArmRenderer.renderArm(
                 ps, event.getMultiBufferSource(), event.getPackedLight(),
                 player, freeArm,
-                currentLeft.x - focusSide * procX,
-                currentLeft.y + offY,
-                currentLeft.z,
-                currentLeft.pitch + swayPitch,
-                currentLeft.yaw - focusSide * swayYaw,
-                currentLeft.roll,
-                currentLeft.pronation,
-                currentLeft.scale
+                currentLeft.x - focusSide * procX, currentLeft.y + offY, currentLeft.z,
+                currentLeft.pitch + swayPitch, currentLeft.yaw - focusSide * swayYaw,
+                currentLeft.roll, currentLeft.pronation, currentLeft.scale
         );
 
-        // 4. Вычисляем точную позицию наконечника посоха/жезла в camera-space и рендерим 3D-эффект школы на нём
-        tipMatrixScratch.identity()
+        matrixScratch.identity()
                 .translate(focusSide * fx, fy, fz)
                 .translate(0.0F, -0.18F, 0.28F)
                 .rotateY(focusSide * fYaw * DEG2RAD)
@@ -589,31 +555,106 @@ public final class FpSpellCastController {
                 .rotateZ(focusSide * currentGrip.rz * DEG2RAD)
                 .translate(-focusSide * FpArmRenderer.HANDHELD_HILT_X, -FpArmRenderer.HANDHELD_HILT_Y, -FpArmRenderer.HANDHELD_HILT_Z);
 
-        FpSpellStaffProfile.writeTipOffsetLocal(activeFocusStack, tipLocalScratch);
-        tipCamScratch.set(focusSide * tipLocalScratch.x, tipLocalScratch.y, tipLocalScratch.z);
-        tipMatrixScratch.transformPosition(tipCamScratch);
+        FpSpellStaffProfile.writeTipOffsetLocal(activeFocusStack, vecA);
+        vecB.set(focusSide * vecA.x, vecA.y, vecA.z);
+        matrixScratch.transformPosition(vecB);
 
         FpSpellVfxRenderer.render(
                 ps, event.getMultiBufferSource(), schoolProfile,
-                tipCamScratch.x, tipCamScratch.y, tipCamScratch.z,
-                totalTime, vfxIntensity, castSurge
+                vecB.x, vecB.y, vecB.z, totalTime, vfxIntensity, castSurge
         );
     }
 
-    private void enterPrepStart(MagicSchool school, StaffResolution res) {
-        if (phase == Phase.IDLE) {
-            if (res.staffMode) {
-                snapshotForTransition(HIDDEN_LOW, HIDDEN_FOCUS_LOW, ZERO_GRIP);
-            } else {
-                snapshotForTransition(HIDDEN_LOW, HIDDEN_LOW, ZERO_GRIP);
-            }
+    private void renderLuteFocusScene(
+            RenderHandEvent event, LocalPlayer player, PoseStack ps,
+            FpSpellSchoolProfile schoolProfile,
+            float procX, float offY, float swayYaw, float swayPitch,
+            float vfxIntensity, float castSurge) {
+        // Лёгкий демпфированный сдвиг (0.20F), чтобы лютня не болталась отдельно от рук во время игры
+        float ox = currentLute.originX + procX * 0.20F;
+        float oy = currentLute.originY + offY * 0.20F;
+        float oz = currentLute.originZ;
+        float scale = currentLute.scale;
+
+        luteRotScratch.identity()
+                .rotateY((currentLute.bodyYawDeg + swayYaw * 0.18F) * DEG2RAD)
+                .rotateZ(currentLute.bodyRollDeg * DEG2RAD)
+                .rotateX((currentLute.bodyPitchDeg + swayPitch * 0.18F) * DEG2RAD)
+                .rotateY(180.0F * DEG2RAD);
+
+        // 1. Отрисовка 3D-лютни через ItemDisplayContext.NONE (чистые координаты lute_3d.json)
+        ps.pushPose();
+        ps.translate(ox, oy, oz);
+        ps.mulPose(luteRotScratch);
+        ps.scale(scale, scale, scale);
+        Minecraft.getInstance().getItemRenderer().renderStatic(
+                player, activeFocusStack, ItemDisplayContext.NONE, false,
+                ps, event.getMultiBufferSource(), player.level(),
+                event.getPackedLight(), OverlayTexture.NO_OVERLAY,
+                player.getId()
+        );
+        ps.popPose();
+
+        // 2. Живые якоря на самой модели лютни (обе руки жёстко привязаны к корпусу!)
+        matrixScratch.identity().translation(ox, oy, oz).rotate(luteRotScratch).scale(scale);
+        Vector3f neckCam = matrixScratch.transformPosition(vecA.set(FpSpellLuteProfile.NECK_GRIP_LOCAL));
+        Vector3f stringsCam = matrixScratch.transformPosition(vecB.set(FpSpellLuteProfile.STRINGS_LOCAL));
+        Vector3f stringsNorm = luteRotScratch.transform(vecC.set(0.0F, 0.0F, 1.0F)).normalize();
+        Vector3f acrossStrings = luteRotScratch.transform(vecD.set(1.0F, 0.0F, 0.0F)).normalize();
+        Vector3f alongNeckDir = luteRotScratch.transform(vecE.set(0.0F, 1.0F, 0.0F)).normalize();
+
+        // 3. Левая рука строго на грифе (небольшой сдвиг по ладам вдоль оси грифа)
+        float leftX = neckCam.x + alongNeckDir.x * currentLute.leftFretShift;
+        float leftY = neckCam.y + alongNeckDir.y * currentLute.leftFretShift;
+        float leftZ = neckCam.z + alongNeckDir.z * currentLute.leftFretShift;
+        FpArmRenderer.renderArm(
+                ps, event.getMultiBufferSource(), event.getPackedLight(), player,
+                HumanoidArm.LEFT, -leftX, leftY, leftZ,
+                -52.0F + currentLute.leftPitchOff, 28.0F,
+                -10.0F + currentLute.leftRollOff, -35.0F, 0.80F
+        );
+
+        // 4. Правая рука играет/бьёт по струнам (идентично системе координат FpLuteController)
+        float strumX = stringsCam.x + currentLute.depth * stringsNorm.x + currentLute.across * acrossStrings.x + currentLute.alongNeck * alongNeckDir.x + 0.03F;
+        float strumY = stringsCam.y + currentLute.depth * stringsNorm.y + currentLute.across * acrossStrings.y + currentLute.alongNeck * alongNeckDir.y + 0.015F + Math.abs(currentLute.across) * 0.14F;
+        float strumZ = stringsCam.z + currentLute.depth * stringsNorm.z + currentLute.across * acrossStrings.z + currentLute.alongNeck * alongNeckDir.z;
+        FpArmRenderer.renderArm(
+                ps, event.getMultiBufferSource(), event.getPackedLight(), player,
+                HumanoidArm.RIGHT, strumX, strumY, strumZ,
+                -58.0F + currentLute.pitchOff, 36.0F + currentLute.yawOff,
+                16.0F + currentLute.rollOff, 20.0F + currentLute.pronOff, 0.80F
+        );
+
+        // 5. Светящийся 3D-эффект школы прямо перед розеткой лютни
+        float vfxX = stringsCam.x + stringsNorm.x * 0.14F;
+        float vfxY = stringsCam.y + stringsNorm.y * 0.14F;
+        float vfxZ = stringsCam.z + stringsNorm.z * 0.14F;
+        FpSpellVfxRenderer.render(
+                ps, event.getMultiBufferSource(), schoolProfile,
+                vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge
+        );
+    }
+
+    private void enterPrepStart(MagicSchool school, FocusResolution res) {
+        if (res.mode == FocusMode.LUTE) {
+            snapshotLute(phase == Phase.IDLE || activeMode != FocusMode.LUTE ? HIDDEN_LUTE_LOW : currentLute);
+        } else if (res.mode == FocusMode.STAFF) {
+            snapshotArms(
+                    phase == Phase.IDLE || activeMode == FocusMode.LUTE ? HIDDEN_LOW : currentLeft,
+                    phase == Phase.IDLE || activeMode == FocusMode.LUTE ? HIDDEN_FOCUS_LOW : currentRight,
+                    phase == Phase.IDLE || activeMode == FocusMode.LUTE ? ZERO_GRIP : currentGrip
+            );
         } else {
-            snapshotForTransition(currentLeft, currentRight, currentGrip);
+            snapshotArms(
+                    phase == Phase.IDLE || activeMode == FocusMode.LUTE ? HIDDEN_LOW : currentLeft,
+                    phase == Phase.IDLE || activeMode == FocusMode.LUTE ? HIDDEN_LOW : currentRight,
+                    ZERO_GRIP
+            );
         }
         activeSchool = school;
-        activeStaffMode = res.staffMode;
-        activeFocusArm = res.staffMode ? res.focusArm : HumanoidArm.RIGHT;
-        activeFocusStack = res.staffMode ? res.focusStack.copy() : ItemStack.EMPTY;
+        activeMode = res.mode;
+        activeFocusArm = res.focusArm;
+        activeFocusStack = (res.mode != FocusMode.BARE_HANDS) ? res.focusStack.copy() : ItemStack.EMPTY;
 
         phase = Phase.PREP_START;
         phaseTime = 0.0F;
@@ -622,10 +663,14 @@ public final class FpSpellCastController {
         blendSpring.reset(0.0F);
     }
 
-    private void enterPrepLoop(MagicSchool school, boolean staffMode) {
-        snapshotForTransition(currentLeft, currentRight, currentGrip);
+    private void enterPrepLoop(MagicSchool school, FocusMode mode) {
+        if (mode == FocusMode.LUTE) {
+            snapshotLute(currentLute);
+        } else {
+            snapshotArms(currentLeft, currentRight, currentGrip);
+        }
         activeSchool = school;
-        activeStaffMode = staffMode;
+        activeMode = mode;
         phase = Phase.PREP_LOOP;
         loopTime = 0.0F;
         phaseTime = 0.0F;
@@ -635,18 +680,84 @@ public final class FpSpellCastController {
     }
 
     private void enterPrepEnd() {
-        snapshotForTransition(currentLeft, currentRight, currentGrip);
+        if (activeMode == FocusMode.LUTE) {
+            snapshotLute(currentLute);
+        } else {
+            snapshotArms(currentLeft, currentRight, currentGrip);
+        }
         phase = Phase.PREP_END;
         phaseTime = 0.0F;
         blendSpring.reconfigure(2.8F, 0.86F, 0.12F);
         blendSpring.reset(1.0F);
     }
 
-    private void snapshotForTransition(ArmSample left, ArmSample right, GripSample grip) {
+    private void snapshotArms(ArmSample left, ArmSample right, GripSample grip) {
         blendStartLeft.copyFrom(left);
         blendStartRight.copyFrom(right);
         blendStartGrip.copyFrom(grip);
         blendElapsed = 0.0F;
+    }
+
+    private void snapshotLute(LuteFrame lute) {
+        blendStartLute.copyFrom(lute);
+        blendElapsed = 0.0F;
+    }
+
+    private void clearActive() {
+        phase = Phase.IDLE;
+        activeSchool = null;
+        activeMode = FocusMode.BARE_HANDS;
+        activeFocusStack = ItemStack.EMPTY;
+    }
+
+    private float phaseNorm(float startDur, float loopDur, float castDur) {
+        return switch (phase) {
+            case PREP_START -> Mth.clamp(phaseTime / startDur, 0.0F, 1.0F);
+            case PREP_LOOP -> Mth.clamp(loopTime / loopDur, 0.0F, 1.0F);
+            case CAST -> Mth.clamp(phaseTime / castDur, 0.0F, 1.0F);
+            case PREP_END -> Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F);
+            default -> 0.0F;
+        };
+    }
+
+    private static boolean isCalmCast(MagicSchool school, FocusMode mode) {
+        return switch (mode) {
+            case LUTE -> FpSpellLuteProfile.get(school).calmCast;
+            case STAFF -> FpSpellStaffProfile.get(school).calmCast;
+            case BARE_HANDS -> FpSpellSchoolProfile.get(school).calmCast;
+        };
+    }
+
+    private static float getPrepStartDuration(MagicSchool school, FocusMode mode) {
+        return switch (mode) {
+            case LUTE -> FpSpellLuteProfile.get(school).prepStartDuration;
+            case STAFF -> FpSpellStaffProfile.get(school).prepStartDuration;
+            case BARE_HANDS -> FpSpellSchoolProfile.get(school).prepStartDuration;
+        };
+    }
+
+    private static float getPrepLoopDuration(MagicSchool school, FocusMode mode) {
+        return switch (mode) {
+            case LUTE -> FpSpellLuteProfile.get(school).prepLoopDuration;
+            case STAFF -> FpSpellStaffProfile.get(school).prepLoopDuration;
+            case BARE_HANDS -> FpSpellSchoolProfile.get(school).prepLoopDuration;
+        };
+    }
+
+    private static float getCastDuration(MagicSchool school, FocusMode mode) {
+        return switch (mode) {
+            case LUTE -> FpSpellLuteProfile.get(school).castDuration;
+            case STAFF -> FpSpellStaffProfile.get(school).castDuration;
+            case BARE_HANDS -> FpSpellSchoolProfile.get(school).castDuration;
+        };
+    }
+
+    private static float getCastApexTime(MagicSchool school, FocusMode mode) {
+        return switch (mode) {
+            case LUTE -> FpSpellLuteProfile.get(school).castApexTime;
+            case STAFF -> FpSpellStaffProfile.get(school).castApexTime;
+            case BARE_HANDS -> FpSpellSchoolProfile.get(school).castApexTime;
+        };
     }
 
     private void rollNextLoopCycle() {
@@ -661,15 +772,15 @@ public final class FpSpellCastController {
                 + 0.15F * Mth.sin(3.73F * x + 2.4F);
     }
 
-    private record StaffResolution(boolean staffMode, HumanoidArm focusArm, ItemStack focusStack) {
-        static final StaffResolution NONE = new StaffResolution(false, HumanoidArm.RIGHT, ItemStack.EMPTY);
+    private record FocusResolution(FocusMode mode, HumanoidArm focusArm, ItemStack focusStack) {
+        static final FocusResolution NONE = new FocusResolution(FocusMode.BARE_HANDS, HumanoidArm.RIGHT, ItemStack.EMPTY);
     }
 
     /**
-     * Определяет, держит ли игрок посох/жезл-фокусировку (не лютню) ровно в одной руке при пустой второй.
-     * На раскладках C/Z (activeLayout != 0) основной предмет берётся из раскладки 0 через player.getMainHandItem().
+     * Определяет режим фокусировки по физическим предметам в обеих руках (учитывая раскладки C/Z):
+     * STAFF (зеркалируется RIGHT <-> LEFT), LUTE (обе руки всегда на лютне) или BARE_HANDS.
      */
-    private static StaffResolution resolveStaffFocus(LocalPlayer player, ItemStack selectedHotbar) {
+    private static FocusResolution resolveFocus(LocalPlayer player, ItemStack selectedHotbar) {
         int activeLayout = HotbarLayoutManager.getActiveLayout(player);
         ItemStack physicalMain = (activeLayout != 0)
                 ? player.getMainHandItem()
@@ -681,12 +792,18 @@ public final class FpSpellCastController {
         ItemStack leftItem = rightIsMain ? physicalOff : physicalMain;
 
         if (FpSpellStaffProfile.isStaffFocus(rightItem) && leftItem.isEmpty()) {
-            return new StaffResolution(true, HumanoidArm.RIGHT, rightItem);
+            return new FocusResolution(FocusMode.STAFF, HumanoidArm.RIGHT, rightItem);
         }
         if (FpSpellStaffProfile.isStaffFocus(leftItem) && rightItem.isEmpty()) {
-            return new StaffResolution(true, HumanoidArm.LEFT, leftItem);
+            return new FocusResolution(FocusMode.STAFF, HumanoidArm.LEFT, leftItem);
         }
-        return StaffResolution.NONE;
+        if (FpSpellLuteProfile.isLuteFocus(rightItem) && leftItem.isEmpty()) {
+            return new FocusResolution(FocusMode.LUTE, HumanoidArm.RIGHT, rightItem);
+        }
+        if (FpSpellLuteProfile.isLuteFocus(leftItem) && rightItem.isEmpty()) {
+            return new FocusResolution(FocusMode.LUTE, HumanoidArm.LEFT, leftItem);
+        }
+        return FocusResolution.NONE;
     }
 
     private static boolean isBlockedByOtherMode(LocalPlayer player) {
@@ -732,11 +849,8 @@ public final class FpSpellCastController {
     }
 
     public void reset() {
-        phase = Phase.IDLE;
-        activeSchool = null;
-        activeStaffMode = false;
+        clearActive();
         activeFocusArm = HumanoidArm.RIGHT;
-        activeFocusStack = ItemStack.EMPTY;
         phaseTime = 0.0F;
         loopTime = 0.0F;
         totalTime = 0.0F;
@@ -755,6 +869,7 @@ public final class FpSpellCastController {
         currentLeft.copyFrom(HIDDEN_LOW);
         currentRight.copyFrom(HIDDEN_LOW);
         currentGrip.copyFrom(ZERO_GRIP);
+        currentLute.copyFrom(HIDDEN_LUTE_LOW);
         initialized = false;
         prevYaw = 0.0F;
         prevPitch = 0.0F;

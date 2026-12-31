@@ -1,0 +1,437 @@
+package com.dndmod.dndmod.client.fp;
+
+import com.dndmod.dndmod.client.fp.math.FpEasing;
+import com.dndmod.dndmod.item.LuteItem;
+import com.dndmod.dndmod.item.ModItems;
+import com.dndmod.dndmod.spell.MagicSchool;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Профили музыкальных двуручных анимаций от первого лица для всех 8 школ магии D&D с лютней-фокусировкой.
+ * Обе видимые 3D-руки игрока ВСЕГДА находятся на лютне (левая — на грифе с лёгким скольжением по ладам,
+ * правая — играет/бьёт по струнам) как во время подготовки, так и во время каста.
+ * Стандарт Punchy! 2.5+ / 2.6, строго Camera Lock 0.0°.
+ */
+public final class FpSpellLuteProfile {
+
+    // Точные локальные якоря модели lute_3d.json (идентично FpLuteController):
+    // струны находятся на грани south (+Z) и после rotateY(180°) всегда направлены ОТ игрока (-Z камеры).
+    public static final Vector3f NECK_GRIP_LOCAL = new Vector3f(0.0F, (14.5F - 8.0F) / 16.0F, (9.0F - 8.0F) / 16.0F);
+    public static final Vector3f STRINGS_LOCAL = new Vector3f(0.0F, (5.5F - 8.0F) / 16.0F, (10.5F - 8.0F) / 16.0F);
+    public static final float IDLE_SCALE = 0.56F;
+    public static final float PLAY_SCALE = 0.66F;
+
+    /**
+     * Полный кадр позы лютни + обеих рук без аллокаций на каждый кадр.
+     */
+    public static final class LuteFrame {
+        public float originX, originY, originZ;
+        public float bodyYawDeg, bodyRollDeg, bodyPitchDeg;
+        public float scale = PLAY_SCALE;
+
+        // Левая рука строго на грифе (небольшой сдвиг по ладам [-0.04..+0.04])
+        public float leftFretShift;
+        public float leftPitchOff, leftRollOff;
+
+        // Правая рука на струнах (относительно STRINGS_LOCAL)
+        public float across, depth, alongNeck;
+        public float pitchOff, yawOff, rollOff, pronOff;
+
+        public LuteFrame() {
+        }
+
+        public LuteFrame(
+                float ox, float oy, float oz,
+                float byaw, float broll, float bpitch, float scale,
+                float fret, float lPitch, float lRoll,
+                float across, float depth, float along,
+                float rPitch, float rYaw, float rRoll, float rPron) {
+            this.originX = ox;
+            this.originY = oy;
+            this.originZ = oz;
+            this.bodyYawDeg = byaw;
+            this.bodyRollDeg = broll;
+            this.bodyPitchDeg = bpitch;
+            this.scale = scale;
+            this.leftFretShift = fret;
+            this.leftPitchOff = lPitch;
+            this.leftRollOff = lRoll;
+            this.across = across;
+            this.depth = depth;
+            this.alongNeck = along;
+            this.pitchOff = rPitch;
+            this.yawOff = rYaw;
+            this.rollOff = rRoll;
+            this.pronOff = rPron;
+        }
+
+        public void copyFrom(LuteFrame o) {
+            this.originX = o.originX;
+            this.originY = o.originY;
+            this.originZ = o.originZ;
+            this.bodyYawDeg = o.bodyYawDeg;
+            this.bodyRollDeg = o.bodyRollDeg;
+            this.bodyPitchDeg = o.bodyPitchDeg;
+            this.scale = o.scale;
+            this.leftFretShift = o.leftFretShift;
+            this.leftPitchOff = o.leftPitchOff;
+            this.leftRollOff = o.leftRollOff;
+            this.across = o.across;
+            this.depth = o.depth;
+            this.alongNeck = o.alongNeck;
+            this.pitchOff = o.pitchOff;
+            this.yawOff = o.yawOff;
+            this.rollOff = o.rollOff;
+            this.pronOff = o.pronOff;
+        }
+    }
+
+    // Входная нижняя поза для агрессивного PREP_START (поднятие лютни к груди, обе руки смыкаются на инструменте)
+    private static final LuteFrame ENTRY_LOW = new LuteFrame(
+            0.22F, -0.44F, -0.78F,
+            -28.0F, 34.0F, -10.0F, IDLE_SCALE,
+            -0.020F, -10.0F, -6.0F,
+            0.020F, 0.095F, 0.025F,
+            -6.0F, -4.0F, -8.0F, -6.0F
+    );
+
+    public final MagicSchool school;
+    public final boolean calmCast;
+    public final float prepStartDuration;
+    public final float prepLoopDuration;
+    public final float castDuration;
+    public final float castApexTime;
+
+    public final LuteFrame prepBase;
+    public final LuteFrame windPose;
+    public final LuteFrame apexPose;
+    public final LuteFrame overPose;
+
+    public final float loopStrumAmp;
+    public final float loopFretAmp;
+    public final float loopBodySwayDeg;
+
+    private static final Map<MagicSchool, FpSpellLuteProfile> PROFILES = new EnumMap<>(MagicSchool.class);
+
+    static {
+        // 1. ВОПЛОЩЕНИЕ (EVOCATION) — AGGRESSIVE: энергичный бой -> резкий пауэр-аккорд вниз по всем струнам
+        register(new FpSpellLuteProfile(
+                MagicSchool.EVOCATION, false, 0.34F, 2.00F, 0.50F, 0.34F,
+                new LuteFrame(0.06F, -0.33F, -0.69F, -14.0F, 54.0F, 14.0F, PLAY_SCALE,
+                        0.000F, 0.0F, 0.0F, 0.010F, 0.044F, 0.000F, 0.0F, 0.0F, 0.0F, 0.0F),
+                new LuteFrame(0.07F, -0.30F, -0.65F, -18.0F, 60.0F, 20.0F, PLAY_SCALE,
+                        -0.015F, 4.0F, -3.0F, 0.072F, 0.064F, 0.016F, 14.0F, 6.0F, -14.0F, 16.0F),
+                new LuteFrame(0.05F, -0.32F, -0.76F, -10.0F, 48.0F, 6.0F, PLAY_SCALE,
+                        0.025F, -5.0F, 5.0F, -0.076F, 0.024F, -0.018F, -16.0F, -8.0F, 18.0F, -18.0F),
+                new LuteFrame(0.05F, -0.33F, -0.77F, -8.0F, 46.0F, 4.0F, PLAY_SCALE,
+                        0.030F, -6.0F, 6.0F, -0.082F, 0.028F, -0.020F, -18.0F, -10.0F, 20.0F, -20.0F),
+                1.18F, 0.014F, 1.3F
+        ));
+
+        // 2. ВЫЗОВ (CONJURATION) — AGGRESSIVE: восходящее арпеджио -> сметающий подъём вверх + скольжение по ладам
+        register(new FpSpellLuteProfile(
+                MagicSchool.CONJURATION, false, 0.34F, 2.20F, 0.52F, 0.34F,
+                new LuteFrame(0.06F, -0.32F, -0.69F, -12.0F, 64.0F, 14.0F, PLAY_SCALE,
+                        -0.005F, 0.0F, 0.0F, -0.020F, 0.044F, -0.004F, 0.0F, 0.0F, 0.0F, 0.0F),
+                new LuteFrame(0.08F, -0.35F, -0.66F, -16.0F, 56.0F, 8.0F, PLAY_SCALE,
+                        -0.028F, -4.0F, -4.0F, -0.074F, 0.058F, -0.022F, -14.0F, -8.0F, 14.0F, -14.0F),
+                new LuteFrame(0.04F, -0.28F, -0.74F, -6.0F, 72.0F, 20.0F, PLAY_SCALE,
+                        0.036F, 6.0F, 5.0F, 0.078F, 0.026F, 0.024F, 16.0F, 8.0F, -18.0F, 18.0F),
+                new LuteFrame(0.04F, -0.29F, -0.75F, -5.0F, 74.0F, 22.0F, PLAY_SCALE,
+                        0.038F, 7.0F, 6.0F, 0.082F, 0.032F, 0.026F, 18.0F, 10.0F, -20.0F, 20.0F),
+                1.08F, 0.020F, 1.5F
+        ));
+
+        // 3. ИЛЛЮЗИЯ (ILLUSION) — CALM от начала до конца: мягкий перебор и бархатное глиссандо
+        register(new FpSpellLuteProfile(
+                MagicSchool.ILLUSION, true, 0.34F, 2.40F, 1.22F, 0.50F,
+                new LuteFrame(0.06F, -0.33F, -0.69F, -14.0F, 56.0F, 14.0F, PLAY_SCALE,
+                        0.000F, 0.0F, 0.0F, 0.000F, 0.044F, 0.000F, 0.0F, 0.0F, 0.0F, 0.0F),
+                new LuteFrame(0.05F, -0.31F, -0.70F, -10.0F, 59.0F, 16.0F, PLAY_SCALE,
+                        0.012F, 2.0F, 2.0F, 0.044F, 0.038F, 0.014F, 5.0F, 3.0F, -6.0F, 8.0F),
+                new LuteFrame(0.07F, -0.30F, -0.72F, -18.0F, 52.0F, 12.0F, PLAY_SCALE,
+                        -0.014F, -2.0F, -2.0F, -0.048F, 0.036F, -0.014F, -6.0F, -3.0F, 6.0F, -8.0F),
+                new LuteFrame(0.06F, -0.32F, -0.70F, -14.0F, 55.0F, 14.0F, PLAY_SCALE,
+                        0.006F, 1.0F, 1.0F, -0.020F, 0.042F, -0.005F, -2.0F, -1.0F, 3.0F, -4.0F),
+                0.85F, 0.016F, 1.1F
+        ));
+
+        // 4. НЕКРОМАНТИЯ (NECROMANCY) — AGGRESSIVE: низкий густой бас -> диссонирующий рывок вверх
+        register(new FpSpellLuteProfile(
+                MagicSchool.NECROMANCY, false, 0.34F, 2.25F, 0.54F, 0.34F,
+                new LuteFrame(0.07F, -0.35F, -0.70F, -16.0F, 46.0F, 10.0F, PLAY_SCALE,
+                        -0.008F, -2.0F, 0.0F, -0.028F, 0.042F, -0.010F, -2.0F, 0.0F, 2.0F, -4.0F),
+                new LuteFrame(0.09F, -0.38F, -0.66F, -22.0F, 40.0F, 4.0F, PLAY_SCALE,
+                        -0.032F, -6.0F, -4.0F, -0.076F, 0.026F, -0.024F, -16.0F, -6.0F, 14.0F, -18.0F),
+                new LuteFrame(0.04F, -0.29F, -0.74F, -8.0F, 54.0F, 18.0F, PLAY_SCALE,
+                        0.028F, 5.0F, 5.0F, 0.078F, 0.034F, 0.022F, 18.0F, 8.0F, -18.0F, 18.0F),
+                new LuteFrame(0.04F, -0.30F, -0.75F, -6.0F, 56.0F, 20.0F, PLAY_SCALE,
+                        0.032F, 6.0F, 6.0F, 0.082F, 0.040F, 0.024F, 20.0F, 10.0F, -20.0F, 20.0F),
+                1.00F, 0.018F, 1.4F
+        ));
+
+        // 5. ОГРАЖДЕНИЕ (ABJURATION) — AGGRESSIVE: собранный ритм -> чёткий аккорд-щит перед собой
+        register(new FpSpellLuteProfile(
+                MagicSchool.ABJURATION, false, 0.34F, 2.20F, 0.50F, 0.34F,
+                new LuteFrame(0.05F, -0.32F, -0.68F, -12.0F, 68.0F, 14.0F, PLAY_SCALE,
+                        0.000F, 0.0F, 0.0F, 0.006F, 0.044F, 0.000F, 0.0F, 0.0F, 0.0F, 0.0F),
+                new LuteFrame(0.05F, -0.31F, -0.63F, -16.0F, 64.0F, 10.0F, PLAY_SCALE,
+                        -0.010F, 2.0F, -2.0F, 0.058F, 0.062F, 0.008F, 10.0F, 5.0F, -10.0F, 10.0F),
+                new LuteFrame(0.04F, -0.30F, -0.78F, -6.0F, 72.0F, 18.0F, PLAY_SCALE,
+                        0.018F, -2.0F, 3.0F, -0.062F, 0.022F, -0.008F, -12.0F, -6.0F, 14.0F, -12.0F),
+                new LuteFrame(0.04F, -0.31F, -0.79F, -5.0F, 72.0F, 18.0F, PLAY_SCALE,
+                        0.020F, -3.0F, 4.0F, -0.066F, 0.026F, -0.010F, -14.0F, -7.0F, 16.0F, -14.0F),
+                0.92F, 0.010F, 1.0F
+        ));
+
+        // 6. ОЧАРОВАНИЕ (ENCHANTMENT) — AGGRESSIVE: вальсовый перебор -> яркий призывной росчерк аккорда
+        register(new FpSpellLuteProfile(
+                MagicSchool.ENCHANTMENT, false, 0.34F, 2.15F, 0.50F, 0.34F,
+                new LuteFrame(0.06F, -0.32F, -0.69F, -14.0F, 58.0F, 16.0F, PLAY_SCALE,
+                        0.004F, 0.0F, 0.0F, 0.012F, 0.044F, 0.004F, 2.0F, 0.0F, -2.0F, 2.0F),
+                new LuteFrame(0.09F, -0.30F, -0.66F, -22.0F, 62.0F, 20.0F, PLAY_SCALE,
+                        -0.018F, 3.0F, -3.0F, 0.070F, 0.060F, 0.020F, 14.0F, 8.0F, -16.0F, 14.0F),
+                new LuteFrame(0.03F, -0.31F, -0.75F, -6.0F, 52.0F, 10.0F, PLAY_SCALE,
+                        0.028F, -4.0F, 4.0F, -0.078F, 0.026F, -0.016F, -16.0F, -8.0F, 18.0F, -16.0F),
+                new LuteFrame(0.02F, -0.32F, -0.76F, -4.0F, 50.0F, 8.0F, PLAY_SCALE,
+                        0.030F, -5.0F, 5.0F, -0.082F, 0.030F, -0.018F, -18.0F, -10.0F, 20.0F, -18.0F),
+                1.12F, 0.016F, 1.5F
+        ));
+
+        // 7. ПРЕОБРАЗОВАНИЕ (TRANSMUTATION) — AGGRESSIVE: синкопированный щипок -> резкий гармонический разворот
+        register(new FpSpellLuteProfile(
+                MagicSchool.TRANSMUTATION, false, 0.34F, 2.25F, 0.52F, 0.34F,
+                new LuteFrame(0.06F, -0.32F, -0.69F, -14.0F, 52.0F, 14.0F, PLAY_SCALE,
+                        0.000F, 0.0F, 0.0F, 0.000F, 0.044F, 0.006F, 0.0F, 0.0F, 0.0F, 0.0F),
+                new LuteFrame(0.04F, -0.34F, -0.66F, -10.0F, 46.0F, 8.0F, PLAY_SCALE,
+                        -0.026F, -4.0F, -3.0F, -0.066F, 0.024F, -0.018F, -14.0F, -8.0F, 18.0F, -20.0F),
+                new LuteFrame(0.08F, -0.29F, -0.74F, -20.0F, 64.0F, 20.0F, PLAY_SCALE,
+                        0.030F, 5.0F, 5.0F, 0.072F, 0.028F, 0.024F, 16.0F, 10.0F, -22.0F, 22.0F),
+                new LuteFrame(0.08F, -0.30F, -0.75F, -22.0F, 66.0F, 22.0F, PLAY_SCALE,
+                        0.034F, 6.0F, 6.0F, 0.076F, 0.034F, 0.026F, 18.0F, 12.0F, -24.0F, 24.0F),
+                1.05F, 0.018F, 1.4F
+        ));
+
+        // 8. ПРОРИЦАНИЕ (DIVINATION) — CALM от начала до конца: спокойные небесные флажолеты и раскрытие
+        register(new FpSpellLuteProfile(
+                MagicSchool.DIVINATION, true, 0.34F, 2.40F, 1.24F, 0.50F,
+                new LuteFrame(0.06F, -0.32F, -0.69F, -13.0F, 62.0F, 15.0F, PLAY_SCALE,
+                        0.000F, 0.0F, 0.0F, 0.000F, 0.044F, 0.000F, 0.0F, 0.0F, 0.0F, 0.0F),
+                new LuteFrame(0.05F, -0.30F, -0.70F, -9.0F, 65.0F, 17.0F, PLAY_SCALE,
+                        0.010F, 2.0F, 2.0F, 0.038F, 0.038F, 0.012F, 4.0F, 2.0F, -5.0F, 6.0F),
+                new LuteFrame(0.06F, -0.29F, -0.73F, -14.0F, 68.0F, 20.0F, PLAY_SCALE,
+                        0.018F, 3.0F, 3.0F, -0.040F, 0.052F, 0.016F, -4.0F, -2.0F, 5.0F, -5.0F),
+                new LuteFrame(0.06F, -0.31F, -0.71F, -13.0F, 64.0F, 17.0F, PLAY_SCALE,
+                        0.008F, 1.0F, 1.0F, -0.016F, 0.048F, 0.006F, -2.0F, -1.0F, 2.0F, -2.0F),
+                0.78F, 0.012F, 0.9F
+        ));
+    }
+
+    private static void register(FpSpellLuteProfile profile) {
+        PROFILES.put(profile.school, profile);
+    }
+
+    public static FpSpellLuteProfile get(MagicSchool school) {
+        if (school == null) {
+            return PROFILES.get(MagicSchool.EVOCATION);
+        }
+        return PROFILES.getOrDefault(school, PROFILES.get(MagicSchool.EVOCATION));
+    }
+
+    public static boolean isLuteFocus(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        return stack.getItem() instanceof LuteItem || stack.is(ModItems.LUTE.get());
+    }
+
+    private FpSpellLuteProfile(
+            MagicSchool school, boolean calmCast,
+            float prepStartDuration, float prepLoopDuration, float castDuration, float castApexTime,
+            LuteFrame prepBase, LuteFrame windPose, LuteFrame apexPose, LuteFrame overPose,
+            float loopStrumAmp, float loopFretAmp, float loopBodySwayDeg) {
+        this.school = school;
+        this.calmCast = calmCast;
+        this.prepStartDuration = prepStartDuration;
+        this.prepLoopDuration = prepLoopDuration;
+        this.castDuration = castDuration;
+        this.castApexTime = castApexTime;
+        this.prepBase = prepBase;
+        this.windPose = windPose;
+        this.apexPose = apexPose;
+        this.overPose = overPose;
+        this.loopStrumAmp = loopStrumAmp;
+        this.loopFretAmp = loopFretAmp;
+        this.loopBodySwayDeg = loopBodySwayDeg;
+    }
+
+    /**
+     * Подготовка — агрессивный старт (EASE_IN_BACK -> EASE_OUT_EXPO -> EASE_OUT_BACK),
+     * лютня энергично встаёт в игровую стойку, обе руки садятся на гриф и струны.
+     */
+    public void samplePrepStart(float tNorm, LuteFrame out) {
+        float t = Mth.clamp(tNorm, 0.0F, 1.0F);
+        float blend;
+        if (t < 0.26F) {
+            blend = FpEasing.EASE_IN_BACK.eval(t / 0.26F) * 0.14F;
+        } else if (t < 0.62F) {
+            blend = Mth.lerp(FpEasing.EASE_OUT_EXPO.eval((t - 0.26F) / 0.36F), 0.14F, 1.12F);
+        } else {
+            blend = Mth.lerp(FpEasing.EASE_OUT_BACK.eval((t - 0.62F) / 0.38F), 1.12F, 1.00F);
+        }
+        lerpFrame(ENTRY_LOW, prepBase, blend, out);
+    }
+
+    /**
+     * Подготовка — спокойная цикличная игра на лютне (CALM) с 4-дольным эллиптическим перебором,
+     * полиритмическим сдвигом левой руки по ладам, синхронным микро-откликом корпуса и LoopVariation.
+     */
+    public void samplePrepLoop(
+            float loopTime,
+            float cycleAmp,
+            float cycleRollDeg,
+            float organicNoise,
+            float pitchTiltRad,
+            LuteFrame out) {
+        float beatDur = prepLoopDuration / 4.0F;
+        float b = Mth.clamp(loopTime / beatDur, 0.0F, 3.9999F);
+        int idx = (int) b;
+        float bf = b - idx;
+        float arc = Mth.sin(bf * Mth.PI);
+        float w = (loopTime / prepLoopDuration) * Mth.TWO_PI;
+        float fretWave = Mth.sin(w * 1.37F + 0.55F) * loopFretAmp * cycleAmp;
+        float tiltDeg = Mth.clamp(pitchTiltRad * (180.0F / (float) Math.PI) * 0.06F, -4.0F, 4.0F);
+
+        float across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure;
+        switch (idx) {
+            case 0 -> {
+                float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                across = Mth.lerp(u, 0.056F, -0.058F);
+                depth = 0.044F - arc * 0.014F;
+                alongNeck = Mth.lerp(u, 0.010F, -0.006F);
+                pitchOff = Mth.lerp(u, 5.5F, -5.5F);
+                yawOff = Mth.lerp(u, 3.0F, -3.5F);
+                rollOff = Mth.lerp(uLag, -9.0F, 9.0F);
+                pronOff = Mth.lerp(uLag, 14.0F, -10.0F);
+                pressure = arc * 0.80F;
+            }
+            case 1 -> {
+                float u = FpEasing.EASE_IN_OUT_QUAD.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                across = Mth.lerp(u, -0.058F, 0.038F);
+                depth = 0.044F + arc * 0.022F;
+                alongNeck = Mth.lerp(u, -0.006F, 0.014F);
+                pitchOff = Mth.lerp(u, -5.5F, 4.0F);
+                yawOff = Mth.lerp(u, -3.5F, 2.5F);
+                rollOff = Mth.lerp(uLag, 9.0F, -7.0F);
+                pronOff = Mth.lerp(uLag, -10.0F, 9.0F);
+                pressure = -arc * 0.20F;
+            }
+            case 2 -> {
+                float u = FpEasing.EASE_IN_OUT_CUBIC.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                across = Mth.lerp(u, 0.038F, -0.064F);
+                depth = 0.044F - arc * 0.015F;
+                alongNeck = Mth.lerp(u, 0.014F, -0.016F);
+                pitchOff = Mth.lerp(u, 4.0F, -6.5F);
+                yawOff = Mth.lerp(u, 2.5F, -4.0F);
+                rollOff = Mth.lerp(uLag, -7.0F, 11.0F);
+                pronOff = Mth.lerp(uLag, 9.0F, -12.0F);
+                pressure = arc * 0.95F;
+            }
+            default -> {
+                float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+                float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                float doubleWave = Mth.sin(bf * Mth.TWO_PI);
+                across = Mth.lerp(u, -0.064F, 0.056F);
+                depth = 0.044F - doubleWave * 0.008F;
+                alongNeck = Mth.lerp(u, -0.016F, 0.010F);
+                pitchOff = Mth.lerp(u, -6.5F, 5.5F);
+                yawOff = Mth.lerp(u, -4.0F, 3.0F);
+                rollOff = Mth.lerp(uLag, 11.0F, -9.0F);
+                pronOff = Mth.lerp(uLag, -12.0F, 14.0F);
+                pressure = Math.max(0.0F, doubleWave) * 0.35F;
+            }
+        }
+
+        float amp = loopStrumAmp * cycleAmp;
+        float bodyPulse = pressure * loopBodySwayDeg;
+        out.originX = prepBase.originX + organicNoise * 0.004F;
+        out.originY = prepBase.originY + Mth.cos(w * 0.73F + 1.1F) * 0.006F * cycleAmp - pressure * 0.003F;
+        out.originZ = prepBase.originZ;
+        out.bodyYawDeg = prepBase.bodyYawDeg + bodyPulse * 0.35F;
+        out.bodyRollDeg = prepBase.bodyRollDeg + bodyPulse * 0.65F + cycleRollDeg * 0.35F;
+        out.bodyPitchDeg = prepBase.bodyPitchDeg + bodyPulse * 0.45F + tiltDeg;
+        out.scale = prepBase.scale;
+
+        out.leftFretShift = Mth.clamp(prepBase.leftFretShift + fretWave, -0.04F, 0.04F);
+        out.leftPitchOff = prepBase.leftPitchOff + bodyPulse * 1.1F;
+        out.leftRollOff = prepBase.leftRollOff + bodyPulse * 0.8F;
+
+        out.across = prepBase.across + across * amp;
+        out.depth = depth;
+        out.alongNeck = prepBase.alongNeck + alongNeck * amp;
+        out.pitchOff = prepBase.pitchOff + pitchOff * amp;
+        out.yawOff = prepBase.yawOff + yawOff * amp;
+        out.rollOff = prepBase.rollOff + rollOff * amp;
+        out.pronOff = prepBase.pronOff + pronOff * amp;
+    }
+
+    /**
+     * Каст:
+     * - 6 агрессивных школ: EASE_IN_BACK -> EASE_OUT_EXPO -> HOLD_APEX -> EASE_IN_OUT_CUBIC.
+     * - DIVINATION и ILLUSION: строго EASE_IN_OUT_SINE (без EXPO/Back/Elastic!).
+     */
+    public void sampleCast(float tNorm, LuteFrame out) {
+        float t = Mth.clamp(tNorm, 0.0F, 1.0F);
+        if (calmCast) {
+            if (t < 0.25F) {
+                lerpFrame(prepBase, windPose, FpEasing.EASE_IN_OUT_SINE.eval(t / 0.25F), out);
+            } else if (t < 0.50F) {
+                lerpFrame(windPose, apexPose, FpEasing.EASE_IN_OUT_SINE.eval((t - 0.25F) / 0.25F), out);
+            } else if (t < 0.75F) {
+                lerpFrame(apexPose, overPose, FpEasing.EASE_IN_OUT_SINE.eval((t - 0.50F) / 0.25F), out);
+            } else {
+                lerpFrame(overPose, prepBase, FpEasing.EASE_IN_OUT_SINE.eval((t - 0.75F) / 0.25F), out);
+            }
+        } else {
+            if (t < 0.20F) {
+                lerpFrame(prepBase, windPose, FpEasing.EASE_IN_BACK.eval(t / 0.20F), out);
+            } else if (t < 0.34F) {
+                lerpFrame(windPose, apexPose, FpEasing.EASE_OUT_EXPO.eval((t - 0.20F) / 0.14F), out);
+            } else if (t < 0.48F) {
+                lerpFrame(apexPose, overPose, FpEasing.HOLD_APEX.eval((t - 0.34F) / 0.14F), out);
+            } else {
+                lerpFrame(overPose, prepBase, FpEasing.EASE_IN_OUT_CUBIC.eval((t - 0.48F) / 0.52F), out);
+            }
+        }
+    }
+
+    public static void lerpFrame(LuteFrame a, LuteFrame b, float t, LuteFrame out) {
+        out.originX = Mth.lerp(t, a.originX, b.originX);
+        out.originY = Mth.lerp(t, a.originY, b.originY);
+        out.originZ = Mth.lerp(t, a.originZ, b.originZ);
+        out.bodyYawDeg = Mth.lerp(t, a.bodyYawDeg, b.bodyYawDeg);
+        out.bodyRollDeg = Mth.lerp(t, a.bodyRollDeg, b.bodyRollDeg);
+        out.bodyPitchDeg = Mth.lerp(t, a.bodyPitchDeg, b.bodyPitchDeg);
+        out.scale = Mth.lerp(t, a.scale, b.scale);
+
+        out.leftFretShift = Mth.lerp(t, a.leftFretShift, b.leftFretShift);
+        out.leftPitchOff = Mth.lerp(t, a.leftPitchOff, b.leftPitchOff);
+        out.leftRollOff = Mth.lerp(t, a.leftRollOff, b.leftRollOff);
+
+        out.across = Mth.lerp(t, a.across, b.across);
+        out.depth = Mth.lerp(t, a.depth, b.depth);
+        out.alongNeck = Mth.lerp(t, a.alongNeck, b.alongNeck);
+        out.pitchOff = Mth.lerp(t, a.pitchOff, b.pitchOff);
+        out.yawOff = Mth.lerp(t, a.yawOff, b.yawOff);
+        out.rollOff = Mth.lerp(t, a.rollOff, b.rollOff);
+        out.pronOff = Mth.lerp(t, a.pronOff, b.pronOff);
+    }
+}

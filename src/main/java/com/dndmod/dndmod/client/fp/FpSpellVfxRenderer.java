@@ -184,6 +184,14 @@ public final class FpSpellVfxRenderer {
      * Однократный всплеск частиц перед глазами игрока в апексе каста (без модификации камеры).
      */
     public static void spawnCastApexParticles(LocalPlayer player, MagicSchool school) {
+        spawnCastApexParticles(player, school, false);
+    }
+
+    /**
+     * Однократный всплеск частиц в апексе каста; при musicalLute == true дополнительно
+     * выпускаются 4 мягкие ноты (ParticleTypes.NOTE) из розетки лютни.
+     */
+    public static void spawnCastApexParticles(LocalPlayer player, MagicSchool school, boolean musicalLute) {
         if (player == null || player.level() == null) {
             return;
         }
@@ -210,6 +218,19 @@ public final class FpSpellVfxRenderer {
                     origin.x + offset.x, origin.y + offset.y, origin.z + offset.z,
                     vel.x, vel.y, vel.z
             );
+        }
+
+        if (musicalLute) {
+            for (int i = 0; i < 4; i++) {
+                float angle = (i * 0.25F + 0.125F) * Mth.TWO_PI;
+                Vec3 offset = right.scale(Math.cos(angle) * 0.22).add(up.scale(0.06 + Math.sin(angle) * 0.12));
+                double noteColor = ((i * 5 + school.ordinal() * 3) % 24) / 24.0;
+                player.level().addParticle(
+                        net.minecraft.core.particles.ParticleTypes.NOTE,
+                        origin.x + offset.x, origin.y + offset.y, origin.z + offset.z,
+                        noteColor, 0.0, 0.0
+                );
+            }
         }
     }
 
