@@ -36,10 +36,12 @@ import java.util.Random;
 
 /**
  * Контроллер двуручных анимаций каста и подготовки заклинаний от первого лица для всех 8 школ магии.
- * Поддерживает три режима (стандарт Punchy! 2.5+ / 2.6, строго Camera Lock 0.0°):
- * 1. BARE_HANDS — две видимые 3D-руки игрока + 3D-VFX школы между ладонями.
- * 2. STAFF — посох/жезл в одной руке + itemgrip + пустая вторая рука + VFX на наконечнике (зеркалируется RIGHT <-> LEFT).
+ * Поддерживает четыре режима (стандарт Punchy! 2.5+ / 2.6, строго Camera Lock 0.0°):
+ * 1. BARE_HANDS — обе руки пустые: две видимые 3D-руки + 3D-VFX школы между ладонями.
+ * 2. STAFF — посох/жезл в одной руке + itemgrip + пустая вторая рука + VFX на наконечнике (RIGHT <-> LEFT).
  * 3. LUTE — обе руки всегда на лютне (левая на грифе, правая играет на струнах) + VFX из розетки + частицы NOTE.
+ * 4. ONE_HANDED — одна рука занята не-фокусировкой (не участвует и остаётся как есть), свободная кастует (RIGHT <-> LEFT).
+ * Если обе руки заняты (NONE) — контроллер не вмешивается и не скрывает экипированные предметы.
  */
 public final class FpSpellCastController {
 
@@ -50,9 +52,11 @@ public final class FpSpellCastController {
     }
 
     private enum FocusMode {
+        NONE,
         BARE_HANDS,
         STAFF,
-        LUTE
+        LUTE,
+        ONE_HANDED
     }
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
@@ -83,7 +87,7 @@ public final class FpSpellCastController {
 
     private Phase phase = Phase.IDLE;
     private MagicSchool activeSchool = null;
-    private FocusMode activeMode = FocusMode.BARE_HANDS;
+    private FocusMode activeMode = FocusMode.NONE;
     private HumanoidArm activeFocusArm = HumanoidArm.RIGHT;
     private ItemStack activeFocusStack = ItemStack.EMPTY;
 
@@ -140,10 +144,14 @@ public final class FpSpellCastController {
         }
         LocalPlayer player = Minecraft.getInstance().player;
         ItemStack selectedHotbar = (player != null) ? player.getInventory().getSelected() : ItemStack.EMPTY;
-        FocusResolution res = (player != null) ? resolveFocus(player, selectedHotbar) : FocusResolution.NONE;
+        FocusResolution res = (player != null) ? resolveFocus(player, selectedHotbar) : FocusResolution.BARE;
+        if (res.mode == FocusMode.NONE) {
+            return;
+        }
 
         MagicSchool school = spell.getSchool();
-        boolean switchingMode = (res.mode != activeMode) || (res.mode == FocusMode.STAFF && res.focusArm != activeFocusArm);
+        boolean switchingMode = (res.mode != activeMode)
+                || ((res.mode == FocusMode.STAFF || res.mode == FocusMode.ONE_HANDED) && res.focusArm != activeFocusArm);
 
         if (res.mode == FocusMode.LUTE) {
             FpSpellLuteProfile lp = FpSpellLuteProfile.get(school);
@@ -165,6 +173,16 @@ public final class FpSpellCastController {
             activeMode = FocusMode.STAFF;
             activeFocusArm = res.focusArm;
             activeFocusStack = res.focusStack.copy();
+        } else if (res.mode == FocusMode.ONE_HANDED) {
+            FpSpellOneHandProfile op = FpSpellOneHandProfile.get(school);
+            if (phase == Phase.IDLE || switchingMode) {
+                snapshotArms(HIDDEN_LOW, op.prepArm, ZERO_GRIP);
+            } else {
+                snapshotArms(HIDDEN_LOW, currentRight, ZERO_GRIP);
+            }
+            activeMode = FocusMode.ONE_HANDED;
+            activeFocusArm = res.focusArm;
+            activeFocusStack = ItemStack.EMPTY;
         } else {
             FpSpellSchoolProfile profile = FpSpellSchoolProfile.get(school);
             if (phase == Phase.IDLE || switchingMode) {
@@ -254,10 +272,20 @@ public final class FpSpellCastController {
         MagicSchool heldSchool = (heldSpell != null) ? heldSpell.getSchool() : null;
         FocusResolution res = resolveFocus(player, selectedHotbar);
 
+        if (res.mode == FocusMode.NONE) {
+            if (phase != Phase.IDLE) {
+                clearActive();
+            }
+            return;
+        }
+
         if (phase == Phase.CAST && !selectedHotbar.isEmpty() && heldSpell == null) {
             clearActive();
             return;
         }
+
+        boolean modeChanged = (res.mode != activeMode)
+                || ((res.mode == FocusMode.STAFF || res.mode == FocusMode.ONE_HANDED) && res.focusArm != activeFocusArm);
 
         if (phase == Phase.CAST) {
             float castDur = getCastDuration(activeSchool, activeMode);
@@ -270,7 +298,6 @@ public final class FpSpellCastController {
             }
             if (phaseTime >= castDur) {
                 if (heldSchool != null) {
-                    boolean modeChanged = (res.mode != activeMode) || (res.mode == FocusMode.STAFF && res.focusArm != activeFocusArm);
                     if (heldSchool != activeSchool || modeChanged) {
                         enterPrepStart(heldSchool, res);
                     } else {
@@ -281,12 +308,11 @@ public final class FpSpellCastController {
                 }
             }
         } else if (heldSchool != null) {
-            boolean modeChanged = (res.mode != activeMode) || (res.mode == FocusMode.STAFF && res.focusArm != activeFocusArm);
             if (phase == Phase.IDLE || phase == Phase.PREP_END || activeSchool != heldSchool || modeChanged) {
                 enterPrepStart(heldSchool, res);
             } else if (phase == Phase.PREP_START) {
                 float startDur = getPrepStartDuration(activeSchool, activeMode);
-                if (activeMode != FocusMode.BARE_HANDS) {
+                if (activeMode == FocusMode.STAFF || activeMode == FocusMode.LUTE) {
                     activeFocusStack = res.focusStack.copy();
                 }
                 phaseTime += dt;
@@ -295,7 +321,7 @@ public final class FpSpellCastController {
                 }
             } else if (phase == Phase.PREP_LOOP) {
                 float loopDur = getPrepLoopDuration(activeSchool, activeMode);
-                if (activeMode != FocusMode.BARE_HANDS) {
+                if (activeMode == FocusMode.STAFF || activeMode == FocusMode.LUTE) {
                     activeFocusStack = res.focusStack.copy();
                 }
                 loopTime += dt * cycleSpeed;
@@ -365,6 +391,19 @@ public final class FpSpellCastController {
                 default -> { }
             }
             blendCurrentArms();
+        } else if (activeMode == FocusMode.ONE_HANDED) {
+            FpSpellOneHandProfile op = FpSpellOneHandProfile.get(activeSchool);
+            float tNorm = phaseNorm(op.prepStartDuration, op.prepLoopDuration, op.castDuration);
+            targetGrip.copyFrom(ZERO_GRIP);
+            targetLeft.copyFrom(HIDDEN_LOW);
+            switch (phase) {
+                case PREP_START -> op.samplePrepStart(tNorm, targetRight);
+                case PREP_LOOP -> op.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight);
+                case CAST -> op.sampleCast(tNorm, targetRight);
+                case PREP_END -> FpSpellSchoolProfile.slerpSample(blendStartRight, HIDDEN_LOW, FpEasing.EASE_IN_OUT_SINE.eval(tNorm), targetRight);
+                default -> { }
+            }
+            blendCurrentArms();
         } else {
             FpSpellSchoolProfile profile = FpSpellSchoolProfile.get(activeSchool);
             float tNorm = phaseNorm(profile.prepStartDuration, profile.prepLoopDuration, profile.castDuration);
@@ -398,7 +437,7 @@ public final class FpSpellCastController {
     }
 
     public boolean tryRenderHand(RenderHandEvent event, LocalPlayer player) {
-        if (player == null || phase == Phase.IDLE || activeSchool == null) {
+        if (player == null || phase == Phase.IDLE || activeSchool == null || activeMode == FocusMode.NONE) {
             return false;
         }
         if (isBlockedByOtherMode(player)) {
@@ -406,11 +445,6 @@ public final class FpSpellCastController {
         }
         if (player.isUsingItem() && phase != Phase.CAST) {
             return false;
-        }
-
-        event.setCanceled(true);
-        if (event.getHand() != InteractionHand.MAIN_HAND) {
-            return true;
         }
 
         FpSpellSchoolProfile schoolProfile = FpSpellSchoolProfile.get(activeSchool);
@@ -443,6 +477,39 @@ public final class FpSpellCastController {
         }
 
         PoseStack ps = event.getPoseStack();
+
+        // Одноручный режим: занятая рука НЕ трогается и рендерится ванильно / FpHandRenderHandler!
+        if (activeMode == FocusMode.ONE_HANDED) {
+            InteractionHand castHand = (activeFocusArm == player.getMainArm())
+                    ? InteractionHand.MAIN_HAND
+                    : InteractionHand.OFF_HAND;
+            if (castHand == InteractionHand.MAIN_HAND) {
+                if (event.getHand() != InteractionHand.MAIN_HAND) {
+                    return false;
+                }
+                event.setCanceled(true);
+                ps.pushPose();
+                renderOneHandedScene(event, player, ps, schoolProfile, procX, offY, swayYaw, swayPitch, vfxIntensity, castSurge);
+                ps.popPose();
+                return true;
+            } else {
+                // ФИКС ВАНИЛЬНОГО ПОВЕДЕНИЯ: ItemInHandRenderer не вызывает RenderHandEvent для пустой OFF_HAND.
+                // Поэтому рисуем свободную левую/правую кастующую руку в проходе MAIN_HAND и возвращаем false
+                // БЕЗ отмены event, чтобы занятая основная рука (меч/щит/факел/инструмент) отрендерилась штатно.
+                if (event.getHand() == InteractionHand.MAIN_HAND) {
+                    ps.pushPose();
+                    renderOneHandedScene(event, player, ps, schoolProfile, procX, offY, swayYaw, swayPitch, vfxIntensity, castSurge);
+                    ps.popPose();
+                }
+                return false;
+            }
+        }
+
+        event.setCanceled(true);
+        if (event.getHand() != InteractionHand.MAIN_HAND) {
+            return true;
+        }
+
         ps.pushPose();
 
         if (activeMode == FocusMode.LUTE && !activeFocusStack.isEmpty()) {
@@ -455,6 +522,30 @@ public final class FpSpellCastController {
 
         ps.popPose();
         return true;
+    }
+
+    private void renderOneHandedScene(
+            RenderHandEvent event, LocalPlayer player, PoseStack ps,
+            FpSpellSchoolProfile schoolProfile,
+            float procX, float offY, float swayYaw, float swayPitch,
+            float vfxIntensity, float castSurge) {
+        // Простое горизонтальное отражение: castArm = RIGHT (+1) или LEFT (-1).
+        float castSide = (activeFocusArm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+        FpArmRenderer.renderArm(
+                ps, event.getMultiBufferSource(), event.getPackedLight(),
+                player, activeFocusArm,
+                currentRight.x + castSide * procX, currentRight.y + offY, currentRight.z,
+                currentRight.pitch + swayPitch, currentRight.yaw + castSide * swayYaw,
+                currentRight.roll, currentRight.pronation, currentRight.scale
+        );
+
+        float vfxX = castSide * (currentRight.x - 0.08F) + procX;
+        float vfxY = currentRight.y + offY + 0.06F;
+        float vfxZ = currentRight.z - 0.10F;
+        FpSpellVfxRenderer.render(
+                ps, event.getMultiBufferSource(), schoolProfile,
+                vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge
+        );
     }
 
     private void renderBareHandsScene(
@@ -654,7 +745,7 @@ public final class FpSpellCastController {
         activeSchool = school;
         activeMode = res.mode;
         activeFocusArm = res.focusArm;
-        activeFocusStack = (res.mode != FocusMode.BARE_HANDS) ? res.focusStack.copy() : ItemStack.EMPTY;
+        activeFocusStack = (res.mode == FocusMode.STAFF || res.mode == FocusMode.LUTE) ? res.focusStack.copy() : ItemStack.EMPTY;
 
         phase = Phase.PREP_START;
         phaseTime = 0.0F;
@@ -706,7 +797,7 @@ public final class FpSpellCastController {
     private void clearActive() {
         phase = Phase.IDLE;
         activeSchool = null;
-        activeMode = FocusMode.BARE_HANDS;
+        activeMode = FocusMode.NONE;
         activeFocusStack = ItemStack.EMPTY;
     }
 
@@ -724,7 +815,8 @@ public final class FpSpellCastController {
         return switch (mode) {
             case LUTE -> FpSpellLuteProfile.get(school).calmCast;
             case STAFF -> FpSpellStaffProfile.get(school).calmCast;
-            case BARE_HANDS -> FpSpellSchoolProfile.get(school).calmCast;
+            case ONE_HANDED -> FpSpellOneHandProfile.get(school).calmCast;
+            default -> FpSpellSchoolProfile.get(school).calmCast;
         };
     }
 
@@ -732,7 +824,8 @@ public final class FpSpellCastController {
         return switch (mode) {
             case LUTE -> FpSpellLuteProfile.get(school).prepStartDuration;
             case STAFF -> FpSpellStaffProfile.get(school).prepStartDuration;
-            case BARE_HANDS -> FpSpellSchoolProfile.get(school).prepStartDuration;
+            case ONE_HANDED -> FpSpellOneHandProfile.get(school).prepStartDuration;
+            default -> FpSpellSchoolProfile.get(school).prepStartDuration;
         };
     }
 
@@ -740,7 +833,8 @@ public final class FpSpellCastController {
         return switch (mode) {
             case LUTE -> FpSpellLuteProfile.get(school).prepLoopDuration;
             case STAFF -> FpSpellStaffProfile.get(school).prepLoopDuration;
-            case BARE_HANDS -> FpSpellSchoolProfile.get(school).prepLoopDuration;
+            case ONE_HANDED -> FpSpellOneHandProfile.get(school).prepLoopDuration;
+            default -> FpSpellSchoolProfile.get(school).prepLoopDuration;
         };
     }
 
@@ -748,7 +842,8 @@ public final class FpSpellCastController {
         return switch (mode) {
             case LUTE -> FpSpellLuteProfile.get(school).castDuration;
             case STAFF -> FpSpellStaffProfile.get(school).castDuration;
-            case BARE_HANDS -> FpSpellSchoolProfile.get(school).castDuration;
+            case ONE_HANDED -> FpSpellOneHandProfile.get(school).castDuration;
+            default -> FpSpellSchoolProfile.get(school).castDuration;
         };
     }
 
@@ -756,7 +851,8 @@ public final class FpSpellCastController {
         return switch (mode) {
             case LUTE -> FpSpellLuteProfile.get(school).castApexTime;
             case STAFF -> FpSpellStaffProfile.get(school).castApexTime;
-            case BARE_HANDS -> FpSpellSchoolProfile.get(school).castApexTime;
+            case ONE_HANDED -> FpSpellOneHandProfile.get(school).castApexTime;
+            default -> FpSpellSchoolProfile.get(school).castApexTime;
         };
     }
 
@@ -773,12 +869,17 @@ public final class FpSpellCastController {
     }
 
     private record FocusResolution(FocusMode mode, HumanoidArm focusArm, ItemStack focusStack) {
-        static final FocusResolution NONE = new FocusResolution(FocusMode.BARE_HANDS, HumanoidArm.RIGHT, ItemStack.EMPTY);
+        static final FocusResolution NONE = new FocusResolution(FocusMode.NONE, HumanoidArm.RIGHT, ItemStack.EMPTY);
+        static final FocusResolution BARE = new FocusResolution(FocusMode.BARE_HANDS, HumanoidArm.RIGHT, ItemStack.EMPTY);
     }
 
     /**
-     * Определяет режим фокусировки по физическим предметам в обеих руках (учитывая раскладки C/Z):
-     * STAFF (зеркалируется RIGHT <-> LEFT), LUTE (обе руки всегда на лютне) или BARE_HANDS.
+     * Определяет режим по физическим предметам в обеих руках (учитывая раскладки C/Z):
+     * - обе пустые -> BARE_HANDS
+     * - посох/жезл + пустая -> STAFF (зеркалируется RIGHT <-> LEFT)
+     * - лютня + пустая -> LUTE (обе руки всегда на лютне)
+     * - не-фокусировка + пустая -> ONE_HANDED (кастует только свободная рука, RIGHT <-> LEFT)
+     * - обе заняты -> NONE (не вмешиваемся в рендер экипированных предметов)
      */
     private static FocusResolution resolveFocus(LocalPlayer player, ItemStack selectedHotbar) {
         int activeLayout = HotbarLayoutManager.getActiveLayout(player);
@@ -791,6 +892,9 @@ public final class FpSpellCastController {
         ItemStack rightItem = rightIsMain ? physicalMain : physicalOff;
         ItemStack leftItem = rightIsMain ? physicalOff : physicalMain;
 
+        if (rightItem.isEmpty() && leftItem.isEmpty()) {
+            return FocusResolution.BARE;
+        }
         if (FpSpellStaffProfile.isStaffFocus(rightItem) && leftItem.isEmpty()) {
             return new FocusResolution(FocusMode.STAFF, HumanoidArm.RIGHT, rightItem);
         }
@@ -802,6 +906,12 @@ public final class FpSpellCastController {
         }
         if (FpSpellLuteProfile.isLuteFocus(leftItem) && rightItem.isEmpty()) {
             return new FocusResolution(FocusMode.LUTE, HumanoidArm.LEFT, leftItem);
+        }
+        if (rightItem.isEmpty() && !leftItem.isEmpty()) {
+            return new FocusResolution(FocusMode.ONE_HANDED, HumanoidArm.RIGHT, ItemStack.EMPTY);
+        }
+        if (leftItem.isEmpty() && !rightItem.isEmpty()) {
+            return new FocusResolution(FocusMode.ONE_HANDED, HumanoidArm.LEFT, ItemStack.EMPTY);
         }
         return FocusResolution.NONE;
     }
