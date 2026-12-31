@@ -153,6 +153,15 @@ public class WorldInteractionHandler {
         }
 
         net.minecraft.world.entity.Entity target = event.getTarget();
+        if (com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.isSoundLureEntity(target)) {
+            if (serverPlayer.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.WITCH,
+                        target.getX(), target.getY() + 0.4, target.getZ(),
+                        6, 0.25, 0.25, 0.25, 0.02);
+            }
+            event.setCanceled(true);
+            return;
+        }
         net.minecraft.world.item.ItemStack stack = event.getItemStack();
         CharacterData data = CharacterCapability.getCharacterData(serverPlayer);
 
@@ -246,6 +255,11 @@ public class WorldInteractionHandler {
 
     @SubscribeEvent
     public static void onLivingDrops(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+        if (com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.isSoundLureEntity(event.getEntity())) {
+            event.getDrops().clear();
+            event.setCanceled(true);
+            return;
+        }
         if (event.getEntity() instanceof net.minecraft.world.entity.animal.PolarBear polarBear) {
             boolean droppedFish = false;
             for (net.minecraft.world.entity.item.ItemEntity itemEntity : event.getDrops()) {

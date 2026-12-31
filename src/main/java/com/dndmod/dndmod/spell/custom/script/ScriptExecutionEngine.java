@@ -1092,9 +1092,39 @@ public final class ScriptExecutionEngine {
                 String benefit = block.getStr("benefit", "DARKVISION");
                 com.dndmod.dndmod.character.WizardSchoolMechanicsManager.createTransmutersStone(ctx.caster, benefit);
             }
+            case ScriptBlock.EFF_SOUND_LURE -> executeSoundLure(ctx, block);
             case ScriptBlock.SFX_PLAY -> executePlaySound(ctx, block);
             case ScriptBlock.VFX_EMIT -> executeEmitVfx(ctx, block);
         }
+    }
+
+    private static void executeSoundLure(ExecutionContext ctx, ScriptBlock block) {
+        String entityId = block.getStr("entityId", "minecraft:cat").trim();
+        double radiusBlocks = Math.max(2.0, Spell.feetToBlocks(evalDouble(ctx, block, "radiusFeet", 48.0)));
+        int durationTicks = Math.max(20, (int) Math.round(evalDouble(ctx, block, "seconds", 60.0) * 20.0));
+        int pulseTicks = Math.max(10, (int) Math.round(evalDouble(ctx, block, "pulseSeconds", 2.5) * 20.0));
+        String soundId = block.getStr("soundId", "minecraft:entity.cat.ambient").trim();
+        int maxActive = Math.max(1, evalInt(ctx, block, "maxActive", 1));
+        boolean stationary = block.getBool("stationary", true);
+        boolean requiresHearing = block.getBool("requiresHearing", true);
+
+        Vec3 pos = ctx.castPoint != null ? ctx.castPoint : ctx.caster.position();
+        ScriptBlock targetBlock = findTargetBlock(block);
+        if (targetBlock != null) {
+            String mode = targetBlock.getStr("mode", "POINT").toUpperCase(Locale.ROOT);
+            if (!"POINT".equals(mode)) {
+                List<LivingEntity> targets = resolveTargets(ctx, targetBlock);
+                if (!targets.isEmpty()) {
+                    pos = targets.get(0).position();
+                }
+            }
+        }
+
+        CustomWorldMagicManager.createSoundLure(
+                ctx.caster, ctx.spell, pos, entityId, radiusBlocks,
+                durationTicks, pulseTicks, soundId, maxActive, stationary, requiresHearing
+        );
+        CombatLogManager.logAndSync(ctx.spell.getName() + ": иллюзорная приманка (" + Math.max(1, durationTicks / 20) + " сек).", ctx.caster);
     }
 
     private static void executeCreateZone(ExecutionContext ctx, ScriptBlock block) {

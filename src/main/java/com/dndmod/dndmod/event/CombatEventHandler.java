@@ -44,6 +44,11 @@ public class CombatEventHandler {
 
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!event.getEntity().level().isClientSide()
+                && com.dndmod.dndmod.spell.custom.CustomWorldMagicManager.handleSoundLureEntityHit(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         handleLivingIncomingDamageMain(event);
         handleEnderDragonHurt(event);
     }

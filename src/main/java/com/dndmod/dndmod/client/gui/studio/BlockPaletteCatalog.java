@@ -319,7 +319,8 @@ public final class BlockPaletteCatalog {
             ScriptBlock.EFF_HYPNOTIC_GAZE,
             ScriptBlock.EFF_REDIRECT_ATTACK,
             ScriptBlock.EFF_ILLUSORY_SELF,
-            ScriptBlock.EFF_TRANSMUTERS_STONE
+            ScriptBlock.EFF_TRANSMUTERS_STONE,
+            ScriptBlock.EFF_SOUND_LURE
     );
 
     private static final Map<String, BlockMeta> METAS = new LinkedHashMap<>();
@@ -1094,6 +1095,29 @@ public final class BlockPaletteCatalog {
                 () -> ScriptBlock.of(ScriptBlock.EFF_TRANSMUTERS_STONE)
                         .param("benefit", "DARKVISION")));
 
+        reg(new BlockMeta(ScriptBlock.EFF_SOUND_LURE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
+                "gui.dndmod.studio.blk.eff_sound_lure",
+                List.of(
+                        pText("entityId", "gui.dndmod.studio.p.entity"),
+                        pExpr("radiusFeet", "gui.dndmod.studio.p.radius"),
+                        pExpr("seconds", "gui.dndmod.studio.p.seconds"),
+                        pDouble("pulseSeconds", "gui.dndmod.studio.p.pulse_sec"),
+                        pEnum("soundId", "gui.dndmod.studio.p.sound", SOUND_PRESETS),
+                        pInt("maxActive", "gui.dndmod.studio.p.max_active"),
+                        pBool("stationary", "gui.dndmod.studio.p.stationary"),
+                        pBool("requiresHearing", "gui.dndmod.studio.p.req_hearing")
+                ),
+                List.of(), true,
+                () -> ScriptBlock.of(ScriptBlock.EFF_SOUND_LURE)
+                        .param("entityId", "minecraft:cat")
+                        .param("radiusFeet", "48")
+                        .param("seconds", "60")
+                        .param("pulseSeconds", "2.5")
+                        .param("soundId", "minecraft:entity.cat.ambient")
+                        .param("maxActive", "1")
+                        .param("stationary", "true")
+                        .param("requiresHearing", "true")));
+
         reg(new BlockMeta(ScriptBlock.EFF_BEAST_SENSE, PaletteCategory.EFFECTS, BlockShape.C_BLOCK,
                 "gui.dndmod.studio.blk.eff_beast_sense",
                 List.of(
@@ -1429,6 +1453,7 @@ public final class BlockPaletteCatalog {
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_REDIRECT_ATTACK, "gui.dndmod.studio.blk.eff_redirect_attack", "redir");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_ILLUSORY_SELF, "gui.dndmod.studio.blk.eff_illusory_self", "ill");
         addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_TRANSMUTERS_STONE, "gui.dndmod.studio.blk.eff_transmuters_stone", "stone");
+        addItem(PaletteCategory.EFFECTS, ScriptBlock.EFF_SOUND_LURE, "gui.dndmod.studio.blk.eff_sound_lure", "lure");
 
         // SOUND
         addItem(PaletteCategory.SOUND, ScriptBlock.SFX_PLAY, "gui.dndmod.studio.blk.sfx_play", "sfx");

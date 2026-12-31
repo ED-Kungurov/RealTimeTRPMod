@@ -24,7 +24,8 @@ public final class SpellEditorPresets {
             "far_step", "ice_storm", "shatter", "druidcraft", "bless",
             "healing_word", "false_life", "longstrider", "heat_metal", "vampiric_touch",
             "water_walk", "water_breathing", "gaseous_form", "blight", "hail_of_thorns",
-            "spirit_guardians", "mass_cure_wounds", "thunderous_smite", "freedom_of_movement", "beacon_of_hope"
+            "spirit_guardians", "mass_cure_wounds", "thunderous_smite", "freedom_of_movement", "beacon_of_hope",
+            "minor_illusion"
     );
 
     public static final List<String> EXECUTION_MODES = List.of(
@@ -117,7 +118,9 @@ public final class SpellEditorPresets {
             "minecraft:entity.lightning_bolt.thunder",
             "minecraft:entity.elder_guardian.curse",
             "minecraft:block.beacon.activate",
-            "minecraft:item.trident.thunder"
+            "minecraft:item.trident.thunder",
+            "minecraft:entity.cat.ambient",
+            "minecraft:entity.cat.purreow"
     );
 
     public static final List<String> IMPACT_SOUND_PRESETS = List.of(

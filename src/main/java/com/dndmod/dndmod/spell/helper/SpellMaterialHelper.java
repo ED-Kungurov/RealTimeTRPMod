@@ -5,6 +5,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,11 +49,18 @@ public final class SpellMaterialHelper {
         }
     }
 
+    private static boolean matchesMaterial(ItemStack candidate, ItemStack template) {
+        if (candidate.isEmpty() || template.isEmpty()) return false;
+        if (candidate.is(template.getItem())) return true;
+        // Любой цвет овечьей шерсти подходит в качестве компонента «кусок овечьей шерсти».
+        return template.is(ItemTags.WOOL) && candidate.is(ItemTags.WOOL);
+    }
+
     public static int countMatchingItems(Player player, ItemStack template) {
         int found = 0;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
-            if (!invStack.isEmpty() && invStack.is(template.getItem())) {
+            if (!invStack.isEmpty() && matchesMaterial(invStack, template)) {
                 found += invStack.getCount();
             }
         }
@@ -63,7 +71,7 @@ public final class SpellMaterialHelper {
         int left = amount;
         for (int i = 0; i < player.getInventory().getContainerSize() && left > 0; i++) {
             ItemStack invStack = player.getInventory().getItem(i);
-            if (!invStack.isEmpty() && invStack.is(template.getItem())) {
+            if (!invStack.isEmpty() && matchesMaterial(invStack, template)) {
                 int take = Math.min(left, invStack.getCount());
                 invStack.shrink(take);
                 left -= take;
@@ -77,7 +85,7 @@ public final class SpellMaterialHelper {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (invStack.isEmpty()) continue;
-            if (invStack.is(template.getItem())) {
+            if (matchesMaterial(invStack, template)) {
                 count += invStack.getCount();
             } else {
                 count += countInBundle(invStack, template);
@@ -96,7 +104,7 @@ public final class SpellMaterialHelper {
                 if (!itemTag.contains("Item", Tag.TAG_COMPOUND)) continue;
                 ItemStack stackInLayout = ItemStack.parseOptional(player.registryAccess(), itemTag.getCompound("Item"));
                 if (stackInLayout.isEmpty()) continue;
-                if (stackInLayout.is(template.getItem())) {
+                if (matchesMaterial(stackInLayout, template)) {
                     count += stackInLayout.getCount();
                 } else {
                     count += countInBundle(stackInLayout, template);
@@ -112,7 +120,7 @@ public final class SpellMaterialHelper {
         for (int i = 0; i < player.getInventory().getContainerSize() && toRemove > 0; i++) {
             ItemStack invStack = player.getInventory().getItem(i);
             if (invStack.isEmpty()) continue;
-            if (invStack.is(template.getItem())) {
+            if (matchesMaterial(invStack, template)) {
                 int take = Math.min(toRemove, invStack.getCount());
                 invStack.shrink(take);
                 toRemove -= take;
@@ -135,7 +143,7 @@ public final class SpellMaterialHelper {
                 if (!itemTag.contains("Item", Tag.TAG_COMPOUND)) continue;
                 ItemStack stackInLayout = ItemStack.parseOptional(player.registryAccess(), itemTag.getCompound("Item"));
                 if (stackInLayout.isEmpty()) continue;
-                if (stackInLayout.is(template.getItem())) {
+                if (matchesMaterial(stackInLayout, template)) {
                     int take = Math.min(toRemove, stackInLayout.getCount());
                     stackInLayout.shrink(take);
                     toRemove -= take;
@@ -179,7 +187,7 @@ public final class SpellMaterialHelper {
         if (bundle == null) return 0;
         int count = 0;
         for (ItemStack inner : bundle.items()) {
-            if (!inner.isEmpty() && inner.is(template.getItem())) {
+            if (!inner.isEmpty() && matchesMaterial(inner, template)) {
                 count += inner.getCount();
             }
         }
@@ -196,7 +204,7 @@ public final class SpellMaterialHelper {
         boolean changed = false;
         for (ItemStack inner : items) {
             if (toRemove <= 0) break;
-            if (!inner.isEmpty() && inner.is(template.getItem())) {
+            if (!inner.isEmpty() && matchesMaterial(inner, template)) {
                 int take = Math.min(toRemove, inner.getCount());
                 inner.shrink(take);
                 toRemove -= take;

@@ -109,6 +109,7 @@ public class ScriptBlock {
     public static final String EFF_REDIRECT_ATTACK = "EFF_REDIRECT_ATTACK";
     public static final String EFF_ILLUSORY_SELF = "EFF_ILLUSORY_SELF";
     public static final String EFF_TRANSMUTERS_STONE = "EFF_TRANSMUTERS_STONE";
+    public static final String EFF_SOUND_LURE = "EFF_SOUND_LURE";
     public static final String EFF_BUILTIN = "EFF_BUILTIN";
 
     // --- Звук и Визуал ---

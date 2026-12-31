@@ -1,6 +1,7 @@
 package com.dndmod.dndmod.spell.custom;
 
 import com.dndmod.dndmod.block.ModBlocks;
+import com.dndmod.dndmod.ai.NoiseManager;
 import com.dndmod.dndmod.capability.CharacterCapability;
 import com.dndmod.dndmod.character.CharacterData;
 import com.dndmod.dndmod.combat.CombatLogManager;
@@ -15,12 +16,16 @@ import com.dndmod.dndmod.weapon.DamageType;
 import com.dndmod.dndmod.weapon.WeaponManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -28,13 +33,22 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -195,6 +209,213 @@ public final class CustomWorldMagicManager {
     }
 
     private static final Map<ResourceKey<Level>, java.util.Set<BlockPos>> DARKNESS_POSITIONS = new ConcurrentHashMap<>();
+
+    public static final String NBT_ILLUSION_DECOY = "DndIllusionDecoy";
+
+    private static final class ActiveSoundLure {
+        final UUID casterUuid;
+        final String spellId;
+        final ResourceKey<Level> dimension;
+        final boolean concentration;
+        Vec3 center;
+        @Nullable
+        final UUID entityUuid;
+        final double radiusBlocks;
+        final int pulseTicks;
+        final String soundId;
+        final boolean requiresHearing;
+        int remainingTicks;
+        int pulseAccum;
+
+        ActiveSoundLure(UUID casterUuid, String spellId, ResourceKey<Level> dimension, boolean concentration,
+                        Vec3 center, @Nullable UUID entityUuid, double radiusBlocks, int durationTicks,
+                        int pulseTicks, String soundId, boolean requiresHearing) {
+            this.casterUuid = casterUuid;
+            this.spellId = spellId;
+            this.dimension = dimension;
+            this.concentration = concentration;
+            this.center = center;
+            this.entityUuid = entityUuid;
+            this.radiusBlocks = Math.max(2.0, radiusBlocks);
+            this.remainingTicks = Math.max(20, durationTicks);
+            this.pulseTicks = Math.max(10, pulseTicks);
+            this.soundId = soundId != null ? soundId.trim() : "";
+            this.requiresHearing = requiresHearing;
+            this.pulseAccum = 0;
+        }
+    }
+
+    private static final List<ActiveSoundLure> SOUND_LURES = new CopyOnWriteArrayList<>();
+
+    public static boolean isPositionInSilenceZone(Level level, Vec3 pos) {
+        if (level == null || pos == null || CLOUDS.isEmpty()) return false;
+        ResourceKey<Level> dim = level.dimension();
+        for (ActiveEnvironmentCloud c : CLOUDS) {
+            if ("SILENCE".equals(c.kind) && dim.equals(c.dimension)
+                    && c.center.distanceToSqr(pos) <= c.radiusBlocks * c.radiusBlocks) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isSoundLureEntity(Entity entity) {
+        return entity != null && entity.getPersistentData().getBoolean(NBT_ILLUSION_DECOY);
+    }
+
+    public static boolean handleSoundLureEntityHit(LivingEntity entity) {
+        if (!isSoundLureEntity(entity)) return false;
+        UUID targetUuid = entity.getUUID();
+        MinecraftServer server = entity.getServer();
+        for (ActiveSoundLure lure : new ArrayList<>(SOUND_LURES)) {
+            if (targetUuid.equals(lure.entityUuid)) {
+                SOUND_LURES.remove(lure);
+            }
+        }
+        if (entity.level() instanceof ServerLevel sl) {
+            spawnIllusionDisperseVfx(sl, entity.position());
+        }
+        entity.discard();
+        if (server != null) {
+            SOUND_LURES.removeIf(l -> targetUuid.equals(l.entityUuid));
+        }
+        return true;
+    }
+
+    public static void createSoundLure(ServerPlayer caster, DataDrivenSpell spell, Vec3 desiredPos,
+                                       String entityId, double radiusBlocks, int durationTicks,
+                                       int pulseTicks, String soundId, int maxActive,
+                                       boolean stationary, boolean requiresHearing) {
+        if (caster == null || spell == null || desiredPos == null) return;
+        ServerLevel level = caster.serverLevel();
+        MinecraftServer server = caster.getServer();
+
+        if (maxActive > 0) {
+            List<ActiveSoundLure> existing = new ArrayList<>();
+            for (ActiveSoundLure lure : SOUND_LURES) {
+                if (caster.getUUID().equals(lure.casterUuid) && spell.getId().equals(lure.spellId)) {
+                    existing.add(lure);
+                }
+            }
+            while (existing.size() >= maxActive) {
+                ActiveSoundLure oldest = existing.remove(0);
+                disperseSoundLure(oldest, server);
+                SOUND_LURES.remove(oldest);
+            }
+        }
+
+        Vec3 spawnPos = findSafeSpawnPos(level, desiredPos);
+        UUID entityUuid = null;
+        if (entityId != null && !entityId.isBlank()) {
+            ResourceLocation rl = ResourceLocation.tryParse(entityId.trim());
+            if (rl != null) {
+                var opt = BuiltInRegistries.ENTITY_TYPE.getOptional(rl);
+                if (opt.isPresent()) {
+                    Entity spawned = opt.get().create(level);
+                    if (spawned != null) {
+                        spawned.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, caster.getYRot() + 180.0F, 0.0F);
+                        spawned.getPersistentData().putBoolean(NBT_ILLUSION_DECOY, true);
+                        spawned.getPersistentData().putUUID(SummonedAllyGoals.NBT_OWNER, caster.getUUID());
+                        if (spawned instanceof Mob mob) {
+                            mob.setPersistenceRequired();
+                            // Отключаем неуправляемые ванильные звуки — звук испускается только импульсом приманки (учитывает зону тишины).
+                            mob.setSilent(true);
+                            AttributeInstance hpAttr = mob.getAttribute(Attributes.MAX_HEALTH);
+                            if (hpAttr != null) hpAttr.setBaseValue(1.0);
+                            mob.setHealth(1.0F);
+                            if (stationary) {
+                                mob.targetSelector.removeAllGoals(g -> true);
+                                mob.goalSelector.removeAllGoals(g -> true);
+                                mob.setTarget(null);
+                                mob.goalSelector.addGoal(0, new FloatGoal(mob));
+                                mob.goalSelector.addGoal(1, new LookAtPlayerGoal(mob, Player.class, 8.0F));
+                                mob.goalSelector.addGoal(2, new RandomLookAroundGoal(mob));
+                            }
+                        }
+                        level.addFreshEntity(spawned);
+                        entityUuid = spawned.getUUID();
+                    }
+                }
+            }
+        }
+
+        ActiveSoundLure lure = new ActiveSoundLure(
+                caster.getUUID(), spell.getId(), level.dimension(), spell.isRequiresConcentration(),
+                spawnPos, entityUuid, radiusBlocks, durationTicks, pulseTicks, soundId, requiresHearing
+        );
+        SOUND_LURES.add(lure);
+        level.sendParticles(ParticleTypes.WITCH, spawnPos.x, spawnPos.y + 0.4, spawnPos.z, 10, 0.25, 0.25, 0.25, 0.02);
+        level.sendParticles(ParticleTypes.ENCHANT, spawnPos.x, spawnPos.y + 0.5, spawnPos.z, 12, 0.3, 0.3, 0.3, 0.08);
+        triggerSoundLurePulse(level, lure);
+    }
+
+    private static Vec3 findSafeSpawnPos(ServerLevel level, Vec3 desired) {
+        BlockPos bp = BlockPos.containing(desired);
+        BlockState state = level.getBlockState(bp);
+        if (state.isAir() || state.getCollisionShape(level, bp).isEmpty()) {
+            return new Vec3(desired.x, desired.y, desired.z);
+        }
+        for (int dy = 1; dy <= 2; dy++) {
+            BlockPos above = bp.above(dy);
+            BlockState aboveState = level.getBlockState(above);
+            if (aboveState.isAir() || aboveState.getCollisionShape(level, above).isEmpty()) {
+                return new Vec3(bp.getX() + 0.5, above.getY(), bp.getZ() + 0.5);
+            }
+        }
+        return new Vec3(bp.getX() + 0.5, bp.getY() + 1.0, bp.getZ() + 0.5);
+    }
+
+    private static void triggerSoundLurePulse(ServerLevel level, ActiveSoundLure lure) {
+        Entity decoy = lure.entityUuid != null ? level.getEntity(lure.entityUuid) : null;
+        if (decoy != null && decoy.isAlive()) {
+            lure.center = decoy.position();
+        }
+        level.sendParticles(ParticleTypes.ENCHANT,
+                lure.center.x, lure.center.y + 0.45, lure.center.z,
+                3, 0.2, 0.15, 0.2, 0.03);
+        level.sendParticles(ParticleTypes.WITCH,
+                lure.center.x, lure.center.y + 0.35, lure.center.z,
+                2, 0.18, 0.12, 0.18, 0.01);
+
+        if (lure.requiresHearing && isPositionInSilenceZone(level, lure.center.add(0, 0.4, 0))) {
+            return;
+        }
+        if (!lure.soundId.isEmpty()) {
+            ResourceLocation srl = ResourceLocation.tryParse(lure.soundId);
+            if (srl != null) {
+                SoundEvent se = BuiltInRegistries.SOUND_EVENT.getOptional(srl).orElse(null);
+                if (se != null) {
+                    float pitch = 0.92F + level.random.nextFloat() * 0.16F;
+                    level.playSound(null, lure.center.x, lure.center.y, lure.center.z,
+                            se, SoundSource.NEUTRAL, 0.95F, pitch);
+                }
+            }
+        }
+        level.gameEvent(decoy, GameEvent.ENTITY_INTERACT, lure.center);
+        NoiseManager.emitSoundLure(level, lure.center, lure.radiusBlocks, lure.entityUuid, lure.requiresHearing);
+    }
+
+    private static void disperseSoundLure(ActiveSoundLure lure, @Nullable MinecraftServer server) {
+        if (lure == null || server == null) return;
+        ServerLevel lvl = server.getLevel(lure.dimension);
+        if (lvl == null) return;
+        Vec3 fxPos = lure.center;
+        if (lure.entityUuid != null) {
+            Entity e = lvl.getEntity(lure.entityUuid);
+            if (e != null) {
+                fxPos = e.position();
+                e.discard();
+            }
+        }
+        spawnIllusionDisperseVfx(lvl, fxPos);
+    }
+
+    private static void spawnIllusionDisperseVfx(ServerLevel level, Vec3 pos) {
+        level.sendParticles(ParticleTypes.WITCH, pos.x, pos.y + 0.4, pos.z, 12, 0.25, 0.25, 0.25, 0.03);
+        level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y + 0.45, pos.z, 6, 0.2, 0.2, 0.2, 0.04);
+        level.playSound(null, pos.x, pos.y, pos.z,
+                SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.NEUTRAL, 0.65F, 1.15F);
+    }
 
     public static boolean isDarknessBlockPos(ResourceKey<Level> dimension, BlockPos pos) {
         if (dimension == null || pos == null) return false;
@@ -753,6 +974,13 @@ public final class CustomWorldMagicManager {
                 }
             }
         }
+        for (ActiveSoundLure lure : new ArrayList<>(SOUND_LURES)) {
+            if (lure.dimension.equals(level.dimension()) && lure.center.distanceTo(point) <= radiusBlocks + 1.0) {
+                disperseSoundLure(lure, server);
+                SOUND_LURES.remove(lure);
+                count++;
+            }
+        }
         return count;
     }
 
@@ -923,6 +1151,36 @@ public final class CustomWorldMagicManager {
             }
         }
 
+        // 3.5. Иллюзорные звуковые приманки (EFF_SOUND_LURE, например «Малая иллюзия»)
+        for (ActiveSoundLure lure : new ArrayList<>(SOUND_LURES)) {
+            ServerPlayer caster = server.getPlayerList().getPlayer(lure.casterUuid);
+            boolean concLost = lure.concentration
+                    && (caster == null || !lure.spellId.equals(caster.getPersistentData().getString(NbtKeys.ACTIVE_CONCENTRATION_SPELL)));
+            if (concLost || --lure.remainingTicks <= 0) {
+                disperseSoundLure(lure, server);
+                SOUND_LURES.remove(lure);
+                continue;
+            }
+            ServerLevel lvl = server.getLevel(lure.dimension);
+            if (lvl == null) continue;
+            if (lure.entityUuid != null) {
+                Entity decoy = lvl.getEntity(lure.entityUuid);
+                if (decoy != null && decoy.isRemoved()) {
+                    SOUND_LURES.remove(lure);
+                    continue;
+                }
+                if (decoy != null && !decoy.isAlive()) {
+                    spawnIllusionDisperseVfx(lvl, decoy.position());
+                    SOUND_LURES.remove(lure);
+                    continue;
+                }
+            }
+            if (++lure.pulseAccum >= lure.pulseTicks) {
+                lure.pulseAccum = 0;
+                triggerSoundLurePulse(lvl, lure);
+            }
+        }
+
         // 4. AI-контроль (Turn Undead, Command, Dominate, Compelled Duel)
         for (ActiveAiControl ctrl : new ArrayList<>(ACTIVE_AI_CONTROLS)) {
             ServerPlayer caster = server.getPlayerList().getPlayer(ctrl.casterUuid);
@@ -1041,6 +1299,12 @@ public final class CustomWorldMagicManager {
                     restoreTransform(tr, server);
                 }
             }
+            for (ActiveSoundLure lure : new ArrayList<>(SOUND_LURES)) {
+                if (lure.concentration && uuid.equals(lure.casterUuid) && spellId.equals(lure.spellId)) {
+                    disperseSoundLure(lure, server);
+                    SOUND_LURES.remove(lure);
+                }
+            }
         }
     }
 
@@ -1080,6 +1344,12 @@ public final class CustomWorldMagicManager {
                 restoreTransform(tr, server);
             }
         }
+        for (ActiveSoundLure lure : new ArrayList<>(SOUND_LURES)) {
+            if (uuid.equals(lure.casterUuid)) {
+                disperseSoundLure(lure, server);
+                SOUND_LURES.remove(lure);
+            }
+        }
     }
 
     public static void restoreAllAndClear(MinecraftServer server) {
@@ -1111,6 +1381,10 @@ public final class CustomWorldMagicManager {
         ACTIVE_FLIGHTS.clear();
         ACTIVE_AI_CONTROLS.clear();
         ACTIVE_TRANSFORMS.clear();
+        for (ActiveSoundLure lure : new ArrayList<>(SOUND_LURES)) {
+            disperseSoundLure(lure, server);
+        }
+        SOUND_LURES.clear();
     }
 
     private static int rollDice(int count, int sides) {
