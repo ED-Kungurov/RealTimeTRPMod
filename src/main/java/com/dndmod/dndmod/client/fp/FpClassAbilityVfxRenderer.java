@@ -358,6 +358,84 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, spread * 0.70F, spread * 0.86F, -0.80F, 0.80F, 10, r1, g1, b1, aMain);
                 drawArc(vc, m, spread * 0.70F, spread * 0.86F, (float) Math.PI - 0.80F, (float) Math.PI + 0.80F, 10, r2, g2, b2, aAccent);
             }
+            case LAY_ON_HANDS_WARMTH -> {
+                // Тёплый золотисто-изумрудный ореол наложения рук
+                drawRing(vc, m, scale * 0.62F, scale * 0.78F, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 1.05F, scale * 1.22F, -0.75F, 0.75F, 10, r2, g2, b2, aAccent);
+                drawArc(vc, m, scale * 1.05F, scale * 1.22F, (float) Math.PI - 0.75F, (float) Math.PI + 0.75F, 10, r2, g2, b2, aAccent);
+            }
+            case SACRED_WEAPON_HALO -> {
+                // Двойной золотой нимб и лучи освящения вокруг клинка справа
+                poseStack.translate(0.10F, 0.02F, 0.0F);
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.7F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.56F, scale * 0.70F, 14, r1, g1, b1, aMain);
+                drawRing(vc, m, scale * 0.82F, scale * 0.90F, 14, r2, g2, b2, aSoft);
+                for (int i = 0; i < 4; i++) {
+                    float ang = i * Mth.HALF_PI;
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    drawBeam(vc, m, c * scale * 0.52F, s * scale * 0.52F,
+                            c * scale * 1.08F, s * scale * 1.08F,
+                            scale * 0.055F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+            }
+            case TURN_UNHOLY_CROSS -> {
+                // Клятва Преданности: сияющие белые-золотые крестовые лучи по периферии
+                float spread = scale * 1.48F;
+                drawRing(vc, m, spread * 0.72F, spread * 0.84F, 16, r1, g1, b1, aSoft);
+                for (int i = 0; i < 4; i++) {
+                    float ang = i * Mth.HALF_PI;
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    drawBeam(vc, m, c * spread * 0.62F, s * spread * 0.62F,
+                            c * spread * 1.05F, s * spread * 1.05F,
+                            scale * 0.08F, r2, g2, b2, aAccent, r1, g1, b1, 16);
+                }
+            }
+            case TURN_FAITHLESS_WREATH -> {
+                // Клятва Древних: вращающийся изумрудно-золотой венок из 6 листьев
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.6F));
+                m = poseStack.last().pose();
+                for (int i = 0; i < 6; i++) {
+                    float baseAng = i * (Mth.TWO_PI / 6.0F);
+                    drawArc(vc, m, scale * 0.92F, scale * 1.12F, baseAng - 0.24F, baseAng + 0.24F, 6,
+                            (i % 2 == 0) ? r1 : r2, (i % 2 == 0) ? g1 : g2, (i % 2 == 0) ? b1 : b2, aMain);
+                }
+                drawRing(vc, m, scale * 1.18F, scale * 1.26F, 16, r2, g2, b2, aSoft);
+            }
+            case ABJURE_ENEMY_BRAND -> {
+                // Клятва Мести: багрово-янтарная печать приговора и вертикальная черта сбоку
+                poseStack.translate(0.09F, 0.0F, 0.0F);
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.60F, scale * 0.74F, 12, r1, g1, b1, aMain);
+                drawBeam(vc, m, 0.0F, -scale * 1.05F, 0.0F, scale * 1.05F, scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+            }
+            case VOW_OF_ENMITY_MARK -> {
+                // Клятва Мести: ало-золотой ромб-прицел обета вражды сбоку от центра
+                poseStack.translate(0.09F, 0.02F, 0.0F);
+                m = poseStack.last().pose();
+                float d = scale * (0.76F + castSurge * 0.28F);
+                drawBeam(vc, m, -d, 0.0F, 0.0F, d, scale * 0.055F, r1, g1, b1, aAccent, r2, g2, b2, aMain);
+                drawBeam(vc, m, 0.0F, d, d, 0.0F, scale * 0.055F, r1, g1, b1, aAccent, r2, g2, b2, aMain);
+                drawBeam(vc, m, d, 0.0F, 0.0F, -d, scale * 0.055F, r1, g1, b1, aAccent, r2, g2, b2, aMain);
+                drawBeam(vc, m, 0.0F, -d, -d, 0.0F, scale * 0.055F, r1, g1, b1, aAccent, r2, g2, b2, aMain);
+            }
+            case NATURES_WRATH_VINES -> {
+                // Гнев природы: переплетённые изумрудно-серебристые спиральные лозы
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 1.1F + castSurge * 0.8F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.72F, scale * 0.92F, 0.0F, 2.3F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.96F, scale * 1.14F, (float) Math.PI, (float) Math.PI + 2.3F, 12, r2, g2, b2, aAccent);
+            }
+            case DIVINE_SMITE_PILLAR -> {
+                // Божественная кара: нисходящий золотой столп света и широкая диагональная дуга удара
+                float beamH = scale * (1.55F + castSurge * 1.05F);
+                drawBeam(vc, m, 0.11F, beamH, 0.06F, -beamH * 0.75F, scale * (0.14F + castSurge * 0.08F),
+                        r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                poseStack.mulPose(Axis.ZP.rotation(-0.58F + castSurge * 0.25F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 1.00F, scale * 1.32F, -1.10F, 0.88F, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.82F, scale * 0.98F, -0.85F, 0.65F, 12, r2, g2, b2, aAccent);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании

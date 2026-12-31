@@ -64,7 +64,15 @@ public final class FpClassAbilityProfile {
         DUPLICITY_MIRROR,
         SHADOW_CLOAK_DRAPE,
         NATURE_CHARM_LEAVES,
-        DAMPEN_ELEMENTS_WARD
+        DAMPEN_ELEMENTS_WARD,
+        LAY_ON_HANDS_WARMTH,
+        SACRED_WEAPON_HALO,
+        TURN_UNHOLY_CROSS,
+        TURN_FAITHLESS_WREATH,
+        ABJURE_ENEMY_BRAND,
+        VOW_OF_ENMITY_MARK,
+        NATURES_WRATH_VINES,
+        DIVINE_SMITE_PILLAR
     }
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
@@ -83,6 +91,7 @@ public final class FpClassAbilityProfile {
         FpFighterManeuverProfiles.registerAll();
         FpFighterAbilityProfiles.registerAll();
         FpClericDruidAbilityProfiles.registerAll();
+        FpPaladinAbilityProfiles.registerAll();
     }
 
     public final String abilityId;

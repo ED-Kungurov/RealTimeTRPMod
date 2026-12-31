@@ -530,7 +530,11 @@ public final class FpClassAbilityController {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
-        if (!stack.is(ModItems.CLASS_ABILITY.get()) && !stack.is(ModItems.BATTLE_MANEUVER.get())) {
+        // SPELL_SCROLL допускается только если для его ID зарегистрирован профиль классового действия (например, divine_punishment).
+        // Обычные заклинания возвращают null и остаются в FpSpellCastController.
+        if (!stack.is(ModItems.CLASS_ABILITY.get())
+                && !stack.is(ModItems.BATTLE_MANEUVER.get())
+                && !stack.is(ModItems.SPELL_SCROLL.get())) {
             return null;
         }
         String id = SpellScrollHelper.extractAbilityId(stack);
