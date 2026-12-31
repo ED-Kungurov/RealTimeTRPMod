@@ -188,6 +188,10 @@ public final class FpLuteController {
         bodyResonanceSpring.update(dt, resTarget);
     }
 
+    public boolean isActivelyPlaying() {
+        return phase != Phase.IDLE || playBlendSpring.value() > 0.02F;
+    }
+
     /**
      * Перехватывает RenderHandEvent для лютни (и подавляет дублирующую вторую руку,
      * пока идёт двуручная игра или выход из неё).

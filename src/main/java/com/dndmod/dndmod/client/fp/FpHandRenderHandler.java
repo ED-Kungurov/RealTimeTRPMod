@@ -64,13 +64,20 @@ public final class FpHandRenderHandler {
         if (!player.getPersistentData().getString("ActiveWildShape").isEmpty()) {
             return;
         }
-        // Лютня барда (CALM SLE, видимые 3D-руки, без модификации камеры) перехватывается до проверок
-        // isUsingItem() и SNEAK_ATTACK, чтобы работать для любого класса и во время игры (ПКМ).
-        if (FpLuteController.get().tryRenderHand(event, player)) {
+        // Лютня барда (CALM SLE, видимые 3D-руки, без модификации камеры) перехватывается первой только
+        // во время активной игры (ПКМ).
+        // ФИКС БАГА (конфликт 3 рук: лютня в покое + подготовка заклинания на раскладках C/Z):
+        // Ранее idle-лютня в левой руке или на раскладке 0 перехватывала RenderHandEvent до
+        // FpSpellCastController и мешала двуручной подготовке/касту заклинаний.
+        if (FpLuteController.get().isActivelyPlaying() && FpLuteController.get().tryRenderHand(event, player)) {
             return;
         }
-        // Двуручные анимации подготовки и каста для всех 8 школ магии (видимые 3D-руки + VFX, камера строго 0.0°).
+        // Двуручные анимации подготовки и каста для всех 8 школ магии (без фокусировки или с посохом/жезлом,
+        // зеркалирование RIGHT <-> LEFT, камера строго 0.0°).
         if (FpSpellCastController.get().tryRenderHand(event, player)) {
+            return;
+        }
+        if (FpLuteController.get().tryRenderHand(event, player)) {
             return;
         }
         if (player.isUsingItem()) {
