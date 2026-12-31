@@ -634,7 +634,9 @@ public final class ReactionManager {
                     continue;
                 }
                 if (!otherData.isReactionEnabled("cutting_words")) continue;
-                if (otherData.getClassResourceCharges() <= 0) continue;
+                // БАГФИКС: Бард в креативе не мог использовать реакцию «Острое словцо» при 0 зарядов вдохновения.
+                // ПРИЧИНА СБОЯ: Проверка зарядов вдохновения выполнялась без учёта other.isCreative().
+                if (!other.isCreative() && otherData.getClassResourceCharges() <= 0) continue;
                 if (!ModEffects.canSee(other) || !ModEffects.canHear(attacker)) continue;
 
                 double dist = other.distanceTo(attacker);
@@ -670,7 +672,9 @@ public final class ReactionManager {
     private static int tryApplyCuttingWords(ServerPlayer bard, CharacterData bardData,
                                             LivingEntity attacker, LivingEntity target,
                                             int attackValue, int targetAC) {
-        if (bardData.getClassResourceCharges() <= 0) return attackValue;
+        // БАГФИКС: В креативе срабатывание «Острого словца» блокировалось при 0 зарядов и тратило заряды вдохновения.
+        // ПРИЧИНА СБОЯ: Отсутствовала проверка bard.isCreative() перед валидацией и списанием зарядов.
+        if (!bard.isCreative() && bardData.getClassResourceCharges() <= 0) return attackValue;
         if (!ModEffects.canSee(bard) || !ModEffects.canHear(attacker)) return attackValue;
         if (bard != target && bard.distanceTo(attacker) > 30.0) return attackValue;
 
@@ -679,8 +683,14 @@ public final class ReactionManager {
         int rolledVal = WeaponManager.roll(dieSize);
         int newAttackValue = attackValue - rolledVal;
 
-        bardData.setClassResourceCharges(bardData.getClassResourceCharges() - 1);
-        PacketDistributor.sendToPlayer(bard, SyncCharacterPacket.from(bardData));
+        if (!bard.isCreative()) {
+            bardData.setClassResourceCharges(Math.max(0, bardData.getClassResourceCharges() - 1));
+            PacketDistributor.sendToPlayer(bard, SyncCharacterPacket.from(bardData));
+        }
+        bard.level().playSound(null, bard.getX(), bard.getY(), bard.getZ(),
+                SoundEvents.NOTE_BLOCK_GUITAR.value(), SoundSource.PLAYERS, 0.95F, 0.62F);
+        bard.level().playSound(null, bard.getX(), bard.getY(), bard.getZ(),
+                SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.70F, 1.35F);
         consumeReaction(bard, "cutting_words");
 
         String logMsg = bard.getName().getString() + " применил Острое словцо. Бросок атаки "
@@ -737,6 +747,10 @@ public final class ReactionManager {
 
         targetData.setCombatInspirationDice(0);
         PacketDistributor.sendToPlayer(target, SyncCharacterPacket.from(targetData));
+        target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 0.95F, 1.25F);
+        target.level().playSound(null, target.getX(), target.getY(), target.getZ(),
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.55F, 1.30F);
         consumeReaction(target, "combat_inspiration_ac");
 
         if (casterUuid != null && target.level().getServer() != null) {

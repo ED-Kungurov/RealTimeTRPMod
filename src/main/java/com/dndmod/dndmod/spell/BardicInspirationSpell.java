@@ -71,6 +71,8 @@ public class BardicInspirationSpell extends Spell {
         }
 
         // If caster previously inspired someone, remove it
+        // БАГФИКС: Бард Коллегии Доблести мог оставить активным Боевое вдохновение на прошлой цели при наложении обычного Вдохновения барда.
+        // ПРИЧИНА СБОЯ: В отличие от CombatInspirationSpell, BardicInspirationSpell очищал только теги BardicInspiration*, не сбрасывая CombatInspiration*.
         if (caster.getPersistentData().hasUUID("ActiveInspirationTarget")) {
             UUID prevTargetUuid = caster.getPersistentData().getUUID("ActiveInspirationTarget");
             net.minecraft.world.entity.Entity prevEntity = caster.serverLevel().getEntity(prevTargetUuid);
@@ -78,10 +80,14 @@ public class BardicInspirationSpell extends Spell {
                 prevTarget.getPersistentData().remove("BardicInspirationDice");
                 prevTarget.getPersistentData().remove("BardicInspirationCaster");
                 prevTarget.getPersistentData().remove("BardicInspirationExpiry");
+                prevTarget.getPersistentData().remove("CombatInspirationDice");
+                prevTarget.getPersistentData().remove("CombatInspirationCaster");
+                prevTarget.getPersistentData().remove("CombatInspirationExpiry");
                 if (prevTarget instanceof ServerPlayer prevPlayer) {
                     CharacterData prevData = CharacterCapability.getCharacterData(prevPlayer);
                     if (prevData != null) {
                         prevData.setBardicInspirationDice(0);
+                        prevData.setCombatInspirationDice(0);
                         PacketDistributor.sendToPlayer(prevPlayer, SyncCharacterPacket.from(prevData));
                     }
                 }

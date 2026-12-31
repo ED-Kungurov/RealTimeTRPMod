@@ -571,6 +571,17 @@ public final class CombatLogFormatter {
                 "Misty Escape: You became invisible for 12 sec.");
         out = out.replace("Парирование: Потрачена кость превосходства. Урон уменьшен на ",
                 "Parry: Spent Superiority Die. Damage reduced by ");
+        // БАГФИКС: Логи реакций Барда («Острое словцо» и «Боевое вдохновение (реакция)») оставались на русском при английской локали клиента.
+        // ПРИЧИНА СБОЯ: В CombatLogFormatter#translateTokensToEn отсутствовали правила перевода для этих сообщений.
+        out = out.replace(" применил Острое словцо. Бросок атаки ",
+                " used Cutting Words. Attack roll of ");
+        out = out.replace(" уменьшен на ", " reduced by ");
+        out = out.replace(" потратил Боевое вдохновение (реакция) и добавил ",
+                " spent Combat Inspiration (reaction) and added ");
+        out = out.replace(" к КД (КД: ", " to AC (AC: ");
+        out = out.replace("Острое словцо", "Cutting Words");
+        out = out.replace("Боевое вдохновение", "Combat Inspiration");
+        out = out.replace("Вдохновение барда", "Bardic Inspiration");
         out = out.replace("Щит: Волшебная стрела полностью отражена!",
                 "Shield: Magic Missile completely blocked!");
         out = out.replace("Волшебная стрела отражена заклинанием Щит цели ",
@@ -949,6 +960,8 @@ public final class CombatLogFormatter {
                 || h.contains("благословение обманщика") || h.contains("воззвание")
                 || h.contains("channel divinity") || h.contains("destructive wrath") || h.contains("entropic ward")
                 || h.contains("guided strike") || h.contains("second wind") || h.contains("song of rest")
+                || h.contains("острое словцо") || h.contains("cutting words")
+                || h.contains("боевое вдохновение") || h.contains("combat inspiration")
                 || h.contains("uncanny dodge") || h.contains("misty escape")
                 || h.contains("духовный странник") || h.contains("spirit walker")) {
             return isRussian ? "Умение" : "Ability";

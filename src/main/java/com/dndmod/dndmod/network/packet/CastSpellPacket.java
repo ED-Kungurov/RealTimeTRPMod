@@ -276,10 +276,43 @@ public record CastSpellPacket(
                     }
                     net.minecraft.world.entity.Entity entity = player.level().getEntity(targetId);
                     if (entity instanceof LivingEntity le) {
-                        if ("bardic_inspiration".equals(spell.getId()) && le.getPersistentData().contains("BardicInspirationDice")) {
+                        // БАГФИКС 1: При применении вдохновения на оглохшую цель ранее тратились заряд Вдохновения барда и кулдаун Layout 2.
+                        // ПРИЧИНА СБОЯ: Проверка ModEffects.canHear(target) выполнялась только внутри cast(), уже ПОСЛЕ списания ресурсов в CastSpellPacket.
+                        if (!com.dndmod.dndmod.effect.ModEffects.canHear(le)) {
+                            player.displayClientMessage(Component.translatable("message.dndmod.target_deafened"), true);
                             return;
                         }
-                        if ("combat_inspiration".equals(spell.getId()) && le.getPersistentData().contains("CombatInspirationDice")) {
+                        // БАГФИКС 2: Истёкшие NBT-теги BardicInspirationDice / CombatInspirationDice навсегда блокировали повторное наложение вдохновения,
+                        // а проверка не учитывала другой вид вдохновения на той же цели.
+                        // ПРИЧИНА СБОЯ: В CastSpellPacket проверялось только contains("*InspirationDice") без сверки срока Expiry.
+                        long nowTick = le.level().getGameTime();
+                        net.minecraft.nbt.CompoundTag tNbt = le.getPersistentData();
+                        boolean syncedTarget = false;
+                        CharacterData targetDataCheck = (le instanceof ServerPlayer)
+                                ? CharacterCapability.getCharacterData((ServerPlayer) le)
+                                : null;
+                        if (tNbt.contains("BardicInspirationDice") && nowTick > tNbt.getLong("BardicInspirationExpiry")) {
+                            tNbt.remove("BardicInspirationDice");
+                            tNbt.remove("BardicInspirationCaster");
+                            tNbt.remove("BardicInspirationExpiry");
+                            if (targetDataCheck != null) {
+                                targetDataCheck.setBardicInspirationDice(0);
+                                syncedTarget = true;
+                            }
+                        }
+                        if (tNbt.contains("CombatInspirationDice") && nowTick > tNbt.getLong("CombatInspirationExpiry")) {
+                            tNbt.remove("CombatInspirationDice");
+                            tNbt.remove("CombatInspirationCaster");
+                            tNbt.remove("CombatInspirationExpiry");
+                            if (targetDataCheck != null) {
+                                targetDataCheck.setCombatInspirationDice(0);
+                                syncedTarget = true;
+                            }
+                        }
+                        if (syncedTarget && le instanceof ServerPlayer targetSp) {
+                            PacketDistributor.sendToPlayer(targetSp, SyncCharacterPacket.from(targetDataCheck));
+                        }
+                        if (tNbt.contains("BardicInspirationDice") || tNbt.contains("CombatInspirationDice")) {
                             return;
                         }
                     } else {
