@@ -55,6 +55,13 @@ public class ClientPacketHandler {
                 mc.player.getPersistentData().putInt(com.dndmod.dndmod.combat.ReactionManager.NBT_REACTION_COOLDOWN, packet.reactionCd());
             }
         }
+        String triggeredId = packet.triggeredReactionId();
+        if (triggeredId != null && !triggeredId.isEmpty()) {
+            com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(triggeredId);
+            if ("parry".equals(triggeredId)) {
+                com.dndmod.dndmod.client.fp.FpClassAbilityController.get().onAttackHitFeedback(true, false);
+            }
+        }
     }
 
     public static void handleSyncOffhandCooldown(SyncOffhandCooldownPacket packet) {
@@ -135,6 +142,8 @@ public class ClientPacketHandler {
                 : com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_FAIL;
         com.dndmod.dndmod.client.dice.HudDiceTrayManager.pushRoll(
                 com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY, outcome, false, dice);
+        com.dndmod.dndmod.client.fp.FpClassAbilityController.get().onAttackHitFeedback(
+                packet.hit(), packet.leftValue() == 20);
     }
 
     public static void handleSyncSavingThrow(SyncSavingThrowPacket packet) {
@@ -154,6 +163,11 @@ public class ClientPacketHandler {
     public static void handleSyncDiceRoll(SyncDiceRollPacket packet) {
         com.dndmod.dndmod.client.dice.HudDiceTrayManager.pushRoll(
                 packet.slot(), packet.outcome(), packet.showOverScreens(), packet.dice());
+        if (packet.slot() == com.dndmod.dndmod.weapon.DiceRollVisual.SLOT_HUD_PRIMARY) {
+            boolean isCrit = packet.outcome() == com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_CRIT_SUCCESS;
+            boolean isHit = isCrit || packet.outcome() == com.dndmod.dndmod.weapon.DiceRollVisual.OUTCOME_SUCCESS;
+            com.dndmod.dndmod.client.fp.FpClassAbilityController.get().onAttackHitFeedback(isHit, isCrit);
+        }
     }
 
     public static void handleSyncSneakAttackReady(SyncSneakAttackReadyPacket packet) {

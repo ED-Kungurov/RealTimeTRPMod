@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -29,7 +30,22 @@ public final class FpClassAbilityVfxRenderer {
             float timeSec,
             float intensity,
             float castSurge) {
-        if (intensity <= 0.01F || profile == null) {
+        render(poseStack, buffer, profile, midX, midY, midZ, timeSec, intensity, castSurge, 0.0F, false);
+    }
+
+    public static void render(
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            FpClassAbilityProfile profile,
+            float midX,
+            float midY,
+            float midZ,
+            float timeSec,
+            float intensity,
+            float castSurge,
+            float hitFlash,
+            boolean hitCrit) {
+        if ((intensity <= 0.01F && hitFlash <= 0.01F) || profile == null) {
             return;
         }
 
@@ -113,9 +129,124 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, scale * 0.58F, scale * 0.74F, 0.0F, 2.5F, 12, r1, g1, b1, aMain);
                 drawArc(vc, m, scale * 0.85F, scale * 1.00F, (float) Math.PI, (float) Math.PI + 2.5F, 12, r2, g2, b2, aAccent);
             }
+            case LUNGE_PIERCE -> {
+                // Узкий стальной клин-шеврон выпада вправо-вниз (прицел свободен)
+                float len = scale * (1.15F + castSurge * 0.95F);
+                float w = scale * 0.08F;
+                drawBeam(vc, m, 0.08F, -0.06F, 0.08F + len * 0.55F, 0.04F, w, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, 0.14F, -0.11F, 0.14F + len * 0.48F, 0.02F, w * 0.7F, r1, g1, b1, aMain, r2, g2, b2, 24);
+            }
+            case SHOVE_WAVE -> {
+                // Двойная плотная волна толчка эфесом
+                float rad = scale * (0.68F + castSurge * 0.78F);
+                drawArc(vc, m, rad * 0.82F, rad, -0.95F, 0.95F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, rad * 0.56F, rad * 0.70F, -0.75F, 0.75F, 8, r2, g2, b2, aAccent);
+            }
+            case PRECISION_LINE -> {
+                // Тонкая хирургическая линия и компактное кольцо фокуса сбоку от прицела
+                float off = 0.09F;
+                drawRing(vc, m, scale * 0.34F, scale * 0.42F, 12, r2, g2, b2, aAccent);
+                drawBeam(vc, m, off, -scale * 0.82F, off, scale * 0.82F, scale * 0.032F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+            }
+            case GOAD_SLASH -> {
+                // Острый провоцирующий крест-росчерк
+                poseStack.mulPose(Axis.ZP.rotation(0.45F - castSurge * 0.25F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.90F, scale * 1.12F, -1.05F, 0.65F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.72F, scale * 0.86F, 2.2F, 3.6F, 10, r2, g2, b2, aAccent);
+            }
+            case DISARM_HOOK -> {
+                // Восходящая дуга-крюк для выбивания оружия
+                poseStack.mulPose(Axis.ZP.rotation(0.90F + castSurge * 0.35F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.64F, scale * 0.86F, -0.35F, 2.15F, 12, r2, g2, b2, aAccent);
+                drawBeam(vc, m, -scale * 0.22F, -scale * 0.48F, scale * 0.46F, scale * 0.56F, scale * 0.065F, r1, g1, b1, aMain, r2, g2, b2, 24);
+            }
+            case DISTRACT_FLICK -> {
+                // Быстрый отвлекающий блик слева + встречный срез справа
+                float len = scale * (0.95F + castSurge * 0.65F);
+                drawBeam(vc, m, -len * 0.85F, len * 0.25F, -len * 0.15F, len * 0.52F, scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                drawArc(vc, m, scale * 0.78F, scale * 0.98F, -0.80F, 0.80F, 10, r1, g1, b1, aMain);
+            }
+            case SWEEP_ARC -> {
+                // Выверенная широкая горизонтальная дуга широкого удара
+                poseStack.mulPose(Axis.ZP.rotation(0.06F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 1.02F, scale * 1.24F, -1.25F, 0.45F, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.84F, scale * 0.98F, -1.05F, 0.35F, 12, r2, g2, b2, aAccent);
+            }
+            case RALLY_BANNER -> {
+                // Спокойные золотые дуги знамени по краям (центр чистый!)
+                float spread = scale * 1.70F;
+                drawArc(vc, m, spread * 0.72F, spread * 0.86F, -0.55F, 0.55F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.72F, spread * 0.86F, (float) Math.PI - 0.55F, (float) Math.PI + 0.55F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.56F, spread * 0.66F, 1.10F, 2.04F, 8, r2, g2, b2, aSoft);
+            }
+            case FEINT_CROSS -> {
+                // Двухтемповый переломный штрих финта
+                float len = scale * (0.98F + castSurge * 0.72F);
+                drawBeam(vc, m, -len * 0.55F, -len * 0.42F, len * 0.42F, len * 0.48F, scale * 0.08F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, -len * 0.25F, len * 0.28F, len * 0.55F, -len * 0.22F, scale * 0.055F, r1, g1, b1, aMain, r2, g2, b2, 22);
+            }
+            case EVASIVE_RING -> {
+                // Лёгкое защитное кольцо-дуга по краям стойки уклонения
+                float pulse = 1.0F + 0.08F * Mth.sin(timeSec * 3.2F);
+                drawArc(vc, m, scale * 0.92F * pulse, scale * 1.06F * pulse, -0.85F, 0.85F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.92F * pulse, scale * 1.06F * pulse, (float) Math.PI - 0.85F, (float) Math.PI + 0.85F, 10, r2, g2, b2, aSoft);
+            }
+            case PARRY_CLASH -> {
+                // Жёсткий диагональный блок-перекрестье парирования
+                float len = scale * (1.05F + castSurge * 0.55F);
+                drawBeam(vc, m, -len * 0.55F, -len * 0.65F, len * 0.55F, len * 0.65F, scale * 0.095F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawRing(vc, m, scale * 0.36F, scale * 0.50F, 10, r2, g2, b2, aMain);
+            }
+            case RIPOSTE_COUNTER -> {
+                // Отражающий отвод + мгновенная стрела контратаки
+                float len = scale * (1.18F + castSurge * 0.88F);
+                drawArc(vc, m, scale * 0.58F, scale * 0.72F, 0.65F, 2.25F, 10, r1, g1, b1, aMain);
+                drawBeam(vc, m, -0.05F, -0.05F, len * 0.65F, 0.14F, scale * 0.085F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+            }
+        }
+
+        // Короткая вспышка стальных искр при подтверждённом попадании / парировании
+        if (hitFlash > 0.01F) {
+            float fScale = (hitCrit ? 0.19F : 0.135F) * (0.65F + 0.45F * hitFlash);
+            int fa = Mth.clamp((int) (220.0F * hitFlash), 0, 245);
+            int hr = hitCrit ? 0xFF : 0xFF;
+            int hg = hitCrit ? 0xD8 : 0xF5;
+            int hb = hitCrit ? 0x5A : 0xE0;
+            drawRing(vc, m, fScale * 0.42F, fScale * 0.62F, 10, hr, hg, hb, fa);
+            for (int i = 0; i < 4; i++) {
+                float ang = i * (Mth.HALF_PI * 0.5F) + 0.35F;
+                float c = Mth.cos(ang), s = Mth.sin(ang);
+                drawBeam(vc, m, -c * fScale, -s * fScale, c * fScale, s * fScale,
+                        fScale * 0.085F, 0xFF, 0xFF, 0xF2, fa, hr, hg, hb, 18);
+            }
         }
 
         poseStack.popPose();
+    }
+
+    public static void spawnHitImpactParticles(LocalPlayer player, FpClassAbilityProfile profile, boolean crit) {
+        if (player == null || profile == null || player.level() == null) {
+            return;
+        }
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 base = player.getEyePosition().add(look.scale(1.05)).add(0.0, -0.10, 0.0);
+        int count = crit ? 14 : 8;
+        for (int i = 0; i < count; i++) {
+            double ox = (player.getRandom().nextDouble() - 0.5) * 0.36;
+            double oy = (player.getRandom().nextDouble() - 0.5) * 0.28;
+            double oz = (player.getRandom().nextDouble() - 0.5) * 0.36;
+            player.level().addParticle(
+                    (i % 2 == 0) ? ParticleTypes.CRIT : ParticleTypes.ENCHANTED_HIT,
+                    base.x + ox, base.y + oy, base.z + oz,
+                    ox * 0.45, oy * 0.35 + 0.04, oz * 0.45
+            );
+        }
+        if (crit) {
+            player.level().addParticle(ParticleTypes.SWEEP_ATTACK, base.x, base.y, base.z, 0.0, 0.0, 0.0);
+        }
     }
 
     public static void spawnApexParticles(LocalPlayer player, FpClassAbilityProfile profile) {

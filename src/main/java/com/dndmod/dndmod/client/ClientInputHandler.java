@@ -590,6 +590,13 @@ public class ClientInputHandler {
             if ("evasive_footwork".equals(maneuverId) && event.isAttack()) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
+                int activeLayout = ModEvents.getActiveLayout(mc.player);
+                int layoutCd = (activeLayout == 1)
+                        ? mc.player.getPersistentData().getInt("DndLayout1Cooldown")
+                        : (activeLayout == 2 ? mc.player.getPersistentData().getInt("DndLayout2Cooldown") : 0);
+                if (layoutCd <= 0 && (mc.player.isCreative() || ClientCharacterData.classResourceCharges > 0)) {
+                    com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility("evasive_footwork");
+                }
                 PacketDistributor.sendToServer(new ExecuteManeuverPacket(maneuverId));
                 return;
             }
@@ -716,7 +723,9 @@ public class ClientInputHandler {
             // ФИКС БАГА: Удар в воздух тратил действие на атаку и запускал перезарядку DndLayout1CombatCooldown.
             // ПРИЧИНА СБОЯ: Проверялось только !isTargetingBlock, из-за чего HitResult.Type.MISS (воздух) считался атакой.
             boolean isTargetingEntity = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
-            String heldAbilityId = isSpellOrAbilityItem(weapon) ? extractHeldAbilityOrSpellId(weapon) : "";
+            String heldAbilityId = (isSpellOrAbilityItem(weapon) || weapon.is(ModItems.BATTLE_MANEUVER.get()))
+                    ? extractHeldAbilityOrSpellId(weapon)
+                    : "";
             // БАГФИКС: Бонусные атаки классовых умений (frenzy_attack / war_magic_attack) ошибочно блокировались
             // перезарядкой основного действия DndLayout1CombatCooldown и запускали замедление/SyncAttackPacket раскладки 1.
             // ПРИЧИНА: У этих способностей своя перезарядка бонусного действия (DndLayout2Cooldown), проверяемая на сервере.
@@ -727,7 +736,9 @@ public class ClientInputHandler {
                 return;
             }
             if (isTargetingEntity) {
-                if ("reckless_attack".equals(heldAbilityId) || "frenzy_attack".equals(heldAbilityId)) {
+                com.dndmod.dndmod.client.fp.FpClassAbilityProfile fpProfile =
+                        com.dndmod.dndmod.client.fp.FpClassAbilityProfile.get(heldAbilityId);
+                if (fpProfile != null && fpProfile.attachMainWeapon) {
                     com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(heldAbilityId);
                 }
                 if (!isBonusWeaponAbility) {
@@ -757,7 +768,7 @@ public class ClientInputHandler {
             }
         }
         com.dndmod.dndmod.client.fp.FpSpellCastController.get().triggerCast(spell);
-        com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(spell);
+        com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(spellId);
         PacketDistributor.sendToServer(new CastSpellPacket(spellId, targetEntityIds, targetBlockPos, castLevel));
     }
 

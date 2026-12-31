@@ -32,7 +32,19 @@ public final class FpClassAbilityProfile {
         SAVAGE_CLAWS,
         DREAD_WAVE,
         EAGLE_WINGS,
-        TOTEM_SPIRAL
+        TOTEM_SPIRAL,
+        LUNGE_PIERCE,
+        SHOVE_WAVE,
+        PRECISION_LINE,
+        GOAD_SLASH,
+        DISARM_HOOK,
+        DISTRACT_FLICK,
+        SWEEP_ARC,
+        RALLY_BANNER,
+        FEINT_CROSS,
+        EVASIVE_RING,
+        PARRY_CLASH,
+        RIPOSTE_COUNTER
     }
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
@@ -48,6 +60,7 @@ public final class FpClassAbilityProfile {
 
     static {
         FpBarbarianAbilityProfiles.registerAll();
+        FpFighterManeuverProfiles.registerAll();
     }
 
     public final String abilityId;
@@ -89,6 +102,12 @@ public final class FpClassAbilityProfile {
     public final float loopGripRollDeg;
     public final float tremorAmp;
 
+    // Параметры реакции на попадание (строго только руки/оружие/VFX, Camera Lock 0.0°!)
+    public final boolean hitReactionEnabled;
+    public final float hitRecoilPitchDeg;
+    public final float hitRecoilZ;
+    public final float hitGripSnapDeg;
+
     public FpClassAbilityProfile(
             String abilityId,
             boolean calmStyle,
@@ -116,6 +135,48 @@ public final class FpClassAbilityProfile {
             float loopRollDeg, float loopPitchDeg,
             float loopGripPitchDeg, float loopGripRollDeg,
             float tremorAmp) {
+        this(abilityId, calmStyle, attachMainWeapon, holdLoopWhileActive,
+                prepStartDuration, prepLoopDuration, castDuration, castApexTime,
+                springFreq, springZeta, springR, motif, colorPrimaryRgb, colorSecondaryRgb,
+                apexParticlePrimary, apexParticleSecondary,
+                prepLeft, prepRight, windLeft, windRight, apexLeft, apexRight, overLeft, overRight,
+                prepGrip, windGrip, apexGrip, overGrip,
+                loopAmpX, loopAmpY, loopRollDeg, loopPitchDeg,
+                loopGripPitchDeg, loopGripRollDeg, tremorAmp,
+                false, 0.0F, 0.0F, 0.0F);
+    }
+
+    public FpClassAbilityProfile(
+            String abilityId,
+            boolean calmStyle,
+            boolean attachMainWeapon,
+            boolean holdLoopWhileActive,
+            float prepStartDuration,
+            float prepLoopDuration,
+            float castDuration,
+            float castApexTime,
+            float springFreq,
+            float springZeta,
+            float springR,
+            VfxMotif motif,
+            int colorPrimaryRgb,
+            int colorSecondaryRgb,
+            ParticleOptions apexParticlePrimary,
+            ParticleOptions apexParticleSecondary,
+            ArmSample prepLeft, ArmSample prepRight,
+            ArmSample windLeft, ArmSample windRight,
+            ArmSample apexLeft, ArmSample apexRight,
+            ArmSample overLeft, ArmSample overRight,
+            GripSample prepGrip, GripSample windGrip,
+            GripSample apexGrip, GripSample overGrip,
+            float loopAmpX, float loopAmpY,
+            float loopRollDeg, float loopPitchDeg,
+            float loopGripPitchDeg, float loopGripRollDeg,
+            float tremorAmp,
+            boolean hitReactionEnabled,
+            float hitRecoilPitchDeg,
+            float hitRecoilZ,
+            float hitGripSnapDeg) {
         this.abilityId = abilityId;
         this.calmStyle = calmStyle;
         this.attachMainWeapon = attachMainWeapon;
@@ -151,6 +212,10 @@ public final class FpClassAbilityProfile {
         this.loopGripPitchDeg = loopGripPitchDeg;
         this.loopGripRollDeg = loopGripRollDeg;
         this.tremorAmp = tremorAmp;
+        this.hitReactionEnabled = hitReactionEnabled;
+        this.hitRecoilPitchDeg = hitRecoilPitchDeg;
+        this.hitRecoilZ = hitRecoilZ;
+        this.hitGripSnapDeg = hitGripSnapDeg;
     }
 
     public static void register(FpClassAbilityProfile profile) {

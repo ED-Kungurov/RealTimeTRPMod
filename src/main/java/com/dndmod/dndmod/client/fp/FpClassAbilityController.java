@@ -8,10 +8,12 @@ import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.Phase;
 import com.dndmod.dndmod.client.fp.FpSpellStaffProfile.GripSample;
 import com.dndmod.dndmod.client.fp.math.FpEasing;
 import com.dndmod.dndmod.client.fp.math.SecondOrderSpring;
+import com.dndmod.dndmod.event.HotbarLayoutManager;
 import com.dndmod.dndmod.event.ModEvents;
 import com.dndmod.dndmod.item.ModItems;
 import com.dndmod.dndmod.spell.Spell;
 import com.dndmod.dndmod.spell.helper.SpellScrollHelper;
+import com.dndmod.dndmod.weapon.WeaponStatsRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -20,8 +22,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 
@@ -52,6 +57,14 @@ public final class FpClassAbilityController {
     private final SecondOrderSpring swayPitchSpring = new SecondOrderSpring(3.0F, 0.82F, 0.18F, 0.0F);
     private final SecondOrderSpring landingYSpring = new SecondOrderSpring(3.2F, 0.80F, 0.15F, 0.0F);
     private final SecondOrderSpring landingPitchSpring = new SecondOrderSpring(3.2F, 0.80F, 0.15F, 0.0F);
+
+    // Пружины и таймеры реакции на попадание (СТРОГО только руки/оружие/VFX, камера неподвижна 0.0°!)
+    private final SecondOrderSpring hitRecoilPitchSpring = new SecondOrderSpring(8.5F, 0.58F, 1.15F, 0.0F);
+    private final SecondOrderSpring hitRecoilZSpring = new SecondOrderSpring(9.0F, 0.62F, 1.00F, 0.0F);
+    private final SecondOrderSpring hitGripRollSpring = new SecondOrderSpring(9.5F, 0.55F, 1.25F, 0.0F);
+    private float hitstopTimer = 0.0F;
+    private float hitFlashTimer = 0.0F;
+    private boolean lastHitWasCrit = false;
 
     private final Random loopRng = new Random();
     private final SecondOrderSpring loopAmpSpring = new SecondOrderSpring(1.4F, 0.90F, 0.0F, 1.0F);
@@ -111,8 +124,35 @@ public final class FpClassAbilityController {
         phaseTime = 0.0F;
         apexParticlesSpawned = false;
         blendElapsed = 0.0F;
+        hitstopTimer = 0.0F;
+        hitFlashTimer = 0.0F;
+        lastHitWasCrit = false;
         blendSpring.reset(0.0F);
         configureSpringForProfile(profile);
+    }
+
+    /**
+     * Запускает тактильную реакцию на попадание (микро-хитстоп руки, отдача кисти/оружия и стальные искры).
+     * Строго БЕЗ тряски камеры (Camera Lock 0.0°)!
+     */
+    public void onAttackHitFeedback(boolean hit, boolean crit) {
+        if (!hit || activeProfile == null || !activeProfile.hitReactionEnabled) {
+            return;
+        }
+        if (phase != Phase.CAST || phaseTime > activeProfile.castDuration * 0.88F) {
+            return;
+        }
+        float mult = crit ? 1.35F : 1.0F;
+        hitstopTimer = crit ? 0.055F : 0.036F;
+        hitFlashTimer = crit ? 0.24F : 0.17F;
+        lastHitWasCrit = crit;
+        hitRecoilPitchSpring.addImpulse(activeProfile.hitRecoilPitchDeg * mult);
+        hitRecoilZSpring.addImpulse(activeProfile.hitRecoilZ * mult);
+        hitGripRollSpring.addImpulse(activeProfile.hitGripSnapDeg * mult);
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null) {
+            FpClassAbilityVfxRenderer.spawnHitImpactParticles(player, activeProfile, crit);
+        }
     }
 
     public void updateFrame(LocalPlayer player, float dt) {
@@ -162,6 +202,10 @@ public final class FpClassAbilityController {
         lastVy = (float) vel.y;
         landingYSpring.update(dt, 0.0F);
         landingPitchSpring.update(dt, 0.0F);
+        hitRecoilPitchSpring.update(dt, 0.0F);
+        hitRecoilZSpring.update(dt, 0.0F);
+        hitGripRollSpring.update(dt, 0.0F);
+        hitFlashTimer = Math.max(0.0F, hitFlashTimer - dt);
 
         if (isBlockedByOtherMode(player)) {
             if (phase != Phase.IDLE) {
@@ -174,7 +218,12 @@ public final class FpClassAbilityController {
         FpClassAbilityProfile heldProfile = resolveHeldProfile(selectedHotbar);
 
         if (phase == Phase.CAST && activeProfile != null) {
-            phaseTime += dt;
+            if (hitstopTimer > 0.0F) {
+                hitstopTimer = Math.max(0.0F, hitstopTimer - dt);
+                phaseTime += dt * 0.12F;
+            } else {
+                phaseTime += dt;
+            }
             float tNorm = Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.castDuration), 0.0F, 1.0F);
             if (!apexParticlesSpawned && tNorm >= activeProfile.castApexTime) {
                 apexParticlesSpawned = true;
@@ -298,6 +347,11 @@ public final class FpClassAbilityController {
         float swayYaw = swayYawSpring.value();
         float swayPitch = swayPitchSpring.value() + landingPitchSpring.value();
 
+        float hitPitch = hitRecoilPitchSpring.value();
+        float hitZ = hitRecoilZSpring.value();
+        float hitGripRoll = hitGripRollSpring.value();
+        float hitFlash = Mth.clamp(hitFlashTimer / 0.18F, 0.0F, 1.35F);
+
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
 
@@ -305,32 +359,30 @@ public final class FpClassAbilityController {
         FpArmRenderer.renderArm(
                 ps, event.getMultiBufferSource(), event.getPackedLight(),
                 player, HumanoidArm.LEFT,
-                currentLeft.x - procX, currentLeft.y + procY, currentLeft.z,
-                currentLeft.pitch + swayPitch, currentLeft.yaw - swayYaw,
+                currentLeft.x - procX, currentLeft.y + procY, currentLeft.z + hitZ * 0.35F,
+                currentLeft.pitch + swayPitch + hitPitch * 0.45F, currentLeft.yaw - swayYaw,
                 currentLeft.roll, currentLeft.pronation, currentLeft.scale
         );
         FpArmRenderer.renderArm(
                 ps, event.getMultiBufferSource(), event.getPackedLight(),
                 player, HumanoidArm.RIGHT,
-                currentRight.x + procX, currentRight.y + procY, currentRight.z,
-                currentRight.pitch + swayPitch, currentRight.yaw + swayYaw,
+                currentRight.x + procX, currentRight.y + procY, currentRight.z + hitZ,
+                currentRight.pitch + swayPitch + hitPitch, currentRight.yaw + swayYaw,
                 currentRight.roll, currentRight.pronation, currentRight.scale
         );
 
-        // Для боевых способностей (reckless_attack, frenzy_attack) рисуем реальное оружие в правой руке с независимым itemgrip
+        // Для боевых способностей (варвар, приемы воина) рисуем реальное оружие в правой руке с независимым itemgrip
         if (profile.attachMainWeapon) {
-            ItemStack actualWeapon = ModEvents.getActualCombatWeapon(player, player.getInventory().getSelected());
-            if (actualWeapon != null && !actualWeapon.isEmpty()
-                    && !actualWeapon.is(ModItems.CLASS_ABILITY.get())
-                    && !actualWeapon.is(ModItems.SPELL_SCROLL.get())) {
+            ItemStack actualWeapon = resolveDisplayWeapon(player);
+            if (actualWeapon != null && !actualWeapon.isEmpty()) {
                 ps.pushPose();
-                ps.translate(currentRight.x + procX, currentRight.y + procY, currentRight.z);
+                ps.translate(currentRight.x + procX, currentRight.y + procY, currentRight.z + hitZ);
                 ps.mulPose(Axis.YP.rotationDegrees(currentRight.yaw + swayYaw));
-                ps.mulPose(Axis.XP.rotationDegrees(currentRight.pitch + swayPitch));
+                ps.mulPose(Axis.XP.rotationDegrees(currentRight.pitch + swayPitch + hitPitch));
                 ps.mulPose(Axis.ZP.rotationDegrees(currentRight.roll));
                 ps.mulPose(Axis.YP.rotationDegrees(currentGrip.ry));
-                ps.mulPose(Axis.XP.rotationDegrees(currentGrip.rx));
-                ps.mulPose(Axis.ZP.rotationDegrees(currentGrip.rz));
+                ps.mulPose(Axis.XP.rotationDegrees(currentGrip.rx + hitPitch * 0.55F));
+                ps.mulPose(Axis.ZP.rotationDegrees(currentGrip.rz + hitGripRoll));
                 ps.translate(FpArmRenderer.HANDHELD_HILT_X, FpArmRenderer.HANDHELD_HILT_Y, FpArmRenderer.HANDHELD_HILT_Z);
                 ps.mulPose(Axis.XP.rotationDegrees(62.0F));
                 ps.scale(0.88F, 0.88F, 0.88F);
@@ -358,7 +410,7 @@ public final class FpClassAbilityController {
         float midZ = ((currentLeft.z + currentRight.z) * 0.5F) - 0.08F;
         FpClassAbilityVfxRenderer.render(
                 ps, event.getMultiBufferSource(), profile,
-                midX, midY, midZ, totalTime, vfxIntensity, castSurge
+                midX, midY, midZ, totalTime, vfxIntensity, castSurge, hitFlash, lastHitWasCrit
         );
 
         ps.popPose();
@@ -430,8 +482,42 @@ public final class FpClassAbilityController {
                 + 0.15F * Mth.sin(3.73F * x + 2.4F);
     }
 
+    private static boolean isUsableCombatWeaponItem(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && !stack.is(ModItems.CLASS_ABILITY.get())
+                && !stack.is(ModItems.BATTLE_MANEUVER.get())
+                && !stack.is(ModItems.SPELL_SCROLL.get());
+    }
+
+    private static ItemStack resolveDisplayWeapon(LocalPlayer player) {
+        ItemStack actual = ModEvents.getActualCombatWeapon(player, player.getInventory().getSelected());
+        if (isUsableCombatWeaponItem(actual)) {
+            return actual;
+        }
+        ItemStack firstValid = ItemStack.EMPTY;
+        for (int i = 0; i < 9; i++) {
+            ItemStack candidate = HotbarLayoutManager.getNormalHotbarItem(player, i);
+            if (!isUsableCombatWeaponItem(candidate)) {
+                continue;
+            }
+            if (WeaponStatsRegistry.getStats(candidate.getItem()) != null
+                    || candidate.getItem() instanceof SwordItem
+                    || candidate.getItem() instanceof AxeItem
+                    || candidate.getItem() instanceof TridentItem) {
+                return candidate;
+            }
+            if (firstValid.isEmpty()) {
+                firstValid = candidate;
+            }
+        }
+        return firstValid;
+    }
+
     private static FpClassAbilityProfile resolveHeldProfile(ItemStack stack) {
-        if (stack == null || stack.isEmpty() || !stack.is(ModItems.CLASS_ABILITY.get())) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        if (!stack.is(ModItems.CLASS_ABILITY.get()) && !stack.is(ModItems.BATTLE_MANEUVER.get())) {
             return null;
         }
         String id = SpellScrollHelper.extractAbilityId(stack);
@@ -461,6 +547,12 @@ public final class FpClassAbilityController {
         swayPitchSpring.reset(0.0F);
         landingYSpring.reset(0.0F);
         landingPitchSpring.reset(0.0F);
+        hitRecoilPitchSpring.reset(0.0F);
+        hitRecoilZSpring.reset(0.0F);
+        hitGripRollSpring.reset(0.0F);
+        hitstopTimer = 0.0F;
+        hitFlashTimer = 0.0F;
+        lastHitWasCrit = false;
         loopAmpSpring.reset(1.0F);
         loopRollSpring.reset(0.0F);
     }
