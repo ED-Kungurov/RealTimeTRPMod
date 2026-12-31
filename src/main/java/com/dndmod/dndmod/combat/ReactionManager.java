@@ -1034,6 +1034,10 @@ public final class ReactionManager {
                             ally.getPersistentData().putInt("ArcaneWardHp", remainingWard);
                             currentDamage -= absorbed;
                             PacketDistributor.sendToPlayer(ally, new SyncArcaneWardPacket(ally.getId(), remainingWard, maxWard));
+                            ally.level().playSound(null, ally.getX(), ally.getY(), ally.getZ(),
+                                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.95F, 1.35F);
+                            ally.level().playSound(null, ally.getX(), ally.getY(), ally.getZ(),
+                                    SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.55F, 1.25F);
                             consumeReaction(ally, "projected_ward");
 
                             String msg = String.format("Проекция защиты: Магическая защита %s поглотила %d урона, предназначенного для %s. (Осталось щита: %d/%d)",

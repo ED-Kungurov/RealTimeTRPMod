@@ -2853,5 +2853,6 @@
   "spell.dndmod.minor_illusion": "Minor Illusion",
   "spell.dndmod.minor_illusion.desc": "Illusion cantrip (1 action, 15 blocks / 30 ft, 1 min, S, M — a bit of fleece/wool). Creates an illusory cat at the target point that periodically meows and lures nearby mobs that can hear. Physical impact or recasting disperses the illusion.",
   "message.dndmod.frenzy_required": "Frenzy must be active!",
-  "message.dndmod.ability_on_cooldown": "Ability is on cooldown!"
+  "message.dndmod.ability_on_cooldown": "Ability is on cooldown!",
+  "message.dndmod.invalid_slot_level": "§cInvalid spell slot level!"
 }

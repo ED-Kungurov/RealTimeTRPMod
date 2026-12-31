@@ -90,15 +90,16 @@ public class ArcaneRecoverySpell extends Spell {
         CombatLogManager.logAndSync(logMsg, caster);
 
         // Set cooldowns (bonus action layout)
-        int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(caster);
-        if (activeLayout == 1) {
-            caster.getPersistentData().putInt("DndLayout1Cooldown", 120);
-            int cd2 = caster.getPersistentData().getInt("DndLayout2Cooldown");
-            PacketDistributor.sendToPlayer(caster, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-        } else if (activeLayout == 2) {
-            caster.getPersistentData().putInt("DndLayout2Cooldown", 120);
-            int cd1 = caster.getPersistentData().getInt("DndLayout1Cooldown");
-            PacketDistributor.sendToPlayer(caster, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
+        // БАГФИКС: В креативе ставился кулдаун на хотбар, а при вызове на Layout 1 отправлялся 2-аргументный SyncLayoutCooldownsPacket,
+        // который перезаписывал DndLayout1CombatCooldown полным 120-тиковым кулдауном.
+        // ПРИЧИНА СБОЯ: Отсутствовала проверка caster.isCreative() и использовался устаревший конструктор SyncLayoutCooldownsPacket.
+        if (!caster.isCreative()) {
+            int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(caster);
+            if (activeLayout == 1) {
+                com.dndmod.dndmod.event.ModEvents.triggerLayout1Cooldown(caster, false);
+            } else if (activeLayout == 2) {
+                com.dndmod.dndmod.event.ModEvents.triggerLayout2Cooldown(caster);
+            }
         }
     }
 }

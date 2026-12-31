@@ -582,6 +582,33 @@ public final class CombatLogFormatter {
         out = out.replace("Острое словцо", "Cutting Words");
         out = out.replace("Боевое вдохновение", "Combat Inspiration");
         out = out.replace("Вдохновение барда", "Bardic Inspiration");
+        // БАГФИКС: Логи умений Волшебника и Чародея (Проекция защиты, Магическое восстановление, Преобразование/Создание ячеек,
+        // Родство со стихией, Поток хаоса, Метамагия) оставались на русском при английской локали клиента.
+        // ПРИЧИНА СБОЯ: В CombatLogFormatter#translateTokensToEn отсутствовали соответствующие правила перевода.
+        out = out.replace("Проекция защиты: Магическая защита ", "Projected Ward: Arcane Ward of ");
+        out = out.replace(" поглотила ", " absorbed ");
+        out = out.replace(" урона, предназначенного для ", " damage intended for ");
+        out = out.replace("(Осталось щита: ", "(Ward remaining: ");
+        out = out.replace("Проекция защиты: Вы разделили свою магическую защиту с ", "Projected Ward: You shared your Arcane Ward with ");
+        out = out.replace(" разделил с вами свою магическую защиту на 12 секунд.", " shared their Arcane Ward with you for 12 seconds.");
+        out = out.replace(" на 12 секунд.", " for 12 seconds.");
+        out = out.replace("Магическое восстановление: ", "Arcane Recovery: ");
+        out = out.replace(" восстанавливает ячейку ", " recovers a spell slot of level ");
+        out = out.replace(" (осталось зарядов: ", " (charges remaining: ");
+        out = out.replace("Преобразование ячейки: ", "Convert Slot to Points: ");
+        out = out.replace(" пожертвовал ячейку ", " sacrificed a slot of level ");
+        out = out.replace(" и получил ", " and gained ");
+        out = out.replace(" единиц чародейства (всего единиц: ", " sorcery points (total: ");
+        out = out.replace("Создание ячеек: ", "Create Spell Slot: ");
+        out = out.replace(" потратил ", " spent ");
+        out = out.replace(" единиц чародейства и создал ячейку ", " sorcery points and created a slot of level ");
+        out = out.replace(" (всего ячеек этого уровня: ", " (total slots of this level: ");
+        out = out.replace(" активирует Родство со стихией: получено сопротивление к ", " activates Elemental Affinity: gained resistance to ");
+        out = out.replace(" на 1 час.", " for 1 hour.");
+        out = out.replace(" активирует Поток хаоса: преимущество на следующий бросок или спасбросок d20!", " activates Tides of Chaos: advantage on the next d20 roll or saving throw!");
+        out = out.replace(" активирует метамагию: ", " activates metamagic: ");
+        out = out.replace(" (на 30 секунд).", " (for 30 seconds).");
+        out = out.replace(" деактивирует метамагию ", " deactivates metamagic ");
         out = out.replace("Щит: Волшебная стрела полностью отражена!",
                 "Shield: Magic Missile completely blocked!");
         out = out.replace("Волшебная стрела отражена заклинанием Щит цели ",
@@ -962,6 +989,11 @@ public final class CombatLogFormatter {
                 || h.contains("guided strike") || h.contains("second wind") || h.contains("song of rest")
                 || h.contains("острое словцо") || h.contains("cutting words")
                 || h.contains("боевое вдохновение") || h.contains("combat inspiration")
+                || h.contains("проекция защиты") || h.contains("projected ward")
+                || h.contains("магическое восстановление") || h.contains("arcane recovery")
+                || h.contains("преобразование ячейки") || h.contains("родство со стихией")
+                || h.contains("elemental affinity") || h.contains("поток хаоса")
+                || h.contains("tides of chaos") || h.contains("метамаги") || h.contains("metamagic")
                 || h.contains("uncanny dodge") || h.contains("misty escape")
                 || h.contains("духовный странник") || h.contains("spirit walker")) {
             return isRussian ? "Умение" : "Ability";

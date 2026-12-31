@@ -57,6 +57,7 @@ public class CreateSlotFromPointsSpell extends Spell {
         CharacterData data = CharacterCapability.getCharacterData(caster);
         if (data == null) return;
 
+        boolean isCreative = caster.isCreative();
         int targetLevel = castLevel > 0 ? castLevel : 1;
         int pointsCost = switch (targetLevel) {
             case 1 -> 2;
@@ -68,14 +69,19 @@ public class CreateSlotFromPointsSpell extends Spell {
         };
 
         int currentPoints = data.getClassResourceCharges();
-        if (currentPoints < pointsCost) {
+        // БАГФИКС: Чародей в креативе не мог создать ячейку при нехватке очков чародейства, тратил очки и получал кулдаун,
+        // а 2-аргументный SyncLayoutCooldownsPacket перезаписывал боевой кулдаун DndLayout1CombatCooldown.
+        // ПРИЧИНА СБОЯ: Отсутствовала проверка isCreative и использовался устаревший конструктор SyncLayoutCooldownsPacket.
+        if (!isCreative && currentPoints < pointsCost) {
             caster.displayClientMessage(Component.translatable("message.dndmod.no_sorcery_points"), true);
             return;
         }
 
         // Spend sorcery points
-        data.setClassResourceCharges(currentPoints - pointsCost);
-        
+        if (!isCreative) {
+            data.setClassResourceCharges(currentPoints - pointsCost);
+        }
+
         // Add spell slot (allowing overflow/uncapped)
         int currentSlots = data.getCurrentSpellSlots(targetLevel);
         data.setCurrentSpellSlotsUncapped(targetLevel, currentSlots + 1);
@@ -101,15 +107,13 @@ public class CreateSlotFromPointsSpell extends Spell {
         CombatLogManager.logAndSync(logMsg, caster);
 
         // Set cooldowns (bonus action layout)
-        int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(caster);
-        if (activeLayout == 1) {
-            caster.getPersistentData().putInt("DndLayout1Cooldown", 120);
-            int cd2 = caster.getPersistentData().getInt("DndLayout2Cooldown");
-            PacketDistributor.sendToPlayer(caster, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
-        } else if (activeLayout == 2) {
-            caster.getPersistentData().putInt("DndLayout2Cooldown", 120);
-            int cd1 = caster.getPersistentData().getInt("DndLayout1Cooldown");
-            PacketDistributor.sendToPlayer(caster, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
+        if (!isCreative) {
+            int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(caster);
+            if (activeLayout == 1) {
+                com.dndmod.dndmod.event.ModEvents.triggerLayout1Cooldown(caster, false);
+            } else if (activeLayout == 2) {
+                com.dndmod.dndmod.event.ModEvents.triggerLayout2Cooldown(caster);
+            }
         }
     }
 }

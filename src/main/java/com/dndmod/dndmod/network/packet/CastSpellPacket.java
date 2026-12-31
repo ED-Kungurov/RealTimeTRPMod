@@ -172,10 +172,13 @@ public record CastSpellPacket(
 
                 int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(player);
 
+                // БАГФИКС: Сообщения о неверном уровне ячейки для arcane_recovery, slot_to_sorcery_points и sorcery_points_to_slot
+                // были захардкожены на русском через Component.literal.
+                // ПРИЧИНА СБОЯ: Отсутствовал ключ локализации message.dndmod.invalid_slot_level в ru_ru.json и en_us.json.
                 if ("arcane_recovery".equals(spell.getId())) {
                     int targetLevel = packet.castLevel();
                     if (targetLevel < 1 || targetLevel > 5) {
-                        player.displayClientMessage(Component.literal("§cНеверный уровень ячейки для восстановления!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.invalid_slot_level"), true);
                         return;
                     }
                     int charges = data.getClassResourceCharges();
@@ -196,7 +199,7 @@ public record CastSpellPacket(
                 if ("slot_to_sorcery_points".equals(spell.getId())) {
                     int targetLevel = packet.castLevel();
                     if (targetLevel < 1 || targetLevel > 5) {
-                        player.displayClientMessage(Component.literal("§cНеверный уровень ячейки!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.invalid_slot_level"), true);
                         return;
                     }
                     int currentSlots = data.getCurrentSpellSlots(targetLevel);
@@ -209,7 +212,7 @@ public record CastSpellPacket(
                 if ("sorcery_points_to_slot".equals(spell.getId())) {
                     int targetLevel = packet.castLevel();
                     if (targetLevel < 1 || targetLevel > 5) {
-                        player.displayClientMessage(Component.literal("§cНеверный уровень ячейки!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.invalid_slot_level"), true);
                         return;
                     }
                     int pointsCost = switch (targetLevel) {
