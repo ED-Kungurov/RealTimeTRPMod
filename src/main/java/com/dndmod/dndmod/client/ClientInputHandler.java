@@ -746,6 +746,7 @@ public class ClientInputHandler {
                 return;
             }
         }
+        com.dndmod.dndmod.client.fp.FpSpellCastController.get().triggerCast(spell);
         PacketDistributor.sendToServer(new CastSpellPacket(spellId, targetEntityIds, targetBlockPos, castLevel));
     }
 

@@ -62,6 +62,7 @@ public class CastOptionSelectionScreen extends Screen {
         if (index < 0 || index >= options.size()) return;
         SpellDefinition.CastOptionSpec opt = options.get(index);
         this.onClose();
+        com.dndmod.dndmod.client.fp.FpSpellCastController.get().triggerCast(spell);
         PacketDistributor.sendToServer(new CastSpellPacket(
                 spell.getId(), targetEntityIds, targetBlockPos, castLevel, opt.optionId
         ));

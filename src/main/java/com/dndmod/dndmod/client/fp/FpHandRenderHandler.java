@@ -46,6 +46,7 @@ public final class FpHandRenderHandler {
                     event.getPartialTick().getGameTimeDeltaPartialTick(false)
             );
             FpLuteController.get().updateFrame(player, dt);
+            FpSpellCastController.get().updateFrame(player, dt);
         }
     }
 
@@ -66,6 +67,10 @@ public final class FpHandRenderHandler {
         // Лютня барда (CALM SLE, видимые 3D-руки, без модификации камеры) перехватывается до проверок
         // isUsingItem() и SNEAK_ATTACK, чтобы работать для любого класса и во время игры (ПКМ).
         if (FpLuteController.get().tryRenderHand(event, player)) {
+            return;
+        }
+        // Двуручные анимации подготовки и каста для всех 8 школ магии (видимые 3D-руки + VFX, камера строго 0.0°).
+        if (FpSpellCastController.get().tryRenderHand(event, player)) {
             return;
         }
         if (player.isUsingItem()) {

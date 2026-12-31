@@ -51,6 +51,10 @@ public final class ClientSessionStateResetter {
         ClientSavingThrowData.reset();
         com.dndmod.dndmod.client.dice.HudDiceTrayManager.reset();
         com.dndmod.dndmod.client.fp.FpAnimationManager.get().reset();
+        // ФИКС БАГА (утечка состояния FP-анимаций между мирами): FpLuteController ранее не сбрасывался
+        // при выходе/перезаходе в мир, из-за чего фаза игры и пружины могли переноситься в новую сессию.
+        com.dndmod.dndmod.client.fp.FpLuteController.get().reset();
+        com.dndmod.dndmod.client.fp.FpSpellCastController.get().reset();
         com.dndmod.dndmod.client.map.ClientRangerMapData.clear();
         ClientMageHandController.reset();
         ClientMisleadController.reset();
