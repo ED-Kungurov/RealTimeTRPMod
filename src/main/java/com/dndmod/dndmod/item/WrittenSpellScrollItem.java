@@ -3,6 +3,7 @@ package com.dndmod.dndmod.item;
 import com.dndmod.dndmod.capability.CharacterCapability;
 import com.dndmod.dndmod.character.CharacterClass;
 import com.dndmod.dndmod.character.CharacterData;
+import com.dndmod.dndmod.character.SpellSelectionRules;
 import com.dndmod.dndmod.character.SubclassIdentifiers;
 import com.dndmod.dndmod.combat.CombatLogManager;
 import com.dndmod.dndmod.network.packet.SyncCharacterPacket;
@@ -30,7 +31,9 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Коллекционный свиток заклинания (уровни 0..5), встречающийся в сундуках структур как книга зачарований.
+ * Коллекционный свиток заклинания (уровни 0..5).
+ * Основной источник — раскопки подозрительного песка и гравия; также редко встречается в сундуках структур,
+ * а свитки 0–2 уровней продаются у библиотекаря, священника и странствующего торговца.
  * Волшебник может переписать записанное заклинание в свою книгу (ПКМ), если оно относится к списку Волшебника
  * и у персонажа уже открыта ячейка соответствующего уровня.
  */
@@ -95,7 +98,7 @@ public class WrittenSpellScrollItem extends Item {
 
     /**
      * Списывает указанную сумму в кусочках изумруда (сначала свободные в инвентаре, затем из Кошеля),
-     * при необходимости разменивая целые изумруды (1:9) и возвращая сдачу (приоритетно в Кошель).
+     * при необходимости разменивая целые изумруды (1:10) и возвращая сдачу (приоритетно в Кошель).
      */
     public static boolean consumeCurrencyInNuggets(ServerPlayer player, int costNuggets) {
         if (player == null || costNuggets <= 0) return true;
@@ -198,9 +201,12 @@ public class WrittenSpellScrollItem extends Item {
     }
 
     public static boolean isFeatureSpell(Spell spell) {
-        return spell == null
-                || spell instanceof FeatureSpell
-                || (spell instanceof DataDrivenSpell dd && dd.isFeatureLike());
+        // БАГФИКС: Ранее проверялись только FeatureSpell и DataDrivenSpell.isFeatureLike(),
+        // игнорируя единый список SpellSelectionRules.FEATURE_SPELL_IDS.
+        // ПРИЧИНА: Из-за этого около 28 Java-умений классов и Божественных каналов
+        // (LayOnHandsSpell, TurnUndeadSpell, ArcaneRecoverySpell, ProjectedWardSpell, ConvertSlotToPointsSpell и др.)
+        // спавнились как коллекционные свитки заклинаний в сундуках и креативной вкладке.
+        return spell == null || SpellSelectionRules.isClassFeatureOrAbility(spell);
     }
 
     @Override

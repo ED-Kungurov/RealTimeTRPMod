@@ -10,6 +10,8 @@ import java.util.Set;
 
 public class SpellSelectionRules {
 
+    // БАГФИКС: DruidRecoverySpell и DivinePunishmentSpell наследуют Spell напрямую и отсутствовали в FEATURE_SPELL_IDS.
+    // ПРИЧИНА: Из-за этого они считались обычными заклинаниями 1-го уровня вместо классовых умений и могли попадать в свитки/пулы.
     private static final Set<String> FEATURE_SPELL_IDS = Set.of(
         "rage", "reckless_attack", "frenzy", "frenzy_attack", "phantom_eyes",
         "second_wind", "action_surge", "war_magic_attack",
@@ -20,7 +22,8 @@ public class SpellSelectionRules {
         "vow_of_enmity", "one_with_shadows", "turn_undead",
         "war_priest_attack", "guided_strike", "war_gods_blessing", "preserve_life", "radiance_of_the_dawn",
         "invoke_duplicity", "blessing_of_the_trickster", "cloak_of_shadows", "charm_animals_and_plants", "arcane_recovery",
-        "slot_to_sorcery_points", "sorcery_points_to_slot", "projected_ward"
+        "slot_to_sorcery_points", "sorcery_points_to_slot", "projected_ward",
+        "druid_recovery", "divine_punishment"
     );
 
     /**
