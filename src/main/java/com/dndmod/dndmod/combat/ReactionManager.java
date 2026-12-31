@@ -441,6 +441,8 @@ public final class ReactionManager {
                         if ("protection".equals(id)) {
                             if (ally.distanceTo(target) <= 5.0
                                     && ally.isHolding(stack -> stack.is(Items.SHIELD))) {
+                                ally.level().playSound(null, ally.getX(), ally.getY(), ally.getZ(),
+                                        SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.85F, 1.05F);
                                 consumeReaction(ally, "protection");
                                 hasDisadv = true;
                                 protectorOut = ally;
@@ -510,9 +512,15 @@ public final class ReactionManager {
 
     private static boolean tryTriggerEntropicWard(ServerPlayer defender, LivingEntity attacker) {
         CompoundTag nbt = defender.getPersistentData();
-        if (nbt.getBoolean("EntropicWardUsed")) return false;
+        // БАГФИКС: В креативе «Энтропическая опека» блокировалась флагом EntropicWardUsed после первого срабатывания и не имела звукового отклика.
+        // ПРИЧИНА СБОЯ: Отсутствовала проверка defender.isCreative() и вызов playSound().
+        if (!defender.isCreative() && nbt.getBoolean("EntropicWardUsed")) return false;
         nbt.putInt("EntropicWardLastDisadvantageTick", defender.tickCount);
         nbt.putUUID("EntropicWardAttackerUuid", attacker.getUUID());
+        defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.85F, 0.55F);
+        defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.75F, 0.60F);
         consumeReaction(defender, "entropic_ward");
         CombatLogManager.logAndSync("Энтропическая опека: Нападающий получает помеху на атаку.", defender);
         return true;
@@ -982,11 +990,23 @@ public final class ReactionManager {
                             break;
                         }
                     } else if ("misty_escape".equals(id)) {
-                        if (!defender.getPersistentData().getBoolean("MistyEscapeUsed")) {
-                            defender.getPersistentData().putBoolean("MistyEscapeUsed", true);
+                        // БАГФИКС: В креативе «Туманное исчезновение» блокировалось флагом MistyEscapeUsed после первого срабатывания
+                        // и не воспроизводило звук/частицы телепортации.
+                        // ПРИЧИНА СБОЯ: Отсутствовали проверка defender.isCreative(), playSound() и спавн частиц PORTAL.
+                        if (defender.isCreative() || !defender.getPersistentData().getBoolean("MistyEscapeUsed")) {
+                            if (!defender.isCreative()) {
+                                defender.getPersistentData().putBoolean("MistyEscapeUsed", true);
+                            }
                             defender.getPersistentData().putBoolean("InvisibleBySpell", true);
                             defender.getPersistentData().putBoolean("MistyEscapeInvisActive", true);
                             defender.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 240, 0, false, false, true));
+                            defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                                    SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.85F, 1.25F);
+                            if (defender.level() instanceof ServerLevel serverLevel) {
+                                serverLevel.sendParticles(ParticleTypes.PORTAL,
+                                        defender.getX(), defender.getY() + 1.0, defender.getZ(),
+                                        18, 0.4, 0.5, 0.4, 0.3);
+                            }
                             consumeReaction(defender, "misty_escape");
                             CombatLogManager.logAndSync("Туманное исчезновение: Вы стали невидимым на 12 секунд.", defender);
                             break;

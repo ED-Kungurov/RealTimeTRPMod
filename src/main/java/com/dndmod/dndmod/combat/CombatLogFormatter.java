@@ -621,6 +621,15 @@ public final class CombatLogFormatter {
                 "Spell [Hail of Thorns]: You cast Hail of Thorns. Your next ranged attack will unleash a rain of thorns around the target.");
         out = out.replace("Неумолимый мститель: Попадание в спину! Вы получаете эффект Рывка на 6 секунд.",
                 "Relentless Avenger: Back attack hit! You gain Dash for 6 seconds.");
+        // БАГФИКС: Логи «Один среди теней», «Щит» и «Падение пёрышком» оставались на русском при английской локали клиента.
+        // ПРИЧИНА СБОЯ: В CombatLogFormatter#translateTokensToEn отсутствовали правила перевода для этих сообщений.
+        out = out.replace("Один среди теней: Вы стали невидимым.",
+                "One with Shadows: You became invisible.");
+        out = out.replace("Spell Shield: Вы наложили на себя магический щит (+5 к КД на 6 секунд)",
+                "Spell [Shield]: You cast a magical shield on yourself (+5 AC for 6 seconds).");
+        out = out.replace("Spell [Feather Fall]: Наложено на ",
+                "Spell [Feather Fall]: Cast on ");
+        out = out.replace(" на 1 минуту.", " for 1 minute.");
         out = out.replace("Щит: Волшебная стрела полностью отражена!",
                 "Shield: Magic Missile completely blocked!");
         out = out.replace("Волшебная стрела отражена заклинанием Щит цели ",
@@ -1008,6 +1017,7 @@ public final class CombatLogFormatter {
                 || h.contains("tides of chaos") || h.contains("метамаги") || h.contains("metamagic")
                 || h.contains("убийца великанов") || h.contains("giant killer")
                 || h.contains("невероятное уклонение") || h.contains("совершает рывок") || h.contains("takes the dash")
+                || h.contains("один среди теней") || h.contains("one with shadows")
                 || h.contains("uncanny dodge") || h.contains("misty escape")
                 || h.contains("духовный странник") || h.contains("spirit walker")) {
             return isRussian ? "Умение" : "Ability";

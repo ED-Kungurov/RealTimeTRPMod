@@ -72,6 +72,20 @@ public class OneWithShadowsSpell extends Spell {
                 true
         ));
 
+        // БАГФИКС: Активация «Один среди теней» проходила полностью без звука и визуального отклика.
+        // ПРИЧИНА СБОЯ: В cast() добавлялся только эффект невидимости без звука и частиц теней.
+        caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.65F, 0.55F);
+        if (caster.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                    caster.getX(), caster.getY() + 1.0, caster.getZ(),
+                    16, 0.35, 0.5, 0.35, 0.02);
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.PORTAL,
+                    caster.getX(), caster.getY() + 1.0, caster.getZ(),
+                    12, 0.35, 0.5, 0.35, 0.25);
+        }
+
         CombatLogManager.logAndSync("Один среди теней: Вы стали невидимым.", caster);
     }
 
