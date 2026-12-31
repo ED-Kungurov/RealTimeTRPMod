@@ -250,10 +250,14 @@ public final class FeatureAbilityHandler {
     }
 
     private static void handleDash(ServerPlayer player, CharacterData data, int activeLayout, boolean isCreative) {
-        boolean canBonusDash = data.hasSubclassOption("totem_phantom")
+        // БАГФИКС: Плут с умением «Хитрое действие» (Cunning Action, 2 ур.) не мог использовать «Рывок» бонусным действием на раскладке Z.
+        // ПРИЧИНА СБОЯ: В handleDash проверялась только комбинация варвара (totem_phantom в ярости с ожерельем из мембраны фантома).
+        boolean isPhantomTotemDash = data.hasSubclassOption("totem_phantom")
                 && player.getPersistentData().getInt("RageTicks") > 0
                 && ModEvents.isWearingAccessory(player, ModItems.MEMBRANE_NECKLESS.get())
                 && !ModEvents.isWearingDndHeavyArmor(player);
+        boolean canBonusDash = data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.CUNNING_ACTION)
+                || isPhantomTotemDash;
 
         if (activeLayout == 2 && !canBonusDash) {
             player.displayClientMessage(Component.translatable("message.dndmod.dash_bonus_conditions"), true);

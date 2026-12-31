@@ -323,6 +323,13 @@ public record CastSpellPacket(
                     }
                 }
 
+                // БАГФИКС: При касте «Метки охотника» (hunters_mark) без цели ранее тратились ячейка 1-го уровня и кулдаун Layout 2.
+                // ПРИЧИНА СБОЯ: Проверка targets.isEmpty() выполнялась только внутри HuntersMarkSpell.cast(), уже ПОСЛЕ списания ячейки в CastSpellPacket.
+                if ("hunters_mark".equals(spell.getId()) && packet.targetEntityIds().isEmpty()) {
+                    player.displayClientMessage(Component.translatable("message.dndmod.no_target_mark"), true);
+                    return;
+                }
+
                 // БАГФИКС: Сообщения war_gods_blessing и war_priest_attack были захардкожены на русском через Component.literal.
                 // ПРИЧИНА: Отсутствовали ключи локализации message.dndmod.war_gods_blessing_* и war_priest_*.
                 if ("war_gods_blessing".equals(spell.getId())) {

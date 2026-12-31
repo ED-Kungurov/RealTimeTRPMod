@@ -82,6 +82,15 @@ public class HuntersMarkSpell extends Spell {
         // Start (or keep) concentration
         SpellRegistry.startConcentration(caster, this);
 
+        caster.level().playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                net.minecraft.sounds.SoundEvents.ARROW_HIT_PLAYER,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.45F);
+        if (target.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.7, target.getZ(),
+                    10, 0.3, 0.3, 0.3, 0.03);
+        }
+
         String recastNote = freeRecast ? " (бесплатный перезаряд)" : "";
         CombatLogManager.logAndSync(
                 "Метка охотника помечает " + target.getName().getString() + recastNote +

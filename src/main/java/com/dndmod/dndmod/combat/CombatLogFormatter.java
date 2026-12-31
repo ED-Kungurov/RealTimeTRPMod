@@ -609,6 +609,18 @@ public final class CombatLogFormatter {
         out = out.replace(" активирует метамагию: ", " activates metamagic: ");
         out = out.replace(" (на 30 секунд).", " (for 30 seconds).");
         out = out.replace(" деактивирует метамагию ", " deactivates metamagic ");
+        // БАГФИКС: Логи способностей Плута и Следопыта (Метка охотника, Рывок, Град шипов, Неумолимый мститель)
+        // оставались на русском при английской локали клиента.
+        // ПРИЧИНА СБОЯ: В CombatLogFormatter#translateTokensToEn отсутствовали правила перевода для этих сообщений.
+        out = out.replace("Метка охотника помечает ", "Hunter's Mark marks ");
+        out = out.replace(" (бесплатный перезаряд)", " (free recast)");
+        out = out.replace(" — +1к6 урона оружием по этой цели", " — +1d6 weapon damage against this target");
+        out = out.replace(" совершает рывок бонусным действием!", " takes the Dash bonus action!");
+        out = out.replace(" совершает рывок!", " takes the Dash action!");
+        out = out.replace("Spell [Hail of Thorns]: Вы наложили Град шипов. Ваша следующая дальнобойная атака вызовет град шипов вокруг цели.",
+                "Spell [Hail of Thorns]: You cast Hail of Thorns. Your next ranged attack will unleash a rain of thorns around the target.");
+        out = out.replace("Неумолимый мститель: Попадание в спину! Вы получаете эффект Рывка на 6 секунд.",
+                "Relentless Avenger: Back attack hit! You gain Dash for 6 seconds.");
         out = out.replace("Щит: Волшебная стрела полностью отражена!",
                 "Shield: Magic Missile completely blocked!");
         out = out.replace("Волшебная стрела отражена заклинанием Щит цели ",
@@ -994,6 +1006,8 @@ public final class CombatLogFormatter {
                 || h.contains("преобразование ячейки") || h.contains("родство со стихией")
                 || h.contains("elemental affinity") || h.contains("поток хаоса")
                 || h.contains("tides of chaos") || h.contains("метамаги") || h.contains("metamagic")
+                || h.contains("убийца великанов") || h.contains("giant killer")
+                || h.contains("невероятное уклонение") || h.contains("совершает рывок") || h.contains("takes the dash")
                 || h.contains("uncanny dodge") || h.contains("misty escape")
                 || h.contains("духовный странник") || h.contains("spirit walker")) {
             return isRussian ? "Умение" : "Ability";

@@ -930,6 +930,8 @@ public final class ReactionManager {
         if (defender.distanceTo(attacker) > 4.0) return false;
 
         consumeReaction(defender, "giant_slayer");
+        defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.95F, 1.15F);
         CombatLogManager.logAndSync("Реакция: Убийца великанов активирован против " + attacker.getName().getString(), defender);
         defender.getPersistentData().putBoolean("IsBonusAttack", true);
         attacker.hurt(defender.damageSources().playerAttack(defender), 1.0F);
@@ -966,6 +968,8 @@ public final class ReactionManager {
                         if (attacker != null && ModEffects.canSee(defender) && !isBehind(defender, attacker)) {
                             int halved = Math.max(1, currentDamage / 2);
                             consumeReaction(defender, "uncanny_dodge");
+                            defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
+                                    SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 1.35F);
                             CombatLogManager.logAndSync("Невероятное уклонение: урон от " + attacker.getName().getString()
                                     + " уменьшен в два раза (с " + currentDamage + " до " + halved + ")!", defender);
                             ModEvents.sendNotification(defender, "spell.dndmod.uncanny_dodge", "uncanny_dodge");
