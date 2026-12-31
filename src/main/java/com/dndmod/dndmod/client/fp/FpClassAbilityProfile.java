@@ -102,7 +102,17 @@ public final class FpClassAbilityProfile {
         RANGER_GIANT_SLAYER,
         RANGER_HUNTERS_MARK,
         RANGER_HAIL_OF_THORNS,
-        RANGER_LIGHTNING_ARROW
+        RANGER_LIGHTNING_ARROW,
+        // Колдун (крайне дёрганный AGGRESSIVE)
+        WARLOCK_SHADOW_WRAP,
+        WARLOCK_MISTY_ESCAPE,
+        WARLOCK_ENTROPIC_WARD,
+        WARLOCK_HELLISH_REBUKE,
+        // Общие и расовые умения / реакции
+        RACIAL_DRAGON_BREATH,
+        SHARED_PROTECTION_WARD,
+        SHARED_SHIELD_BARRIER,
+        SHARED_FEATHER_FALL
     }
 
     /**
@@ -290,6 +300,7 @@ public final class FpClassAbilityProfile {
         FpBardAbilityProfiles.registerAll();
         FpWizardSorcererAbilityProfiles.registerAll();
         FpRogueRangerAbilityProfiles.registerAll();
+        FpWarlockSharedAbilityProfiles.registerAll();
     }
 
     public final String abilityId;
@@ -513,6 +524,9 @@ public final class FpClassAbilityProfile {
         }
         if (abilityId.startsWith("transmuters_stone_")) {
             return "transmuters_stone";
+        }
+        if (abilityId.startsWith("dragon_breath_")) {
+            return "dragon_breath";
         }
         if (com.dndmod.dndmod.spell.MetamagicRegistry.isMetamagic(abilityId)) {
             return "metamagic";

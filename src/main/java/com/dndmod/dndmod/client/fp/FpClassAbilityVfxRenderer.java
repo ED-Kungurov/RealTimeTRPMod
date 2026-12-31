@@ -709,6 +709,98 @@ public final class FpClassAbilityVfxRenderer {
                 drawBeam(vc, m, ox + scale * 0.08F, scale * 0.08F, ox - scale * 0.10F, -scale * 0.10F, scale * 0.048F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
                 drawBeam(vc, m, ox - scale * 0.10F, -scale * 0.10F, ox + scale * 0.16F, -scale * 0.62F, scale * 0.044F, r2, g2, b2, aAccent, r1, g1, b1, 22);
             }
+            // ==================== КОЛДУН (КРАЙНЕ ДЁРГАННЫЙ AGGRESSIVE) ====================
+            case WARLOCK_SHADOW_WRAP -> {
+                // Бездонные фиолетово-алые рваные щупальца тени и расколотый ореол
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 2.2F + castSurge * 0.7F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.78F, scale * 0.96F, 0.25F, 2.20F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.78F, scale * 0.96F, 3.35F, 5.45F, 10, r2, g2, b2, aAccent);
+                for (int i = 0; i < 5; i++) {
+                    float ang = i * (Mth.TWO_PI / 5.0F) + Mth.sin(timeSec * 9.0F + i) * 0.12F;
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    float outer = scale * (1.20F + castSurge * 0.72F);
+                    drawBeam(vc, m, c * scale * 0.56F, s * scale * 0.56F, c * outer, s * outer,
+                            scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+            }
+            case WARLOCK_MISTY_ESCAPE -> {
+                // Расколотые осколки фейского портала и искривлённые туманные дуги
+                float jitter = Mth.sin(timeSec * 14.0F) * 0.05F;
+                poseStack.mulPose(Axis.ZP.rotation(0.30F + jitter));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.74F, scale * 0.94F, -1.2F, 0.7F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.94F, scale * 1.12F, 2.0F, 4.1F, 10, r2, g2, b2, aAccent);
+                drawBeam(vc, m, -scale * 1.15F, scale * 0.35F, -scale * 0.48F, scale * 0.85F, scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+                drawBeam(vc, m, scale * 1.15F, -scale * 0.35F, scale * 0.48F, -scale * 0.85F, scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+            }
+            case WARLOCK_ENTROPIC_WARD -> {
+                // Бешеное вращение искажённых шипов вероятности
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * (3.2F + castSurge * 5.2F)));
+                m = poseStack.last().pose();
+                int spikes = 7;
+                for (int i = 0; i < spikes; i++) {
+                    float ang = i * (Mth.TWO_PI / spikes);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    float len = scale * (1.05F + castSurge * 0.80F + (i % 2 == 0 ? 0.25F : -0.15F));
+                    drawBeam(vc, m, c * scale * 0.42F, s * scale * 0.42F, c * len, s * len,
+                            scale * 0.082F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+                drawRing(vc, m, scale * 0.62F, scale * 0.76F, 12, r1, g1, b1, aMain);
+            }
+            case WARLOCK_HELLISH_REBUKE -> {
+                // Рваная звезда адского огня и пронзительные серные лучи
+                poseStack.mulPose(Axis.ZP.rotation(-timeSec * (1.8F + castSurge * 4.0F)));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.50F, scale * 0.68F, 10, r1, g1, b1, aMain);
+                for (int i = 0; i < 8; i++) {
+                    float ang = i * (Mth.TWO_PI / 8.0F);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    float outer = scale * (1.28F + castSurge * 0.90F + (i % 2 == 0 ? 0.28F : 0.0F));
+                    drawBeam(vc, m, c * scale * 0.40F, s * scale * 0.40F, c * outer, s * outer,
+                            scale * 0.095F, r2, g2, b2, aAccent, r1, g1, b1, 16);
+                }
+            }
+            // ==================== ОБЩИЕ И РАСОВЫЕ УМЕНИЯ / РЕАКЦИИ ====================
+            case RACIAL_DRAGON_BREATH -> {
+                // Драконьи потоки дыхания по бокам экрана и расходящиеся конусные лучи
+                float spread = scale * (1.50F + castSurge * 0.45F);
+                drawArc(vc, m, spread * 0.72F, spread * 0.96F, -0.72F, 0.72F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.72F, spread * 0.96F, (float) Math.PI - 0.72F, (float) Math.PI + 0.72F, 12, r1, g1, b1, aMain);
+                for (int i = -1; i <= 1; i++) {
+                    float oy = i * scale * 0.28F;
+                    drawBeam(vc, m, spread * 0.58F, oy, spread * 1.05F, oy * 1.35F, scale * 0.068F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                    drawBeam(vc, m, -spread * 0.58F, oy, -spread * 1.05F, oy * 1.35F, scale * 0.068F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+            }
+            case SHARED_PROTECTION_WARD -> {
+                // Стальные бастионные дуги защиты союзника (центр свободен)
+                float spread = scale * 1.56F;
+                drawArc(vc, m, spread * 0.72F, spread * 0.90F, -0.74F, 0.74F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.72F, spread * 0.90F, (float) Math.PI - 0.74F, (float) Math.PI + 0.74F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.94F, spread * 1.04F, -0.48F, 0.48F, 10, r2, g2, b2, aAccent);
+                drawArc(vc, m, spread * 0.94F, spread * 1.04F, (float) Math.PI - 0.48F, (float) Math.PI + 0.48F, 10, r2, g2, b2, aAccent);
+            }
+            case SHARED_SHIELD_BARRIER -> {
+                // Кристальный шестигранный барьер заклинания «Щит» по периферии
+                float sHex = scale * (1.02F + castSurge * 0.32F);
+                int sides = 6;
+                for (int i = 0; i < sides; i++) {
+                    float a0 = i * (Mth.TWO_PI / sides) + 0.52F;
+                    float a1 = (i + 1) * (Mth.TWO_PI / sides) + 0.52F;
+                    drawBeam(vc, m, Mth.cos(a0) * sHex, Mth.sin(a0) * sHex,
+                            Mth.cos(a1) * sHex, Mth.sin(a1) * sHex,
+                            scale * 0.062F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                }
+            }
+            case SHARED_FEATHER_FALL -> {
+                // Воздушные крылатые дуги «Падения пёрышком» по краям
+                float spread = scale * (1.42F + castSurge * 0.20F);
+                drawArc(vc, m, spread * 0.74F, spread * 0.88F, -0.58F, 0.68F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.74F, spread * 0.88F, (float) Math.PI - 0.68F, (float) Math.PI + 0.58F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.94F, spread * 1.02F, -0.35F, 0.45F, 8, r2, g2, b2, aSoft);
+                drawArc(vc, m, spread * 0.94F, spread * 1.02F, (float) Math.PI - 0.45F, (float) Math.PI + 0.35F, 8, r2, g2, b2, aSoft);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании

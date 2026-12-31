@@ -60,7 +60,9 @@ public class ClientPacketHandler {
             com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(triggeredId);
             if ("parry".equals(triggeredId)
                     || "uncanny_dodge".equals(triggeredId)
-                    || "giant_slayer".equals(triggeredId)) {
+                    || "giant_slayer".equals(triggeredId)
+                    || "protection".equals(triggeredId)
+                    || "shield".equals(triggeredId)) {
                 com.dndmod.dndmod.client.fp.FpClassAbilityController.get().onAttackHitFeedback(true, false);
             }
         }
