@@ -142,8 +142,11 @@ public class CombatEventHandler {
             net.minecraft.world.item.component.CustomData customData = heldItem
                     .get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
             String maneuverId = (customData != null) ? customData.copyTag().getString("ManeuverId") : "";
+            // БАГФИКС: «Атака с финтом» (feinting_attack) отсутствовала в списке оружейных приёмов,
+            // из-за чего при удержании этого приёма не подтягивалось реальное оружие из базового хотбара (Layout 0).
+            // ПРИЧИНА: В условии проверялись все ударные приёмы и реакции, но feinting_attack был пропущен.
             if ("lunging_attack".equals(maneuverId) || "pushing_attack".equals(maneuverId)
-                    || "precision_attack".equals(maneuverId)
+                    || "precision_attack".equals(maneuverId) || "feinting_attack".equals(maneuverId)
                     || "goading_attack".equals(maneuverId) || "disarming_attack".equals(maneuverId)
                     || "distracting_strike".equals(maneuverId) || "sweeping_attack".equals(maneuverId)
                     || "parry".equals(maneuverId) || "riposte".equals(maneuverId)

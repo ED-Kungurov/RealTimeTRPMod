@@ -335,7 +335,8 @@ public final class ReactionManager {
         int cd1 = nbt.getInt("DndLayout1Cooldown");
         int cd2 = nbt.getInt("DndLayout2Cooldown");
         int cd1Combat = nbt.getInt("DndLayout1CombatCooldown");
-        PacketDistributor.sendToPlayer(player, new SyncLayoutCooldownsPacket(cd1, cd2, cd1Combat, REACTION_COOLDOWN_TICKS));
+        PacketDistributor.sendToPlayer(player, new SyncLayoutCooldownsPacket(
+                cd1, cd2, cd1Combat, REACTION_COOLDOWN_TICKS, reactionId != null ? reactionId : ""));
     }
 
     public static int consumeLowestSpellSlot(ServerPlayer player, CharacterData data, int minLevel) {
@@ -836,6 +837,11 @@ public final class ReactionManager {
 
         boolean riposteHit = riposteRollResult.isCritSuccess()
                 || (!riposteRollResult.isCritFailure() && riposteAttackValue >= attackerAC);
+
+        // БАГФИКС: Ответный удар (Riposte) не отправлял результат броска атаки d20 на клиент,
+        // из-за чего игрок не видел куб атаки в HUD и клиент не получал сигнал для реакции на попадание.
+        // ПРИЧИНА: Отсутствовал вызов WeaponManager.sendAttackRollVisual после расчёта riposteHit.
+        WeaponManager.sendAttackRollVisual(targetPlayer, riposteRollResult, riposteHit, null);
 
         String riposteLogMsg;
         if (riposteHit) {

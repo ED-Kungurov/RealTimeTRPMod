@@ -53,10 +53,15 @@ public record ExecuteManeuverPacket(String maneuverId) implements CustomPacketPa
                 return;
             }
             maneuver.execute(player, Collections.emptyList(), player.blockPosition());
-            String notifKey = (maneuver instanceof com.dndmod.dndmod.spell.custom.DataDrivenManeuver)
-                    ? maneuver.getName()
-                    : "spell.dndmod." + maneuver.getId();
-            ModEvents.sendNotification(player, notifKey, maneuver.getId());
+            // БАГФИКС: Ранее уведомление отправлялось безусловно после maneuver.execute(...),
+            // из-за чего при отказе evasive_footwork (на КД или при 0 костях превосходства) всё равно всплывало уведомление активации.
+            // ПРИЧИНА: Отсутствовало разделение между приёмами, которые сами подтверждают успех внутри execute(...).
+            if (!"evasive_footwork".equals(maneuver.getId())) {
+                String notifKey = (maneuver instanceof com.dndmod.dndmod.spell.custom.DataDrivenManeuver)
+                        ? maneuver.getName()
+                        : "spell.dndmod." + maneuver.getId();
+                ModEvents.sendNotification(player, notifKey, maneuver.getId());
+            }
         });
     }
 }

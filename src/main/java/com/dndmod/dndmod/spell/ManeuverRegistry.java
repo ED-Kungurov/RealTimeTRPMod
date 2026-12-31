@@ -129,8 +129,12 @@ public class ManeuverRegistry {
                     return;
                 }
 
+                // БАГФИКС: Ранее «Активное уклонение» блокировалось и списывало кость превосходства даже в режиме Творчества,
+                // а уведомление об активации всегда отправлялось пакетом ExecuteManeuverPacket даже при отказе (КД или 0 костей).
+                // ПРИЧИНА: Отсутствовала проверка isCreative() и отправка уведомления только после успешного применения.
+                boolean isCreative = executor.isCreative();
                 int charges = data.getClassResourceCharges();
-                if (charges <= 0) {
+                if (!isCreative && charges <= 0) {
                     executor.displayClientMessage(Component.translatable("message.dndmod.no_superiority_dice"), true);
                     return;
                 }
@@ -138,9 +142,11 @@ public class ManeuverRegistry {
                 int dieSize = data.getNextSuperiorityDieSize();
                 if (dieSize <= 0) dieSize = 8; // fallback
 
-                // Spend 1 superiority die
-                data.setClassResourceCharges(charges - 1);
-                PacketDistributor.sendToPlayer(executor, SyncCharacterPacket.from(data));
+                // Spend 1 superiority die (outside creative)
+                if (!isCreative) {
+                    data.setClassResourceCharges(charges - 1);
+                    PacketDistributor.sendToPlayer(executor, SyncCharacterPacket.from(data));
+                }
 
                 // Roll superiority die
                 int rollVal = WeaponManager.roll(dieSize);
@@ -171,6 +177,8 @@ public class ManeuverRegistry {
                             executor.getX(), executor.getY() + 1.0, executor.getZ(),
                             5, 0.3, 0.3, 0.3, 0.0);
                 }
+
+                com.dndmod.dndmod.event.ModEvents.sendNotification(executor, "spell.dndmod.evasive_footwork", "evasive_footwork");
             }
         });
 
