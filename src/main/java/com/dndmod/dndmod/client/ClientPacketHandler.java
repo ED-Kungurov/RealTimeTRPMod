@@ -58,7 +58,9 @@ public class ClientPacketHandler {
         String triggeredId = packet.triggeredReactionId();
         if (triggeredId != null && !triggeredId.isEmpty()) {
             com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(triggeredId);
-            if ("parry".equals(triggeredId)) {
+            if ("parry".equals(triggeredId)
+                    || "uncanny_dodge".equals(triggeredId)
+                    || "giant_slayer".equals(triggeredId)) {
                 com.dndmod.dndmod.client.fp.FpClassAbilityController.get().onAttackHitFeedback(true, false);
             }
         }

@@ -94,7 +94,15 @@ public final class FpClassAbilityProfile {
         SORCERER_SLOT_FORGE,
         SORCERER_METAMAGIC_TWIST,
         SORCERER_CHAOS_SURGE,
-        SORCERER_DRAGON_AFFINITY
+        SORCERER_DRAGON_AFFINITY,
+        // Плут (AGGRESSIVE)
+        ROGUE_UNCANNY_DODGE,
+        ROGUE_SHADOW_DASH,
+        // Следопыт (между агрессией и спокойствием)
+        RANGER_GIANT_SLAYER,
+        RANGER_HUNTERS_MARK,
+        RANGER_HAIL_OF_THORNS,
+        RANGER_LIGHTNING_ARROW
     }
 
     /**
@@ -281,6 +289,7 @@ public final class FpClassAbilityProfile {
         FpPaladinAbilityProfiles.registerAll();
         FpBardAbilityProfiles.registerAll();
         FpWizardSorcererAbilityProfiles.registerAll();
+        FpRogueRangerAbilityProfiles.registerAll();
     }
 
     public final String abilityId;

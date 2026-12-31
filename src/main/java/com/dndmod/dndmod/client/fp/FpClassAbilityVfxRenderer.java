@@ -645,6 +645,70 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, spread * 0.96F, spread * 1.12F, -0.50F, 0.52F, 10, r2, g2, b2, aAccent);
                 drawArc(vc, m, spread * 0.96F, spread * 1.12F, (float) Math.PI - 0.52F, (float) Math.PI + 0.50F, 10, r2, g2, b2, aAccent);
             }
+            // ==================== ПЛУТ (AGGRESSIVE) ====================
+            case ROGUE_UNCANNY_DODGE -> {
+                // Парные диагональные теневые полумесяцы уклонения и резкий серебряный блик
+                poseStack.mulPose(Axis.ZP.rotation(-0.42F + castSurge * 0.35F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.88F, scale * 1.12F, -1.05F, 0.85F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.68F, scale * 0.84F, 2.05F, 3.85F, 12, r2, g2, b2, aAccent);
+                drawBeam(vc, m, -scale * 0.80F, -scale * 0.25F, scale * 0.86F, scale * 0.42F,
+                        scale * 0.065F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+            }
+            case ROGUE_SHADOW_DASH -> {
+                // Горизонтальные полосы ветра и теней по краям экрана (прицел полностью чист!)
+                float spread = scale * (1.35F + castSurge * 0.45F);
+                for (int i = -1; i <= 1; i++) {
+                    float oy = i * scale * 0.28F;
+                    float w = scale * (i == 0 ? 0.062F : 0.044F);
+                    drawBeam(vc, m, -spread, oy, -spread * 0.42F, oy + 0.015F, w, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                    drawBeam(vc, m, spread, oy, spread * 0.42F, oy + 0.015F, w, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+            }
+            // ==================== СЛЕДОПЫТ (СБАЛАНСИРОВАННЫЙ ОХОТНИК) ====================
+            case RANGER_GIANT_SLAYER -> {
+                // Восходящая изумрудно-стальная дуга контр-удара и двойные линии клыка
+                poseStack.mulPose(Axis.ZP.rotation(0.55F + castSurge * 0.25F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.90F, scale * 1.14F, -0.95F, 1.05F, 14, r1, g1, b1, aMain);
+                drawBeam(vc, m, -scale * 0.55F, -scale * 0.45F, scale * 0.72F, scale * 0.58F,
+                        scale * 0.062F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+            }
+            case RANGER_HUNTERS_MARK -> {
+                // Четыре угловых охотничьих скобки прицела по периферии (0% перекрытия центра!)
+                float d = scale * (1.18F - castSurge * 0.16F);
+                float arm = scale * 0.34F;
+                float w = scale * 0.042F;
+                float[] sx = {-1.0F, 1.0F, 1.0F, -1.0F};
+                float[] sy = {1.0F, 1.0F, -1.0F, -1.0F};
+                for (int i = 0; i < 4; i++) {
+                    float cx = sx[i] * d;
+                    float cy = sy[i] * d;
+                    drawBeam(vc, m, cx, cy, cx - sx[i] * arm, cy, w, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                    drawBeam(vc, m, cx, cy, cx, cy - sy[i] * arm, w, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                }
+            }
+            case RANGER_HAIL_OF_THORNS -> {
+                // Парные шипастые дуги и лёгкий шеврон стрелы по бокам
+                float spread = scale * (1.40F + castSurge * 0.25F);
+                drawArc(vc, m, spread * 0.72F, spread * 0.88F, -0.78F, 0.78F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.72F, spread * 0.88F, (float) Math.PI - 0.78F, (float) Math.PI + 0.78F, 12, r1, g1, b1, aMain);
+                for (int i = -1; i <= 1; i++) {
+                    float oy = i * scale * 0.26F;
+                    drawBeam(vc, m, spread * 0.62F, oy, spread * 0.94F, oy + 0.04F, scale * 0.04F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+                    drawBeam(vc, m, -spread * 0.62F, oy, -spread * 0.94F, oy + 0.04F, scale * 0.04F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+                }
+            }
+            case RANGER_LIGHTNING_ARROW -> {
+                // Грозовые дуги по краям и чёткий электрический зигзаг стрелы справа
+                float spread = scale * (1.45F + castSurge * 0.30F);
+                drawArc(vc, m, spread * 0.76F, spread * 0.90F, -0.55F, 0.55F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.76F, spread * 0.90F, (float) Math.PI - 0.55F, (float) Math.PI + 0.55F, 10, r1, g1, b1, aMain);
+                float ox = scale * 0.92F;
+                drawBeam(vc, m, ox - scale * 0.14F, scale * 0.62F, ox + scale * 0.08F, scale * 0.08F, scale * 0.052F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                drawBeam(vc, m, ox + scale * 0.08F, scale * 0.08F, ox - scale * 0.10F, -scale * 0.10F, scale * 0.048F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                drawBeam(vc, m, ox - scale * 0.10F, -scale * 0.10F, ox + scale * 0.16F, -scale * 0.62F, scale * 0.044F, r2, g2, b2, aAccent, r1, g1, b1, 22);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании
