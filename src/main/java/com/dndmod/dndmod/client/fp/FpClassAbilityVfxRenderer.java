@@ -206,6 +206,47 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, scale * 0.58F, scale * 0.72F, 0.65F, 2.25F, 10, r1, g1, b1, aMain);
                 drawBeam(vc, m, -0.05F, -0.05F, len * 0.65F, 0.14F, scale * 0.085F, r2, g2, b2, aAccent, r1, g1, b1, 20);
             }
+            case SECOND_WIND_BREATH -> {
+                // Спокойные изумрудно-золотые дуги дыхания по краям экрана (центр свободен!)
+                float spread = scale * 1.65F;
+                drawArc(vc, m, spread * 0.72F, spread * 0.88F, -0.62F, 0.62F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.72F, spread * 0.88F, (float) Math.PI - 0.62F, (float) Math.PI + 0.62F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.92F, spread * 1.00F, -0.42F, 0.42F, 8, r2, g2, b2, aSoft);
+                drawArc(vc, m, spread * 0.92F, spread * 1.00F, (float) Math.PI - 0.42F, (float) Math.PI + 0.42F, 8, r2, g2, b2, aSoft);
+            }
+            case ACTION_SURGE_BURST -> {
+                // Собранные концентрические кольца всплеска с 6 строгими насечками (без рваной ярости)
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * (0.9F + castSurge * 2.2F)));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.58F, scale * 0.72F, 14, r1, g1, b1, aMain);
+                drawRing(vc, m, scale * 0.88F, scale * 0.98F, 14, r2, g2, b2, aSoft);
+                for (int i = 0; i < 6; i++) {
+                    float ang = i * (Mth.TWO_PI / 6.0F);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    drawBeam(vc, m, c * scale * 0.62F, s * scale * 0.62F,
+                            c * scale * (1.06F + castSurge * 0.58F), s * scale * (1.06F + castSurge * 0.58F),
+                            scale * 0.065F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+                }
+            }
+            case WEAPON_BOND_SEAL -> {
+                // Руническое кольцо и ромб привязки оружия сбоку от прицела
+                poseStack.translate(0.08F, -0.02F, 0.0F);
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 1.5F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.52F, scale * 0.64F, 12, r1, g1, b1, aMain);
+                float d = scale * (0.82F + castSurge * 0.35F);
+                drawBeam(vc, m, -d, 0.0F, 0.0F, d, scale * 0.045F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, 0.0F, d, d, 0.0F, scale * 0.045F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, d, 0.0F, 0.0F, -d, scale * 0.045F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, 0.0F, -d, -d, 0.0F, scale * 0.045F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+            }
+            case WAR_MAGIC_SLASH -> {
+                // Диагональная дуга боевой магии: сталь + магический синий след
+                poseStack.mulPose(Axis.ZP.rotation(-0.55F + castSurge * 0.25F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.96F, scale * 1.22F, -1.05F, 0.85F, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.78F, scale * 0.92F, -0.85F, 0.65F, 12, r2, g2, b2, aAccent);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании

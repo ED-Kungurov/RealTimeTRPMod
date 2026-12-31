@@ -44,7 +44,11 @@ public final class FpClassAbilityProfile {
         FEINT_CROSS,
         EVASIVE_RING,
         PARRY_CLASH,
-        RIPOSTE_COUNTER
+        RIPOSTE_COUNTER,
+        SECOND_WIND_BREATH,
+        ACTION_SURGE_BURST,
+        WEAPON_BOND_SEAL,
+        WAR_MAGIC_SLASH
     }
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
@@ -61,6 +65,7 @@ public final class FpClassAbilityProfile {
     static {
         FpBarbarianAbilityProfiles.registerAll();
         FpFighterManeuverProfiles.registerAll();
+        FpFighterAbilityProfiles.registerAll();
     }
 
     public final String abilityId;
