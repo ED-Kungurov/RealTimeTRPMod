@@ -48,7 +48,23 @@ public final class FpClassAbilityProfile {
         SECOND_WIND_BREATH,
         ACTION_SURGE_BURST,
         WEAPON_BOND_SEAL,
-        WAR_MAGIC_SLASH
+        WAR_MAGIC_SLASH,
+        WILD_SHAPE_BLOOM,
+        REVERT_MIST,
+        LUNAR_MEND,
+        TURN_UNDEAD_HALO,
+        PRESERVE_LIFE_BLOOM,
+        DAWN_SUNBURST,
+        WARDING_FLARE_RING,
+        STORM_REBUKE,
+        WAR_PRIEST_CLEAVE,
+        GUIDED_BEAM,
+        WAR_BLESSING_CREST,
+        TRICKSTER_VEIL,
+        DUPLICITY_MIRROR,
+        SHADOW_CLOAK_DRAPE,
+        NATURE_CHARM_LEAVES,
+        DAMPEN_ELEMENTS_WARD
     }
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
@@ -66,6 +82,7 @@ public final class FpClassAbilityProfile {
         FpBarbarianAbilityProfiles.registerAll();
         FpFighterManeuverProfiles.registerAll();
         FpFighterAbilityProfiles.registerAll();
+        FpClericDruidAbilityProfiles.registerAll();
     }
 
     public final String abilityId;
@@ -229,12 +246,21 @@ public final class FpClassAbilityProfile {
         }
     }
 
+    private static String normalizeId(String abilityId) {
+        if (abilityId != null && abilityId.startsWith("wild_shape_")) {
+            return "wild_shape";
+        }
+        return abilityId;
+    }
+
     public static FpClassAbilityProfile get(String abilityId) {
-        return (abilityId != null) ? REGISTRY.get(abilityId) : null;
+        String key = normalizeId(abilityId);
+        return (key != null) ? REGISTRY.get(key) : null;
     }
 
     public static boolean hasProfile(String abilityId) {
-        return abilityId != null && REGISTRY.containsKey(abilityId);
+        String key = normalizeId(abilityId);
+        return key != null && REGISTRY.containsKey(key);
     }
 
     public void samplePrepStart(float tNorm, ArmSample outLeft, ArmSample outRight, GripSample outGrip) {

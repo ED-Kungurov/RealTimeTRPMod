@@ -247,6 +247,117 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, scale * 0.96F, scale * 1.22F, -1.05F, 0.85F, 14, r1, g1, b1, aMain);
                 drawArc(vc, m, scale * 0.78F, scale * 0.92F, -0.85F, 0.65F, 12, r2, g2, b2, aAccent);
             }
+            case WILD_SHAPE_BLOOM -> {
+                // Мягкие боковые изумрудно-янтарные лепестки превращения (единая анимация всех звериных форм)
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.8F));
+                m = poseStack.last().pose();
+                for (int i = 0; i < 4; i++) {
+                    float baseAng = i * Mth.HALF_PI;
+                    drawArc(vc, m, scale * 0.86F, scale * 1.06F, baseAng - 0.36F, baseAng + 0.36F, 8, r1, g1, b1, aMain);
+                }
+                drawRing(vc, m, scale * 1.12F, scale * 1.22F, 14, r2, g2, b2, aSoft);
+            }
+            case REVERT_MIST -> {
+                // Тихое рассеивающееся кольцо возврата в человеческий облик
+                float spread = scale * (1.15F + castSurge * 0.45F);
+                drawArc(vc, m, spread * 0.78F, spread * 0.94F, -0.75F, 0.75F, 10, r1, g1, b1, aSoft);
+                drawArc(vc, m, spread * 0.78F, spread * 0.94F, (float) Math.PI - 0.75F, (float) Math.PI + 0.75F, 10, r2, g2, b2, aSoft);
+            }
+            case LUNAR_MEND -> {
+                // Серебристый лунный полумесяц восстановления друида
+                float spread = scale * 1.45F;
+                drawArc(vc, m, spread * 0.70F, spread * 0.86F, 0.55F, 2.55F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.54F, spread * 0.64F, 0.85F, 2.25F, 10, r2, g2, b2, aAccent);
+            }
+            case TURN_UNDEAD_HALO -> {
+                // Торжественный золотой нимб по периферии (центр чистый)
+                drawRing(vc, m, scale * 1.05F, scale * 1.20F, 18, r1, g1, b1, aMain);
+                drawRing(vc, m, scale * 1.28F, scale * 1.38F, 18, r2, g2, b2, aSoft);
+            }
+            case PRESERVE_LIFE_BLOOM -> {
+                // Тёплый широкий ореол исцеления по бокам
+                float spread = scale * 1.60F;
+                drawArc(vc, m, spread * 0.74F, spread * 0.90F, -0.70F, 0.70F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.74F, spread * 0.90F, (float) Math.PI - 0.70F, (float) Math.PI + 0.70F, 10, r1, g1, b1, aMain);
+                drawRing(vc, m, scale * 0.96F, scale * 1.06F, 14, r2, g2, b2, aSoft);
+            }
+            case DAWN_SUNBURST -> {
+                // Спокойные лучи рассвета по краям поля зрения
+                float spread = scale * 1.50F;
+                for (int i = 0; i < 8; i++) {
+                    float ang = i * (Mth.TWO_PI / 8.0F) + timeSec * 0.35F;
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    drawBeam(vc, m, c * spread * 0.68F, s * spread * 0.68F,
+                            c * spread * (0.98F + castSurge * 0.35F), s * spread * (0.98F + castSurge * 0.35F),
+                            scale * 0.055F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+            }
+            case WARDING_FLARE_RING -> {
+                // Мягкая вспышка-кольцо сбоку на защите
+                poseStack.translate(0.08F, 0.01F, 0.0F);
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.62F, scale * 0.78F, 12, r2, g2, b2, aAccent);
+                drawRing(vc, m, scale * 0.88F, scale * 0.98F, 12, r1, g1, b1, aSoft);
+            }
+            case STORM_REBUKE -> {
+                // Спокойное грозовое кольцо с четырьмя синими дугами
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.9F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.92F, scale * 1.04F, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 1.08F, scale * 1.24F, -0.55F, 0.55F, 8, r2, g2, b2, aAccent);
+                drawArc(vc, m, scale * 1.08F, scale * 1.24F, (float) Math.PI - 0.55F, (float) Math.PI + 0.55F, 8, r2, g2, b2, aAccent);
+            }
+            case WAR_PRIEST_CLEAVE -> {
+                // Размеренная золотисто-стальная дуга боевого священника
+                poseStack.mulPose(Axis.ZP.rotation(-0.42F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.94F, scale * 1.14F, -0.95F, 0.75F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.78F, scale * 0.90F, -0.75F, 0.55F, 10, r2, g2, b2, aAccent);
+            }
+            case GUIDED_BEAM -> {
+                // Чистый вертикально-боковой луч благословенного наведения
+                float off = 0.085F;
+                drawBeam(vc, m, off, -scale * 0.85F, off, scale * 0.85F, scale * 0.04F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawRing(vc, m, scale * 0.50F, scale * 0.60F, 12, r1, g1, b1, aSoft);
+            }
+            case WAR_BLESSING_CREST -> {
+                // Торжественный золотой гребень благословения сбоку
+                poseStack.translate(0.08F, 0.02F, 0.0F);
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.64F, scale * 0.80F, -0.85F, 0.85F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.64F, scale * 0.80F, (float) Math.PI - 0.85F, (float) Math.PI + 0.85F, 10, r2, g2, b2, aAccent);
+            }
+            case TRICKSTER_VEIL -> {
+                // Мягкая фиолетово-серебристая вуаль обмана
+                poseStack.mulPose(Axis.ZP.rotation(0.35F + 0.15F * Mth.sin(timeSec * 2.0F)));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.82F, scale * 1.02F, -1.10F, 0.45F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.66F, scale * 0.78F, 1.95F, 3.55F, 10, r2, g2, b2, aSoft);
+            }
+            case DUPLICITY_MIRROR -> {
+                // Зеркальные симметричные дуги двойника по бокам
+                float spread = scale * 1.65F;
+                drawArc(vc, m, spread * 0.76F, spread * 0.90F, -0.68F, 0.68F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.76F, spread * 0.90F, (float) Math.PI - 0.68F, (float) Math.PI + 0.68F, 10, r2, g2, b2, aAccent);
+            }
+            case SHADOW_CLOAK_DRAPE -> {
+                // Тихий тёмно-индиговый покров по нижнему периметру
+                drawArc(vc, m, scale * 0.92F, scale * 1.12F, 3.55F, 5.88F, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.74F, scale * 0.86F, 3.75F, 5.68F, 12, r2, g2, b2, aSoft);
+            }
+            case NATURE_CHARM_LEAVES -> {
+                // Плавные зелёные дуги умиротворения природы
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.55F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.84F, scale * 1.02F, 0.15F, 1.85F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.84F, scale * 1.02F, 3.30F, 5.00F, 10, r2, g2, b2, aAccent);
+            }
+            case DAMPEN_ELEMENTS_WARD -> {
+                // Спокойный купол-дуга поглощения стихий по краям
+                float spread = scale * 1.55F;
+                drawArc(vc, m, spread * 0.70F, spread * 0.86F, -0.80F, 0.80F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.70F, spread * 0.86F, (float) Math.PI - 0.80F, (float) Math.PI + 0.80F, 10, r2, g2, b2, aAccent);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании

@@ -93,6 +93,7 @@ public final class FpClassAbilityController {
     private final GripSample targetGrip = new GripSample();
 
     private boolean initialized = false;
+    private boolean wasInWildShape = false;
     private float prevYaw = 0.0F;
     private float prevPitch = 0.0F;
     private boolean wasOnGround = true;
@@ -206,6 +207,18 @@ public final class FpClassAbilityController {
         hitRecoilZSpring.update(dt, 0.0F);
         hitGripRollSpring.update(dt, 0.0F);
         hitFlashTimer = Math.max(0.0F, hitFlashTimer - dt);
+
+        boolean inWildShape = !player.getPersistentData().getString("ActiveWildShape").isEmpty();
+        if (wasInWildShape && !inWildShape) {
+            wasInWildShape = false;
+            if (isBlockedByOtherMode(player)) {
+                clearActive();
+                return;
+            }
+            triggerAbility("revert_form");
+        } else {
+            wasInWildShape = inWildShape;
+        }
 
         if (isBlockedByOtherMode(player)) {
             if (phase != Phase.IDLE) {
@@ -542,6 +555,7 @@ public final class FpClassAbilityController {
         walkPhase = 0.0F;
         walkAmp = 0.0F;
         initialized = false;
+        wasInWildShape = false;
         blendSpring.reset(1.0F);
         swayYawSpring.reset(0.0F);
         swayPitchSpring.reset(0.0F);
