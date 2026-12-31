@@ -2844,5 +2844,7 @@
   "spell.dndmod.flame_strike": "Flame Strike",
   "spell.dndmod.flame_strike.desc": "A vertical column of divine fire (5-block / 10 ft radius, 20-block / 40 ft height) within 30 blocks (60 ft). Dexterity save: 4d6 radiant + 4d6 fire damage (half on success; +1d6 to an unresisted type per upcast).",
   "spell.dndmod.minor_illusion": "Minor Illusion",
-  "spell.dndmod.minor_illusion.desc": "Illusion cantrip (1 action, 15 blocks / 30 ft, 1 min, S, M — a bit of fleece/wool). Creates an illusory cat at the target point that periodically meows and lures nearby mobs that can hear. Physical impact or recasting disperses the illusion."
+  "spell.dndmod.minor_illusion.desc": "Illusion cantrip (1 action, 15 blocks / 30 ft, 1 min, S, M — a bit of fleece/wool). Creates an illusory cat at the target point that periodically meows and lures nearby mobs that can hear. Physical impact or recasting disperses the illusion.",
+  "message.dndmod.frenzy_required": "Frenzy must be active!",
+  "message.dndmod.ability_on_cooldown": "Ability is on cooldown!"
 }

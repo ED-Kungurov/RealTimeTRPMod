@@ -54,9 +54,12 @@ public final class FeatureAbilityHandler {
             return true;
         }
 
+        // БАГФИКС: Ранее «Пугающее присутствие» (intimidating_presence) Берсерка блокировалось во время Ярости.
+        // ПРИЧИНА: Это немагическое классовое умение, которое не было добавлено в список разрешённых при RageTicks > 0.
         if (player.getPersistentData().getInt("RageTicks") > 0
                 && !"rage".equals(id) && !"frenzy".equals(id) && !"frenzy_attack".equals(id)
-                && !"dash".equals(id) && !"phantom_eyes".equals(id) && !id.startsWith("dragon_breath")) {
+                && !"dash".equals(id) && !"phantom_eyes".equals(id)
+                && !"intimidating_presence".equals(id) && !id.startsWith("dragon_breath")) {
             return true;
         }
 

@@ -1438,15 +1438,19 @@ public class CombatEventHandler {
             }
 
             if (isFrenzyAttackActiveThisRoll) {
+                // БАГФИКС: Ранее использовался захардкоженный русский текст через Component.literal.
+                // ПРИЧИНА: Нарушение правила локализации AGENTS.md — англоязычный клиент видел кириллицу.
                 if (!player.getPersistentData().getBoolean("FrenzyActive")) {
                     player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal("§cБешенство должно быть активно!"), true);
+                            net.minecraft.network.chat.Component.translatable("message.dndmod.frenzy_required")
+                                    .withStyle(net.minecraft.ChatFormatting.RED), true);
                     event.setCanceled(true);
                     return;
                 }
                 if (isLayoutOnCooldown) {
                     player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal("§cСпособность перезаряжается!"), true);
+                            net.minecraft.network.chat.Component.translatable("message.dndmod.ability_on_cooldown")
+                                    .withStyle(net.minecraft.ChatFormatting.RED), true);
                     event.setCanceled(true);
                     return;
                 }

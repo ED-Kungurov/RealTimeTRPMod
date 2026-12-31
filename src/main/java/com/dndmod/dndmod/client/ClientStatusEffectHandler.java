@@ -343,8 +343,10 @@ public class ClientStatusEffectHandler {
             ItemStack weapon = mc.player.getInventory().getSelected();
             boolean isHoldingPhantomEyes = false;
             if (weapon.is(ModItems.CLASS_ABILITY.get())) {
-                CustomData customData = weapon.get(DataComponents.CUSTOM_DATA);
-                String abilityId = (customData != null) ? customData.copyTag().getString("AbilityId") : "";
+                // БАГФИКС: Ранее проверялся только NBT-ключ "AbilityId" без резервного "SpellId".
+                // ПРИЧИНА: Использование единого SpellScrollHelper.extractAbilityId гарантирует работу «Призрачного взора»
+                // независимо от того, каким ключом записан ID способности.
+                String abilityId = com.dndmod.dndmod.spell.helper.SpellScrollHelper.extractAbilityId(weapon);
                 if ("phantom_eyes".equals(abilityId)) {
                     isHoldingPhantomEyes = true;
                 }
