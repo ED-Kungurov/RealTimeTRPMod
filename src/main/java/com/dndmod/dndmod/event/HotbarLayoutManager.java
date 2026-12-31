@@ -358,6 +358,54 @@ public class HotbarLayoutManager {
         }
     }
 
+    /**
+     * Записывает предмет в указанный слот (0..8) базовой раскладки (Layout 0),
+     * даже если игрок сейчас находится на раскладке действий (1) или бонусных действий (2).
+     * После изменения синхронизирует кэш Layout 0 на клиент.
+     */
+    public static void setNormalHotbarItem(Player player, int slotIndex, net.minecraft.world.item.ItemStack stack) {
+        if (player == null || slotIndex < 0 || slotIndex >= 9) {
+            return;
+        }
+        net.minecraft.world.item.ItemStack safeStack = (stack != null) ? stack.copy() : net.minecraft.world.item.ItemStack.EMPTY;
+        if (getActiveLayout(player) == 0) {
+            player.getInventory().items.set(slotIndex, safeStack);
+            player.inventoryMenu.broadcastChanges();
+            return;
+        }
+        if (player.level().isClientSide()) {
+            return;
+        }
+        net.minecraft.nbt.CompoundTag tag = getPersistedData(player);
+        String key = "DndHotbarNormal";
+        net.minecraft.nbt.ListTag list = tag.contains(key, 9) ? tag.getList(key, 10) : new net.minecraft.nbt.ListTag();
+        net.minecraft.nbt.ListTag updated = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < list.size(); i++) {
+            net.minecraft.nbt.CompoundTag itemTag = list.getCompound(i);
+            if (itemTag.getInt("Slot") != slotIndex) {
+                updated.add(itemTag);
+            }
+        }
+        if (!safeStack.isEmpty()) {
+            net.minecraft.nbt.CompoundTag newEntry = new net.minecraft.nbt.CompoundTag();
+            newEntry.putInt("Slot", slotIndex);
+            net.minecraft.nbt.Tag savedTag = safeStack.saveOptional(player.registryAccess());
+            if (savedTag instanceof net.minecraft.nbt.CompoundTag cTag) {
+                newEntry.put("Item", cTag);
+            }
+            updated.add(newEntry);
+        }
+        tag.put(key, updated);
+        if (player instanceof ServerPlayer sp) {
+            java.util.List<net.minecraft.world.item.ItemStack> layout0Items = new java.util.ArrayList<>(9);
+            for (int i = 0; i < 9; i++) {
+                layout0Items.add(getNormalHotbarItem(player, i));
+            }
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+                    new com.dndmod.dndmod.network.packet.SyncLayout0CachePacket(layout0Items));
+        }
+    }
+
     public static boolean addItemToLayout0(Player player, net.minecraft.world.item.ItemStack stack) {
         if (stack.isEmpty())
             return false;

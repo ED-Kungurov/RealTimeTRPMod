@@ -158,9 +158,13 @@ public final class FeatureAbilityHandler {
         }
         player.resetAttackStrengthTicker();
 
+        // БАГФИКС: «Всплеск действий» сбрасывал только DndLayout1Cooldown, оставляя боевой кулдаун DndLayout1CombatCooldown.
+        // ПРИЧИНА: При отправке 2-аргументного SyncLayoutCooldownsPacket(0, cd2) значение cd1Combat приравнивалось к 0 на клиенте,
+        // но на сервере DndLayout1CombatCooldown оставался ненулевым и продолжал блокировать атаки/приёмы.
         player.getPersistentData().putInt("DndLayout1Cooldown", 0);
+        player.getPersistentData().putInt("DndLayout1CombatCooldown", 0);
         int cd2 = player.getPersistentData().getInt("DndLayout2Cooldown");
-        PacketDistributor.sendToPlayer(player, new SyncLayoutCooldownsPacket(0, cd2));
+        PacketDistributor.sendToPlayer(player, new SyncLayoutCooldownsPacket(0, cd2, 0));
 
         player.getPersistentData().putBoolean("SavageAttackerUsedInCycle", false);
         player.getPersistentData().putBoolean("ColossusSlayerUsedInCycle", false);

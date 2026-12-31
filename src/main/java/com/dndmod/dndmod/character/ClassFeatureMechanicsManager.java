@@ -5,6 +5,7 @@ import com.dndmod.dndmod.ai.MobStealthManager;
 import com.dndmod.dndmod.capability.CharacterCapability;
 import com.dndmod.dndmod.combat.CombatLogManager;
 import com.dndmod.dndmod.effect.ModEffects;
+import com.dndmod.dndmod.event.HotbarLayoutManager;
 import com.dndmod.dndmod.event.ModEvents;
 import com.dndmod.dndmod.network.packet.SyncCrownOfMadnessPacket;
 import com.dndmod.dndmod.network.packet.SyncFearSourcePacket;
@@ -89,13 +90,20 @@ public final class ClassFeatureMechanicsManager {
     public static void executeWeaponBond(ServerPlayer player, String mode) {
         if (player == null) return;
         String safeMode = mode != null ? mode.trim().toUpperCase(java.util.Locale.ROOT) : "AUTO";
-        ItemStack mainHand = player.getMainHandItem();
+        // БАГФИКС: «Связь с оружием» (weapon_bond) не работала с раскладки бонусных действий (Layout 2 / Z):
+        // при нажатии бралась текущая рука (сам предмет способности CLASS_ABILITY), а призыв перезаписывал его оружием.
+        // ПРИЧИНА: Прямые вызовы getMainHandItem()/setItemInHand() игнорировали активную раскладку HotbarLayoutManager.
+        int activeLayout = HotbarLayoutManager.getActiveLayout(player);
+        int targetSlot = (activeLayout == 0)
+                ? player.getInventory().selected
+                : HotbarLayoutManager.loadLayoutSelectedSlot(player, 0);
+        ItemStack targetHand = HotbarLayoutManager.getNormalHotbarItem(player, targetSlot);
 
-        if (!mainHand.isEmpty() && !"SUMMON_ONLY".equals(safeMode)) {
-            bindWeapon(player, mainHand);
-        } else if (mainHand.isEmpty() && !"BIND_ONLY".equals(safeMode)) {
-            summonBondedWeapon(player);
-        } else if (mainHand.isEmpty()) {
+        if (!targetHand.isEmpty() && !"SUMMON_ONLY".equals(safeMode)) {
+            bindWeapon(player, targetSlot, targetHand);
+        } else if (targetHand.isEmpty() && !"BIND_ONLY".equals(safeMode)) {
+            summonBondedWeapon(player, targetSlot);
+        } else if (targetHand.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.dndmod.weapon_bond_not_weapon"), true);
         } else {
             player.displayClientMessage(Component.translatable("message.dndmod.weapon_bond_hand_full"), true);
@@ -115,7 +123,7 @@ public final class ClassFeatureMechanicsManager {
                 || item instanceof DiggerItem;
     }
 
-    private static void bindWeapon(ServerPlayer player, ItemStack stack) {
+    private static void bindWeapon(ServerPlayer player, int targetSlot, ItemStack stack) {
         if (!isBindableWeapon(stack)) {
             player.displayClientMessage(Component.translatable("message.dndmod.weapon_bond_not_weapon"), true);
             return;
@@ -128,6 +136,7 @@ public final class ClassFeatureMechanicsManager {
 
         String newId = UUID.randomUUID().toString();
         setBondIdOnItem(stack, newId);
+        HotbarLayoutManager.setNormalHotbarItem(player, targetSlot, stack);
         pTag.putString(KEY_BOND_ID, newId);
         pTag.putString(KEY_BOND_NAME, stack.getHoverName().getString());
 
@@ -138,7 +147,7 @@ public final class ClassFeatureMechanicsManager {
         CombatLogManager.logAndSync("[Умение] Связь с оружием: привязано " + stack.getHoverName().getString() + ".", player);
     }
 
-    private static void summonBondedWeapon(ServerPlayer player) {
+    private static void summonBondedWeapon(ServerPlayer player, int targetSlot) {
         CompoundTag pTag = ModEvents.getPersistedData(player);
         String bondId = pTag.getString(KEY_BOND_ID);
         if (bondId.isEmpty()) {
@@ -160,7 +169,7 @@ public final class ClassFeatureMechanicsManager {
             return;
         }
 
-        player.setItemInHand(InteractionHand.MAIN_HAND, found);
+        HotbarLayoutManager.setNormalHotbarItem(player, targetSlot, found);
         player.inventoryMenu.broadcastChanges();
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 1.35F);
@@ -175,6 +184,16 @@ public final class ClassFeatureMechanicsManager {
             ItemStack copy = offhand.copy();
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             return copy;
+        }
+        if (HotbarLayoutManager.getActiveLayout(player) != 0) {
+            for (int i = 0; i < 9; i++) {
+                ItemStack normal = HotbarLayoutManager.getNormalHotbarItem(player, i);
+                if (!normal.isEmpty() && bondId.equals(getBondIdFromItem(normal))) {
+                    ItemStack copy = normal.copy();
+                    HotbarLayoutManager.setNormalHotbarItem(player, i, ItemStack.EMPTY);
+                    return copy;
+                }
+            }
         }
         var inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -221,6 +240,15 @@ public final class ClassFeatureMechanicsManager {
     }
 
     private static void stripBondFromInventory(Player player, String oldId) {
+        if (HotbarLayoutManager.getActiveLayout(player) != 0) {
+            for (int i = 0; i < 9; i++) {
+                ItemStack normal = HotbarLayoutManager.getNormalHotbarItem(player, i);
+                if (!normal.isEmpty() && oldId.equals(getBondIdFromItem(normal))) {
+                    removeBondIdFromItem(normal);
+                    HotbarLayoutManager.setNormalHotbarItem(player, i, normal);
+                }
+            }
+        }
         var inv = player.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack st = inv.getItem(i);

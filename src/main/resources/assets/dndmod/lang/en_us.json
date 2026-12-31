@@ -419,6 +419,7 @@
   "message.dndmod.action_surge_used": "§cYou have already used Action Surge! Requires short or long rest.",
   "message.dndmod.action_recharging": "§cAction is recharging!",
   "message.dndmod.bonus_recharging": "§cBonus action is recharging!",
+  "message.dndmod.war_magic_need_cantrip": "§cYou must cast a cantrip within the last 6 seconds first!",
   "message.dndmod.cant_inspire_self": "§cYou cannot inspire yourself!",
   "message.dndmod.rage_heavy_armor": "§cYou cannot rage in heavy armor!",
   "message.dndmod.no_rage_charges": "§cNo rage charges available!",

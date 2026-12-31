@@ -781,7 +781,13 @@ public record CastSpellPacket(
                 com.dndmod.dndmod.magic.WildMagicManager.checkAndTriggerSurge(player, spell);
                 com.dndmod.dndmod.event.ModEvents.sendNotification(player, "spell.dndmod." + spell.getId(), spell.getId());
 
-                if (spell.getLevel() == 0 && !(spell instanceof com.dndmod.dndmod.spell.FeatureSpell)) {
+                // БАГФИКС: Классовые способности уровня 0 из конструктора (например, weapon_bond)
+                // ошибочно перезаписывали LastCantripCastTime и позволяли активировать «Боевую магию» без каста заговора.
+                // ПРИЧИНА: Проверялось только !(spell instanceof FeatureSpell), без учёта DataDrivenSpell.isFeatureLike().
+                boolean isRealCantrip = spell.getLevel() == 0
+                        && !(spell instanceof com.dndmod.dndmod.spell.FeatureSpell)
+                        && !(spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd && dd.isFeatureLike());
+                if (isRealCantrip) {
                     player.getPersistentData().putLong("LastCantripCastTime", player.level().getGameTime());
                 }
 

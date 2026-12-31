@@ -419,6 +419,7 @@
   "message.dndmod.action_surge_used": "§cВы уже использовали Всплеск действий! Требуется короткий или продолжительный отдых.",
   "message.dndmod.action_recharging": "§cДействие перезаряжается!",
   "message.dndmod.bonus_recharging": "§cБонусное действие перезаряжается!",
+  "message.dndmod.war_magic_need_cantrip": "§cВы должны сначала применить заговор в течение последних 6 секунд!",
   "message.dndmod.cant_inspire_self": "§cВы не можете вдохновить себя!",
   "message.dndmod.rage_heavy_armor": "§cВы не можете войти в ярость в тяжелом доспехе!",
   "message.dndmod.no_rage_charges": "§cУ вас нет доступных зарядов ярости!",

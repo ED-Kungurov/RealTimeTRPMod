@@ -1494,29 +1494,28 @@ public class CombatEventHandler {
             if (isWarMagicAttackActiveThisRoll) {
                 long lastCantripTime = player.getPersistentData().getLong("LastCantripCastTime");
                 long currentTimeTick = player.level().getGameTime();
+                // БАГФИКС: Сообщения «Удара боевой магии» были захардкожены на русском через Component.literal,
+                // а перезарядка выставлялась вручную через 2-аргументный SyncLayoutCooldownsPacket (затирая cd1Combat).
+                // ПРИЧИНА: Прямые записи в NBT и литералы вместо Component.translatable и triggerLayout1Cooldown/triggerLayout2Cooldown.
                 if (lastCantripTime == 0 || (currentTimeTick - lastCantripTime) > 120) {
                     player.displayClientMessage(net.minecraft.network.chat.Component
-                            .literal("§cВы должны сначала применить заговор в течение последних 6 секунд!"), true);
+                            .translatable("message.dndmod.war_magic_need_cantrip"), true);
                     event.setCanceled(true);
                     return;
                 }
                 if (isLayoutOnCooldown) {
-                    player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal("§cСпособность перезаряжается!"), true);
+                    player.displayClientMessage(net.minecraft.network.chat.Component
+                            .translatable(activeLayout == 2
+                                    ? "message.dndmod.bonus_recharging"
+                                    : "message.dndmod.action_recharging"), true);
                     event.setCanceled(true);
                     return;
                 }
 
                 if (activeLayout == 1) {
-                    player.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                    int cd2 = player.getPersistentData().getInt("DndLayout2Cooldown");
-                    PacketDistributor.sendToPlayer(player,
-                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
+                    ModEvents.triggerLayout1Cooldown(player, false);
                 } else if (activeLayout == 2) {
-                    player.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                    int cd1 = player.getPersistentData().getInt("DndLayout1Cooldown");
-                    PacketDistributor.sendToPlayer(player,
-                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
+                    ModEvents.triggerLayout2Cooldown(player);
                 }
 
                 player.getPersistentData().putBoolean("IsBonusAttack", true);
