@@ -3,6 +3,7 @@ package com.dndmod.dndmod.client.fp;
 import com.dndmod.dndmod.client.ClientDeathSaveData;
 import com.dndmod.dndmod.client.ClientMageHandController;
 import com.dndmod.dndmod.client.ClientModEvents;
+import com.dndmod.dndmod.client.fp.FpSpellLuteProfile.LuteFrame;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.ArmSample;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.Phase;
 import com.dndmod.dndmod.client.fp.FpSpellStaffProfile.GripSample;
@@ -29,6 +30,9 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.Random;
 
@@ -51,6 +55,13 @@ public final class FpClassAbilityController {
     private static final float PREP_END_SEC = 0.22F;
     private static final ArmSample HIDDEN_LOW = new ArmSample(0.46F, -0.56F, -0.62F, -76.0F, 8.0F, -20.0F, -10.0F, 0.80F);
     private static final GripSample ZERO_GRIP = new GripSample(0.0F, 0.0F, 0.0F);
+    private static final LuteFrame HIDDEN_LUTE_LOW = new LuteFrame(
+            0.22F, -0.58F, -0.78F,
+            -28.0F, 34.0F, -10.0F, FpSpellLuteProfile.IDLE_SCALE,
+            -0.020F, -10.0F, -6.0F,
+            0.020F, 0.095F, 0.025F,
+            -6.0F, -4.0F, -8.0F, -6.0F
+    );
 
     private final SecondOrderSpring blendSpring = new SecondOrderSpring(5.8F, 0.56F, 1.35F, 1.0F);
     private final SecondOrderSpring swayYawSpring = new SecondOrderSpring(3.0F, 0.82F, 0.18F, 0.0F);
@@ -92,6 +103,20 @@ public final class FpClassAbilityController {
     private final GripSample blendStartGrip = new GripSample();
     private final GripSample targetGrip = new GripSample();
 
+    // Буферы режима игры на лютне (для Барда) без аллокаций на каждый кадр
+    private boolean usingLuteMode = false;
+    private ItemStack activeLuteStack = ItemStack.EMPTY;
+    private final LuteFrame currentLute = new LuteFrame();
+    private final LuteFrame blendStartLute = new LuteFrame();
+    private final LuteFrame targetLute = new LuteFrame();
+    private final Quaternionf luteRotScratch = new Quaternionf();
+    private final Matrix4f matrixScratch = new Matrix4f();
+    private final Vector3f vecA = new Vector3f();
+    private final Vector3f vecB = new Vector3f();
+    private final Vector3f vecC = new Vector3f();
+    private final Vector3f vecD = new Vector3f();
+    private final Vector3f vecE = new Vector3f();
+
     private boolean initialized = false;
     private boolean wasInWildShape = false;
     private float prevYaw = 0.0F;
@@ -121,6 +146,8 @@ public final class FpClassAbilityController {
         }
         snapshotCurrentAsBlendStart(profile);
         activeProfile = profile;
+        LocalPlayer player = Minecraft.getInstance().player;
+        refreshLuteMode(player, profile);
         phase = Phase.CAST;
         phaseTime = 0.0F;
         apexParticlesSpawned = false;
@@ -175,6 +202,7 @@ public final class FpClassAbilityController {
             currentLeft.copyFrom(HIDDEN_LOW);
             currentRight.copyFrom(HIDDEN_LOW);
             currentGrip.copyFrom(ZERO_GRIP);
+            currentLute.copyFrom(HIDDEN_LUTE_LOW);
         }
         float dYaw = Mth.wrapDegrees(yaw - prevYaw);
         float dPitch = pitch - prevPitch;
@@ -291,6 +319,34 @@ public final class FpClassAbilityController {
         float pitchTiltRad = player.getXRot() * DEG2RAD;
         float noise = organicNoise(totalTime * (activeProfile.calmStyle ? 0.65F : 1.05F));
 
+        if (usingLuteMode && activeProfile.luteConfig != null && !activeLuteStack.isEmpty()) {
+            switch (phase) {
+                case PREP_START -> activeProfile.luteConfig.samplePrepStart(
+                        Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.prepStartDuration), 0.0F, 1.0F),
+                        activeProfile.calmStyle, targetLute);
+                case PREP_LOOP -> activeProfile.luteConfig.samplePrepLoop(
+                        loopTime, activeProfile.prepLoopDuration,
+                        loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLute);
+                case CAST -> activeProfile.luteConfig.sampleCast(
+                        Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.castDuration), 0.0F, 1.0F),
+                        activeProfile.calmStyle, targetLute);
+                case PREP_END -> {
+                    float u = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F));
+                    FpSpellLuteProfile.lerpFrame(blendStartLute, HIDDEN_LUTE_LOW, u, targetLute);
+                }
+                default -> { }
+            }
+            float blendU = (blendElapsed < BLEND_FROM_CURRENT_SEC)
+                    ? Mth.clamp(blendSpring.value(), 0.0F, 1.25F)
+                    : 1.0F;
+            if (blendU >= 0.999F && blendElapsed >= BLEND_FROM_CURRENT_SEC) {
+                currentLute.copyFrom(targetLute);
+            } else {
+                FpSpellLuteProfile.lerpFrame(blendStartLute, targetLute, blendU, currentLute);
+            }
+            return;
+        }
+
         switch (phase) {
             case PREP_START -> activeProfile.samplePrepStart(
                     Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.prepStartDuration), 0.0F, 1.0F),
@@ -368,6 +424,15 @@ public final class FpClassAbilityController {
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
 
+        if (usingLuteMode && !activeLuteStack.isEmpty()) {
+            renderLuteAbilityScene(
+                    event, player, ps, profile,
+                    procX, procY, swayYaw, swayPitch, vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+            );
+            ps.popPose();
+            return true;
+        }
+
         // Обе видимые 3D-руки игрока со скином и рукавом (Steve / Slim)
         FpArmRenderer.renderArm(
                 ps, event.getMultiBufferSource(), event.getPackedLight(),
@@ -430,9 +495,126 @@ public final class FpClassAbilityController {
         return true;
     }
 
+    private void renderLuteAbilityScene(
+            RenderHandEvent event, LocalPlayer player, PoseStack ps,
+            FpClassAbilityProfile profile,
+            float procX, float procY, float swayYaw, float swayPitch,
+            float vfxIntensity, float castSurge, float hitFlash, boolean hitCrit) {
+        // Лёгкий демпфированный сдвиг (0.20F), чтобы лютня оставалась собранной в руках во время игры
+        float ox = currentLute.originX + procX * 0.20F;
+        float oy = currentLute.originY + procY * 0.20F;
+        float oz = currentLute.originZ;
+        float scale = currentLute.scale;
+
+        luteRotScratch.identity()
+                .rotateY((currentLute.bodyYawDeg + swayYaw * 0.18F) * DEG2RAD)
+                .rotateZ(currentLute.bodyRollDeg * DEG2RAD)
+                .rotateX((currentLute.bodyPitchDeg + swayPitch * 0.18F) * DEG2RAD)
+                .rotateY(180.0F * DEG2RAD);
+
+        ps.pushPose();
+        ps.translate(ox, oy, oz);
+        ps.mulPose(luteRotScratch);
+        ps.scale(scale, scale, scale);
+        Minecraft.getInstance().getItemRenderer().renderStatic(
+                player, activeLuteStack, ItemDisplayContext.NONE, false,
+                ps, event.getMultiBufferSource(), player.level(),
+                event.getPackedLight(), OverlayTexture.NO_OVERLAY,
+                player.getId()
+        );
+        ps.popPose();
+
+        // Якоря на самой модели lute_3d.json — обе 3D-руки жёстко привязаны к инструменту
+        matrixScratch.identity().translation(ox, oy, oz).rotate(luteRotScratch).scale(scale);
+        Vector3f neckCam = matrixScratch.transformPosition(vecA.set(FpSpellLuteProfile.NECK_GRIP_LOCAL));
+        Vector3f stringsCam = matrixScratch.transformPosition(vecB.set(FpSpellLuteProfile.STRINGS_LOCAL));
+        Vector3f stringsNorm = luteRotScratch.transform(vecC.set(0.0F, 0.0F, 1.0F)).normalize();
+        Vector3f acrossStrings = luteRotScratch.transform(vecD.set(1.0F, 0.0F, 0.0F)).normalize();
+        Vector3f alongNeckDir = luteRotScratch.transform(vecE.set(0.0F, 1.0F, 0.0F)).normalize();
+
+        float leftX = neckCam.x + alongNeckDir.x * currentLute.leftFretShift;
+        float leftY = neckCam.y + alongNeckDir.y * currentLute.leftFretShift;
+        float leftZ = neckCam.z + alongNeckDir.z * currentLute.leftFretShift;
+        FpArmRenderer.renderArm(
+                ps, event.getMultiBufferSource(), event.getPackedLight(), player,
+                HumanoidArm.LEFT, -leftX, leftY, leftZ,
+                -52.0F + currentLute.leftPitchOff, 28.0F,
+                -10.0F + currentLute.leftRollOff, -35.0F, 0.80F
+        );
+
+        float strumX = stringsCam.x + currentLute.depth * stringsNorm.x + currentLute.across * acrossStrings.x + currentLute.alongNeck * alongNeckDir.x + 0.03F;
+        float strumY = stringsCam.y + currentLute.depth * stringsNorm.y + currentLute.across * acrossStrings.y + currentLute.alongNeck * alongNeckDir.y + 0.015F + Math.abs(currentLute.across) * 0.14F;
+        float strumZ = stringsCam.z + currentLute.depth * stringsNorm.z + currentLute.across * acrossStrings.z + currentLute.alongNeck * alongNeckDir.z;
+        FpArmRenderer.renderArm(
+                ps, event.getMultiBufferSource(), event.getPackedLight(), player,
+                HumanoidArm.RIGHT, strumX, strumY, strumZ,
+                -58.0F + currentLute.pitchOff, 36.0F + currentLute.yawOff,
+                16.0F + currentLute.rollOff, 20.0F + currentLute.pronOff, 0.80F
+        );
+
+        float vfxX = stringsCam.x + stringsNorm.x * 0.14F;
+        float vfxY = stringsCam.y + stringsNorm.y * 0.14F;
+        float vfxZ = stringsCam.z + stringsNorm.z * 0.14F;
+        FpClassAbilityVfxRenderer.render(
+                ps, event.getMultiBufferSource(), profile,
+                vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge, hitFlash, hitCrit
+        );
+    }
+
+    private void refreshLuteMode(LocalPlayer player, FpClassAbilityProfile profile) {
+        if (player == null || profile == null || profile.luteConfig == null) {
+            usingLuteMode = false;
+            activeLuteStack = ItemStack.EMPTY;
+            return;
+        }
+        ItemStack lute = resolveLuteItem(player);
+        if (!lute.isEmpty()) {
+            usingLuteMode = true;
+            activeLuteStack = lute.copy();
+        } else {
+            usingLuteMode = false;
+            activeLuteStack = ItemStack.EMPTY;
+        }
+    }
+
+    private static ItemStack resolveLuteItem(LocalPlayer player) {
+        if (player == null) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack off = player.getOffhandItem();
+        if (FpSpellLuteProfile.isLuteFocus(off)) {
+            return off;
+        }
+        ItemStack main = player.getMainHandItem();
+        if (FpSpellLuteProfile.isLuteFocus(main)) {
+            return main;
+        }
+        int normalSelected = HotbarLayoutManager.loadLayoutSelectedSlot(player, 0);
+        if (normalSelected >= 0 && normalSelected < 9) {
+            ItemStack selNormal = HotbarLayoutManager.getNormalHotbarItem(player, normalSelected);
+            if (FpSpellLuteProfile.isLuteFocus(selNormal)) {
+                return selNormal;
+            }
+        }
+        for (int i = 0; i < 9; i++) {
+            ItemStack hotbar = HotbarLayoutManager.getNormalHotbarItem(player, i);
+            if (FpSpellLuteProfile.isLuteFocus(hotbar)) {
+                return hotbar;
+            }
+        }
+        for (int i = 9; i < Math.min(36, player.getInventory().items.size()); i++) {
+            ItemStack inv = player.getInventory().items.get(i);
+            if (FpSpellLuteProfile.isLuteFocus(inv)) {
+                return inv;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     private void enterPrepStart(FpClassAbilityProfile profile) {
         snapshotCurrentAsBlendStart(profile);
         activeProfile = profile;
+        refreshLuteMode(Minecraft.getInstance().player, profile);
         phase = Phase.PREP_START;
         phaseTime = 0.0F;
         loopTime = 0.0F;
@@ -461,6 +643,8 @@ public final class FpClassAbilityController {
     private void clearActive() {
         phase = Phase.IDLE;
         activeProfile = null;
+        usingLuteMode = false;
+        activeLuteStack = ItemStack.EMPTY;
         phaseTime = 0.0F;
         loopTime = 0.0F;
         apexParticlesSpawned = false;
@@ -471,10 +655,12 @@ public final class FpClassAbilityController {
             blendStartLeft.copyFrom(HIDDEN_LOW);
             blendStartRight.copyFrom(HIDDEN_LOW);
             blendStartGrip.copyFrom(ZERO_GRIP);
+            blendStartLute.copyFrom(HIDDEN_LUTE_LOW);
         } else {
             blendStartLeft.copyFrom(currentLeft);
             blendStartRight.copyFrom(currentRight);
             blendStartGrip.copyFrom(currentGrip);
+            blendStartLute.copyFrom(currentLute);
         }
     }
 
@@ -483,7 +669,8 @@ public final class FpClassAbilityController {
     }
 
     private void rollNextLoopCycle(FpClassAbilityProfile profile) {
-        float jitter = profile.calmStyle ? 0.14F : 0.10F;
+        // Для барда с лютней держим стабильный темп BPM (±2%) и варьируем лишь амплитуду/крен
+        float jitter = (profile.luteConfig != null) ? 0.02F : (profile.calmStyle ? 0.14F : 0.10F);
         cycleSpeed = 1.0F + (loopRng.nextFloat() * 2.0F - 1.0F) * jitter;
         targetCycleAmp = 1.0F + (loopRng.nextFloat() * 2.0F - 1.0F) * (profile.calmStyle ? 0.16F : 0.12F);
         targetCycleRollDeg = (loopRng.nextFloat() * 2.0F - 1.0F) * (profile.calmStyle ? 2.8F : 3.2F);
@@ -573,5 +760,10 @@ public final class FpClassAbilityController {
         lastHitWasCrit = false;
         loopAmpSpring.reset(1.0F);
         loopRollSpring.reset(0.0F);
+        usingLuteMode = false;
+        activeLuteStack = ItemStack.EMPTY;
+        currentLute.copyFrom(HIDDEN_LUTE_LOW);
+        blendStartLute.copyFrom(HIDDEN_LUTE_LOW);
+        targetLute.copyFrom(HIDDEN_LUTE_LOW);
     }
 }

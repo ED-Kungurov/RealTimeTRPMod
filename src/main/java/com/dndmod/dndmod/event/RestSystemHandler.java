@@ -223,6 +223,18 @@ public class RestSystemHandler {
                     songDieSize = 6;
                 }
                 songBonus = com.dndmod.dndmod.weapon.WeaponManager.roll(songDieSize);
+                if (songBonus > 0) {
+                    bestBard.level().playSound(null, bestBard.getX(), bestBard.getY(), bestBard.getZ(),
+                            net.minecraft.sounds.SoundEvents.NOTE_BLOCK_GUITAR.value(),
+                            net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.0F);
+                    int cd1 = bestBard.getPersistentData().getInt("DndLayout1Cooldown");
+                    int cd2 = bestBard.getPersistentData().getInt("DndLayout2Cooldown");
+                    int cd1Combat = bestBard.getPersistentData().getInt("DndLayout1CombatCooldown");
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(
+                            bestBard,
+                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, cd2, cd1Combat, -1, "song_of_rest")
+                    );
+                }
             }
         }
 

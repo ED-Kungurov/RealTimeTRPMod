@@ -1,5 +1,6 @@
 package com.dndmod.dndmod.client.fp;
 
+import com.dndmod.dndmod.client.fp.FpSpellLuteProfile.LuteFrame;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.ArmSample;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.Phase;
 import com.dndmod.dndmod.client.fp.FpSpellStaffProfile.GripSample;
@@ -72,7 +73,177 @@ public final class FpClassAbilityProfile {
         ABJURE_ENEMY_BRAND,
         VOW_OF_ENMITY_MARK,
         NATURES_WRATH_VINES,
-        DIVINE_SMITE_PILLAR
+        DIVINE_SMITE_PILLAR,
+        BARD_INSPIRATION_CHORD,
+        BARD_VALOR_FANFARE,
+        BARD_CUTTING_DISCORD,
+        BARD_VALOR_AEGIS,
+        BARD_REST_LULLABY
+    }
+
+    /**
+     * Конфигурация двуручной анимации на лютне для классовых действий Барда.
+     * Переиспользует систему координат и LuteFrame из FpSpellLuteProfile (без дублирования рендера),
+     * а при отсутствии лютни у игрока контроллер плавно откатывается к жесту руками.
+     */
+    public static final class LuteAnimConfig {
+        private static final LuteFrame LUTE_ENTRY_LOW = new LuteFrame(
+                0.22F, -0.44F, -0.78F,
+                -28.0F, 34.0F, -10.0F, FpSpellLuteProfile.IDLE_SCALE,
+                -0.020F, -10.0F, -6.0F,
+                0.020F, 0.095F, 0.025F,
+                -6.0F, -4.0F, -8.0F, -6.0F
+        );
+
+        public final LuteFrame prepBase;
+        public final LuteFrame windPose;
+        public final LuteFrame apexPose;
+        public final LuteFrame overPose;
+        public final float loopStrumAmp;
+        public final float loopFretAmp;
+        public final float loopBodySwayDeg;
+
+        public LuteAnimConfig(
+                LuteFrame prepBase, LuteFrame windPose, LuteFrame apexPose, LuteFrame overPose,
+                float loopStrumAmp, float loopFretAmp, float loopBodySwayDeg) {
+            this.prepBase = prepBase;
+            this.windPose = windPose;
+            this.apexPose = apexPose;
+            this.overPose = overPose;
+            this.loopStrumAmp = loopStrumAmp;
+            this.loopFretAmp = loopFretAmp;
+            this.loopBodySwayDeg = loopBodySwayDeg;
+        }
+
+        public void samplePrepStart(float tNorm, boolean calmStyle, LuteFrame out) {
+            float t = Mth.clamp(tNorm, 0.0F, 1.0F);
+            float blend;
+            if (calmStyle) {
+                blend = FpEasing.EASE_IN_OUT_SINE.eval(t);
+            } else if (t < 0.26F) {
+                blend = FpEasing.EASE_IN_BACK.eval(t / 0.26F) * 0.14F;
+            } else if (t < 0.62F) {
+                blend = Mth.lerp(FpEasing.EASE_OUT_EXPO.eval((t - 0.26F) / 0.36F), 0.14F, 1.12F);
+            } else {
+                blend = Mth.lerp(FpEasing.EASE_OUT_BACK.eval((t - 0.62F) / 0.38F), 1.12F, 1.00F);
+            }
+            FpSpellLuteProfile.lerpFrame(LUTE_ENTRY_LOW, prepBase, blend, out);
+        }
+
+        public void samplePrepLoop(
+                float loopTime, float prepLoopDuration,
+                float cycleAmp, float cycleRollDeg, float organicNoise, float pitchTiltRad,
+                LuteFrame out) {
+            float dur = Math.max(0.40F, prepLoopDuration);
+            float beatDur = dur / 4.0F;
+            float b = Mth.clamp(loopTime / beatDur, 0.0F, 3.9999F);
+            int idx = (int) b;
+            float bf = b - idx;
+            float arc = Mth.sin(bf * Mth.PI);
+            float w = (loopTime / dur) * Mth.TWO_PI;
+            float fretWave = Mth.sin(w * 1.37F + 0.55F) * loopFretAmp * cycleAmp;
+            float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.06F, -4.0F, 4.0F);
+
+            float across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure;
+            switch (idx) {
+                case 0 -> {
+                    float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+                    float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                    across = Mth.lerp(u, 0.056F, -0.058F);
+                    depth = 0.044F - arc * 0.014F;
+                    alongNeck = Mth.lerp(u, 0.010F, -0.006F);
+                    pitchOff = Mth.lerp(u, 5.5F, -5.5F);
+                    yawOff = Mth.lerp(u, 3.0F, -3.5F);
+                    rollOff = Mth.lerp(uLag, -9.0F, 9.0F);
+                    pronOff = Mth.lerp(uLag, 14.0F, -10.0F);
+                    pressure = arc * 0.80F;
+                }
+                case 1 -> {
+                    float u = FpEasing.EASE_IN_OUT_QUAD.eval(bf);
+                    float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                    across = Mth.lerp(u, -0.058F, 0.038F);
+                    depth = 0.044F + arc * 0.022F;
+                    alongNeck = Mth.lerp(u, -0.006F, 0.014F);
+                    pitchOff = Mth.lerp(u, -5.5F, 4.0F);
+                    yawOff = Mth.lerp(u, -3.5F, 2.5F);
+                    rollOff = Mth.lerp(uLag, 9.0F, -7.0F);
+                    pronOff = Mth.lerp(uLag, -10.0F, 9.0F);
+                    pressure = -arc * 0.20F;
+                }
+                case 2 -> {
+                    float u = FpEasing.EASE_IN_OUT_CUBIC.eval(bf);
+                    float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                    across = Mth.lerp(u, 0.038F, -0.064F);
+                    depth = 0.044F - arc * 0.015F;
+                    alongNeck = Mth.lerp(u, 0.014F, -0.016F);
+                    pitchOff = Mth.lerp(u, 4.0F, -6.5F);
+                    yawOff = Mth.lerp(u, 2.5F, -4.0F);
+                    rollOff = Mth.lerp(uLag, -7.0F, 11.0F);
+                    pronOff = Mth.lerp(uLag, 9.0F, -12.0F);
+                    pressure = arc * 0.95F;
+                }
+                default -> {
+                    float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+                    float uLag = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(bf * 1.15F - 0.12F, 0.0F, 1.0F));
+                    float doubleWave = Mth.sin(bf * Mth.TWO_PI);
+                    across = Mth.lerp(u, -0.064F, 0.056F);
+                    depth = 0.044F - doubleWave * 0.008F;
+                    alongNeck = Mth.lerp(u, -0.016F, 0.010F);
+                    pitchOff = Mth.lerp(u, -6.5F, 5.5F);
+                    yawOff = Mth.lerp(u, -4.0F, 3.0F);
+                    rollOff = Mth.lerp(uLag, 11.0F, -9.0F);
+                    pronOff = Mth.lerp(uLag, -12.0F, 14.0F);
+                    pressure = Math.max(0.0F, doubleWave) * 0.35F;
+                }
+            }
+
+            float amp = loopStrumAmp * cycleAmp;
+            float bodyPulse = pressure * loopBodySwayDeg;
+            out.originX = prepBase.originX + organicNoise * 0.004F;
+            out.originY = prepBase.originY + Mth.cos(w * 0.73F + 1.1F) * 0.006F * cycleAmp - pressure * 0.003F;
+            out.originZ = prepBase.originZ;
+            out.bodyYawDeg = prepBase.bodyYawDeg + bodyPulse * 0.35F;
+            out.bodyRollDeg = prepBase.bodyRollDeg + bodyPulse * 0.65F + cycleRollDeg * 0.35F;
+            out.bodyPitchDeg = prepBase.bodyPitchDeg + bodyPulse * 0.45F + tiltDeg;
+            out.scale = prepBase.scale;
+
+            out.leftFretShift = Mth.clamp(prepBase.leftFretShift + fretWave, -0.04F, 0.04F);
+            out.leftPitchOff = prepBase.leftPitchOff + bodyPulse * 1.1F;
+            out.leftRollOff = prepBase.leftRollOff + bodyPulse * 0.8F;
+
+            out.across = prepBase.across + across * amp;
+            out.depth = depth;
+            out.alongNeck = prepBase.alongNeck + alongNeck * amp;
+            out.pitchOff = prepBase.pitchOff + pitchOff * amp;
+            out.yawOff = prepBase.yawOff + yawOff * amp;
+            out.rollOff = prepBase.rollOff + rollOff * amp;
+            out.pronOff = prepBase.pronOff + pronOff * amp;
+        }
+
+        public void sampleCast(float tNorm, boolean calmStyle, LuteFrame out) {
+            float t = Mth.clamp(tNorm, 0.0F, 1.0F);
+            if (calmStyle) {
+                if (t < 0.25F) {
+                    FpSpellLuteProfile.lerpFrame(prepBase, windPose, FpEasing.EASE_IN_OUT_SINE.eval(t / 0.25F), out);
+                } else if (t < 0.50F) {
+                    FpSpellLuteProfile.lerpFrame(windPose, apexPose, FpEasing.EASE_IN_OUT_SINE.eval((t - 0.25F) / 0.25F), out);
+                } else if (t < 0.75F) {
+                    FpSpellLuteProfile.lerpFrame(apexPose, overPose, FpEasing.EASE_IN_OUT_SINE.eval((t - 0.50F) / 0.25F), out);
+                } else {
+                    FpSpellLuteProfile.lerpFrame(overPose, prepBase, FpEasing.EASE_IN_OUT_SINE.eval((t - 0.75F) / 0.25F), out);
+                }
+            } else {
+                if (t < 0.20F) {
+                    FpSpellLuteProfile.lerpFrame(prepBase, windPose, FpEasing.EASE_IN_BACK.eval(t / 0.20F), out);
+                } else if (t < 0.34F) {
+                    FpSpellLuteProfile.lerpFrame(windPose, apexPose, FpEasing.EASE_OUT_EXPO.eval((t - 0.20F) / 0.14F), out);
+                } else if (t < 0.48F) {
+                    FpSpellLuteProfile.lerpFrame(apexPose, overPose, FpEasing.HOLD_APEX.eval((t - 0.34F) / 0.14F), out);
+                } else {
+                    FpSpellLuteProfile.lerpFrame(overPose, prepBase, FpEasing.EASE_IN_OUT_CUBIC.eval((t - 0.48F) / 0.52F), out);
+                }
+            }
+        }
     }
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
@@ -92,6 +263,7 @@ public final class FpClassAbilityProfile {
         FpFighterAbilityProfiles.registerAll();
         FpClericDruidAbilityProfiles.registerAll();
         FpPaladinAbilityProfiles.registerAll();
+        FpBardAbilityProfiles.registerAll();
     }
 
     public final String abilityId;
@@ -138,6 +310,9 @@ public final class FpClassAbilityProfile {
     public final float hitRecoilPitchDeg;
     public final float hitRecoilZ;
     public final float hitGripSnapDeg;
+
+    // Конфигурация игры на лютне (для барда); null для не-музыкальных способностей
+    public final LuteAnimConfig luteConfig;
 
     public FpClassAbilityProfile(
             String abilityId,
@@ -208,6 +383,50 @@ public final class FpClassAbilityProfile {
             float hitRecoilPitchDeg,
             float hitRecoilZ,
             float hitGripSnapDeg) {
+        this(abilityId, calmStyle, attachMainWeapon, holdLoopWhileActive,
+                prepStartDuration, prepLoopDuration, castDuration, castApexTime,
+                springFreq, springZeta, springR, motif, colorPrimaryRgb, colorSecondaryRgb,
+                apexParticlePrimary, apexParticleSecondary,
+                prepLeft, prepRight, windLeft, windRight, apexLeft, apexRight, overLeft, overRight,
+                prepGrip, windGrip, apexGrip, overGrip,
+                loopAmpX, loopAmpY, loopRollDeg, loopPitchDeg,
+                loopGripPitchDeg, loopGripRollDeg, tremorAmp,
+                hitReactionEnabled, hitRecoilPitchDeg, hitRecoilZ, hitGripSnapDeg,
+                null);
+    }
+
+    public FpClassAbilityProfile(
+            String abilityId,
+            boolean calmStyle,
+            boolean attachMainWeapon,
+            boolean holdLoopWhileActive,
+            float prepStartDuration,
+            float prepLoopDuration,
+            float castDuration,
+            float castApexTime,
+            float springFreq,
+            float springZeta,
+            float springR,
+            VfxMotif motif,
+            int colorPrimaryRgb,
+            int colorSecondaryRgb,
+            ParticleOptions apexParticlePrimary,
+            ParticleOptions apexParticleSecondary,
+            ArmSample prepLeft, ArmSample prepRight,
+            ArmSample windLeft, ArmSample windRight,
+            ArmSample apexLeft, ArmSample apexRight,
+            ArmSample overLeft, ArmSample overRight,
+            GripSample prepGrip, GripSample windGrip,
+            GripSample apexGrip, GripSample overGrip,
+            float loopAmpX, float loopAmpY,
+            float loopRollDeg, float loopPitchDeg,
+            float loopGripPitchDeg, float loopGripRollDeg,
+            float tremorAmp,
+            boolean hitReactionEnabled,
+            float hitRecoilPitchDeg,
+            float hitRecoilZ,
+            float hitGripSnapDeg,
+            LuteAnimConfig luteConfig) {
         this.abilityId = abilityId;
         this.calmStyle = calmStyle;
         this.attachMainWeapon = attachMainWeapon;
@@ -247,6 +466,7 @@ public final class FpClassAbilityProfile {
         this.hitRecoilPitchDeg = hitRecoilPitchDeg;
         this.hitRecoilZ = hitRecoilZ;
         this.hitGripSnapDeg = hitGripSnapDeg;
+        this.luteConfig = luteConfig;
     }
 
     public static void register(FpClassAbilityProfile profile) {

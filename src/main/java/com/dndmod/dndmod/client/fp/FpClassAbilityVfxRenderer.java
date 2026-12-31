@@ -436,6 +436,62 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, scale * 1.00F, scale * 1.32F, -1.10F, 0.88F, 14, r1, g1, b1, aMain);
                 drawArc(vc, m, scale * 0.82F, scale * 0.98F, -0.85F, 0.65F, 12, r2, g2, b2, aAccent);
             }
+            case BARD_INSPIRATION_CHORD -> {
+                // Вдохновение барда: тёплые концентрические золотисто-лавандовые акустические дуги у розетки
+                float pulse = 1.0F + 0.09F * Mth.sin(timeSec * 2.6F);
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.65F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.50F * pulse, scale * 0.64F * pulse, 14, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.82F, scale * 0.96F, -0.95F, 0.95F, 12, r2, g2, b2, aAccent);
+                drawArc(vc, m, scale * 0.82F, scale * 0.96F, (float) Math.PI - 0.95F, (float) Math.PI + 0.95F, 12, r2, g2, b2, aAccent);
+                // Гармонические струны-полоски
+                for (int i = -1; i <= 1; i++) {
+                    float oy = i * scale * 0.18F;
+                    float len = scale * (0.48F + castSurge * 0.26F) * (i == 0 ? 1.15F : 0.88F);
+                    drawBeam(vc, m, -len, oy, len, oy, scale * 0.032F, r2, g2, b2, aSoft, r1, g1, b1, aMain);
+                }
+            }
+            case BARD_VALOR_FANFARE -> {
+                // Боевое вдохновение: двойной янтарно-алый гребень доблести и расходящиеся лучи фанфары
+                poseStack.mulPose(Axis.ZP.rotation(-0.35F + castSurge * 0.30F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.54F, scale * 0.72F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.92F, scale * 1.16F, -1.15F, 1.15F, 14, r2, g2, b2, aAccent);
+                int rays = 8;
+                for (int i = 0; i < rays; i++) {
+                    float ang = i * (Mth.TWO_PI / rays);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    float outer = scale * (1.18F + castSurge * 0.72F + (i % 2 == 0 ? 0.18F : 0.0F));
+                    drawBeam(vc, m, c * scale * 0.56F, s * scale * 0.56F, c * outer, s * outer,
+                            scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+                }
+            }
+            case BARD_CUTTING_DISCORD -> {
+                // Острое словцо: рваный фиолетово-пурпурный аккорд-разрез и расколотая звуковая волна
+                float len = scale * (1.12F + castSurge * 0.85F);
+                drawBeam(vc, m, -len * 0.65F, -len * 0.48F, len * 0.72F, len * 0.62F,
+                        scale * (0.11F + castSurge * 0.05F), r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, -len * 0.35F, len * 0.38F, len * 0.48F, -len * 0.30F,
+                        scale * 0.065F, r1, g1, b1, aMain, r2, g2, b2, 24);
+                drawArc(vc, m, scale * 0.62F, scale * 0.78F, 0.45F, 2.35F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.78F, scale * 0.94F, 3.65F, 5.45F, 10, r2, g2, b2, aSoft);
+            }
+            case BARD_VALOR_AEGIS -> {
+                // Боевое вдохновение (реакция КД): золотисто-белые щитовые акустические дуги по краям (центр чистый!)
+                float spread = scale * 1.60F;
+                drawArc(vc, m, spread * 0.70F, spread * 0.86F, -0.68F, 0.68F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.70F, spread * 0.86F, (float) Math.PI - 0.68F, (float) Math.PI + 0.68F, 10, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.90F, spread * 1.00F, -0.45F, 0.45F, 8, r2, g2, b2, aAccent);
+                drawArc(vc, m, spread * 0.90F, spread * 1.00F, (float) Math.PI - 0.45F, (float) Math.PI + 0.45F, 8, r2, g2, b2, aAccent);
+            }
+            case BARD_REST_LULLABY -> {
+                // Песнь отдыха: мягкие бирюзово-золотые расходящиеся волны колыбельной
+                float w1 = 1.0F + 0.12F * Mth.sin(timeSec * 1.9F);
+                float w2 = 1.0F + 0.12F * Mth.sin(timeSec * 1.9F + 1.6F);
+                drawRing(vc, m, scale * 0.46F * w1, scale * 0.58F * w1, 14, r1, g1, b1, aMain);
+                drawRing(vc, m, scale * 0.82F * w2, scale * 0.94F * w2, 16, r2, g2, b2, aSoft);
+                drawArc(vc, m, scale * (1.08F + castSurge * 0.25F), scale * (1.18F + castSurge * 0.25F), 0.35F, 2.75F, 12, r2, g2, b2, aSoft);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании
@@ -494,10 +550,21 @@ public final class FpClassAbilityVfxRenderer {
             double vy = (profile.calmStyle ? 0.025 : 0.04) + oy * 0.12;
             double vz = look.z * (profile.calmStyle ? 0.02 : 0.06) + oz * 0.12;
             if (profile.apexParticlePrimary != null) {
-                player.level().addParticle(profile.apexParticlePrimary, base.x + ox, base.y + oy, base.z + oz, vx, vy, vz);
+                if (profile.apexParticlePrimary == ParticleTypes.NOTE) {
+                    // Ванильный NoteParticle использует xSpeed как оттенок радуги [0..1]
+                    double hue = (0.12 + i * 0.085) % 1.0;
+                    player.level().addParticle(profile.apexParticlePrimary, base.x + ox, base.y + oy + 0.06, base.z + oz, hue, 0.0, 0.0);
+                } else {
+                    player.level().addParticle(profile.apexParticlePrimary, base.x + ox, base.y + oy, base.z + oz, vx, vy, vz);
+                }
             }
             if (i % 2 == 0 && profile.apexParticleSecondary != null) {
-                player.level().addParticle(profile.apexParticleSecondary, base.x + ox * 0.8, base.y + oy * 0.8, base.z + oz * 0.8, vx * 0.7, vy * 0.8, vz * 0.7);
+                if (profile.apexParticleSecondary == ParticleTypes.NOTE) {
+                    double hue = (0.58 + i * 0.075) % 1.0;
+                    player.level().addParticle(profile.apexParticleSecondary, base.x + ox * 0.8, base.y + oy * 0.8 + 0.06, base.z + oz * 0.8, hue, 0.0, 0.0);
+                } else {
+                    player.level().addParticle(profile.apexParticleSecondary, base.x + ox * 0.8, base.y + oy * 0.8, base.z + oz * 0.8, vx * 0.7, vy * 0.8, vz * 0.7);
+                }
             }
         }
     }
