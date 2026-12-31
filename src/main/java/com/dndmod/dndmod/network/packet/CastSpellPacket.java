@@ -287,34 +287,36 @@ public record CastSpellPacket(
                     }
                 }
 
+                // БАГФИКС: Сообщения war_gods_blessing и war_priest_attack были захардкожены на русском через Component.literal.
+                // ПРИЧИНА: Отсутствовали ключи локализации message.dndmod.war_gods_blessing_* и war_priest_*.
                 if ("war_gods_blessing".equals(spell.getId())) {
                     if (packet.targetEntityIds().isEmpty()) {
-                        player.displayClientMessage(Component.literal("§cНет цели для благословения!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.war_gods_blessing_no_target"), true);
                         return;
                     }
                     int targetId = packet.targetEntityIds().get(0);
                     if (targetId == player.getId()) {
-                        player.displayClientMessage(Component.literal("§cВы не можете благословить самого себя!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.war_gods_blessing_self"), true);
                         return;
                     }
                 }
 
                 if ("war_priest_attack".equals(spell.getId())) {
                     if (packet.targetEntityIds().isEmpty()) {
-                        player.displayClientMessage(Component.literal("§cНет цели для атаки!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.war_priest_no_target"), true);
                         return;
                     }
                     int targetId = packet.targetEntityIds().get(0);
                     net.minecraft.world.entity.Entity entity = player.level().getEntity(targetId);
                     if (!(entity instanceof LivingEntity) || !entity.isAlive()) {
-                        player.displayClientMessage(Component.literal("§cЦель мертва или не найдена!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.war_priest_invalid_target"), true);
                         return;
                     }
                     int wisMod = data.getAbilityModifier(com.dndmod.dndmod.character.AbilityType.WISDOM);
                     int maxCharges = Math.max(1, wisMod);
                     int spent = player.getPersistentData().getInt("WarPriestSpentCharges");
                     if (!isCreative && spent >= maxCharges) {
-                        player.displayClientMessage(Component.literal("§cУ вас нет зарядов Боевого священника!"), true);
+                        player.displayClientMessage(Component.translatable("message.dndmod.war_priest_no_charges"), true);
                         return;
                     }
                 }
@@ -781,13 +783,10 @@ public record CastSpellPacket(
                 com.dndmod.dndmod.magic.WildMagicManager.checkAndTriggerSurge(player, spell);
                 com.dndmod.dndmod.event.ModEvents.sendNotification(player, "spell.dndmod." + spell.getId(), spell.getId());
 
-                // БАГФИКС: Классовые способности уровня 0 из конструктора (например, weapon_bond)
-                // ошибочно перезаписывали LastCantripCastTime и позволяли активировать «Боевую магию» без каста заговора.
-                // ПРИЧИНА: Проверялось только !(spell instanceof FeatureSpell), без учёта DataDrivenSpell.isFeatureLike().
-                boolean isRealCantrip = spell.getLevel() == 0
-                        && !(spell instanceof com.dndmod.dndmod.spell.FeatureSpell)
-                        && !(spell instanceof com.dndmod.dndmod.spell.custom.DataDrivenSpell dd && dd.isFeatureLike());
-                if (isRealCantrip) {
+                // БАГФИКС: Классовые способности Жреца 0-го уровня (наследующие Spell напрямую, например turn_undead, preserve_life)
+                // ошибочно обновляли LastCantripCastTime, позволяя активировать «Боевую магию» без каста заговора.
+                // ПРИЧИНА: Дублировалась ручная проверка вместо единого источника истины SpellSelectionRules.isCantrip(spell).
+                if (com.dndmod.dndmod.character.SpellSelectionRules.isCantrip(spell)) {
                     player.getPersistentData().putLong("LastCantripCastTime", player.level().getGameTime());
                 }
 

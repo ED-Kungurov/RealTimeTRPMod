@@ -1037,6 +1037,13 @@ public final class FpSpellCastController {
         if (spell instanceof FeatureSpell) {
             return false;
         }
+        // БАГФИКС: Классовые способности Жреца и Друида (turn_undead, preserve_life, druid_recovery и др.)
+        // наследуют Spell напрямую, из-за чего FpSpellCastController перехватывал их как школьные заклинания
+        // с разделением по фокусировке вместо FpClassAbilityController.
+        // ПРИЧИНА: Проверялись только FeatureSpell и DataDrivenSpell.isFeatureLike(), без учёта FpClassAbilityProfile.
+        if (FpClassAbilityProfile.hasProfile(spell.getId())) {
+            return false;
+        }
         return !(spell instanceof DataDrivenSpell dd && dd.isFeatureLike());
     }
 

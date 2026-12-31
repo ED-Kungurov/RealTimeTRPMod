@@ -1540,8 +1540,11 @@ public class CombatEventHandler {
             }
 
             if (isGuidedStrikeActiveThisRoll) {
+                // БАГФИКС: «Направленный удар» (guided_strike) не учитывал режим Творчества,
+                // выводил захардкоженный текст Component.literal и затирал cd1Combat 2-аргументным SyncLayoutCooldownsPacket.
+                // ПРИЧИНА: Ручные проверки и записи NBT вместо isCreative(), Component.translatable и triggerLayout*Cooldown.
                 int cdCharges = attackerData.getClassResourceCharges();
-                if (cdCharges <= 0) {
+                if (!player.isCreative() && cdCharges <= 0) {
                     player.displayClientMessage(
                             net.minecraft.network.chat.Component.translatable("message.dndmod.no_channel_divinity"), true);
                     event.setCanceled(true);
@@ -1549,22 +1552,18 @@ public class CombatEventHandler {
                 }
                 if (isLayoutOnCooldown) {
                     player.displayClientMessage(
-                            net.minecraft.network.chat.Component.literal("§cСпособность перезаряжается!"), true);
+                            net.minecraft.network.chat.Component.translatable(activeLayout == 2
+                                    ? "message.dndmod.bonus_recharging"
+                                    : "message.dndmod.action_recharging"), true);
                     event.setCanceled(true);
                     return;
                 }
 
-                // Apply layout cooldown (action)
+                // Apply layout cooldown (action/combat)
                 if (activeLayout == 1) {
-                    player.getPersistentData().putInt("DndLayout1Cooldown", 120);
-                    int cd2 = player.getPersistentData().getInt("DndLayout2Cooldown");
-                    PacketDistributor.sendToPlayer(player,
-                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
+                    ModEvents.triggerLayout1Cooldown(player, true);
                 } else if (activeLayout == 2) {
-                    player.getPersistentData().putInt("DndLayout2Cooldown", 120);
-                    int cd1 = player.getPersistentData().getInt("DndLayout1Cooldown");
-                    PacketDistributor.sendToPlayer(player,
-                            new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
+                    ModEvents.triggerLayout2Cooldown(player);
                 }
 
                 player.getPersistentData().putBoolean("GuidedStrikeActive", true);

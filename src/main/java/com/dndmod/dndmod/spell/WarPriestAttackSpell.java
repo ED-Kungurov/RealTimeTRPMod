@@ -52,40 +52,44 @@ public class WarPriestAttackSpell extends Spell {
 
     @Override
     public void cast(ServerPlayer caster, List<LivingEntity> targets, BlockPos targetBlockPos, int castLevel) {
+        // БАГФИКС: Сообщения «Боевого священника» были захардкожены через Component.literal,
+        // заряды списывались даже в Творчестве, а ручная запись 120 затирала cd1Combat.
+        // ПРИЧИНА: Отсутствовали ключи локализации, проверка isCreative() и вызов triggerLayout1Cooldown/triggerLayout2Cooldown.
         if (targets == null || targets.isEmpty()) {
-            caster.displayClientMessage(Component.literal("§cНет цели для атаки!"), true);
+            caster.displayClientMessage(Component.translatable("message.dndmod.war_priest_no_target"), true);
             return;
         }
         LivingEntity target = targets.get(0);
         if (target == null || !target.isAlive()) {
-            caster.displayClientMessage(Component.literal("§cЦель мертва или не найдена!"), true);
+            caster.displayClientMessage(Component.translatable("message.dndmod.war_priest_invalid_target"), true);
             return;
         }
 
         CharacterData casterData = CharacterCapability.getCharacterData(caster);
         if (casterData == null) return;
 
+        boolean isCreative = caster.isCreative();
         int wisMod = casterData.getAbilityModifier(AbilityType.WISDOM);
         int maxCharges = Math.max(1, wisMod);
         int spentCharges = caster.getPersistentData().getInt("WarPriestSpentCharges");
-        if (spentCharges >= maxCharges) {
-            caster.displayClientMessage(Component.literal("§cУ вас нет зарядов Боевого священника!"), true);
+        if (!isCreative && spentCharges >= maxCharges) {
+            caster.displayClientMessage(Component.translatable("message.dndmod.war_priest_no_charges"), true);
             return;
         }
 
-        // Consume charge
-        caster.getPersistentData().putInt("WarPriestSpentCharges", spentCharges + 1);
+        // Consume charge (outside creative)
+        int newSpent = spentCharges;
+        if (!isCreative) {
+            newSpent = spentCharges + 1;
+            caster.getPersistentData().putInt("WarPriestSpentCharges", newSpent);
+        }
 
         // Apply layout cooldown (bonus action)
         int activeLayout = com.dndmod.dndmod.event.ModEvents.getActiveLayout(caster);
         if (activeLayout == 1) {
-            caster.getPersistentData().putInt("DndLayout1Cooldown", 120);
-            int cd2 = caster.getPersistentData().getInt("DndLayout2Cooldown");
-            PacketDistributor.sendToPlayer(caster, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(120, cd2));
+            com.dndmod.dndmod.event.ModEvents.triggerLayout1Cooldown(caster, false);
         } else if (activeLayout == 2) {
-            caster.getPersistentData().putInt("DndLayout2Cooldown", 120);
-            int cd1 = caster.getPersistentData().getInt("DndLayout1Cooldown");
-            PacketDistributor.sendToPlayer(caster, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(cd1, 120));
+            com.dndmod.dndmod.event.ModEvents.triggerLayout2Cooldown(caster);
         }
 
         // Perform attack bypassing cooldowns
@@ -97,7 +101,7 @@ public class WarPriestAttackSpell extends Spell {
         caster.getPersistentData().remove("BypassAttackCooldown");
         caster.getPersistentData().remove("MeleeAttackScale");
 
-        String logMsg = String.format("Боевой священник: Использовано бонусное действие для атаки. Потрачен 1 заряд (%d/%d осталось).", maxCharges - (spentCharges + 1), maxCharges);
+        String logMsg = String.format("Боевой священник: Использовано бонусное действие для атаки. Потрачен 1 заряд (%d/%d осталось).", Math.max(0, maxCharges - newSpent), maxCharges);
         CombatLogManager.logAndSync(logMsg, caster);
     }
 }
