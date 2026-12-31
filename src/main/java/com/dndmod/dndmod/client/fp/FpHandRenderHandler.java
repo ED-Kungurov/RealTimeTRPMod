@@ -47,6 +47,7 @@ public final class FpHandRenderHandler {
             );
             FpLuteController.get().updateFrame(player, dt);
             FpSpellCastController.get().updateFrame(player, dt);
+            FpClassAbilityController.get().updateFrame(player, dt);
         }
     }
 
@@ -75,6 +76,11 @@ public final class FpHandRenderHandler {
         // Двуручные анимации подготовки и каста для всех 8 школ магии (без фокусировки или с посохом/жезлом,
         // зеркалирование RIGHT <-> LEFT, камера строго 0.0°).
         if (FpSpellCastController.get().tryRenderHand(event, player)) {
+            return;
+        }
+        // Единые двуручные анимации классовых действий и бонусных действий (без разделения по предмету,
+        // камера строго 0.0°).
+        if (FpClassAbilityController.get().tryRenderHand(event, player)) {
             return;
         }
         if (FpLuteController.get().tryRenderHand(event, player)) {

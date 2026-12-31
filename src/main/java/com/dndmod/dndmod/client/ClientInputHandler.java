@@ -716,18 +716,28 @@ public class ClientInputHandler {
             // ФИКС БАГА: Удар в воздух тратил действие на атаку и запускал перезарядку DndLayout1CombatCooldown.
             // ПРИЧИНА СБОЯ: Проверялось только !isTargetingBlock, из-за чего HitResult.Type.MISS (воздух) считался атакой.
             boolean isTargetingEntity = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY;
-            if (combatCd > 0 && isTargetingEntity) {
+            String heldAbilityId = isSpellOrAbilityItem(weapon) ? extractHeldAbilityOrSpellId(weapon) : "";
+            // БАГФИКС: Бонусные атаки классовых умений (frenzy_attack / war_magic_attack) ошибочно блокировались
+            // перезарядкой основного действия DndLayout1CombatCooldown и запускали замедление/SyncAttackPacket раскладки 1.
+            // ПРИЧИНА: У этих способностей своя перезарядка бонусного действия (DndLayout2Cooldown), проверяемая на сервере.
+            boolean isBonusWeaponAbility = "frenzy_attack".equals(heldAbilityId) || "war_magic_attack".equals(heldAbilityId);
+            if (!isBonusWeaponAbility && combatCd > 0 && isTargetingEntity) {
                 event.setCanceled(true);
                 event.setSwingHand(false);
                 return;
             }
             if (isTargetingEntity) {
-                if (isBow) {
-                    ModEvents.triggerLayout1Cooldown(mc.player, true);
-                } else {
-                    ModEvents.applyMeleeSlowdown(mc.player);
+                if ("reckless_attack".equals(heldAbilityId) || "frenzy_attack".equals(heldAbilityId)) {
+                    com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(heldAbilityId);
                 }
-                PacketDistributor.sendToServer(new SyncAttackPacket());
+                if (!isBonusWeaponAbility) {
+                    if (isBow) {
+                        ModEvents.triggerLayout1Cooldown(mc.player, true);
+                    } else {
+                        ModEvents.applyMeleeSlowdown(mc.player);
+                    }
+                    PacketDistributor.sendToServer(new SyncAttackPacket());
+                }
             }
         }
     }
@@ -747,6 +757,7 @@ public class ClientInputHandler {
             }
         }
         com.dndmod.dndmod.client.fp.FpSpellCastController.get().triggerCast(spell);
+        com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(spell);
         PacketDistributor.sendToServer(new CastSpellPacket(spellId, targetEntityIds, targetBlockPos, castLevel));
     }
 

@@ -55,6 +55,7 @@ public final class ClientSessionStateResetter {
         // при выходе/перезаходе в мир, из-за чего фаза игры и пружины могли переноситься в новую сессию.
         com.dndmod.dndmod.client.fp.FpLuteController.get().reset();
         com.dndmod.dndmod.client.fp.FpSpellCastController.get().reset();
+        com.dndmod.dndmod.client.fp.FpClassAbilityController.get().reset();
         com.dndmod.dndmod.client.map.ClientRangerMapData.clear();
         ClientMageHandController.reset();
         ClientMisleadController.reset();
