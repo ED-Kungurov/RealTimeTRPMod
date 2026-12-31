@@ -110,7 +110,7 @@ public class SpellTooltipHandler {
             }
             SpellDefinition def = (spell instanceof DataDrivenSpell dd) ? dd.getDefinition() : null;
             Component displayName = (def != null)
-                    ? Component.literal(spell.getName())
+                    ? Component.translatableWithFallback("spell.dndmod." + spell.getId(), spell.getName())
                     : Component.translatable("spell.dndmod." + spell.getId());
             appendConstructorTooltip(tooltip, displayName, "tooltip.dndmod.spell_header", spell, def, spell.isBonusAction(), true, null);
             tooltip.add(Component.empty());

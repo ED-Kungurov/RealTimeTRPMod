@@ -1,21 +1,28 @@
 package com.dndmod.dndmod.ai;
 
+import com.dndmod.dndmod.effect.ModEffects;
+import com.dndmod.dndmod.spell.custom.CustomWorldMagicManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Менеджер системы шума D&D мода.
@@ -129,6 +136,55 @@ public class NoiseManager {
         alertNearbyMobs(player, radius);
     }
 
+    /** Проверяет, способно ли существо слышать (не оглушено эффектом и не находится в зоне тишины). */
+    public static boolean canHear(LivingEntity entity) {
+        if (entity == null || !entity.isAlive()) return false;
+        if (entity.hasEffect(ModEffects.DEAFENED)) return false;
+        return !CustomWorldMagicManager.isPositionInSilenceZone(entity.level(), entity.getEyePosition());
+    }
+
+    /**
+     * Распространяет звуковую приманку (например, заклинание «Малая иллюзия»):
+     * мобы без активной цели, способные слышать, переходят в режим LKP-расследования к точке звука.
+     * Возвращает количество привлечённых мобов.
+     */
+    public static int emitSoundLure(ServerLevel level, Vec3 soundPos, double radiusBlocks,
+                                    @Nullable UUID ignoreEntityUuid, boolean requiresHearing) {
+        if (level == null || soundPos == null || radiusBlocks <= 0.0) return 0;
+        if (requiresHearing && CustomWorldMagicManager.isPositionInSilenceZone(level, soundPos.add(0, 0.4, 0))) {
+            return 0;
+        }
+
+        List<Mob> candidates = level.getEntitiesOfClass(
+                Mob.class,
+                new AABB(soundPos, soundPos).inflate(radiusBlocks),
+                mob -> mob.isAlive()
+                        && MobCategoryHelper.isHostileOrNeutral(mob)
+                        && (ignoreEntityUuid == null || !ignoreEntityUuid.equals(mob.getUUID()))
+        );
+
+        int lured = 0;
+        Vec3 soundEye = soundPos.add(0, 0.4, 0);
+        for (Mob mob : candidates) {
+            if (mob.getTarget() != null) continue;
+            if (requiresHearing && !canHear(mob)) continue;
+
+            double distance = mob.position().distanceTo(soundPos);
+            int blockedBy = countSolidBlocksBetween(level, soundEye, mob.getEyePosition());
+            double attenuated = radiusBlocks * Math.pow(0.5, blockedBy);
+            if (distance > attenuated) continue;
+
+            if (distance > 2.5) {
+                MobStealthManager.updateLastKnownPosition(mob, soundPos);
+                MobStealthManager.activateLKPPursuit(mob);
+            } else {
+                mob.getLookControl().setLookAt(soundPos.x, soundPos.y + 0.4, soundPos.z);
+            }
+            lured++;
+        }
+        return lured;
+    }
+
     private static void alertNearbyMobs(ServerPlayer player, double radius) {
         // ОТ КАКОГО БАГА ФИКС: Мобы нападают на игрока в креативе/наблюдателе.
         // ПОЧЕМУ БАГ ПРОИСХОДИЛ: Система слуха не фильтровала креативных игроков при рассылке звука.
@@ -154,6 +210,9 @@ public class NoiseManager {
 
         for (Mob mob : candidates) {
             if (mob.getTarget() == player) continue;
+            // БАГФИКС: Оглохшие мобы (эффект DEAFENED или зона тишины) всё равно реагировали на шум шагов игрока.
+            // ПРИЧИНА: NoiseManager.alertNearbyMobs не проверял способность моба слышать.
+            if (!canHear(mob)) continue;
             if (MobStealthManager.isForceIgnoring(mob, player)) continue;
             if (MobStealthManager.isForceKnowing(mob, player)) continue;
             if (MobStealthManager.isInFOV(mob, player)) continue;

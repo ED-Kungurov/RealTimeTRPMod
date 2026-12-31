@@ -209,13 +209,24 @@ public class WrittenSpellScrollItem extends Item {
         return spell == null || SpellSelectionRules.isClassFeatureOrAbility(spell);
     }
 
+    private static Component resolveSpellDisplayName(Spell spell) {
+        // БАГФИКС: Ранее в use() и getName() на выделенном сервере для DataDrivenSpell вызывался spell.getName(),
+        // опирающийся на ClientBridge.isRussianLocale() (на сервере всегда true), из-за чего
+        // англоязычный клиент получал русское название заклинания.
+        // ПРИЧИНА: Component.literal фиксировал строку до отправки клиенту;
+        // translatableWithFallback локализуется на клиенте по ключу spell.dndmod.<id>, а для
+        // пользовательских JSON-заклинаний без ключа откатывается к spell.getName().
+        if (spell instanceof DataDrivenSpell) {
+            return Component.translatableWithFallback("spell.dndmod." + spell.getId(), spell.getName());
+        }
+        return Component.translatable("spell.dndmod." + spell.getId());
+    }
+
     @Override
     public Component getName(ItemStack stack) {
         Spell spell = getStoredSpell(stack);
         if (spell != null && ItemIdentificationManager.isIdentified(stack)) {
-            Component spellName = (spell instanceof DataDrivenSpell)
-                    ? Component.literal(spell.getName())
-                    : Component.translatable("spell.dndmod." + spell.getId());
+            Component spellName = resolveSpellDisplayName(spell);
             String key = spell.getLevel() == 0
                     ? "item.dndmod.written_cantrip_scroll.named"
                     : "item.dndmod.written_spell_scroll.named";
@@ -307,9 +318,7 @@ public class WrittenSpellScrollItem extends Item {
                 sp.getX(), sp.getY() + 1.1, sp.getZ(),
                 20, 0.4, 0.5, 0.4, 0.2);
 
-        Component spellName = (spell instanceof DataDrivenSpell)
-                ? Component.literal(spell.getName())
-                : Component.translatable("spell.dndmod." + spell.getId());
+        Component spellName = resolveSpellDisplayName(spell);
         sp.displayClientMessage(Component.translatable("message.dndmod.scroll_scribed", spellName), true);
         if (copyCost > 0) {
             CombatLogManager.logAndSync("Книга заклинаний: записано заклинание «" + spell.getName() + "» (ур. " + spellLvl + ", потрачено кусочков изумруда: " + copyCost + ").", sp);

@@ -2,6 +2,7 @@ package com.dndmod.dndmod.economy;
 
 import com.dndmod.dndmod.DnDMod;
 import com.dndmod.dndmod.item.CoinPurseItem;
+import com.dndmod.dndmod.item.ItemIdentificationManager;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -34,13 +35,40 @@ public final class VillagerTradeFilterHandler {
         return CoinPurseItem.isCurrency(costA) || CoinPurseItem.isCurrency(costB);
     }
 
+    /**
+     * Раскрывает зачарованные предметы/книги и свитки заклинаний в витрине торговца ещё до покупки.
+     * Загадочное рагу, черепки, узоры флагов и пластинки намеренно не затрагиваются.
+     */
+    private static void revealMerchantOfferResult(MerchantOffer offer) {
+        if (offer == null) {
+            return;
+        }
+        ItemStack result = offer.getResult();
+        if (result == null || result.isEmpty()) {
+            return;
+        }
+        // БАГФИКС: Ранее зачарованные книги/предметы у библиотекаря и других торговцев помечались
+        // опознанными только в MerchantResultSlotMixin.onTake (уже ПОСЛЕ покупки).
+        // ПРИЧИНА: Игрок не видел, какие чары покупает, и брал товар вслепую. Раскрываем их
+        // при формировании и фильтрации списка сделок (с защитой от повторной перезаписи NBT).
+        ItemIdentificationManager.IdentificationType type = ItemIdentificationManager.getType(result);
+        if ((ItemIdentificationManager.isEnchantedType(type) || type == ItemIdentificationManager.IdentificationType.SPELL_SCROLL)
+                && !ItemIdentificationManager.isIdentified(result)) {
+            ItemIdentificationManager.markBoughtItemKnown(result);
+        }
+    }
+
     public static VillagerTrades.ItemListing wrapListing(VillagerTrades.ItemListing original) {
         if (original == null) {
             return null;
         }
         return (trader, random) -> {
             MerchantOffer offer = original.getOffer(trader, random);
-            return isAllowedOffer(offer) ? offer : null;
+            if (!isAllowedOffer(offer)) {
+                return null;
+            }
+            revealMerchantOfferResult(offer);
+            return offer;
         };
     }
 
@@ -49,6 +77,9 @@ public final class VillagerTradeFilterHandler {
             return;
         }
         offers.removeIf(offer -> !isAllowedOffer(offer));
+        for (MerchantOffer offer : offers) {
+            revealMerchantOfferResult(offer);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
