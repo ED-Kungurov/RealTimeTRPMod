@@ -2657,6 +2657,11 @@
   "gui.dndmod.studio.blk.eff_illusory_self": "Illusory Self",
   "gui.dndmod.studio.blk.eff_transmuters_stone": "Transmuter's Stone",
   "gui.dndmod.studio.p.stone_benefit": "Stone Benefit",
+  "gui.dndmod.studio.blk.eff_sound_lure": "Sound Lure",
+  "gui.dndmod.studio.p.pulse_sec": "pulse(s)",
+  "gui.dndmod.studio.p.max_active": "max",
+  "gui.dndmod.studio.p.stationary": "stationary",
+  "gui.dndmod.studio.p.req_hearing": "hearing",
   "creature_size.dndmod.tiny": "Tiny",
   "creature_size.dndmod.small": "Small",
   "creature_size.dndmod.medium": "Medium",
@@ -2837,5 +2842,7 @@
   "spell.dndmod.phantasmal_killer": "Phantasmal Killer",
   "spell.dndmod.phantasmal_killer.desc": "Target within 60 blocks (120 ft) makes a Wisdom save or is frightened (concentration up to 1 min). Every 6 seconds it repeats the save, taking 4d10 psychic damage on failure (+1d10 upcast) or ending the spell on success.",
   "spell.dndmod.flame_strike": "Flame Strike",
-  "spell.dndmod.flame_strike.desc": "A vertical column of divine fire (5-block / 10 ft radius, 20-block / 40 ft height) within 30 blocks (60 ft). Dexterity save: 4d6 radiant + 4d6 fire damage (half on success; +1d6 to an unresisted type per upcast)."
+  "spell.dndmod.flame_strike.desc": "A vertical column of divine fire (5-block / 10 ft radius, 20-block / 40 ft height) within 30 blocks (60 ft). Dexterity save: 4d6 radiant + 4d6 fire damage (half on success; +1d6 to an unresisted type per upcast).",
+  "spell.dndmod.minor_illusion": "Minor Illusion",
+  "spell.dndmod.minor_illusion.desc": "Illusion cantrip (1 action, 15 blocks / 30 ft, 1 min, S, M — a bit of fleece/wool). Creates an illusory cat at the target point that periodically meows and lures nearby mobs that can hear. Physical impact or recasting disperses the illusion."
 }

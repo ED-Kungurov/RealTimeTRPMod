@@ -69,6 +69,7 @@
     { "predicate": { "dndmod:spell_id": 0.66 }, "model": "dndmod:item/prayer_of_healing" },
     { "predicate": { "dndmod:spell_id": 0.67 }, "model": "dndmod:item/call_lightning" },
     { "predicate": { "dndmod:spell_id": 0.68 }, "model": "dndmod:item/phantasmal_killer" },
-    { "predicate": { "dndmod:spell_id": 0.69 }, "model": "dndmod:item/flame_strike" }
+    { "predicate": { "dndmod:spell_id": 0.69 }, "model": "dndmod:item/flame_strike" },
+    { "predicate": { "dndmod:spell_id": 0.70 }, "model": "dndmod:item/minor_illusion" }
   ]
 }

@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "abilityKind": "SPELL",
+  "id": "minor_illusion",
+  "nameRu": "Малая иллюзия",
+  "nameEn": "Minor Illusion",
+  "descriptionRu": "Заговор школы Иллюзии (1 действие, 15 бл / 30 фт, 1 мин, С, М — овечья шерсть). Создаёт в указанной точке иллюзорную кошку, которая периодически мяукает и приманивает ближайших мобов, способных слышать. При попадании или повторном накладывании иллюзия рассеивается.",
+  "descriptionEn": "Illusion cantrip (1 action, 15 blocks / 30 ft, 1 min, S, M — a bit of fleece/wool). Creates an illusory cat at the target point that periodically meows and lures nearby mobs that can hear. Physical impact or recasting disperses the illusion.",
+  "iconPreset": "",
+  "school": "ILLUSION",
+  "level": 0,
+  "bonusAction": false,
+  "verbal": false,
+  "somatic": true,
+  "material": true,
+  "materialItem": "minecraft:white_wool",
+  "materialCount": 1,
+  "emeraldCost": 0,
+  "concentration": false,
+  "ritual": false,
+  "requiresSight": false,
+  "durationSeconds": 60,
+  "allowedClasses": [
+    "bard",
+    "wizard",
+    "warlock",
+    "sorcerer"
+  ],
+  "allowedSubclasses": [],
+  "minLevel": 1,
+  "autoKnown": false,
+  "targeting": {
+    "mode": "POINT",
+    "rangeFeet": 45.0,
+    "maxTargets": 1,
+    "targetFilter": "ALL"
+  },
+  "resolution": {
+    "type": "AUTO"
+  },
+  "effects": [],
+  "vfx": {
+    "shape": "BURST",
+    "particleId": "minecraft:witch",
+    "particleCount": 18,
+    "spread": 0.35,
+    "speed": 0.05,
+    "castSound": "minecraft:entity.illusioner.cast_spell"
+  },
+  "builtinBehavior": "",
+  "script": {
+    "version": 1,
+    "mechanics": [
+      {
+        "uid": "minor_illusion_comp",
+        "type": "COMPONENTS",
+        "params": {},
+        "slots": {},
+        "children": [
+          {
+            "uid": "minor_illusion_lvl",
+            "type": "TAG_SPELL_SLOT",
+            "params": {
+              "level": "0"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_ct",
+            "type": "TAG_CAST_TIME",
+            "params": {
+              "castTime": "ACTION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_sch",
+            "type": "TAG_SCHOOL",
+            "params": {
+              "school": "ILLUSION"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_s",
+            "type": "TAG_SOMATIC",
+            "params": {},
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_m",
+            "type": "TAG_MATERIAL_OPTIONAL",
+            "params": {
+              "consume": "false"
+            },
+            "slots": {},
+            "children": [
+              {
+                "uid": "minor_illusion_mi",
+                "type": "TAG_ITEM",
+                "params": {
+                  "itemId": "minecraft:white_wool",
+                  "count": "1"
+                },
+                "slots": {},
+                "children": [],
+                "elseChildren": []
+              }
+            ],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_c_bard",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "bard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_c_wiz",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "wizard"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_c_wlk",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "warlock"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          },
+          {
+            "uid": "minor_illusion_c_sor",
+            "type": "TAG_CLASS",
+            "params": {
+              "classId": "sorcerer"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      },
+      {
+        "uid": "minor_illusion_lure",
+        "type": "EFF_SOUND_LURE",
+        "params": {
+          "entityId": "minecraft:cat",
+          "radiusFeet": "48",
+          "seconds": "60",
+          "pulseSeconds": "2.5",
+          "soundId": "minecraft:entity.cat.ambient",
+          "maxActive": "1",
+          "stationary": "true",
+          "requiresHearing": "true"
+        },
+        "slots": {},
+        "children": [
+          {
+            "uid": "minor_illusion_tgt",
+            "type": "TAG_TARGET",
+            "params": {
+              "mode": "POINT",
+              "rangeFeet": "45"
+            },
+            "slots": {},
+            "children": [],
+            "elseChildren": []
+          }
+        ],
+        "elseChildren": []
+      }
+    ],
+    "sound": [
+      {
+        "uid": "minor_illusion_sfx",
+        "type": "SFX_PLAY",
+        "params": {
+          "soundId": "minecraft:entity.illusioner.cast_spell",
+          "volume": "0.85",
+          "pitch": "1.15"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ],
+    "vfx": [
+      {
+        "uid": "minor_illusion_vfx",
+        "type": "VFX_EMIT",
+        "params": {
+          "shape": "BURST",
+          "anchor": "POINT",
+          "particleId": "minecraft:witch",
+          "count": "18",
+          "spread": "0.35",
+          "speed": "0.05"
+        },
+        "slots": {},
+        "children": [],
+        "elseChildren": []
+      }
+    ]
+  }
+}

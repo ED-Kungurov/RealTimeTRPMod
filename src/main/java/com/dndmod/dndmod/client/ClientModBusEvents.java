@@ -222,6 +222,7 @@ public class ClientModBusEvents {
             case "call_lightning": return 0.67F;
             case "phantasmal_killer": return 0.68F;
             case "flame_strike": return 0.69F;
+            case "minor_illusion": return 0.70F;
             default: {
                 com.dndmod.dndmod.spell.Spell spell = com.dndmod.dndmod.spell.SpellRegistry.getSpell(spellId);
                 if (spell != null && !spell.getIconPreset().isEmpty() && !spellId.equals(spell.getIconPreset())) {
