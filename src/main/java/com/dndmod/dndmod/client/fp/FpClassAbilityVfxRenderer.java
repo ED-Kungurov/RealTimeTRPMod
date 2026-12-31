@@ -492,6 +492,159 @@ public final class FpClassAbilityVfxRenderer {
                 drawRing(vc, m, scale * 0.82F * w2, scale * 0.94F * w2, 16, r2, g2, b2, aSoft);
                 drawArc(vc, m, scale * (1.08F + castSurge * 0.25F), scale * (1.18F + castSurge * 0.25F), 0.35F, 2.75F, 12, r2, g2, b2, aSoft);
             }
+            // ==================== ВОЛШЕБНИК (CALM) ====================
+            case WIZARD_ARCANE_RECOVERY -> {
+                // Кольца астролябии и аккуратные деления восстановления ячеек
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.55F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.56F, scale * 0.68F, 16, r1, g1, b1, aMain);
+                drawRing(vc, m, scale * 0.90F, scale * 0.99F, 16, r2, g2, b2, aSoft);
+                for (int i = 0; i < 4; i++) {
+                    float ang = i * Mth.HALF_PI + 0.4F;
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    drawBeam(vc, m, c * scale * 0.68F, s * scale * 0.68F, c * scale * 1.08F, s * scale * 1.08F,
+                            scale * 0.036F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                }
+            }
+            case WIZARD_PROJECTED_WARD -> {
+                // Шестигранная проекция щита Ограждения (по периферии, прицел чист)
+                float sHex = scale * (0.98F + castSurge * 0.28F);
+                int sides = 6;
+                for (int i = 0; i < sides; i++) {
+                    float a0 = i * (Mth.TWO_PI / sides) + 0.52F;
+                    float a1 = (i + 1) * (Mth.TWO_PI / sides) + 0.52F;
+                    drawBeam(vc, m, Mth.cos(a0) * sHex, Mth.sin(a0) * sHex,
+                            Mth.cos(a1) * sHex, Mth.sin(a1) * sHex,
+                            scale * 0.055F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                }
+                drawRing(vc, m, scale * 1.12F, scale * 1.22F, 18, r2, g2, b2, aSoft);
+            }
+            case WIZARD_CONJURATION_LOOM -> {
+                // Ткацкий контур Малого вызова: вложенный квадрат и лёгкое кольцо
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 0.75F));
+                m = poseStack.last().pose();
+                float d = scale * (0.68F + castSurge * 0.22F);
+                drawBeam(vc, m, -d, -d, d, -d, scale * 0.038F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                drawBeam(vc, m, d, -d, d, d, scale * 0.038F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                drawBeam(vc, m, d, d, -d, d, scale * 0.038F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                drawBeam(vc, m, -d, d, -d, -d, scale * 0.038F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                drawRing(vc, m, scale * 0.88F, scale * 0.96F, 14, r2, g2, b2, aSoft);
+            }
+            case WIZARD_SPATIAL_FOLD -> {
+                // Парные вертикальные портальные дуги по краям экрана (центр свободен!)
+                float spread = scale * 1.48F;
+                drawArc(vc, m, spread * 0.72F, spread * 0.86F, -0.72F, 0.72F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.72F, spread * 0.86F, (float) Math.PI - 0.72F, (float) Math.PI + 0.72F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.94F, spread * 1.03F, -0.50F, 0.50F, 10, r2, g2, b2, aAccent);
+                drawArc(vc, m, spread * 0.94F, spread * 1.03F, (float) Math.PI - 0.50F, (float) Math.PI + 0.50F, 10, r2, g2, b2, aAccent);
+            }
+            case WIZARD_HYPNOTIC_SPIRAL -> {
+                // Гипнотическая двойная спираль медленного вращения
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * 1.05F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.48F, scale * 0.62F, 0.0F, 2.45F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.72F, scale * 0.84F, (float) Math.PI, (float) Math.PI + 2.45F, 12, r2, g2, b2, aAccent);
+                drawArc(vc, m, scale * 0.96F, scale * 1.06F, 1.1F, 3.2F, 10, r1, g1, b1, aSoft);
+            }
+            case WIZARD_CHARM_DEFLECT -> {
+                // Плавная диагональная лента перенаправления взгляда
+                poseStack.mulPose(Axis.ZP.rotation(0.45F + castSurge * 0.20F));
+                m = poseStack.last().pose();
+                drawArc(vc, m, scale * 0.88F, scale * 1.06F, -0.95F, 0.95F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 0.68F, scale * 0.80F, 2.35F, 4.05F, 10, r2, g2, b2, aAccent);
+            }
+            case WIZARD_ILLUSORY_MIRROR -> {
+                // Два зеркальных осколка иллюзии слева и справа от прицела
+                float off = scale * (0.95F + castSurge * 0.25F);
+                float h = scale * 0.76F;
+                drawBeam(vc, m, -off, -h * 0.7F, -off * 0.82F, h * 0.8F, scale * 0.052F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                drawBeam(vc, m, off, -h * 0.7F, off * 0.82F, h * 0.8F, scale * 0.052F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                drawArc(vc, m, scale * 1.05F, scale * 1.15F, 0.95F, 2.18F, 10, r1, g1, b1, aSoft);
+            }
+            case WIZARD_ALCHEMICAL_CIRCLE -> {
+                // Алхимический круг со вписанным треугольником
+                poseStack.mulPose(Axis.ZP.rotation(-timeSec * 0.50F));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.82F, scale * 0.94F, 18, r1, g1, b1, aMain);
+                float rad = scale * 0.82F;
+                for (int i = 0; i < 3; i++) {
+                    float a0 = i * (Mth.TWO_PI / 3.0F) + Mth.HALF_PI;
+                    float a1 = (i + 1) * (Mth.TWO_PI / 3.0F) + Mth.HALF_PI;
+                    drawBeam(vc, m, Mth.cos(a0) * rad, Mth.sin(a0) * rad,
+                            Mth.cos(a1) * rad, Mth.sin(a1) * rad,
+                            scale * 0.036F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                }
+            }
+            case WIZARD_PHILOSOPHER_STONE -> {
+                // Огранённый алхимический ромб Камня преобразователя
+                float d = scale * (0.76F + castSurge * 0.24F);
+                drawBeam(vc, m, -d, 0.0F, 0.0F, d * 1.18F, scale * 0.052F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                drawBeam(vc, m, 0.0F, d * 1.18F, d, 0.0F, scale * 0.052F, r2, g2, b2, aAccent, r1, g1, b1, aMain);
+                drawBeam(vc, m, d, 0.0F, 0.0F, -d * 1.18F, scale * 0.052F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                drawBeam(vc, m, 0.0F, -d * 1.18F, -d, 0.0F, scale * 0.052F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                drawRing(vc, m, scale * 1.00F, scale * 1.09F, 14, r1, g1, b1, aSoft);
+            }
+            // ==================== ЧАРОДЕЙ (AGGRESSIVE) ====================
+            case SORCERER_SLOT_CRUSH -> {
+                // Сжимающиеся внутрь клинья разлома ячейки
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * (1.2F + castSurge * 3.0F)));
+                m = poseStack.last().pose();
+                float rOuter = scale * (1.35F - castSurge * 0.45F);
+                float rInner = scale * (0.48F - castSurge * 0.14F);
+                for (int i = 0; i < 6; i++) {
+                    float ang = i * (Mth.TWO_PI / 6.0F);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    drawBeam(vc, m, c * rOuter, s * rOuter, c * rInner, s * rInner,
+                            scale * 0.085F, r1, g1, b1, aMain, r2, g2, b2, aAccent);
+                }
+                drawRing(vc, m, scale * 0.42F, scale * 0.56F, 10, r2, g2, b2, aAccent);
+            }
+            case SORCERER_SLOT_FORGE -> {
+                // Взрывное рождение ячейки: солнечная вспышка из расходящихся лучей
+                poseStack.mulPose(Axis.ZP.rotation(-timeSec * (1.1F + castSurge * 2.5F)));
+                m = poseStack.last().pose();
+                drawRing(vc, m, scale * 0.58F, scale * 0.78F, 14, r1, g1, b1, aMain);
+                for (int i = 0; i < 8; i++) {
+                    float ang = i * (Mth.TWO_PI / 8.0F);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    float outer = scale * (1.18F + castSurge * 0.85F + (i % 2 == 0 ? 0.22F : 0.0F));
+                    drawBeam(vc, m, c * scale * 0.52F, s * scale * 0.52F, c * outer, s * outer,
+                            scale * 0.08F, r2, g2, b2, aAccent, r1, g1, b1, 18);
+                }
+            }
+            case SORCERER_METAMAGIC_TWIST -> {
+                // Перекрученный X-импульс метамагии
+                float len = scale * (1.12F + castSurge * 0.82F);
+                poseStack.mulPose(Axis.ZP.rotation(castSurge * 0.42F));
+                m = poseStack.last().pose();
+                drawBeam(vc, m, -len * 0.85F, -len * 0.65F, len * 0.85F, len * 0.65F,
+                        scale * (0.10F + castSurge * 0.05F), r2, g2, b2, aAccent, r1, g1, b1, aSoft);
+                drawBeam(vc, m, -len * 0.85F, len * 0.65F, len * 0.85F, -len * 0.65F,
+                        scale * (0.10F + castSurge * 0.05F), r1, g1, b1, aMain, r2, g2, b2, aSoft);
+                drawRing(vc, m, scale * 0.46F, scale * 0.60F, 10, r2, g2, b2, aMain);
+            }
+            case SORCERER_CHAOS_SURGE -> {
+                // Рваная звезда дикой магии (быстрое вращение + асимметричные шипы)
+                poseStack.mulPose(Axis.ZP.rotation(timeSec * (2.6F + castSurge * 5.0F)));
+                m = poseStack.last().pose();
+                int spikes = 7;
+                for (int i = 0; i < spikes; i++) {
+                    float ang = i * (Mth.TWO_PI / spikes);
+                    float c = Mth.cos(ang), s = Mth.sin(ang);
+                    float len = scale * (0.95F + castSurge * 0.90F + (i % 2 == 0 ? 0.30F : -0.10F));
+                    drawBeam(vc, m, c * scale * 0.28F, s * scale * 0.28F, c * len, s * len,
+                            scale * 0.095F, r2, g2, b2, aAccent, r1, g1, b1, 20);
+                }
+                drawRing(vc, m, scale * 0.56F, scale * 0.72F, 10, r1, g1, b1, aMain);
+            }
+            case SORCERER_DRAGON_AFFINITY -> {
+                // Пылающие драконьи крылья по бокам и тройная корона пламени (центр чист!)
+                float spread = scale * (1.58F + castSurge * 0.35F);
+                drawArc(vc, m, spread * 0.74F, spread * 0.94F, -0.68F, 0.72F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.74F, spread * 0.94F, (float) Math.PI - 0.72F, (float) Math.PI + 0.68F, 12, r1, g1, b1, aMain);
+                drawArc(vc, m, spread * 0.96F, spread * 1.12F, -0.50F, 0.52F, 10, r2, g2, b2, aAccent);
+                drawArc(vc, m, spread * 0.96F, spread * 1.12F, (float) Math.PI - 0.52F, (float) Math.PI + 0.50F, 10, r2, g2, b2, aAccent);
+            }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании

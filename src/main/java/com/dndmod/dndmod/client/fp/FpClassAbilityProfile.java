@@ -78,7 +78,23 @@ public final class FpClassAbilityProfile {
         BARD_VALOR_FANFARE,
         BARD_CUTTING_DISCORD,
         BARD_VALOR_AEGIS,
-        BARD_REST_LULLABY
+        BARD_REST_LULLABY,
+        // Волшебник (CALM)
+        WIZARD_ARCANE_RECOVERY,
+        WIZARD_PROJECTED_WARD,
+        WIZARD_CONJURATION_LOOM,
+        WIZARD_SPATIAL_FOLD,
+        WIZARD_HYPNOTIC_SPIRAL,
+        WIZARD_CHARM_DEFLECT,
+        WIZARD_ILLUSORY_MIRROR,
+        WIZARD_ALCHEMICAL_CIRCLE,
+        WIZARD_PHILOSOPHER_STONE,
+        // Чародей (AGGRESSIVE)
+        SORCERER_SLOT_CRUSH,
+        SORCERER_SLOT_FORGE,
+        SORCERER_METAMAGIC_TWIST,
+        SORCERER_CHAOS_SURGE,
+        SORCERER_DRAGON_AFFINITY
     }
 
     /**
@@ -264,6 +280,7 @@ public final class FpClassAbilityProfile {
         FpClericDruidAbilityProfiles.registerAll();
         FpPaladinAbilityProfiles.registerAll();
         FpBardAbilityProfiles.registerAll();
+        FpWizardSorcererAbilityProfiles.registerAll();
     }
 
     public final String abilityId;
@@ -476,8 +493,20 @@ public final class FpClassAbilityProfile {
     }
 
     private static String normalizeId(String abilityId) {
-        if (abilityId != null && abilityId.startsWith("wild_shape_")) {
+        if (abilityId == null) {
+            return null;
+        }
+        if (abilityId.startsWith("wild_shape_")) {
             return "wild_shape";
+        }
+        if (abilityId.startsWith("minor_conjuration_")) {
+            return "minor_conjuration";
+        }
+        if (abilityId.startsWith("transmuters_stone_")) {
+            return "transmuters_stone";
+        }
+        if (com.dndmod.dndmod.spell.MetamagicRegistry.isMetamagic(abilityId)) {
+            return "metamagic";
         }
         return abilityId;
     }
