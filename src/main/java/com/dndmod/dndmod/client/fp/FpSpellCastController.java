@@ -95,6 +95,8 @@ public final class FpSpellCastController {
 
     private float phaseTime = 0.0F;
     private float loopTime = 0.0F;
+    // Монотонное время цикла PREP_LOOP (не обнуляется по модулю loopDur), чтобы полиритмы не скакали
+    private float continuousLoopTime = 0.0F;
     private float totalTime = 0.0F;
     private boolean castParticlesSpawned = false;
 
@@ -336,7 +338,12 @@ public final class FpSpellCastController {
                 if (hasFocusItem(activeMode)) {
                     activeFocusStack = res.focusStack.copy();
                 }
-                loopTime += dt * cycleSpeed;
+                // БАГФИКС: Скачок/перезапуск позы в PREP_LOOP каждые ~1.5-2.4 с при обнулении loopTime.
+                // ПРИЧИНА: Некратные полиритмические частоты (1.37, 0.73) умножались на обнуляемый loopTime,
+                // из-за чего фаза скачком сбрасывалась на 90-135°. Передаём в профили монотонный continuousLoopTime.
+                float step = dt * cycleSpeed;
+                loopTime += step;
+                continuousLoopTime += step;
                 if (loopTime >= loopDur) {
                     loopTime -= loopDur;
                     rollNextLoopCycle();
@@ -376,7 +383,7 @@ public final class FpSpellCastController {
             float tNorm = phaseNorm(lp.prepStartDuration, lp.prepLoopDuration, lp.castDuration);
             switch (phase) {
                 case PREP_START -> lp.samplePrepStart(tNorm, targetLute);
-                case PREP_LOOP -> lp.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLute);
+                case PREP_LOOP -> lp.samplePrepLoop(continuousLoopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLute);
                 case CAST -> lp.sampleCast(tNorm, targetLute);
                 case PREP_END -> FpSpellLuteProfile.lerpFrame(blendStartLute, HIDDEN_LUTE_LOW, FpEasing.EASE_IN_OUT_SINE.eval(tNorm), targetLute);
                 default -> { }
@@ -392,7 +399,7 @@ public final class FpSpellCastController {
             float tNorm = phaseNorm(sp.prepStartDuration, sp.prepLoopDuration, sp.castDuration);
             switch (phase) {
                 case PREP_START -> sp.samplePrepStart(tNorm, targetRight, targetGrip, targetLeft);
-                case PREP_LOOP -> sp.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight, targetGrip, targetLeft);
+                case PREP_LOOP -> sp.samplePrepLoop(continuousLoopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight, targetGrip, targetLeft);
                 case CAST -> sp.sampleCast(tNorm, targetRight, targetGrip, targetLeft);
                 case PREP_END -> {
                     float u = FpEasing.EASE_IN_OUT_SINE.eval(tNorm);
@@ -409,7 +416,7 @@ public final class FpSpellCastController {
             targetLeft.copyFrom(HIDDEN_LOW);
             switch (phase) {
                 case PREP_START -> sop.samplePrepStart(tNorm, targetRight, targetGrip);
-                case PREP_LOOP -> sop.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight, targetGrip);
+                case PREP_LOOP -> sop.samplePrepLoop(continuousLoopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight, targetGrip);
                 case CAST -> sop.sampleCast(tNorm, targetRight, targetGrip);
                 case PREP_END -> {
                     float u = FpEasing.EASE_IN_OUT_SINE.eval(tNorm);
@@ -426,7 +433,7 @@ public final class FpSpellCastController {
             targetLeft.copyFrom(HIDDEN_LOW);
             switch (phase) {
                 case PREP_START -> op.samplePrepStart(tNorm, targetRight);
-                case PREP_LOOP -> op.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight);
+                case PREP_LOOP -> op.samplePrepLoop(continuousLoopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetRight);
                 case CAST -> op.sampleCast(tNorm, targetRight);
                 case PREP_END -> FpSpellSchoolProfile.slerpSample(blendStartRight, HIDDEN_LOW, FpEasing.EASE_IN_OUT_SINE.eval(tNorm), targetRight);
                 default -> { }
@@ -438,7 +445,7 @@ public final class FpSpellCastController {
             targetGrip.copyFrom(ZERO_GRIP);
             switch (phase) {
                 case PREP_START -> profile.samplePrepStart(tNorm, targetLeft, targetRight);
-                case PREP_LOOP -> profile.samplePrepLoop(loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLeft, targetRight);
+                case PREP_LOOP -> profile.samplePrepLoop(continuousLoopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLeft, targetRight);
                 case CAST -> profile.sampleCast(tNorm, targetLeft, targetRight);
                 case PREP_END -> {
                     float u = FpEasing.EASE_IN_OUT_SINE.eval(tNorm);
@@ -806,6 +813,7 @@ public final class FpSpellCastController {
         phase = Phase.PREP_START;
         phaseTime = 0.0F;
         loopTime = 0.0F;
+        continuousLoopTime = 0.0F;
         blendSpring.reconfigure(5.4F, 0.58F, 1.30F);
         blendSpring.reset(0.0F);
     }
@@ -820,6 +828,7 @@ public final class FpSpellCastController {
         activeMode = mode;
         phase = Phase.PREP_LOOP;
         loopTime = 0.0F;
+        continuousLoopTime = 0.0F;
         phaseTime = 0.0F;
         blendSpring.reconfigure(2.8F, 0.84F, 0.15F);
         blendSpring.reset(1.0F);
@@ -1052,6 +1061,7 @@ public final class FpSpellCastController {
         activeFocusArm = HumanoidArm.RIGHT;
         phaseTime = 0.0F;
         loopTime = 0.0F;
+        continuousLoopTime = 0.0F;
         totalTime = 0.0F;
         castParticlesSpawned = false;
         blendElapsed = 1.0F;

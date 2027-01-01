@@ -292,20 +292,26 @@ public final class FpSpellLuteProfile {
      * полиритмическим сдвигом левой руки по ладам, синхронным микро-откликом корпуса и LoopVariation.
      */
     public void samplePrepLoop(
-            float loopTime,
+            float continuousLoopTime,
             float cycleAmp,
             float cycleRollDeg,
             float organicNoise,
             float pitchTiltRad,
             LuteFrame out) {
-        float beatDur = prepLoopDuration / 4.0F;
-        float b = Mth.clamp(loopTime / beatDur, 0.0F, 3.9999F);
+        // БАГФИКС: Скачок фазы на входе и на каждом обороте цикла PREP_LOOP для лютни.
+        // ПРИЧИНА: Полиритмические волны грифа и корпуса (1.37/0.73) считались от обнуляемого loopTime,
+        // а в t=0 не было плавной огибающей входа 0->1.
+        float dur = Math.max(0.40F, prepLoopDuration);
+        float beatDur = dur / 4.0F;
+        float beatCycleTime = continuousLoopTime % dur;
+        float b = Mth.clamp(beatCycleTime / beatDur, 0.0F, 3.9999F);
         int idx = (int) b;
         float bf = b - idx;
         float arc = Mth.sin(bf * Mth.PI);
-        float w = (loopTime / prepLoopDuration) * Mth.TWO_PI;
-        float fretWave = Mth.sin(w * 1.37F + 0.55F) * loopFretAmp * cycleAmp;
-        float tiltDeg = Mth.clamp(pitchTiltRad * (180.0F / (float) Math.PI) * 0.06F, -4.0F, 4.0F);
+        float loopFade = FpEasing.EASE_OUT_SINE.eval(Mth.clamp(continuousLoopTime / 0.28F, 0.0F, 1.0F));
+        float w = (continuousLoopTime / dur) * Mth.TWO_PI;
+        float fretWave = Mth.sin(w * 1.37F + 0.55F) * loopFretAmp * cycleAmp * loopFade;
+        float tiltDeg = Mth.clamp(pitchTiltRad * (180.0F / (float) Math.PI) * 0.06F, -4.0F, 4.0F) * loopFade;
 
         float across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure;
         switch (idx) {
@@ -360,13 +366,13 @@ public final class FpSpellLuteProfile {
             }
         }
 
-        float amp = loopStrumAmp * cycleAmp;
-        float bodyPulse = pressure * loopBodySwayDeg;
-        out.originX = prepBase.originX + organicNoise * 0.004F;
-        out.originY = prepBase.originY + Mth.cos(w * 0.73F + 1.1F) * 0.006F * cycleAmp - pressure * 0.003F;
+        float amp = loopStrumAmp * cycleAmp * loopFade;
+        float bodyPulse = pressure * loopBodySwayDeg * loopFade;
+        out.originX = prepBase.originX + organicNoise * 0.004F * loopFade;
+        out.originY = prepBase.originY + (Mth.cos(w * 0.73F + 1.1F) * 0.006F * cycleAmp - pressure * 0.003F) * loopFade;
         out.originZ = prepBase.originZ;
         out.bodyYawDeg = prepBase.bodyYawDeg + bodyPulse * 0.35F;
-        out.bodyRollDeg = prepBase.bodyRollDeg + bodyPulse * 0.65F + cycleRollDeg * 0.35F;
+        out.bodyRollDeg = prepBase.bodyRollDeg + bodyPulse * 0.65F + cycleRollDeg * 0.35F * loopFade;
         out.bodyPitchDeg = prepBase.bodyPitchDeg + bodyPulse * 0.45F + tiltDeg;
         out.scale = prepBase.scale;
 
@@ -375,7 +381,7 @@ public final class FpSpellLuteProfile {
         out.leftRollOff = prepBase.leftRollOff + bodyPulse * 0.8F;
 
         out.across = prepBase.across + across * amp;
-        out.depth = depth;
+        out.depth = Mth.lerp(loopFade, prepBase.depth, depth);
         out.alongNeck = prepBase.alongNeck + alongNeck * amp;
         out.pitchOff = prepBase.pitchOff + pitchOff * amp;
         out.yawOff = prepBase.yawOff + yawOff * amp;

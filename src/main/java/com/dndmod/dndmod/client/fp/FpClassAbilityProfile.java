@@ -165,18 +165,23 @@ public final class FpClassAbilityProfile {
         }
 
         public void samplePrepLoop(
-                float loopTime, float prepLoopDuration,
+                float continuousLoopTime, float prepLoopDuration,
                 float cycleAmp, float cycleRollDeg, float organicNoise, float pitchTiltRad,
                 LuteFrame out) {
+            // БАГФИКС: Скачок фазы на входе и на каждом обороте цикла PREP_LOOP для лютни (Бард).
+            // ПРИЧИНА: Полиритмические волны грифа и корпуса (1.37/0.73) считались от обнуляемого loopTime,
+            // а в t=0 не было плавной огибающей входа 0->1.
             float dur = Math.max(0.40F, prepLoopDuration);
             float beatDur = dur / 4.0F;
-            float b = Mth.clamp(loopTime / beatDur, 0.0F, 3.9999F);
+            float beatCycleTime = continuousLoopTime % dur;
+            float b = Mth.clamp(beatCycleTime / beatDur, 0.0F, 3.9999F);
             int idx = (int) b;
             float bf = b - idx;
             float arc = Mth.sin(bf * Mth.PI);
-            float w = (loopTime / dur) * Mth.TWO_PI;
-            float fretWave = Mth.sin(w * 1.37F + 0.55F) * loopFretAmp * cycleAmp;
-            float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.06F, -4.0F, 4.0F);
+            float loopFade = FpEasing.EASE_OUT_SINE.eval(Mth.clamp(continuousLoopTime / 0.28F, 0.0F, 1.0F));
+            float w = (continuousLoopTime / dur) * Mth.TWO_PI;
+            float fretWave = Mth.sin(w * 1.37F + 0.55F) * loopFretAmp * cycleAmp * loopFade;
+            float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.06F, -4.0F, 4.0F) * loopFade;
 
             float across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure;
             switch (idx) {
@@ -231,13 +236,13 @@ public final class FpClassAbilityProfile {
                 }
             }
 
-            float amp = loopStrumAmp * cycleAmp;
-            float bodyPulse = pressure * loopBodySwayDeg;
-            out.originX = prepBase.originX + organicNoise * 0.004F;
-            out.originY = prepBase.originY + Mth.cos(w * 0.73F + 1.1F) * 0.006F * cycleAmp - pressure * 0.003F;
+            float amp = loopStrumAmp * cycleAmp * loopFade;
+            float bodyPulse = pressure * loopBodySwayDeg * loopFade;
+            out.originX = prepBase.originX + organicNoise * 0.004F * loopFade;
+            out.originY = prepBase.originY + (Mth.cos(w * 0.73F + 1.1F) * 0.006F * cycleAmp - pressure * 0.003F) * loopFade;
             out.originZ = prepBase.originZ;
             out.bodyYawDeg = prepBase.bodyYawDeg + bodyPulse * 0.35F;
-            out.bodyRollDeg = prepBase.bodyRollDeg + bodyPulse * 0.65F + cycleRollDeg * 0.35F;
+            out.bodyRollDeg = prepBase.bodyRollDeg + bodyPulse * 0.65F + cycleRollDeg * 0.35F * loopFade;
             out.bodyPitchDeg = prepBase.bodyPitchDeg + bodyPulse * 0.45F + tiltDeg;
             out.scale = prepBase.scale;
 
@@ -246,7 +251,7 @@ public final class FpClassAbilityProfile {
             out.leftRollOff = prepBase.leftRollOff + bodyPulse * 0.8F;
 
             out.across = prepBase.across + across * amp;
-            out.depth = depth;
+            out.depth = Mth.lerp(loopFade, prepBase.depth, depth);
             out.alongNeck = prepBase.alongNeck + alongNeck * amp;
             out.pitchOff = prepBase.pitchOff + pitchOff * amp;
             out.yawOff = prepBase.yawOff + yawOff * amp;
@@ -552,20 +557,24 @@ public final class FpClassAbilityProfile {
         slerpGrip(ZERO_GRIP, prepGrip, u, outGrip);
     }
 
-    public void samplePrepLoop(float loopTime, float cycleAmp, float cycleRollDeg, float noise,
+    public void samplePrepLoop(float continuousLoopTime, float cycleAmp, float cycleRollDeg, float noise,
                                float pitchTiltRad, ArmSample outLeft, ArmSample outRight, GripSample outGrip) {
+        // БАГФИКС: Скачок фазы на входе и на каждом обороте цикла PREP_LOOP у классовых способностей.
+        // ПРИЧИНА: Полиритмия (1.37/0.73/1.618) и тремор (34/47) умножались на обнуляемый loopTime,
+        // а в t=0 не было плавной огибающей входа 0->1.
+        float loopFade = FpEasing.EASE_OUT_SINE.eval(Mth.clamp(continuousLoopTime / 0.28F, 0.0F, 1.0F));
         float w = Mth.TWO_PI / Math.max(0.25F, prepLoopDuration);
         // Полиритмия (1.00 / 1.37 / 0.73 / 1.618) против «эффекта GIF»
-        float p1 = Mth.sin(loopTime * w);
-        float p2 = Mth.sin(loopTime * w * 1.37F + 0.55F);
-        float p3 = Mth.cos(loopTime * w * 0.73F + 1.15F);
-        float p4 = Mth.sin(loopTime * w * 1.618F + 2.05F);
+        float p1 = Mth.sin(continuousLoopTime * w);
+        float p2 = Mth.sin(continuousLoopTime * w * 1.37F + 0.55F);
+        float p3 = Mth.cos(continuousLoopTime * w * 0.73F + 1.15F);
+        float p4 = Mth.sin(continuousLoopTime * w * 1.618F + 2.05F);
         float tremor = (tremorAmp > 0.0F)
-                ? tremorAmp * (0.6F * Mth.sin(loopTime * 34.0F) + 0.4F * Mth.sin(loopTime * 47.0F))
+                ? tremorAmp * (0.6F * Mth.sin(continuousLoopTime * 34.0F) + 0.4F * Mth.sin(continuousLoopTime * 47.0F)) * loopFade
                 : 0.0F;
 
-        float amp = Mth.clamp(cycleAmp, 0.80F, 1.25F);
-        float pitchBias = Mth.clamp(pitchTiltRad * 4.5F, -6.0F, 6.0F);
+        float amp = Mth.clamp(cycleAmp, 0.80F, 1.25F) * loopFade;
+        float pitchBias = Mth.clamp(pitchTiltRad * 4.5F, -6.0F, 6.0F) * loopFade;
 
         outLeft.copyFrom(prepLeft);
         outLeft.x += (p2 * loopAmpX * 0.85F + noise * 0.008F) * amp + tremor * 0.5F;

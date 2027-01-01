@@ -319,7 +319,7 @@ public final class FpSpellStaffProfile {
     }
 
     public void samplePrepLoop(
-            float loopTime,
+            float continuousLoopTime,
             float cycleAmp,
             float cycleRollDeg,
             float organicNoise,
@@ -327,37 +327,41 @@ public final class FpSpellStaffProfile {
             ArmSample outFocus,
             GripSample outGrip,
             ArmSample outFree) {
-        float w = (loopTime / prepLoopDuration) * Mth.TWO_PI;
+        // БАГФИКС: Скачок фазы на входе и на каждом обороте цикла PREP_LOOP.
+        // ПРИЧИНА: Некратные частоты (1.37/0.73) умножались на сбрасываемый loopTime, а в t=0 не было огибающей 0->1.
+        float loopFade = FpEasing.EASE_OUT_SINE.eval(Mth.clamp(continuousLoopTime / 0.28F, 0.0F, 1.0F));
+        float w = (continuousLoopTime / prepLoopDuration) * Mth.TWO_PI;
         float s1 = Mth.sin(w);
         float s2 = Mth.sin(w * 1.37F + 0.85F);
         float c3 = Mth.cos(w * 0.73F + 1.40F);
         float sLag = Mth.sin(w * 1.37F + 0.25F); // запаздывание кисти itemgrip
 
-        float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.12F, -7.0F, 7.0F);
+        float posAmp = cycleAmp * loopFade;
+        float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.12F, -7.0F, 7.0F) * loopFade;
 
         outFocus.set(
-                prepFocus.x + (-s1 * loopAmpX * 0.55F - organicNoise * 0.006F) * cycleAmp,
-                Mth.clamp(prepFocus.y + (s2 * loopAmpY * 0.70F + c3 * loopAmpY * 0.25F) * cycleAmp, -0.44F, -0.18F),
-                Mth.clamp(prepFocus.z + (c3 * loopAmpZ) * cycleAmp, -0.84F, -0.58F),
-                prepFocus.pitch - s2 * loopRotDeg * 0.75F + tiltDeg,
-                prepFocus.yaw - s1 * loopRotDeg * 0.60F,
-                prepFocus.roll - c3 * loopRotDeg * 0.55F - cycleRollDeg,
-                prepFocus.pronation - s2 * loopRotDeg * 0.90F - organicNoise * 2.0F,
+                prepFocus.x + (-s1 * loopAmpX * 0.55F - organicNoise * 0.006F) * posAmp,
+                Mth.clamp(prepFocus.y + (s2 * loopAmpY * 0.70F + c3 * loopAmpY * 0.25F) * posAmp, -0.44F, -0.18F),
+                Mth.clamp(prepFocus.z + (c3 * loopAmpZ) * posAmp, -0.84F, -0.58F),
+                prepFocus.pitch - s2 * loopRotDeg * 0.75F * loopFade + tiltDeg,
+                prepFocus.yaw - s1 * loopRotDeg * 0.60F * loopFade,
+                prepFocus.roll - (c3 * loopRotDeg * 0.55F + cycleRollDeg) * loopFade,
+                prepFocus.pronation - (s2 * loopRotDeg * 0.90F + organicNoise * 2.0F) * loopFade,
                 prepFocus.scale
         );
         outGrip.set(
-                prepGrip.rx + sLag * loopRotDeg * 1.05F + tiltDeg * 0.5F,
-                prepGrip.ry + s1 * loopRotDeg * 0.75F,
-                prepGrip.rz + c3 * loopRotDeg * 0.90F + cycleRollDeg * 0.7F
+                prepGrip.rx + sLag * loopRotDeg * 1.05F * loopFade + tiltDeg * 0.5F,
+                prepGrip.ry + s1 * loopRotDeg * 0.75F * loopFade,
+                prepGrip.rz + (c3 * loopRotDeg * 0.90F + cycleRollDeg * 0.7F) * loopFade
         );
         outFree.set(
-                prepFree.x + (s1 * loopAmpX * 0.70F + organicNoise * 0.008F) * cycleAmp,
-                Mth.clamp(prepFree.y + (Mth.sin(w * 1.37F + 2.05F) * loopAmpY * 0.75F - c3 * loopAmpY * 0.25F) * cycleAmp, -0.46F, -0.18F),
-                Mth.clamp(prepFree.z + (c3 * loopAmpZ) * cycleAmp, -0.82F, -0.52F),
-                prepFree.pitch + s2 * loopRotDeg + tiltDeg,
-                prepFree.yaw + s1 * loopRotDeg * 0.80F,
-                prepFree.roll + c3 * loopRotDeg * 0.70F + cycleRollDeg,
-                prepFree.pronation + s2 * loopRotDeg * 1.10F + organicNoise * 2.2F,
+                prepFree.x + (s1 * loopAmpX * 0.70F + organicNoise * 0.008F) * posAmp,
+                Mth.clamp(prepFree.y + (Mth.sin(w * 1.37F + 2.05F) * loopAmpY * 0.75F - c3 * loopAmpY * 0.25F) * posAmp, -0.46F, -0.18F),
+                Mth.clamp(prepFree.z + (c3 * loopAmpZ) * posAmp, -0.82F, -0.52F),
+                prepFree.pitch + s2 * loopRotDeg * loopFade + tiltDeg,
+                prepFree.yaw + s1 * loopRotDeg * 0.80F * loopFade,
+                prepFree.roll + (c3 * loopRotDeg * 0.70F + cycleRollDeg) * loopFade,
+                prepFree.pronation + (s2 * loopRotDeg * 1.10F + organicNoise * 2.2F) * loopFade,
                 prepFree.scale
         );
     }

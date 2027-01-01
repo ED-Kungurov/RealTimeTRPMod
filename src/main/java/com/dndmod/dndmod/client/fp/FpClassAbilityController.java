@@ -88,6 +88,8 @@ public final class FpClassAbilityController {
     private FpClassAbilityProfile activeProfile = null;
     private float phaseTime = 0.0F;
     private float loopTime = 0.0F;
+    // Монотонное время цикла PREP_LOOP (не обнуляется по модулю prepLoopDuration)
+    private float continuousLoopTime = 0.0F;
     private float totalTime = 0.0F;
     private float blendElapsed = 1.0F;
     private boolean apexParticlesSpawned = false;
@@ -288,7 +290,12 @@ public final class FpClassAbilityController {
                     enterPrepLoop(activeProfile);
                 }
             } else if (phase == Phase.PREP_LOOP) {
-                loopTime += dt * cycleSpeed;
+                // БАГФИКС: Разрыв/перезапуск цикла PREP_LOOP на стыке оборотов у классовых способностей.
+                // ПРИЧИНА: Некратные полиритмические частоты (1.37/0.73/1.618) и тремор (34/47) считались от
+                // сбрасываемого по модулю loopTime. Накапливаем непрерывный continuousLoopTime без сброса.
+                float step = dt * cycleSpeed;
+                loopTime += step;
+                continuousLoopTime += step;
                 if (loopTime >= activeProfile.prepLoopDuration) {
                     loopTime -= activeProfile.prepLoopDuration;
                     rollNextLoopCycle(activeProfile);
@@ -325,7 +332,7 @@ public final class FpClassAbilityController {
                         Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.prepStartDuration), 0.0F, 1.0F),
                         activeProfile.calmStyle, targetLute);
                 case PREP_LOOP -> activeProfile.luteConfig.samplePrepLoop(
-                        loopTime, activeProfile.prepLoopDuration,
+                        continuousLoopTime, activeProfile.prepLoopDuration,
                         loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad, targetLute);
                 case CAST -> activeProfile.luteConfig.sampleCast(
                         Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.castDuration), 0.0F, 1.0F),
@@ -336,13 +343,18 @@ public final class FpClassAbilityController {
                 }
                 default -> { }
             }
-            float blendU = (blendElapsed < BLEND_FROM_CURRENT_SEC)
-                    ? Mth.clamp(blendSpring.value(), 0.0F, 1.25F)
-                    : 1.0F;
-            if (blendU >= 0.999F && blendElapsed >= BLEND_FROM_CURRENT_SEC) {
+            // БАГФИКС: Двойное сглаживание PREP_END и перелёт (overshoot) пружины при входе в PREP_LOOP.
+            // ПРИЧИНА: PREP_END уже интерполирует от blendStartLute к HIDDEN_LUTE_LOW, а затем повторно
+            // смешивался с blendStartLute через blendSpring; для PREP_LOOP нужен монотонный EASE_OUT_CUBIC.
+            if (phase == Phase.PREP_END) {
                 currentLute.copyFrom(targetLute);
-            } else {
+            } else if (blendElapsed < BLEND_FROM_CURRENT_SEC) {
+                float blendU = (phase == Phase.PREP_LOOP)
+                        ? FpEasing.EASE_OUT_CUBIC.eval(blendElapsed / BLEND_FROM_CURRENT_SEC)
+                        : Mth.clamp(blendSpring.value(), 0.0F, 1.25F);
                 FpSpellLuteProfile.lerpFrame(blendStartLute, targetLute, blendU, currentLute);
+            } else {
+                currentLute.copyFrom(targetLute);
             }
             return;
         }
@@ -352,31 +364,37 @@ public final class FpClassAbilityController {
                     Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.prepStartDuration), 0.0F, 1.0F),
                     targetLeft, targetRight, targetGrip);
             case PREP_LOOP -> activeProfile.samplePrepLoop(
-                    loopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad,
+                    continuousLoopTime, loopAmpSpring.value(), loopRollSpring.value(), noise, pitchTiltRad,
                     targetLeft, targetRight, targetGrip);
             case CAST -> activeProfile.sampleCast(
                     Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.castDuration), 0.0F, 1.0F),
                     targetLeft, targetRight, targetGrip);
             case PREP_END -> {
                 float u = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F));
-                FpSpellSchoolProfile.slerpSample(activeProfile.prepLeft, HIDDEN_LOW, u, targetLeft);
-                FpSpellSchoolProfile.slerpSample(activeProfile.prepRight, HIDDEN_LOW, u, targetRight);
-                FpClassAbilityProfile.slerpGrip(activeProfile.prepGrip, ZERO_GRIP, u, targetGrip);
+                FpSpellSchoolProfile.slerpSample(blendStartLeft, HIDDEN_LOW, u, targetLeft);
+                FpSpellSchoolProfile.slerpSample(blendStartRight, HIDDEN_LOW, u, targetRight);
+                FpClassAbilityProfile.slerpGrip(blendStartGrip, ZERO_GRIP, u, targetGrip);
             }
             default -> { }
         }
 
-        float blendU = (blendElapsed < BLEND_FROM_CURRENT_SEC)
-                ? Mth.clamp(blendSpring.value(), 0.0F, 1.25F)
-                : 1.0F;
-        if (blendU >= 0.999F && blendElapsed >= BLEND_FROM_CURRENT_SEC) {
+        // БАГФИКС: Двойное сглаживание PREP_END и перелёт пружины при входе в PREP_LOOP.
+        // ПРИЧИНА: target* в PREP_END уже идёт от blendStart*, повторный slerp с blendSpring давал рывок.
+        if (phase == Phase.PREP_END) {
             currentLeft.copyFrom(targetLeft);
             currentRight.copyFrom(targetRight);
             currentGrip.copyFrom(targetGrip);
-        } else {
+        } else if (blendElapsed < BLEND_FROM_CURRENT_SEC) {
+            float blendU = (phase == Phase.PREP_LOOP)
+                    ? FpEasing.EASE_OUT_CUBIC.eval(blendElapsed / BLEND_FROM_CURRENT_SEC)
+                    : Mth.clamp(blendSpring.value(), 0.0F, 1.25F);
             FpSpellSchoolProfile.slerpSample(blendStartLeft, targetLeft, blendU, currentLeft);
             FpSpellSchoolProfile.slerpSample(blendStartRight, targetRight, blendU, currentRight);
             FpClassAbilityProfile.slerpGrip(blendStartGrip, targetGrip, blendU, currentGrip);
+        } else {
+            currentLeft.copyFrom(targetLeft);
+            currentRight.copyFrom(targetRight);
+            currentGrip.copyFrom(targetGrip);
         }
     }
 
@@ -618,6 +636,7 @@ public final class FpClassAbilityController {
         phase = Phase.PREP_START;
         phaseTime = 0.0F;
         loopTime = 0.0F;
+        continuousLoopTime = 0.0F;
         blendElapsed = 0.0F;
         blendSpring.reset(0.0F);
         configureSpringForProfile(profile);
@@ -625,10 +644,17 @@ public final class FpClassAbilityController {
     }
 
     private void enterPrepLoop(FpClassAbilityProfile profile) {
+        // БАГФИКС: Рывок позы на стыке PREP_START -> PREP_LOOP у классовых способностей.
+        // ПРИЧИНА: enterPrepLoop не сохранял снимок текущей позы (startFromCurrent) и не сбрасывал blendElapsed.
+        snapshotCurrentAsBlendStart(profile);
         activeProfile = profile;
         phase = Phase.PREP_LOOP;
         phaseTime = 0.0F;
         loopTime = 0.0F;
+        continuousLoopTime = 0.0F;
+        blendElapsed = 0.0F;
+        blendSpring.reconfigure(2.8F, 0.84F, 0.15F);
+        blendSpring.reset(1.0F);
         rollNextLoopCycle(profile);
     }
 
@@ -647,6 +673,7 @@ public final class FpClassAbilityController {
         activeLuteStack = ItemStack.EMPTY;
         phaseTime = 0.0F;
         loopTime = 0.0F;
+        continuousLoopTime = 0.0F;
         apexParticlesSpawned = false;
     }
 

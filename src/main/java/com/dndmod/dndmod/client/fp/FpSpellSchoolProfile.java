@@ -327,19 +327,22 @@ public final class FpSpellSchoolProfile {
      * 3-гармоническим organicNoise и параметрами LoopVariation против эффекта «GIF».
      */
     public void samplePrepLoop(
-            float loopTime,
+            float continuousLoopTime,
             float cycleAmp,
             float cycleRollDeg,
             float organicNoise,
             float pitchTiltRad,
             ArmSample outLeft,
             ArmSample outRight) {
-        float w = (loopTime / prepLoopDuration) * Mth.TWO_PI;
+        // БАГФИКС: Скачок фазы на входе и на каждом обороте цикла PREP_LOOP.
+        // ПРИЧИНА: Некратные частоты (1.37/0.73) умножались на сбрасываемый loopTime, а в t=0 не было огибающей 0->1.
+        float loopFade = FpEasing.EASE_OUT_SINE.eval(Mth.clamp(continuousLoopTime / 0.28F, 0.0F, 1.0F));
+        float w = (continuousLoopTime / prepLoopDuration) * Mth.TWO_PI;
         float s1 = Mth.sin(w);
         float s2 = Mth.sin(w * 1.37F + 0.85F);
         float c3 = Mth.cos(w * 0.73F + 1.40F);
 
-        float amp = cycleAmp;
+        float amp = cycleAmp * loopFade;
         float lX = (s1 * loopAmpX * 0.65F + organicNoise * 0.008F) * amp;
         float lY = (s2 * loopAmpY * 0.75F + c3 * loopAmpY * 0.25F) * amp;
         float lZ = (c3 * loopAmpZ) * amp;
@@ -347,25 +350,25 @@ public final class FpSpellSchoolProfile {
         float rY = (Mth.sin(w * 1.37F + 2.05F) * loopAmpY * 0.75F - c3 * loopAmpY * 0.25F) * amp;
         float rZ = (Mth.cos(w * 0.73F + 2.80F) * loopAmpZ) * amp;
 
-        float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.14F, -8.0F, 8.0F);
+        float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.14F, -8.0F, 8.0F) * loopFade;
         outLeft.set(
                 prepLeft.x + lX,
                 Mth.clamp(prepLeft.y + lY, -0.46F, -0.16F),
                 Mth.clamp(prepLeft.z + lZ, -0.82F, -0.52F),
-                prepLeft.pitch + s2 * loopRotDeg + tiltDeg,
-                prepLeft.yaw + s1 * loopRotDeg * 0.8F,
-                prepLeft.roll + c3 * loopRotDeg * 0.7F + cycleRollDeg,
-                prepLeft.pronation + s2 * loopRotDeg * 1.2F + organicNoise * 2.5F,
+                prepLeft.pitch + s2 * loopRotDeg * loopFade + tiltDeg,
+                prepLeft.yaw + s1 * loopRotDeg * 0.8F * loopFade,
+                prepLeft.roll + (c3 * loopRotDeg * 0.7F + cycleRollDeg) * loopFade,
+                prepLeft.pronation + (s2 * loopRotDeg * 1.2F + organicNoise * 2.5F) * loopFade,
                 prepLeft.scale
         );
         outRight.set(
                 prepRight.x + rX,
                 Mth.clamp(prepRight.y + rY, -0.46F, -0.16F),
                 Mth.clamp(prepRight.z + rZ, -0.82F, -0.52F),
-                prepRight.pitch - s2 * loopRotDeg + tiltDeg,
-                prepRight.yaw - s1 * loopRotDeg * 0.8F,
-                prepRight.roll - c3 * loopRotDeg * 0.7F - cycleRollDeg,
-                prepRight.pronation - s2 * loopRotDeg * 1.2F - organicNoise * 2.5F,
+                prepRight.pitch - s2 * loopRotDeg * loopFade + tiltDeg,
+                prepRight.yaw - s1 * loopRotDeg * 0.8F * loopFade,
+                prepRight.roll - (c3 * loopRotDeg * 0.7F + cycleRollDeg) * loopFade,
+                prepRight.pronation - (s2 * loopRotDeg * 1.2F + organicNoise * 2.5F) * loopFade,
                 prepRight.scale
         );
     }

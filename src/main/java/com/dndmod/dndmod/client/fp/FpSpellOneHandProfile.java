@@ -163,26 +163,30 @@ public final class FpSpellOneHandProfile {
     }
 
     public void samplePrepLoop(
-            float loopTime,
+            float continuousLoopTime,
             float cycleAmp,
             float cycleRollDeg,
             float organicNoise,
             float pitchTiltRad,
             ArmSample outArm) {
-        float w = (loopTime / prepLoopDuration) * Mth.TWO_PI;
+        // БАГФИКС: Скачок фазы на входе и на каждом обороте цикла PREP_LOOP.
+        // ПРИЧИНА: Некратные частоты (1.37/0.73) умножались на сбрасываемый loopTime, а в t=0 не было огибающей 0->1.
+        float loopFade = FpEasing.EASE_OUT_SINE.eval(Mth.clamp(continuousLoopTime / 0.28F, 0.0F, 1.0F));
+        float w = (continuousLoopTime / prepLoopDuration) * Mth.TWO_PI;
         float s1 = Mth.sin(w);
         float s2 = Mth.sin(w * 1.37F + 0.85F);
         float c3 = Mth.cos(w * 0.73F + 1.40F);
 
-        float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.14F, -8.0F, 8.0F);
+        float posAmp = cycleAmp * loopFade;
+        float tiltDeg = Mth.clamp(pitchTiltRad * RAD2DEG * 0.14F, -8.0F, 8.0F) * loopFade;
         outArm.set(
-                prepArm.x + (-s1 * loopAmpX * 0.60F - organicNoise * 0.008F) * cycleAmp,
-                Mth.clamp(prepArm.y + (Mth.sin(w * 1.37F + 2.05F) * loopAmpY * 0.75F - c3 * loopAmpY * 0.25F) * cycleAmp, -0.45F, -0.16F),
-                Mth.clamp(prepArm.z + (c3 * loopAmpZ) * cycleAmp, -0.82F, -0.52F),
-                prepArm.pitch - s2 * loopRotDeg + tiltDeg,
-                prepArm.yaw - s1 * loopRotDeg * 0.80F,
-                prepArm.roll - c3 * loopRotDeg * 0.70F - cycleRollDeg,
-                prepArm.pronation - s2 * loopRotDeg * 1.20F - organicNoise * 2.5F,
+                prepArm.x + (-s1 * loopAmpX * 0.60F - organicNoise * 0.008F) * posAmp,
+                Mth.clamp(prepArm.y + (Mth.sin(w * 1.37F + 2.05F) * loopAmpY * 0.75F - c3 * loopAmpY * 0.25F) * posAmp, -0.45F, -0.16F),
+                Mth.clamp(prepArm.z + (c3 * loopAmpZ) * posAmp, -0.82F, -0.52F),
+                prepArm.pitch - s2 * loopRotDeg * loopFade + tiltDeg,
+                prepArm.yaw - s1 * loopRotDeg * 0.80F * loopFade,
+                prepArm.roll - (c3 * loopRotDeg * 0.70F + cycleRollDeg) * loopFade,
+                prepArm.pronation - (s2 * loopRotDeg * 1.20F + organicNoise * 2.5F) * loopFade,
                 prepArm.scale
         );
     }
