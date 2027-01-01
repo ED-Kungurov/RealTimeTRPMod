@@ -705,6 +705,7 @@ public class ClientPacketHandler {
             nbt.putBoolean(com.dndmod.dndmod.event.ConditionHandler.NBT_COBWEB_VISUAL, packet.cobwebRestrained());
             nbt.putByte(com.dndmod.dndmod.event.ConditionHandler.NBT_COBWEB_VARIANT, packet.cobwebVariant());
             nbt.putBoolean(com.dndmod.dndmod.event.ConditionHandler.NBT_PRONE_POSE_ACTIVE, packet.pronePose());
+            nbt.putBoolean(com.dndmod.dndmod.event.ConditionHandler.NBT_FANGS_VISUAL, packet.fangsRestrained());
 
             if (living instanceof net.minecraft.world.entity.player.Player p) {
                 if (packet.pronePose()) {

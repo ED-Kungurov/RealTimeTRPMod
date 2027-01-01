@@ -72,6 +72,7 @@ public final class ConditionHandler {
     public static final String NBT_COBWEB_IMMUNITY_UNTIL = "DndCobwebImmunityUntil";
     public static final String NBT_COBWEB_VISUAL = "DndCobwebVisual";
     public static final String NBT_COBWEB_VARIANT = "DndCobwebVariant";
+    public static final String NBT_FANGS_VISUAL = "DndFangsRestrainedVisual";
     public static final String NBT_PRONE_POSE_ACTIVE = "DndPronePoseActive";
     public static final String NBT_ICE_SLIP_COOLDOWN_UNTIL = "DndIceSlipCooldownUntil";
     private static final String NBT_LAST_ICE_X = "DndLastIceX";
@@ -80,6 +81,7 @@ public final class ConditionHandler {
 
     public static final String SOURCE_COBWEB = "cobweb";
     public static final String SOURCE_VINES = "vines";
+    public static final String SOURCE_EVOKER_FANGS = "evoker_fangs";
 
     private ConditionHandler() {
     }
@@ -138,6 +140,7 @@ public final class ConditionHandler {
         if (result.succeeded) {
             player.removeEffect(ModEffects.RESTRAINED);
             clearVinesData(player);
+            clearFangsRestraint(player);
             releaseCobwebRestraint(player, true);
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 1.0f, 1.25f);
@@ -286,6 +289,7 @@ public final class ConditionHandler {
         }
         if (event.getEffect().is(ModEffects.RESTRAINED)) {
             clearVinesData(living);
+            clearFangsRestraint(living);
             if (SOURCE_COBWEB.equals(living.getPersistentData().getString(NBT_RESTRAINED_SOURCE))
                     || living.getPersistentData().getBoolean(NBT_COBWEB_VISUAL)) {
                 releaseCobwebRestraint(living, false);
@@ -309,6 +313,7 @@ public final class ConditionHandler {
         }
         if (event.getEffectInstance().getEffect().is(ModEffects.RESTRAINED)) {
             clearVinesData(living);
+            clearFangsRestraint(living);
             if (SOURCE_COBWEB.equals(living.getPersistentData().getString(NBT_RESTRAINED_SOURCE))
                     || living.getPersistentData().getBoolean(NBT_COBWEB_VISUAL)) {
                 releaseCobwebRestraint(living, false);
@@ -336,8 +341,9 @@ public final class ConditionHandler {
         boolean cobweb = nbt.getBoolean(NBT_COBWEB_VISUAL);
         byte variant = nbt.getByte(NBT_COBWEB_VARIANT);
         boolean prone = nbt.getBoolean(NBT_PRONE_POSE_ACTIVE);
-        if (cobweb || prone) {
-            PacketDistributor.sendToPlayer(viewer, new SyncConditionVisualPacket(living.getId(), cobweb, variant, prone));
+        boolean fangs = nbt.getBoolean(NBT_FANGS_VISUAL);
+        if (cobweb || prone || fangs) {
+            PacketDistributor.sendToPlayer(viewer, new SyncConditionVisualPacket(living.getId(), cobweb, variant, prone, fangs));
         }
     }
 
@@ -348,6 +354,7 @@ public final class ConditionHandler {
             return;
         }
         clearVinesData(living);
+        clearFangsRestraint(living);
         if (living.getPersistentData().getBoolean(NBT_COBWEB_VISUAL)
                 || living.getPersistentData().contains(NBT_COBWEB_BLOCKS)) {
             releaseCobwebRestraint(living, false);
@@ -692,13 +699,49 @@ public final class ConditionHandler {
         nbt.putLongArray(NBT_COBWEB_BLOCKS, arr);
     }
 
+    /**
+     * Накладывает «Опутан» от челюстей Эвокера с собственной 3D-моделью челюстей (без паутины!).
+     */
+    public static void applyEvokerFangsRestraint(LivingEntity living, int durationTicks, int dc) {
+        if (living == null || !living.isAlive() || living.level().isClientSide()) {
+            return;
+        }
+        if (living instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return;
+        }
+        CompoundTag nbt = living.getPersistentData();
+        nbt.putInt(NBT_RESTRAINED_DC, dc);
+        nbt.putString(NBT_RESTRAINED_SOURCE, SOURCE_EVOKER_FANGS);
+        nbt.putBoolean(NBT_FANGS_VISUAL, true);
+        nbt.putBoolean(NBT_COBWEB_VISUAL, false);
+        living.addEffect(new MobEffectInstance(ModEffects.RESTRAINED, durationTicks, 0, false, true, true));
+        syncVisual(living);
+    }
+
+    public static void clearFangsRestraint(LivingEntity living) {
+        if (living == null) {
+            return;
+        }
+        CompoundTag nbt = living.getPersistentData();
+        boolean hadVisual = nbt.getBoolean(NBT_FANGS_VISUAL);
+        nbt.remove(NBT_FANGS_VISUAL);
+        if (SOURCE_EVOKER_FANGS.equals(nbt.getString(NBT_RESTRAINED_SOURCE))) {
+            nbt.remove(NBT_RESTRAINED_SOURCE);
+            nbt.remove(NBT_RESTRAINED_DC);
+        }
+        if (hadVisual && !living.level().isClientSide()) {
+            syncVisual(living);
+        }
+    }
+
     public static void syncVisual(LivingEntity living) {
         CompoundTag nbt = living.getPersistentData();
         boolean cobweb = nbt.getBoolean(NBT_COBWEB_VISUAL);
         byte variant = nbt.getByte(NBT_COBWEB_VARIANT);
         boolean prone = nbt.getBoolean(NBT_PRONE_POSE_ACTIVE);
+        boolean fangs = nbt.getBoolean(NBT_FANGS_VISUAL);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(
-                living, new SyncConditionVisualPacket(living.getId(), cobweb, variant, prone));
+                living, new SyncConditionVisualPacket(living.getId(), cobweb, variant, prone, fangs));
     }
 
     public static AbilityType chooseStrongerStrOrDex(LivingEntity entity) {

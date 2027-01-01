@@ -12,6 +12,8 @@
     "PotionItemMixin",
     "LingeringPotionItemMixin",
     "SpellcasterUseSpellGoalMixin",
+    "RavagerMixin",
+    "WitchMixin",
     "EvokerSummonSpellGoalMixin",
     "EvokerAttackSpellGoalMixin",
     "EvokerFangsMixin",

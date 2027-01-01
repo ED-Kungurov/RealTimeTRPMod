@@ -2557,10 +2557,23 @@ public class PlayerTickEventHandler {
                     var target = golem.getTarget();
                     if (target != null && target.isAlive()) {
                         double dist = golem.distanceTo(target);
-                        if (dist > 3.0 && dist <= 7.0 && cooldown <= 0 && !ModEvents.isBonusActionOnCooldown(golem) && !ModEvents.hasJustActedInSameTick(golem)) {
+                        // БАГФИКС: Ударная волна голема могла срабатывать в воздухе, из-за чего группа големов «летала».
+                        // ПРИЧИНА: Отсутствовала проверка golem.onGround() и визуальный эффект удара булавы (частицы земли).
+                        if (dist > 3.0 && dist <= 7.0 && cooldown <= 0 && golem.onGround()
+                                && !ModEvents.isBonusActionOnCooldown(golem) && !ModEvents.hasJustActedInSameTick(golem)) {
                             golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                             ModEvents.triggerBonusAction(golem);
                             golem.getPersistentData().putInt("ShockwaveCooldown", 120); // 6s cooldown
+                            if (golem.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                                sl.levelEvent(
+                                        net.minecraft.world.level.block.LevelEvent.PARTICLES_SMASH_ATTACK,
+                                        golem.blockPosition(),
+                                        750
+                                );
+                                sl.playSound(null, golem.getX(), golem.getY(), golem.getZ(),
+                                        net.minecraft.sounds.SoundEvents.MACE_SMASH_GROUND,
+                                        net.minecraft.sounds.SoundSource.HOSTILE, 1.2F, 0.85F);
+                            }
 
                             var entities = golem.level().getEntitiesOfClass(
                                     net.minecraft.world.entity.LivingEntity.class,

@@ -4638,6 +4638,12 @@ public class CombatEventHandler {
                                     "Damage Type:\n" + dmgType;
                         }
                         sbSave.append(damageSection);
+                        if (isElder && !saveSucceeded) {
+                            // Гарантированный паралич на 2 секунды при попадании лазером Древнего стража.
+                            targetPlayer.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                                    com.dndmod.dndmod.effect.ModEffects.PARALYZED, 40, 0, false, true, true));
+                            sbSave.append("\nCondition: Paralyzed (2s)");
+                        }
 
                         com.dndmod.dndmod.combat.CombatLogManager.logAndSync(sbSave.toString(), targetPlayer);
                         return;
@@ -4714,20 +4720,24 @@ public class CombatEventHandler {
 
                         com.dndmod.dndmod.combat.DamageRelations.setStatusTick(targetPlayer,
                                 "EvokerJawsVulnerabilityTicks", 600);
+                        // Челюсти Эвокера опутывают цель с собственной 3D-моделью челюстей (без паутины).
+                        com.dndmod.dndmod.event.ConditionHandler.applyEvokerFangsRestraint(targetPlayer, 100, 15);
 
                         boolean isCircular = fangs.getPersistentData().getBoolean("CircularAttack");
-                        double knockbackStrength = isCircular ? 1.5D : 1.0D;
-                        double dx = fangs.getX() - targetPlayer.getX();
-                        double dz = fangs.getZ() - targetPlayer.getZ();
-                        while (dx * dx + dz * dz < 1.0E-4D) {
-                            dx = (Math.random() - Math.random()) * 0.01D;
-                            dz = (Math.random() - Math.random()) * 0.01D;
+                        if (!targetPlayer.hasEffect(com.dndmod.dndmod.effect.ModEffects.RESTRAINED)) {
+                            double knockbackStrength = isCircular ? 1.5D : 1.0D;
+                            double dx = fangs.getX() - targetPlayer.getX();
+                            double dz = fangs.getZ() - targetPlayer.getZ();
+                            while (dx * dx + dz * dz < 1.0E-4D) {
+                                dx = (Math.random() - Math.random()) * 0.01D;
+                                dz = (Math.random() - Math.random()) * 0.01D;
+                            }
+                            double length = Math.sqrt(dx * dx + dz * dz);
+                            dx /= length;
+                            dz /= length;
+                            targetPlayer.knockback(knockbackStrength, dx, dz);
+                            targetPlayer.hurtMarked = true;
                         }
-                        double length = Math.sqrt(dx * dx + dz * dz);
-                        dx /= length;
-                        dz /= length;
-                        targetPlayer.knockback(knockbackStrength, dx, dz);
-                        targetPlayer.hurtMarked = true;
 
                         String hitLabel = rollResult.isCritSuccess() ? "Critical Hit!" : "Hit!";
                         String damageSection;
@@ -4754,6 +4764,7 @@ public class CombatEventHandler {
                 int rolled = WeaponManager.roll(8) + WeaponManager.roll(8) + WeaponManager.roll(8)
                         + WeaponManager.roll(8);
                 event.setAmount((float) rolled);
+                com.dndmod.dndmod.event.ConditionHandler.applyEvokerFangsRestraint(target, 100, 15);
                 return;
             }
 
@@ -5849,6 +5860,11 @@ public class CombatEventHandler {
 
                 event.setAmount((float) finalDamage);
                 relationsApplied = true;
+                if (finalDamage > 0 && !event.isCanceled()
+                        && (attacker instanceof net.minecraft.world.entity.monster.Vindicator
+                        || attacker instanceof net.minecraft.world.entity.monster.piglin.PiglinBrute)) {
+                    com.dndmod.dndmod.event.MobSpecialMechanicsHandler.onBackstabMeleeHit(attacker, target);
+                }
                 if (attacker instanceof net.minecraft.world.entity.animal.Pufferfish && finalDamage == 0) {
                     event.setCanceled(true);
                 }
@@ -7077,17 +7093,21 @@ public class CombatEventHandler {
 
                             com.dndmod.dndmod.combat.CombatLogManager.logAndSync(sbSave.toString(), player);
                             if (!saveSucceeded) {
-                                // ФИКС БАГА: Уязвимость к колющему урону (ElderGuardianFatigueTicks) накладывалась при успешном спасброске, а при провале — нет. Также отсутствовал эффект испуга.
-                                // ПРИЧИНА СБОЯ: В старой логике вызов setStatusTick был ошибочно помещен в блок if (saveSucceeded).
-                                // РЕШЕНИЕ: Переносим установку ElderGuardianFatigueTicks в блок провала спасброска (!saveSucceeded) и добавляем наложение эффекта CONFUSION (испуга) на 6 секунд.
+                                // БАГФИКС: Скример Древнего стража ранее накладывал ванильную тошноту (CONFUSION) вместо D&D-испуга.
+                                // ПРИЧИНА: Из-за этого не работали камера страха, бегство и расовые/классовые защиты от FRIGHTENED.
                                 int duration = event.getEffectInstance().getDuration();
                                 com.dndmod.dndmod.combat.DamageRelations.setStatusTick(player,
                                         "ElderGuardianFatigueTicks", duration);
-                                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
-                                        net.minecraft.world.effect.MobEffects.CONFUSION,
-                                        120, // 6 секунд
-                                        0
-                                ));
+                                net.minecraft.world.entity.monster.ElderGuardian nearbyElder = player.serverLevel()
+                                        .getEntitiesOfClass(
+                                                net.minecraft.world.entity.monster.ElderGuardian.class,
+                                                player.getBoundingBox().inflate(56.0),
+                                                net.minecraft.world.entity.LivingEntity::isAlive)
+                                        .stream()
+                                        .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(player)))
+                                        .orElse(null);
+                                com.dndmod.dndmod.event.MobSpecialMechanicsHandler.applyFrightenedWithSource(
+                                        player, nearbyElder, 120);
 
                                 ModEvents.sendNotification(player, "notification.dndmod.elder_guardian_ghost_screamer", "");
                             }

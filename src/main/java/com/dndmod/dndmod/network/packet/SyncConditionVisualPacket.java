@@ -11,7 +11,12 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * S2C-пакет синхронизации визуального состояния опутывания паутиной (вариант текстуры на ногах)
  * и позы «лёжа» (Pose.SWIMMING) для состояния «Распластан».
  */
-public record SyncConditionVisualPacket(int entityId, boolean cobwebRestrained, byte cobwebVariant, boolean pronePose)
+public record SyncConditionVisualPacket(
+        int entityId,
+        boolean cobwebRestrained,
+        byte cobwebVariant,
+        boolean pronePose,
+        boolean fangsRestrained)
         implements CustomPacketPayload {
 
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("dndmod", "sync_condition_visual");
@@ -26,6 +31,8 @@ public record SyncConditionVisualPacket(int entityId, boolean cobwebRestrained, 
             SyncConditionVisualPacket::cobwebVariant,
             ByteBufCodecs.BOOL,
             SyncConditionVisualPacket::pronePose,
+            ByteBufCodecs.BOOL,
+            SyncConditionVisualPacket::fangsRestrained,
             SyncConditionVisualPacket::new
     );
 

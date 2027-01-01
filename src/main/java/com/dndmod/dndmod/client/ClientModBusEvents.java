@@ -379,6 +379,7 @@ public class ClientModBusEvents {
             if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer livingRenderer) {
                 livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.PetrifiedRenderLayer<>(livingRenderer));
                 livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.CobwebRestrainedRenderLayer<>(livingRenderer));
+                livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.EvokerFangsRestrainedRenderLayer<>(livingRenderer, event.getEntityModels()));
             }
         }
         for (net.minecraft.world.entity.EntityType<?> entityType : event.getEntityTypes()) {
@@ -386,6 +387,7 @@ public class ClientModBusEvents {
             if (renderer instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer livingRenderer) {
                 livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.PetrifiedRenderLayer<>(livingRenderer));
                 livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.CobwebRestrainedRenderLayer<>(livingRenderer));
+                livingRenderer.addLayer(new com.dndmod.dndmod.client.renderer.EvokerFangsRestrainedRenderLayer<>(livingRenderer, event.getEntityModels()));
             }
         }
     }
