@@ -517,7 +517,7 @@ public final class FpClassAbilityProfile {
         }
     }
 
-    private static String normalizeId(String abilityId) {
+    public static String normalizeId(String abilityId) {
         if (abilityId == null) {
             return null;
         }

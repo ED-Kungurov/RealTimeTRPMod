@@ -147,6 +147,12 @@ public final class FpSpellCastController {
             return;
         }
         LocalPlayer player = Minecraft.getInstance().player;
+        // БАГФИКС: Анимация каста заклинания запускалась даже при нехватке ячеек, активном КД,
+        // Ярости, немоте или невладении надетым доспехом.
+        // ПРИЧИНА: Отсутствовала единая клиентская проверка FpAbilityPreconditionChecker перед CAST.
+        if (!FpAbilityPreconditionChecker.canTriggerSpellCast(player, spell)) {
+            return;
+        }
         ItemStack selectedHotbar = (player != null) ? player.getInventory().getSelected() : ItemStack.EMPTY;
         FocusResolution res = (player != null) ? resolveFocus(player, selectedHotbar) : FocusResolution.BARE;
         if (res.mode == FocusMode.NONE) {
@@ -283,6 +289,11 @@ public final class FpSpellCastController {
         // РЕШЕНИЕ: Выбранное заклинание всегда читается из активного слота хотбара player.getInventory().getSelected().
         ItemStack selectedHotbar = player.getInventory().getSelected();
         Spell heldSpell = resolvePreparedSpell(selectedHotbar);
+        // БАГФИКС: Анимация подготовки заклинания запускалась/удерживалась при невыполненных условиях активации.
+        // ПРИЧИНА: Проверялся только тип предмета в слоте, без ресурсов, КД, Ярости, немоты и брони.
+        if (heldSpell != null && !FpAbilityPreconditionChecker.canPrepareSpell(player, heldSpell)) {
+            heldSpell = null;
+        }
         MagicSchool heldSchool = (heldSpell != null) ? heldSpell.getSchool() : null;
         FocusResolution res = resolveFocus(player, selectedHotbar);
 

@@ -57,7 +57,10 @@ public class ClientPacketHandler {
         }
         String triggeredId = packet.triggeredReactionId();
         if (triggeredId != null && !triggeredId.isEmpty()) {
-            com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerAbility(triggeredId);
+            // БАГФИКС: Подтверждённая сервером реакция могла не проигрываться, так как этот же пакет
+            // только что выставил DndReactionCooldown = 120 на клиенте.
+            // ПРИЧИНА: triggerAbility() повторно проверяет клиентский КД реакции.
+            com.dndmod.dndmod.client.fp.FpClassAbilityController.get().triggerServerConfirmedAbility(triggeredId);
             if ("parry".equals(triggeredId)
                     || "uncanny_dodge".equals(triggeredId)
                     || "giant_slayer".equals(triggeredId)

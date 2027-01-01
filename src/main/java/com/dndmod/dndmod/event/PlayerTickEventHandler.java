@@ -423,6 +423,7 @@ public class PlayerTickEventHandler {
                     serverPlayer,
                     "FrenzyTicks",
                     (loginRageTicks > 0 && serverPlayer.getPersistentData().getBoolean("FrenzyActive")) ? 1 : 0);
+            syncFpAbilityStateFlags(serverPlayer, true);
 
             // Sync concentration state (in case player had active concentration before
             // disconnect)
@@ -473,11 +474,60 @@ public class PlayerTickEventHandler {
             serverPlayer.getPersistentData().remove("FrenzyTicks");
             com.dndmod.dndmod.combat.DamageRelations.setStatusTick(serverPlayer, "RageTicks", 0);
             com.dndmod.dndmod.combat.DamageRelations.setStatusTick(serverPlayer, "FrenzyTicks", 0);
+            syncFpAbilityStateFlags(serverPlayer, true);
 
             if (data.isCharacterCreated()
                     && data.hasFeature(com.dndmod.dndmod.character.ClassFeatureType.NATURAL_EXPLORER)) {
                 syncExploredChunks(serverPlayer);
             }
+        }
+    }
+
+    /**
+     * Синхронизирует компактную битовую маску флагов предусловий FP-анимаций и счётчик Жреца войны.
+     * Отправляет пакет только при изменении значения (или при force=true на входе/респавне).
+     */
+    private static void syncFpAbilityStateFlags(ServerPlayer sp, boolean force) {
+        if (sp == null) {
+            return;
+        }
+        var pTag = ModEvents.getPersistedData(sp);
+        var root = sp.getPersistentData();
+        int mask = 0;
+        if (pTag.getBoolean("SecondWindUsed")) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_SECOND_WIND_USED;
+        }
+        if (pTag.getBoolean("ActionSurgeUsed")) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_ACTION_SURGE_USED;
+        }
+        if (pTag.getBoolean("DragonBreathUsed")) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_DRAGON_BREATH_USED;
+        }
+        if (pTag.getBoolean("LayOnHandsUsed")) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_LAY_ON_HANDS_USED;
+        }
+        if (root.getBoolean("TidesOfChaosUsed")) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_TIDES_OF_CHAOS_USED;
+        }
+        long lastCantrip = root.getLong("LastCantripCastTime");
+        if (lastCantrip > 0 && (sp.level().getGameTime() - lastCantrip) <= 120L) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_WAR_MAGIC_READY;
+        }
+        if (!pTag.getString("DndWeaponBondId").isEmpty()) {
+            mask |= com.dndmod.dndmod.util.NbtKeys.FP_MASK_HAS_WEAPON_BOND;
+        }
+
+        int warPriestSpent = root.getInt(com.dndmod.dndmod.util.NbtKeys.WAR_PRIEST_SPENT_CHARGES);
+
+        if (force || !root.contains("_SyncedFpAbilityMask") || root.getInt("_SyncedFpAbilityMask") != mask) {
+            root.putInt("_SyncedFpAbilityMask", mask);
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(
+                    sp, com.dndmod.dndmod.util.NbtKeys.FP_ABILITY_STATE_MASK, mask);
+        }
+        if (force || !root.contains("_SyncedWarPriestSpent") || root.getInt("_SyncedWarPriestSpent") != warPriestSpent) {
+            root.putInt("_SyncedWarPriestSpent", warPriestSpent);
+            com.dndmod.dndmod.combat.DamageRelations.setStatusTick(
+                    sp, com.dndmod.dndmod.util.NbtKeys.WAR_PRIEST_SPENT_CHARGES, warPriestSpent);
         }
     }
 
@@ -1291,6 +1341,7 @@ public class PlayerTickEventHandler {
                             .literal("§cДействие эффекта Родство со стихией закончилось!"), true);
                 }
             }
+            syncFpAbilityStateFlags(sp, false);
 
             String activeSpell = sp.getPersistentData().getString("ActiveConcentrationSpell");
             if ("dancing_lights".equals(activeSpell)) {

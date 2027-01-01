@@ -43,5 +43,16 @@ public final class NbtKeys {
     public static final String GASEOUS_FORM_ACTIVE = "GaseousFormActive";
     public static final String GASEOUS_FORM_EXPIRY = "GaseousFormExpiry";
 
+    // Клиентская синхронизация флагов предусловий FP-анимаций (битовая маска, без лишних пакетов)
+    public static final String FP_ABILITY_STATE_MASK = "FpAbilityStateMask";
+    public static final String WAR_PRIEST_SPENT_CHARGES = "WarPriestSpentCharges";
+    public static final int FP_MASK_SECOND_WIND_USED = 1 << 0;
+    public static final int FP_MASK_ACTION_SURGE_USED = 1 << 1;
+    public static final int FP_MASK_DRAGON_BREATH_USED = 1 << 2;
+    public static final int FP_MASK_LAY_ON_HANDS_USED = 1 << 3;
+    public static final int FP_MASK_TIDES_OF_CHAOS_USED = 1 << 4;
+    public static final int FP_MASK_WAR_MAGIC_READY = 1 << 5;
+    public static final int FP_MASK_HAS_WEAPON_BOND = 1 << 6;
+
     private NbtKeys() {}
 }

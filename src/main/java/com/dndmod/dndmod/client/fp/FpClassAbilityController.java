@@ -142,13 +142,34 @@ public final class FpClassAbilityController {
     }
 
     public void triggerAbility(String abilityId) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        // БАГФИКС: Анимация применения запускалась даже при нехватке ресурсов/КД/оружия/состояния.
+        // ПРИЧИНА: Отсутствовала единая клиентская проверка FpAbilityPreconditionChecker перед запуском CAST.
+        if (!FpAbilityPreconditionChecker.canTriggerClassAbility(player, abilityId)) {
+            return;
+        }
         FpClassAbilityProfile profile = FpClassAbilityProfile.get(abilityId);
         if (profile == null) {
             return;
         }
+        startCastInternal(profile, player);
+    }
+
+    /**
+     * Запускает анимацию уже подтверждённой сервером реакции/способности (например, через SyncLayoutCooldownsPacket)
+     * без повторной проверки клиентского кулдауна, который мог уже обнулиться/выставиться этим же пакетом.
+     */
+    public void triggerServerConfirmedAbility(String abilityId) {
+        FpClassAbilityProfile profile = FpClassAbilityProfile.get(abilityId);
+        if (profile == null) {
+            return;
+        }
+        startCastInternal(profile, Minecraft.getInstance().player);
+    }
+
+    private void startCastInternal(FpClassAbilityProfile profile, LocalPlayer player) {
         snapshotCurrentAsBlendStart(profile);
         activeProfile = profile;
-        LocalPlayer player = Minecraft.getInstance().player;
         refreshLuteMode(player, profile);
         phase = Phase.CAST;
         phaseTime = 0.0F;
@@ -245,7 +266,7 @@ public final class FpClassAbilityController {
                 clearActive();
                 return;
             }
-            triggerAbility("revert_form");
+            triggerServerConfirmedAbility("revert_form");
         } else {
             wasInWildShape = inWildShape;
         }
@@ -258,7 +279,13 @@ public final class FpClassAbilityController {
         }
 
         ItemStack selectedHotbar = player.getInventory().getSelected();
-        FpClassAbilityProfile heldProfile = resolveHeldProfile(selectedHotbar);
+        String heldAbilityId = resolveHeldAbilityId(selectedHotbar);
+        // БАГФИКС: Анимация подготовки запускалась при невыполненных условиях активации.
+        // ПРИЧИНА: Проверялось только наличие профиля, без проверки ресурсов, КД, оружия и состояния.
+        FpClassAbilityProfile heldProfile = (heldAbilityId != null
+                && FpAbilityPreconditionChecker.canPrepareClassAbility(player, heldAbilityId))
+                ? FpClassAbilityProfile.get(heldAbilityId)
+                : null;
 
         if (phase == Phase.CAST && activeProfile != null) {
             if (hitstopTimer > 0.0F) {
@@ -740,7 +767,7 @@ public final class FpClassAbilityController {
         return firstValid;
     }
 
-    private static FpClassAbilityProfile resolveHeldProfile(ItemStack stack) {
+    private static String resolveHeldAbilityId(ItemStack stack) {
         if (stack == null || stack.isEmpty()) {
             return null;
         }
@@ -752,7 +779,7 @@ public final class FpClassAbilityController {
             return null;
         }
         String id = SpellScrollHelper.extractAbilityId(stack);
-        return FpClassAbilityProfile.get(id);
+        return FpClassAbilityProfile.hasProfile(id) ? id : null;
     }
 
     private static boolean isBlockedByOtherMode(LocalPlayer player) {
