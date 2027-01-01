@@ -69,6 +69,8 @@ public class DnDMod {
             event.accept(com.dndmod.dndmod.item.ModItems.BEAR_TOOTH_NECKPLACE.get());
             event.accept(com.dndmod.dndmod.item.ModItems.MEMBRANE_NECKLESS.get());
             event.accept(com.dndmod.dndmod.item.ModItems.LUTE.get());
+            event.accept(com.dndmod.dndmod.item.ModItems.LYRE.get());
+            event.accept(com.dndmod.dndmod.item.ModItems.FLUTE.get());
         }
         if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.COMBAT) {
             event.accept(com.dndmod.dndmod.item.ModItems.IRON_SHORT_SWORD.get());

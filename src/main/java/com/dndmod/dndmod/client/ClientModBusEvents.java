@@ -59,7 +59,9 @@ public class ClientModBusEvents {
                     net.minecraft.world.item.ItemStack itemStack) {
                 return net.minecraft.client.model.HumanoidModel.ArmPose.ITEM;
             }
-        }, com.dndmod.dndmod.item.ModItems.LUTE.get());
+        }, com.dndmod.dndmod.item.ModItems.LUTE.get(),
+                com.dndmod.dndmod.item.ModItems.LYRE.get(),
+                com.dndmod.dndmod.item.ModItems.FLUTE.get());
     }
 
     private static void clientSetup(final net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {

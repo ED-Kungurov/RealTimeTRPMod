@@ -1,0 +1,59 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "0": "dndmod:item/flute",
+    "particle": "dndmod:item/flute"
+  },
+  "elements": [
+    {
+      "name": "flute_body",
+      "from": [7, 1, 7],
+      "to": [9, 17, 9],
+      "faces": {
+        "north": { "uv": [6, 0, 8, 16], "texture": "#0" },
+        "south": { "uv": [0, 0, 2, 16], "texture": "#0" },
+        "west":  { "uv": [2, 0, 4, 16], "texture": "#0" },
+        "east":  { "uv": [4, 0, 6, 16], "texture": "#0" },
+        "up":    { "uv": [8, 0, 10, 2], "texture": "#0" },
+        "down":  { "uv": [10, 0, 12, 2], "texture": "#0" }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [10, -170, -78],
+      "translation": [-1.2, 2.2, 1.8],
+      "scale": [0.76, 0.76, 0.76]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [10, 170, 78],
+      "translation": [1.2, 2.2, 1.8],
+      "scale": [0.76, 0.76, 0.76]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -160, -28],
+      "translation": [1.0, 0.5, 0.0],
+      "scale": [0.64, 0.64, 0.64]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 160, 28],
+      "translation": [-1.0, 0.5, 0.0],
+      "scale": [0.64, 0.64, 0.64]
+    },
+    "ground": {
+      "rotation": [0, 0, 65],
+      "translation": [0, 2.0, 0],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "gui": {
+      "rotation": [0, 0, -45],
+      "translation": [0.0, -0.5, 0],
+      "scale": [0.78, 0.78, 0.78]
+    },
+    "fixed": {
+      "rotation": [0, 180, -45],
+      "translation": [0, -0.5, 0],
+      "scale": [0.78, 0.78, 0.78]
+    }
+  }
+}

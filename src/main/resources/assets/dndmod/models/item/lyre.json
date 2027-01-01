@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "dndmod:item/lyre_3d"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "dndmod:item/lyre_2d"
+    },
+    "ground": {
+      "parent": "dndmod:item/lyre_2d"
+    },
+    "fixed": {
+      "parent": "dndmod:item/lyre_2d"
+    }
+  }
+}

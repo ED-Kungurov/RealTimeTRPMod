@@ -38,6 +38,8 @@ public class ModCreativeTabs {
                         output.accept(ModItems.BEAR_TOOTH_NECKPLACE.get());
                         output.accept(ModItems.MEMBRANE_NECKLESS.get());
                         output.accept(ModItems.LUTE.get());
+                        output.accept(ModItems.LYRE.get());
+                        output.accept(ModItems.FLUTE.get());
                         output.accept(ModItems.IRON_SHORT_SWORD.get());
                         output.accept(ModItems.GOLDEN_SHORT_SWORD.get());
                         output.accept(ModItems.DIAMOND_SHORT_SWORD.get());

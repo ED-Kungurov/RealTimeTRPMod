@@ -3,6 +3,7 @@ package com.dndmod.dndmod.economy;
 import com.dndmod.dndmod.DnDMod;
 import com.dndmod.dndmod.character.CharacterClass;
 import com.dndmod.dndmod.item.ItemIdentificationManager;
+import com.dndmod.dndmod.item.ModItems;
 import com.dndmod.dndmod.item.WrittenSpellScrollItem;
 import com.dndmod.dndmod.loot.SpellScrollLootModifier;
 import com.dndmod.dndmod.spell.Spell;
@@ -61,6 +62,18 @@ public final class SpellScrollTradeHandler {
             trades.get(1).add(new SpellScrollListing(0, CLERIC_ONLY, 6, 9, null, 3, 2, SCROLL_PRICE_MULTIPLIER));
             trades.get(2).add(new SpellScrollListing(1, CLERIC_ONLY, 12, 18, null, 3, 5, SCROLL_PRICE_MULTIPLIER));
             trades.get(3).add(new SpellScrollListing(2, CLERIC_ONLY, 24, 34, null, 3, 10, SCROLL_PRICE_MULTIPLIER));
+        } else if (profession == VillagerProfession.SHEPHERD) {
+            // Продажа лиры пастухом на 2-м уровне (Подмастерье): цена строго выше выкупа, изумруды слева.
+            trades.get(2).add((trader, random) -> {
+                int price = 12 + random.nextInt(5); // 12..16 изумрудов
+                return new MerchantOffer(
+                        new ItemCost(Items.EMERALD, price),
+                        new ItemStack(ModItems.LYRE.get()),
+                        3,
+                        10,
+                        SCROLL_PRICE_MULTIPLIER
+                );
+            });
         }
     }
 

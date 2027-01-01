@@ -496,7 +496,7 @@ public abstract class Spell {
     public static boolean isSpellcastingFocusFor(Player player, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         if (isSpellcastingFocus(stack)) return true;
-        // Лютня служит заклинательной фокусировкой исключительно для бардов.
+        // Музыкальные инструменты барда (лютня, лира, флейта — все наследуют LuteItem) служат фокусировкой только бардам.
         if (stack.getItem() instanceof com.dndmod.dndmod.item.LuteItem && player != null) {
             if (player.level().isClientSide()) {
                 return com.dndmod.dndmod.util.ClientBridge.isLocalPlayer(player)

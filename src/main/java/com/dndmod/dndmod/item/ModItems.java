@@ -265,6 +265,14 @@ public class ModItems {
             () -> new LuteItem(new Item.Properties().stacksTo(1))
     );
 
+    public static final DeferredHolder<Item, LyreItem> LYRE = ITEMS.register("lyre",
+            () -> new LyreItem(new Item.Properties().stacksTo(1))
+    );
+
+    public static final DeferredHolder<Item, FluteItem> FLUTE = ITEMS.register("flute",
+            () -> new FluteItem(new Item.Properties().stacksTo(1))
+    );
+
     public static final DeferredHolder<Item, Item> TRANSMUTERS_STONE = ITEMS.register("transmuters_stone",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON))
     );
