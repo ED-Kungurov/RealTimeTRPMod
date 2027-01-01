@@ -27,6 +27,7 @@ import java.util.Map;
 public final class FpClassAbilityProfile {
 
     public enum VfxMotif {
+        NONE,
         RAGE_BURST,
         CLEAVE_ARC,
         FRENZY_CROSS,
@@ -308,10 +309,23 @@ public final class FpClassAbilityProfile {
         FpWarlockSharedAbilityProfiles.registerAll();
     }
 
+    public enum PresentationMode {
+        MARTIAL_WEAPON_MAIN,
+        MARTIAL_RANGED_BOW,
+        MARTIAL_PHYSICAL_BARE,
+        MAGIC_WEAPON_CHANNEL,
+        MAGIC_ONE_HANDED,
+        MAGIC_STAFF_FOCUS,
+        MAGIC_LUTE,
+        MAGIC_TWO_HANDED,
+        BREATH_STANCE
+    }
+
     public final String abilityId;
     public final boolean calmStyle;
     public final boolean attachMainWeapon;
     public final boolean holdLoopWhileActive;
+    public final PresentationMode presentationMode;
     public final float prepStartDuration;
     public final float prepLoopDuration;
     public final float castDuration;
@@ -434,7 +448,8 @@ public final class FpClassAbilityProfile {
                 loopAmpX, loopAmpY, loopRollDeg, loopPitchDeg,
                 loopGripPitchDeg, loopGripRollDeg, tremorAmp,
                 hitReactionEnabled, hitRecoilPitchDeg, hitRecoilZ, hitGripSnapDeg,
-                null);
+                null,
+                attachMainWeapon ? PresentationMode.MARTIAL_WEAPON_MAIN : PresentationMode.MAGIC_TWO_HANDED);
     }
 
     public FpClassAbilityProfile(
@@ -469,10 +484,59 @@ public final class FpClassAbilityProfile {
             float hitRecoilZ,
             float hitGripSnapDeg,
             LuteAnimConfig luteConfig) {
+        this(abilityId, calmStyle, attachMainWeapon, holdLoopWhileActive,
+                prepStartDuration, prepLoopDuration, castDuration, castApexTime,
+                springFreq, springZeta, springR, motif, colorPrimaryRgb, colorSecondaryRgb,
+                apexParticlePrimary, apexParticleSecondary,
+                prepLeft, prepRight, windLeft, windRight, apexLeft, apexRight, overLeft, overRight,
+                prepGrip, windGrip, apexGrip, overGrip,
+                loopAmpX, loopAmpY, loopRollDeg, loopPitchDeg,
+                loopGripPitchDeg, loopGripRollDeg, tremorAmp,
+                hitReactionEnabled, hitRecoilPitchDeg, hitRecoilZ, hitGripSnapDeg,
+                luteConfig,
+                (luteConfig != null)
+                        ? PresentationMode.MAGIC_LUTE
+                        : (attachMainWeapon ? PresentationMode.MARTIAL_WEAPON_MAIN : PresentationMode.MAGIC_TWO_HANDED));
+    }
+
+    public FpClassAbilityProfile(
+            String abilityId,
+            boolean calmStyle,
+            boolean attachMainWeapon,
+            boolean holdLoopWhileActive,
+            float prepStartDuration,
+            float prepLoopDuration,
+            float castDuration,
+            float castApexTime,
+            float springFreq,
+            float springZeta,
+            float springR,
+            VfxMotif motif,
+            int colorPrimaryRgb,
+            int colorSecondaryRgb,
+            ParticleOptions apexParticlePrimary,
+            ParticleOptions apexParticleSecondary,
+            ArmSample prepLeft, ArmSample prepRight,
+            ArmSample windLeft, ArmSample windRight,
+            ArmSample apexLeft, ArmSample apexRight,
+            ArmSample overLeft, ArmSample overRight,
+            GripSample prepGrip, GripSample windGrip,
+            GripSample apexGrip, GripSample overGrip,
+            float loopAmpX, float loopAmpY,
+            float loopRollDeg, float loopPitchDeg,
+            float loopGripPitchDeg, float loopGripRollDeg,
+            float tremorAmp,
+            boolean hitReactionEnabled,
+            float hitRecoilPitchDeg,
+            float hitRecoilZ,
+            float hitGripSnapDeg,
+            LuteAnimConfig luteConfig,
+            PresentationMode presentationMode) {
         this.abilityId = abilityId;
         this.calmStyle = calmStyle;
         this.attachMainWeapon = attachMainWeapon;
         this.holdLoopWhileActive = holdLoopWhileActive;
+        this.presentationMode = (presentationMode != null) ? presentationMode : PresentationMode.MAGIC_TWO_HANDED;
         this.prepStartDuration = prepStartDuration;
         this.prepLoopDuration = prepLoopDuration;
         this.castDuration = castDuration;
@@ -509,6 +573,16 @@ public final class FpClassAbilityProfile {
         this.hitRecoilZ = hitRecoilZ;
         this.hitGripSnapDeg = hitGripSnapDeg;
         this.luteConfig = luteConfig;
+    }
+
+    public boolean isVfxEnabled() {
+        return motif != null && motif != VfxMotif.NONE;
+    }
+
+    public boolean isMartialMode() {
+        return presentationMode == PresentationMode.MARTIAL_WEAPON_MAIN
+                || presentationMode == PresentationMode.MARTIAL_RANGED_BOW
+                || presentationMode == PresentationMode.MARTIAL_PHYSICAL_BARE;
     }
 
     public static void register(FpClassAbilityProfile profile) {

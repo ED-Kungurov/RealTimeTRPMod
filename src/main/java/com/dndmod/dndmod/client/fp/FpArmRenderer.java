@@ -6,8 +6,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Переиспользуемый рендерер видимой 3D-руки игрока от первого лица в стиле Punchy!.
@@ -110,5 +115,86 @@ public final class FpArmRenderer {
             playerRenderer.renderLeftHand(poseStack, buffer, packedLight, player);
         }
         poseStack.popPose();
+    }
+
+    /**
+     * Единый рендер видимой 3D-руки с привязанным к рукояти предметом (оружие/лук/посох) и независимым itemgrip.
+     * Автоматически зеркалируется для RIGHT (+1) и LEFT (-1) рук.
+     */
+    public static void renderHeldItemWithArm(
+            PoseStack poseStack,
+            MultiBufferSource buffer,
+            int packedLight,
+            AbstractClientPlayer player,
+            HumanoidArm arm,
+            ItemStack stack,
+            float x, float y, float z,
+            float pitchDeg, float yawDeg, float rollDeg, float pronationDeg,
+            float gripRxDeg, float gripRyDeg, float gripRzDeg) {
+        if (player == null || player.isInvisible()) {
+            return;
+        }
+        float side = (arm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+
+        poseStack.pushPose();
+        poseStack.translate(side * x, y, z);
+        poseStack.translate(0.0F, -0.18F, 0.28F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(side * yawDeg));
+        poseStack.mulPose(Axis.XP.rotationDegrees(pitchDeg));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(side * rollDeg));
+        poseStack.translate(0.0F, 0.18F, -0.28F);
+
+        renderHandheldArm(poseStack, buffer, packedLight, player, arm, pronationDeg);
+
+        if (stack != null && !stack.isEmpty()) {
+            poseStack.pushPose();
+            poseStack.translate(side * HANDHELD_HILT_X, HANDHELD_HILT_Y, HANDHELD_HILT_Z);
+            poseStack.mulPose(Axis.YP.rotationDegrees(side * gripRyDeg));
+            poseStack.mulPose(Axis.XP.rotationDegrees(gripRxDeg));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(side * gripRzDeg));
+            poseStack.translate(-side * HANDHELD_HILT_X, -HANDHELD_HILT_Y, -HANDHELD_HILT_Z);
+
+            ItemDisplayContext ctx = (arm == HumanoidArm.RIGHT)
+                    ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                    : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+            Minecraft.getInstance().getItemRenderer().renderStatic(
+                    player, stack, ctx, arm == HumanoidArm.LEFT,
+                    poseStack, buffer, player.level(),
+                    packedLight, OverlayTexture.NO_OVERLAY,
+                    player.getId() + ctx.ordinal()
+            );
+            poseStack.popPose();
+        }
+        poseStack.popPose();
+    }
+
+    /**
+     * Вычисляет локальную точку кончика/лезвия экипированного предмета в пространстве камеры
+     * (для привязки weapon-channel / staff-focus / bow-arrow VFX строго к оружию).
+     */
+    public static void computeHeldTipPosition(
+            Matrix4f scratch,
+            HumanoidArm arm,
+            float x, float y, float z,
+            float pitchDeg, float yawDeg, float rollDeg,
+            float gripRxDeg, float gripRyDeg, float gripRzDeg,
+            float tipLocalX, float tipLocalY, float tipLocalZ,
+            Vector3f out) {
+        float side = (arm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+        float deg2rad = (float) (Math.PI / 180.0);
+        scratch.identity()
+                .translate(side * x, y, z)
+                .translate(0.0F, -0.18F, 0.28F)
+                .rotateY(side * yawDeg * deg2rad)
+                .rotateX(pitchDeg * deg2rad)
+                .rotateZ(side * rollDeg * deg2rad)
+                .translate(0.0F, 0.18F, -0.28F)
+                .translate(side * HANDHELD_HILT_X, HANDHELD_HILT_Y, HANDHELD_HILT_Z)
+                .rotateY(side * gripRyDeg * deg2rad)
+                .rotateX(gripRxDeg * deg2rad)
+                .rotateZ(side * gripRzDeg * deg2rad)
+                .translate(-side * HANDHELD_HILT_X, -HANDHELD_HILT_Y, -HANDHELD_HILT_Z);
+        out.set(side * tipLocalX, tipLocalY, tipLocalZ);
+        scratch.transformPosition(out);
     }
 }

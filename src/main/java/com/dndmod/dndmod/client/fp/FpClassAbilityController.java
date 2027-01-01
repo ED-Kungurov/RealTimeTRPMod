@@ -10,24 +10,18 @@ import com.dndmod.dndmod.client.fp.FpSpellStaffProfile.GripSample;
 import com.dndmod.dndmod.client.fp.math.FpEasing;
 import com.dndmod.dndmod.client.fp.math.SecondOrderSpring;
 import com.dndmod.dndmod.event.HotbarLayoutManager;
-import com.dndmod.dndmod.event.ModEvents;
 import com.dndmod.dndmod.item.ModItems;
 import com.dndmod.dndmod.spell.Spell;
 import com.dndmod.dndmod.spell.helper.SpellScrollHelper;
-import com.dndmod.dndmod.weapon.WeaponStatsRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import org.joml.Matrix4f;
@@ -105,9 +99,23 @@ public final class FpClassAbilityController {
     private final GripSample blendStartGrip = new GripSample();
     private final GripSample targetGrip = new GripSample();
 
-    // Буферы режима игры на лютне (для Барда) без аллокаций на каждый кадр
-    private boolean usingLuteMode = false;
-    private ItemStack activeLuteStack = ItemStack.EMPTY;
+    // Разрешённый режим презентации и занятости рук (R <-> L зеркалирование)
+    private record ResolvedPresentation(
+            FpClassAbilityProfile.PresentationMode mode,
+            HumanoidArm primaryArm,
+            boolean renderSecondaryArm,
+            boolean renderAnyHands,
+            ItemStack primaryStack) {
+        static final ResolvedPresentation SKIP = new ResolvedPresentation(
+                FpClassAbilityProfile.PresentationMode.MAGIC_TWO_HANDED,
+                HumanoidArm.RIGHT, false, false, ItemStack.EMPTY);
+    }
+
+    private FpClassAbilityProfile.PresentationMode activeMode = FpClassAbilityProfile.PresentationMode.MAGIC_TWO_HANDED;
+    private HumanoidArm activePrimaryArm = HumanoidArm.RIGHT;
+    private boolean activeRenderSecondaryArm = true;
+    private boolean activeRenderAnyHands = true;
+    private ItemStack activePrimaryStack = ItemStack.EMPTY;
     private final LuteFrame currentLute = new LuteFrame();
     private final LuteFrame blendStartLute = new LuteFrame();
     private final LuteFrame targetLute = new LuteFrame();
@@ -170,7 +178,8 @@ public final class FpClassAbilityController {
     private void startCastInternal(FpClassAbilityProfile profile, LocalPlayer player) {
         snapshotCurrentAsBlendStart(profile);
         activeProfile = profile;
-        refreshLuteMode(player, profile);
+        ItemStack selected = (player != null) ? player.getInventory().getSelected() : ItemStack.EMPTY;
+        applyPresentation(resolvePresentation(player, profile, selected));
         phase = Phase.CAST;
         phaseTime = 0.0F;
         apexParticlesSpawned = false;
@@ -286,6 +295,9 @@ public final class FpClassAbilityController {
                 && FpAbilityPreconditionChecker.canPrepareClassAbility(player, heldAbilityId))
                 ? FpClassAbilityProfile.get(heldAbilityId)
                 : null;
+        if (heldProfile != null && resolvePresentation(player, heldProfile, selectedHotbar) == ResolvedPresentation.SKIP) {
+            heldProfile = null;
+        }
 
         if (phase == Phase.CAST && activeProfile != null) {
             if (hitstopTimer > 0.0F) {
@@ -345,6 +357,16 @@ public final class FpClassAbilityController {
             return;
         }
 
+        // Динамически обновляем режим презентации и занятость рук (щит/посох/лютня/оружие)
+        if (phase != Phase.PREP_END) {
+            ResolvedPresentation pres = resolvePresentation(player, activeProfile, selectedHotbar);
+            if (pres == ResolvedPresentation.SKIP && phase != Phase.CAST) {
+                enterPrepEnd();
+            } else if (pres != ResolvedPresentation.SKIP) {
+                applyPresentation(pres);
+            }
+        }
+
         loopAmpSpring.update(dt, targetCycleAmp);
         loopRollSpring.update(dt, targetCycleRollDeg);
         blendElapsed += dt;
@@ -353,7 +375,10 @@ public final class FpClassAbilityController {
         float pitchTiltRad = player.getXRot() * DEG2RAD;
         float noise = organicNoise(totalTime * (activeProfile.calmStyle ? 0.65F : 1.05F));
 
-        if (usingLuteMode && activeProfile.luteConfig != null && !activeLuteStack.isEmpty()) {
+        boolean usingLute = activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_LUTE
+                && activeProfile.luteConfig != null
+                && !activePrimaryStack.isEmpty();
+        if (usingLute) {
             switch (phase) {
                 case PREP_START -> activeProfile.luteConfig.samplePrepStart(
                         Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.prepStartDuration), 0.0F, 1.0F),
@@ -429,10 +454,6 @@ public final class FpClassAbilityController {
         if (!isActive() || player == null || isBlockedByOtherMode(player)) {
             return false;
         }
-        event.setCanceled(true);
-        if (event.getHand() != InteractionHand.MAIN_HAND) {
-            return true;
-        }
 
         FpClassAbilityProfile profile = activeProfile;
         float tNorm = switch (phase) {
@@ -460,84 +481,197 @@ public final class FpClassAbilityController {
                 + landingYSpring.value();
         float swayYaw = swayYawSpring.value();
         float swayPitch = swayPitchSpring.value() + landingPitchSpring.value();
-
         float hitPitch = hitRecoilPitchSpring.value();
         float hitZ = hitRecoilZSpring.value();
         float hitGripRoll = hitGripRollSpring.value();
         float hitFlash = Mth.clamp(hitFlashTimer / 0.18F, 0.0F, 1.35F);
 
+        // БАГФИКС: Ранее tryRenderHand принудительно отменял ОБЕ руки, наклонял оружие на Axis.XP(62°)
+        // и подменял реальное оружие предметами из других слотов хотбара.
+        // ПРИЧИНА: Отсутствовали режимы PresentationMode и R <-> L зеркалирование по занятости рук.
         PoseStack ps = event.getPoseStack();
-        ps.pushPose();
 
-        if (usingLuteMode && !activeLuteStack.isEmpty()) {
-            renderLuteAbilityScene(
-                    event, player, ps, profile,
-                    procX, procY, swayYaw, swayPitch, vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+        // 1. Руки заняты ванильными предметами (например, BREATH_STANCE с двумя предметами) — рисуем только VFX
+        if (!activeRenderAnyHands) {
+            if (event.getHand() == InteractionHand.MAIN_HAND && profile.isVfxEnabled()) {
+                ps.pushPose();
+                FpClassAbilityVfxRenderer.render(
+                        ps, event.getMultiBufferSource(), profile,
+                        procX, -0.34F + procY, -0.70F, totalTime, vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+                );
+                ps.popPose();
+            }
+            return false;
+        }
+
+        // 2. Двуручная анимация (лютня или обе видимые 3D-руки)
+        if (activeRenderSecondaryArm) {
+            event.setCanceled(true);
+            if (event.getHand() != InteractionHand.MAIN_HAND) {
+                return true;
+            }
+            ps.pushPose();
+            if (activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_LUTE
+                    && profile.luteConfig != null && !activePrimaryStack.isEmpty()) {
+                renderLuteAbilityScene(
+                        event, player, ps, profile,
+                        procX, procY, swayYaw, swayPitch, vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+                );
+            } else {
+                renderHandsScene(
+                        event, player, ps, profile, true,
+                        procX, procY, swayYaw, swayPitch, hitPitch, hitZ, hitGripRoll,
+                        vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+                );
+            }
+            ps.popPose();
+            return true;
+        }
+
+        // 3. Одноручная анимация: занятая вторая рука остаётся нетронутой!
+        InteractionHand primaryHand = (activePrimaryArm == player.getMainArm())
+                ? InteractionHand.MAIN_HAND
+                : InteractionHand.OFF_HAND;
+        if (primaryHand == InteractionHand.MAIN_HAND) {
+            if (event.getHand() != InteractionHand.MAIN_HAND) {
+                return false;
+            }
+            event.setCanceled(true);
+            ps.pushPose();
+            renderHandsScene(
+                    event, player, ps, profile, false,
+                    procX, procY, swayYaw, swayPitch, hitPitch, hitZ, hitGripRoll,
+                    vfxIntensity, castSurge, hitFlash, lastHitWasCrit
             );
             ps.popPose();
             return true;
         }
 
-        // Обе видимые 3D-руки игрока со скином и рукавом (Steve / Slim)
-        FpArmRenderer.renderArm(
-                ps, event.getMultiBufferSource(), event.getPackedLight(),
-                player, HumanoidArm.LEFT,
-                currentLeft.x - procX, currentLeft.y + procY, currentLeft.z + hitZ * 0.35F,
-                currentLeft.pitch + swayPitch + hitPitch * 0.45F, currentLeft.yaw - swayYaw,
-                currentLeft.roll, currentLeft.pronation, currentLeft.scale
-        );
-        FpArmRenderer.renderArm(
-                ps, event.getMultiBufferSource(), event.getPackedLight(),
-                player, HumanoidArm.RIGHT,
-                currentRight.x + procX, currentRight.y + procY, currentRight.z + hitZ,
-                currentRight.pitch + swayPitch + hitPitch, currentRight.yaw + swayYaw,
-                currentRight.roll, currentRight.pronation, currentRight.scale
-        );
-
-        // Для боевых способностей (варвар, приемы воина) рисуем реальное оружие в правой руке с независимым itemgrip
-        if (profile.attachMainWeapon) {
-            ItemStack actualWeapon = resolveDisplayWeapon(player);
-            if (actualWeapon != null && !actualWeapon.isEmpty()) {
-                ps.pushPose();
-                ps.translate(currentRight.x + procX, currentRight.y + procY, currentRight.z + hitZ);
-                ps.mulPose(Axis.YP.rotationDegrees(currentRight.yaw + swayYaw));
-                ps.mulPose(Axis.XP.rotationDegrees(currentRight.pitch + swayPitch + hitPitch));
-                ps.mulPose(Axis.ZP.rotationDegrees(currentRight.roll));
-                ps.mulPose(Axis.YP.rotationDegrees(currentGrip.ry));
-                ps.mulPose(Axis.XP.rotationDegrees(currentGrip.rx + hitPitch * 0.55F));
-                ps.mulPose(Axis.ZP.rotationDegrees(currentGrip.rz + hitGripRoll));
-                ps.translate(FpArmRenderer.HANDHELD_HILT_X, FpArmRenderer.HANDHELD_HILT_Y, FpArmRenderer.HANDHELD_HILT_Z);
-                ps.mulPose(Axis.XP.rotationDegrees(62.0F));
-                ps.scale(0.88F, 0.88F, 0.88F);
-                Minecraft.getInstance().getItemRenderer().renderStatic(
-                        player,
-                        actualWeapon,
-                        ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
-                        false,
-                        ps,
-                        event.getMultiBufferSource(),
-                        player.level(),
-                        event.getPackedLight(),
-                        OverlayTexture.NO_OVERLAY,
-                        player.getId() + ItemDisplayContext.FIRST_PERSON_RIGHT_HAND.ordinal()
-                );
-                ps.popPose();
+        if (!activePrimaryStack.isEmpty()) {
+            if (event.getHand() != InteractionHand.OFF_HAND) {
+                return false;
             }
+            event.setCanceled(true);
+            ps.pushPose();
+            renderHandsScene(
+                    event, player, ps, profile, false,
+                    procX, procY, swayYaw, swayPitch, hitPitch, hitZ, hitGripRoll,
+                    vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+            );
+            ps.popPose();
+            return true;
         }
 
-        // Лёгкий 3D-VFX (для EAGLE_WINGS строго по краям экрана — прицел свободен)
-        float midX = (profile.motif == FpClassAbilityProfile.VfxMotif.EAGLE_WINGS)
-                ? procX
-                : ((-currentLeft.x + currentRight.x) * 0.5F) + procX;
-        float midY = ((currentLeft.y + currentRight.y) * 0.5F) + procY + 0.05F;
-        float midZ = ((currentLeft.z + currentRight.z) * 0.5F) - 0.08F;
-        FpClassAbilityVfxRenderer.render(
-                ps, event.getMultiBufferSource(), profile,
-                midX, midY, midZ, totalTime, vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+        // Пустая OFF_HAND не получает RenderHandEvent в ванили: рисуем её в проходе MAIN_HAND без отмены события
+        if (event.getHand() == InteractionHand.MAIN_HAND) {
+            ps.pushPose();
+            renderHandsScene(
+                    event, player, ps, profile, false,
+                    procX, procY, swayYaw, swayPitch, hitPitch, hitZ, hitGripRoll,
+                    vfxIntensity, castSurge, hitFlash, lastHitWasCrit
+            );
+            ps.popPose();
+        }
+        return false;
+    }
+
+    private void renderHandsScene(
+            RenderHandEvent event, LocalPlayer player, PoseStack ps,
+            FpClassAbilityProfile profile, boolean withSecondaryArm,
+            float procX, float procY, float swayYaw, float swayPitch,
+            float hitPitch, float hitZ, float hitGripRoll,
+            float vfxIntensity, float castSurge, float hitFlash, boolean hitCrit) {
+        float primarySide = (activePrimaryArm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+        boolean holdsItem = !activePrimaryStack.isEmpty() && (
+                activeMode == FpClassAbilityProfile.PresentationMode.MARTIAL_WEAPON_MAIN
+                        || activeMode == FpClassAbilityProfile.PresentationMode.MARTIAL_RANGED_BOW
+                        || activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_WEAPON_CHANNEL
+                        || activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_STAFF_FOCUS
         );
 
-        ps.popPose();
-        return true;
+        float px = currentRight.x + primarySide * procX;
+        float py = currentRight.y + procY;
+        float pz = currentRight.z + hitZ;
+        float pPitch = currentRight.pitch + swayPitch + hitPitch;
+        float pYaw = currentRight.yaw + primarySide * swayYaw;
+        float pRoll = currentRight.roll;
+        float gRx = currentGrip.rx + hitPitch * 0.55F;
+        float gRy = currentGrip.ry;
+        float gRz = currentGrip.rz + hitGripRoll;
+
+        if (holdsItem) {
+            FpArmRenderer.renderHeldItemWithArm(
+                    ps, event.getMultiBufferSource(), event.getPackedLight(),
+                    player, activePrimaryArm, activePrimaryStack,
+                    px, py, pz, pPitch, pYaw, pRoll, currentRight.pronation,
+                    gRx, gRy, gRz
+            );
+        } else {
+            FpArmRenderer.renderArm(
+                    ps, event.getMultiBufferSource(), event.getPackedLight(),
+                    player, activePrimaryArm,
+                    px, py, pz, pPitch, pYaw, pRoll, currentRight.pronation, currentRight.scale
+            );
+        }
+
+        if (withSecondaryArm) {
+            HumanoidArm secondaryArm = activePrimaryArm.getOpposite();
+            FpArmRenderer.renderArm(
+                    ps, event.getMultiBufferSource(), event.getPackedLight(),
+                    player, secondaryArm,
+                    currentLeft.x - primarySide * procX, currentLeft.y + procY, currentLeft.z + hitZ * 0.35F,
+                    currentLeft.pitch + swayPitch + hitPitch * 0.45F, currentLeft.yaw - primarySide * swayYaw,
+                    currentLeft.roll, currentLeft.pronation, currentLeft.scale
+            );
+        }
+
+        if (!profile.isVfxEnabled()) {
+            return;
+        }
+
+        float vfxX;
+        float vfxY;
+        float vfxZ;
+        if (holdsItem && (activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_STAFF_FOCUS
+                || activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_WEAPON_CHANNEL
+                || activeMode == FpClassAbilityProfile.PresentationMode.MARTIAL_RANGED_BOW)) {
+            if (activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_STAFF_FOCUS) {
+                FpSpellStaffProfile.writeTipOffsetLocal(activePrimaryStack, vecA);
+            } else if (activeMode == FpClassAbilityProfile.PresentationMode.MARTIAL_RANGED_BOW) {
+                vecA.set(0.02F, 0.08F, -0.28F);
+            } else {
+                vecA.set(0.07F, 0.28F, -0.24F);
+            }
+            FpArmRenderer.computeHeldTipPosition(
+                    matrixScratch, activePrimaryArm,
+                    px, py, pz, pPitch, pYaw, pRoll, gRx, gRy, gRz,
+                    vecA.x, vecA.y, vecA.z, vecB
+            );
+            vfxX = vecB.x;
+            vfxY = vecB.y;
+            vfxZ = vecB.z;
+        } else if (activeMode == FpClassAbilityProfile.PresentationMode.BREATH_STANCE) {
+            vfxX = procX;
+            vfxY = -0.34F + procY;
+            vfxZ = -0.70F;
+        } else if (!withSecondaryArm) {
+            vfxX = primarySide * (px - 0.06F);
+            vfxY = py + 0.05F;
+            vfxZ = pz - 0.08F;
+        } else if (profile.motif == FpClassAbilityProfile.VfxMotif.EAGLE_WINGS) {
+            vfxX = procX;
+            vfxY = ((currentLeft.y + currentRight.y) * 0.5F) + procY + 0.05F;
+            vfxZ = ((currentLeft.z + currentRight.z) * 0.5F) - 0.08F;
+        } else {
+            vfxX = primarySide * ((-currentLeft.x + currentRight.x) * 0.5F) + procX;
+            vfxY = ((currentLeft.y + currentRight.y) * 0.5F) + procY + 0.05F;
+            vfxZ = ((currentLeft.z + currentRight.z) * 0.5F) - 0.08F;
+        }
+
+        FpClassAbilityVfxRenderer.render(
+                ps, event.getMultiBufferSource(), profile,
+                vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge, hitFlash, hitCrit
+        );
     }
 
     private void renderLuteAbilityScene(
@@ -562,7 +696,7 @@ public final class FpClassAbilityController {
         ps.mulPose(luteRotScratch);
         ps.scale(scale, scale, scale);
         Minecraft.getInstance().getItemRenderer().renderStatic(
-                player, activeLuteStack, ItemDisplayContext.NONE, false,
+                player, activePrimaryStack, ItemDisplayContext.NONE, false,
                 ps, event.getMultiBufferSource(), player.level(),
                 event.getPackedLight(), OverlayTexture.NO_OVERLAY,
                 player.getId()
@@ -600,66 +734,171 @@ public final class FpClassAbilityController {
         float vfxX = stringsCam.x + stringsNorm.x * 0.14F;
         float vfxY = stringsCam.y + stringsNorm.y * 0.14F;
         float vfxZ = stringsCam.z + stringsNorm.z * 0.14F;
-        FpClassAbilityVfxRenderer.render(
-                ps, event.getMultiBufferSource(), profile,
-                vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge, hitFlash, hitCrit
-        );
-    }
-
-    private void refreshLuteMode(LocalPlayer player, FpClassAbilityProfile profile) {
-        if (player == null || profile == null || profile.luteConfig == null) {
-            usingLuteMode = false;
-            activeLuteStack = ItemStack.EMPTY;
-            return;
-        }
-        ItemStack lute = resolveLuteItem(player);
-        if (!lute.isEmpty()) {
-            usingLuteMode = true;
-            activeLuteStack = lute.copy();
-        } else {
-            usingLuteMode = false;
-            activeLuteStack = ItemStack.EMPTY;
+        if (profile.isVfxEnabled()) {
+            FpClassAbilityVfxRenderer.render(
+                    ps, event.getMultiBufferSource(), profile,
+                    vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge, hitFlash, hitCrit
+            );
         }
     }
 
-    private static ItemStack resolveLuteItem(LocalPlayer player) {
-        if (player == null) {
-            return ItemStack.EMPTY;
+    private void applyPresentation(ResolvedPresentation pres) {
+        activeMode = pres.mode;
+        activePrimaryArm = pres.primaryArm;
+        activeRenderSecondaryArm = pres.renderSecondaryArm;
+        activeRenderAnyHands = pres.renderAnyHands;
+        activePrimaryStack = pres.primaryStack.isEmpty() ? ItemStack.EMPTY : pres.primaryStack.copy();
+    }
+
+    private static boolean isAbilityTokenItem(ItemStack s) {
+        return s != null && (s.is(ModItems.CLASS_ABILITY.get())
+                || s.is(ModItems.BATTLE_MANEUVER.get())
+                || s.is(ModItems.SPELL_SCROLL.get()));
+    }
+
+    private static ResolvedPresentation resolvePresentation(
+            LocalPlayer player, FpClassAbilityProfile profile, ItemStack selectedHotbar) {
+        if (player == null || profile == null) {
+            return ResolvedPresentation.SKIP;
         }
-        ItemStack off = player.getOffhandItem();
-        if (FpSpellLuteProfile.isLuteFocus(off)) {
-            return off;
+        int activeLayout = HotbarLayoutManager.getActiveLayout(player);
+        ItemStack physicalMain = (activeLayout != 0)
+                ? player.getMainHandItem()
+                : (isAbilityTokenItem(selectedHotbar) ? ItemStack.EMPTY : selectedHotbar);
+        ItemStack physicalOff = player.getOffhandItem();
+
+        HumanoidArm mainArm = player.getMainArm();
+        HumanoidArm offArm = mainArm.getOpposite();
+        boolean mainEmpty = physicalMain.isEmpty();
+        boolean offEmpty = physicalOff.isEmpty();
+
+        return switch (profile.presentationMode) {
+            case MARTIAL_WEAPON_MAIN -> {
+                if (FpAbilityPreconditionChecker.isRealCombatWeapon(physicalMain)) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_WEAPON_MAIN, mainArm, offEmpty, true, physicalMain);
+                }
+                if (FpAbilityPreconditionChecker.isRealCombatWeapon(physicalOff)) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_WEAPON_MAIN, offArm, mainEmpty, true, physicalOff);
+                }
+                yield resolveBarePhysical(mainArm, offArm, physicalMain, physicalOff);
+            }
+            case MARTIAL_RANGED_BOW -> {
+                if (FpAbilityPreconditionChecker.isRangedWeapon(physicalMain)) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_RANGED_BOW, mainArm, offEmpty, true, physicalMain);
+                }
+                if (FpAbilityPreconditionChecker.isRangedWeapon(physicalOff)) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_RANGED_BOW, offArm, mainEmpty, true, physicalOff);
+                }
+                yield ResolvedPresentation.SKIP;
+            }
+            case MARTIAL_PHYSICAL_BARE -> resolveBarePhysical(mainArm, offArm, physicalMain, physicalOff);
+            case MAGIC_WEAPON_CHANNEL -> {
+                if (FpAbilityPreconditionChecker.isRealCombatWeapon(physicalMain)) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_WEAPON_CHANNEL, mainArm, offEmpty, true, physicalMain);
+                }
+                if (FpAbilityPreconditionChecker.isRealCombatWeapon(physicalOff)) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_WEAPON_CHANNEL, offArm, mainEmpty, true, physicalOff);
+                }
+                yield resolveMagicalAdaptive(profile, mainArm, offArm, physicalMain, physicalOff);
+            }
+            case MAGIC_LUTE -> {
+                if (profile.luteConfig != null) {
+                    if (FpSpellLuteProfile.isLuteFocus(physicalMain) && offEmpty) {
+                        yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_LUTE, mainArm, true, true, physicalMain);
+                    }
+                    if (FpSpellLuteProfile.isLuteFocus(physicalOff) && mainEmpty) {
+                        yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_LUTE, offArm, true, true, physicalOff);
+                    }
+                    if (FpSpellLuteProfile.isLuteFocus(physicalMain)) {
+                        yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_LUTE, mainArm, true, true, physicalMain);
+                    }
+                    if (FpSpellLuteProfile.isLuteFocus(physicalOff)) {
+                        yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_LUTE, offArm, true, true, physicalOff);
+                    }
+                }
+                yield resolveMagicalAdaptive(profile, mainArm, offArm, physicalMain, physicalOff);
+            }
+            case MAGIC_STAFF_FOCUS, MAGIC_ONE_HANDED, MAGIC_TWO_HANDED ->
+                    resolveMagicalAdaptive(profile, mainArm, offArm, physicalMain, physicalOff);
+            case BREATH_STANCE -> {
+                if (mainEmpty && offEmpty) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.BREATH_STANCE, mainArm, true, true, ItemStack.EMPTY);
+                }
+                if (mainEmpty) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.BREATH_STANCE, mainArm, false, true, ItemStack.EMPTY);
+                }
+                if (offEmpty) {
+                    yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.BREATH_STANCE, offArm, false, true, ItemStack.EMPTY);
+                }
+                yield new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.BREATH_STANCE, mainArm, false, false, ItemStack.EMPTY);
+            }
+        };
+    }
+
+    private static ResolvedPresentation resolveBarePhysical(
+            HumanoidArm mainArm, HumanoidArm offArm, ItemStack physicalMain, ItemStack physicalOff) {
+        boolean mainEmpty = physicalMain.isEmpty();
+        boolean offEmpty = physicalOff.isEmpty();
+        if (mainEmpty && offEmpty) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_PHYSICAL_BARE, mainArm, true, true, ItemStack.EMPTY);
         }
-        ItemStack main = player.getMainHandItem();
-        if (FpSpellLuteProfile.isLuteFocus(main)) {
-            return main;
+        if (!mainEmpty && offEmpty) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_PHYSICAL_BARE, offArm, false, true, ItemStack.EMPTY);
         }
-        int normalSelected = HotbarLayoutManager.loadLayoutSelectedSlot(player, 0);
-        if (normalSelected >= 0 && normalSelected < 9) {
-            ItemStack selNormal = HotbarLayoutManager.getNormalHotbarItem(player, normalSelected);
-            if (FpSpellLuteProfile.isLuteFocus(selNormal)) {
-                return selNormal;
+        if (mainEmpty) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_PHYSICAL_BARE, mainArm, false, true, ItemStack.EMPTY);
+        }
+        if (FpAbilityPreconditionChecker.isRealCombatWeapon(physicalMain)) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MARTIAL_WEAPON_MAIN, mainArm, false, true, physicalMain);
+        }
+        return ResolvedPresentation.SKIP;
+    }
+
+    private static ResolvedPresentation resolveMagicalAdaptive(
+            FpClassAbilityProfile profile,
+            HumanoidArm mainArm, HumanoidArm offArm,
+            ItemStack physicalMain, ItemStack physicalOff) {
+        boolean mainEmpty = physicalMain.isEmpty();
+        boolean offEmpty = physicalOff.isEmpty();
+        if (profile.luteConfig != null) {
+            if (FpSpellLuteProfile.isLuteFocus(physicalMain)) {
+                return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_LUTE, mainArm, true, true, physicalMain);
+            }
+            if (FpSpellLuteProfile.isLuteFocus(physicalOff)) {
+                return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_LUTE, offArm, true, true, physicalOff);
             }
         }
-        for (int i = 0; i < 9; i++) {
-            ItemStack hotbar = HotbarLayoutManager.getNormalHotbarItem(player, i);
-            if (FpSpellLuteProfile.isLuteFocus(hotbar)) {
-                return hotbar;
-            }
+        if (FpSpellStaffProfile.isStaffFocus(physicalMain)) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_STAFF_FOCUS, mainArm, offEmpty, true, physicalMain);
         }
-        for (int i = 9; i < Math.min(36, player.getInventory().items.size()); i++) {
-            ItemStack inv = player.getInventory().items.get(i);
-            if (FpSpellLuteProfile.isLuteFocus(inv)) {
-                return inv;
-            }
+        if (FpSpellStaffProfile.isStaffFocus(physicalOff)) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_STAFF_FOCUS, offArm, mainEmpty, true, physicalOff);
         }
-        return ItemStack.EMPTY;
+        if (mainEmpty && offEmpty) {
+            boolean oneHanded = (profile.presentationMode == FpClassAbilityProfile.PresentationMode.MAGIC_ONE_HANDED);
+            return new ResolvedPresentation(
+                    oneHanded ? FpClassAbilityProfile.PresentationMode.MAGIC_ONE_HANDED : FpClassAbilityProfile.PresentationMode.MAGIC_TWO_HANDED,
+                    mainArm, !oneHanded, true, ItemStack.EMPTY
+            );
+        }
+        if (mainEmpty) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_ONE_HANDED, mainArm, false, true, ItemStack.EMPTY);
+        }
+        if (offEmpty) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_ONE_HANDED, offArm, false, true, ItemStack.EMPTY);
+        }
+        if (FpAbilityPreconditionChecker.isRealCombatWeapon(physicalMain)) {
+            return new ResolvedPresentation(FpClassAbilityProfile.PresentationMode.MAGIC_WEAPON_CHANNEL, mainArm, false, true, physicalMain);
+        }
+        return ResolvedPresentation.SKIP;
     }
 
     private void enterPrepStart(FpClassAbilityProfile profile) {
         snapshotCurrentAsBlendStart(profile);
         activeProfile = profile;
-        refreshLuteMode(Minecraft.getInstance().player, profile);
+        LocalPlayer player = Minecraft.getInstance().player;
+        ItemStack selected = (player != null) ? player.getInventory().getSelected() : ItemStack.EMPTY;
+        applyPresentation(resolvePresentation(player, profile, selected));
         phase = Phase.PREP_START;
         phaseTime = 0.0F;
         loopTime = 0.0F;
@@ -696,8 +935,11 @@ public final class FpClassAbilityController {
     private void clearActive() {
         phase = Phase.IDLE;
         activeProfile = null;
-        usingLuteMode = false;
-        activeLuteStack = ItemStack.EMPTY;
+        activeMode = FpClassAbilityProfile.PresentationMode.MAGIC_TWO_HANDED;
+        activePrimaryArm = HumanoidArm.RIGHT;
+        activeRenderSecondaryArm = true;
+        activeRenderAnyHands = true;
+        activePrimaryStack = ItemStack.EMPTY;
         phaseTime = 0.0F;
         loopTime = 0.0F;
         continuousLoopTime = 0.0F;
@@ -734,37 +976,6 @@ public final class FpClassAbilityController {
         return 0.55F * Mth.sin(x)
                 + 0.30F * Mth.sin(2.31F * x + 1.1F)
                 + 0.15F * Mth.sin(3.73F * x + 2.4F);
-    }
-
-    private static boolean isUsableCombatWeaponItem(ItemStack stack) {
-        return stack != null && !stack.isEmpty()
-                && !stack.is(ModItems.CLASS_ABILITY.get())
-                && !stack.is(ModItems.BATTLE_MANEUVER.get())
-                && !stack.is(ModItems.SPELL_SCROLL.get());
-    }
-
-    private static ItemStack resolveDisplayWeapon(LocalPlayer player) {
-        ItemStack actual = ModEvents.getActualCombatWeapon(player, player.getInventory().getSelected());
-        if (isUsableCombatWeaponItem(actual)) {
-            return actual;
-        }
-        ItemStack firstValid = ItemStack.EMPTY;
-        for (int i = 0; i < 9; i++) {
-            ItemStack candidate = HotbarLayoutManager.getNormalHotbarItem(player, i);
-            if (!isUsableCombatWeaponItem(candidate)) {
-                continue;
-            }
-            if (WeaponStatsRegistry.getStats(candidate.getItem()) != null
-                    || candidate.getItem() instanceof SwordItem
-                    || candidate.getItem() instanceof AxeItem
-                    || candidate.getItem() instanceof TridentItem) {
-                return candidate;
-            }
-            if (firstValid.isEmpty()) {
-                firstValid = candidate;
-            }
-        }
-        return firstValid;
     }
 
     private static String resolveHeldAbilityId(ItemStack stack) {
@@ -814,8 +1025,11 @@ public final class FpClassAbilityController {
         lastHitWasCrit = false;
         loopAmpSpring.reset(1.0F);
         loopRollSpring.reset(0.0F);
-        usingLuteMode = false;
-        activeLuteStack = ItemStack.EMPTY;
+        activeMode = FpClassAbilityProfile.PresentationMode.MAGIC_TWO_HANDED;
+        activePrimaryArm = HumanoidArm.RIGHT;
+        activeRenderSecondaryArm = true;
+        activeRenderAnyHands = true;
+        activePrimaryStack = ItemStack.EMPTY;
         currentLute.copyFrom(HIDDEN_LUTE_LOW);
         blendStartLute.copyFrom(HIDDEN_LUTE_LOW);
         targetLute.copyFrom(HIDDEN_LUTE_LOW);

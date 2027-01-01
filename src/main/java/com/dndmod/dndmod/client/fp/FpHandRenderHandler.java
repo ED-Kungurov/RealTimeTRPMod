@@ -78,8 +78,8 @@ public final class FpHandRenderHandler {
         if (FpSpellCastController.get().tryRenderHand(event, player)) {
             return;
         }
-        // Единые двуручные анимации классовых действий и бонусных действий (без разделения по предмету,
-        // камера строго 0.0°).
+        // Классовые действия и бонусные действия с учётом PresentationMode, занятости рук
+        // (R <-> L зеркалирование, сохранение щита/оружия во второй руке) и Camera Lock 0.0°.
         if (FpClassAbilityController.get().tryRenderHand(event, player)) {
             return;
         }
