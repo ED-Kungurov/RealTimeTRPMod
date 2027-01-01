@@ -32,6 +32,7 @@ public class ClientWildShapeRenderer {
 
     public static void resetEntityCache() {
         ENTITY_CACHE.clear();
+        ClientMorphAnimationManager.reset();
     }
 
     public static Entity getOrCreateCachedMob(Level level, Player player, String shapeId) {
@@ -91,12 +92,50 @@ public class ClientWildShapeRenderer {
         }
 
         String activeShape = player.getPersistentData().getString("ActiveWildShape");
+        // Алгоритмическая анимация превращения (работает для всех форм Wild Shape, Polymorph и возврата в игрока).
+        ClientMorphAnimationManager.MorphFrame morphFrame =
+                ClientMorphAnimationManager.sampleForRender(player, activeShape);
+        if (morphFrame != null) {
+            if (morphFrame.renderShape().isEmpty()) {
+                event.getPoseStack().pushPose();
+                ClientMorphAnimationManager.applyMorphTransform(event.getPoseStack(), morphFrame);
+                ClientMorphAnimationManager.markPlayerPosePushed(player.getUUID(), morphFrame);
+                return;
+            }
+            WildShapeFormRegistry.FormInfo morphForm = WildShapeFormRegistry.getForm(morphFrame.renderShape());
+            if (morphForm != null) {
+                event.setCanceled(true);
+                renderMorphedMob(event, player, morphFrame.renderShape(), morphFrame);
+                return;
+            }
+        }
+
         if (activeShape.isEmpty()) return;
 
         WildShapeFormRegistry.FormInfo form = WildShapeFormRegistry.getForm(activeShape);
         if (form == null) return;
 
         event.setCanceled(true);
+        renderMorphedMob(event, player, activeShape, null);
+    }
+
+    @SubscribeEvent
+    public static void onRenderPlayerPost(RenderPlayerEvent.Post event) {
+        Player player = event.getEntity();
+        ClientMorphAnimationManager.MorphFrame morphFrame =
+                ClientMorphAnimationManager.consumePushedPlayerPose(player.getUUID());
+        if (morphFrame != null) {
+            event.getPoseStack().popPose();
+            ClientMorphAnimationManager.renderMorphVortexShell(
+                    event.getPoseStack(), event.getMultiBufferSource(), morphFrame);
+        }
+    }
+
+    private static void renderMorphedMob(
+            RenderPlayerEvent.Pre event,
+            Player player,
+            String activeShape,
+            ClientMorphAnimationManager.MorphFrame morphFrame) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
@@ -243,14 +282,31 @@ public class ClientWildShapeRenderer {
             }
         }
 
-        mc.getEntityRenderDispatcher().render(
-                mob,
-                0.0, 0.0, 0.0,
-                player.getYRot(),
-                event.getPartialTick(),
-                event.getPoseStack(),
-                event.getMultiBufferSource(),
-                event.getPackedLight()
-        );
+        if (morphFrame != null) {
+            event.getPoseStack().pushPose();
+            ClientMorphAnimationManager.applyMorphTransform(event.getPoseStack(), morphFrame);
+            mc.getEntityRenderDispatcher().render(
+                    mob,
+                    0.0, 0.0, 0.0,
+                    player.getYRot(),
+                    event.getPartialTick(),
+                    event.getPoseStack(),
+                    event.getMultiBufferSource(),
+                    event.getPackedLight()
+            );
+            event.getPoseStack().popPose();
+            ClientMorphAnimationManager.renderMorphVortexShell(
+                    event.getPoseStack(), event.getMultiBufferSource(), morphFrame);
+        } else {
+            mc.getEntityRenderDispatcher().render(
+                    mob,
+                    0.0, 0.0, 0.0,
+                    player.getYRot(),
+                    event.getPartialTick(),
+                    event.getPoseStack(),
+                    event.getMultiBufferSource(),
+                    event.getPackedLight()
+            );
+        }
     }
 }
