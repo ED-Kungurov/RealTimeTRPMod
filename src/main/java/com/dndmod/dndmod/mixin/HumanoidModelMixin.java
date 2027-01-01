@@ -1,6 +1,6 @@
 package com.dndmod.dndmod.mixin;
 
-import com.dndmod.dndmod.item.ModItems;
+import com.dndmod.dndmod.item.LuteItem;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -35,7 +35,7 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         model.head.zRot = 0.0F;
         model.hat.zRot = 0.0F;
 
-        if (!entity.isUsingItem() || !entity.getUseItem().is(ModItems.LUTE.get())) {
+        if (!entity.isUsingItem() || !(entity.getUseItem().getItem() instanceof LuteItem instrument)) {
             return;
         }
         float useTicks = entity.getTicksUsingItem() + (ageInTicks - entity.tickCount);
@@ -53,16 +53,44 @@ public class HumanoidModelMixin<T extends LivingEntity> {
         float strumWave = Mth.sin(ageInTicks * 0.95F);
         float strumCos = Mth.cos(ageInTicks * 0.95F);
 
-        holdArm.xRot = Mth.lerp(intro, holdArm.xRot, -0.92F + sway * 0.35F);
-        holdArm.yRot = Mth.lerp(intro, holdArm.yRot, side * -0.42F);
-        holdArm.zRot = Mth.lerp(intro, holdArm.zRot, side * 0.10F);
+        switch (instrument.getInstrumentKind()) {
+            case LYRE -> {
+                holdArm.xRot = Mth.lerp(intro, holdArm.xRot, -1.08F + sway * 0.30F);
+                holdArm.yRot = Mth.lerp(intro, holdArm.yRot, side * -0.28F);
+                holdArm.zRot = Mth.lerp(intro, holdArm.zRot, side * 0.08F);
 
-        strumArm.xRot = Mth.lerp(intro, strumArm.xRot, -1.04F + strumWave * 0.18F);
-        strumArm.yRot = Mth.lerp(intro, strumArm.yRot, side * (0.58F + strumCos * 0.08F));
-        strumArm.zRot = Mth.lerp(intro, strumArm.zRot, side * (-0.16F + strumCos * 0.08F));
+                strumArm.xRot = Mth.lerp(intro, strumArm.xRot, -1.16F + strumWave * 0.14F);
+                strumArm.yRot = Mth.lerp(intro, strumArm.yRot, side * (0.42F + strumCos * 0.08F));
+                strumArm.zRot = Mth.lerp(intro, strumArm.zRot, side * (-0.12F + strumCos * 0.06F));
 
-        model.head.xRot += Mth.sin(ageInTicks * 0.35F) * 0.035F * intro;
-        model.head.zRot = Mth.cos(ageInTicks * 0.175F) * 0.04F * intro;
+                model.head.xRot += Mth.sin(ageInTicks * 0.32F) * 0.03F * intro;
+                model.head.zRot = Mth.cos(ageInTicks * 0.16F) * 0.035F * intro;
+            }
+            case FLUTE -> {
+                holdArm.xRot = Mth.lerp(intro, holdArm.xRot, -1.42F + sway * 0.15F);
+                holdArm.yRot = Mth.lerp(intro, holdArm.yRot, side * -0.32F);
+                holdArm.zRot = Mth.lerp(intro, holdArm.zRot, side * 0.14F);
+
+                strumArm.xRot = Mth.lerp(intro, strumArm.xRot, -1.40F + strumWave * 0.04F);
+                strumArm.yRot = Mth.lerp(intro, strumArm.yRot, side * (0.44F + strumCos * 0.03F));
+                strumArm.zRot = Mth.lerp(intro, strumArm.zRot, side * -0.18F);
+
+                model.head.xRot += Mth.sin(ageInTicks * 0.28F) * 0.025F * intro;
+                model.head.zRot = Mth.cos(ageInTicks * 0.18F) * 0.03F * intro;
+            }
+            default -> {
+                holdArm.xRot = Mth.lerp(intro, holdArm.xRot, -0.92F + sway * 0.35F);
+                holdArm.yRot = Mth.lerp(intro, holdArm.yRot, side * -0.42F);
+                holdArm.zRot = Mth.lerp(intro, holdArm.zRot, side * 0.10F);
+
+                strumArm.xRot = Mth.lerp(intro, strumArm.xRot, -1.04F + strumWave * 0.18F);
+                strumArm.yRot = Mth.lerp(intro, strumArm.yRot, side * (0.58F + strumCos * 0.08F));
+                strumArm.zRot = Mth.lerp(intro, strumArm.zRot, side * (-0.16F + strumCos * 0.08F));
+
+                model.head.xRot += Mth.sin(ageInTicks * 0.35F) * 0.035F * intro;
+                model.head.zRot = Mth.cos(ageInTicks * 0.175F) * 0.04F * intro;
+            }
+        }
         // Синхронизируем слой волос/шляпы и рукава сразу после правки головы и рук в @At("TAIL")
         model.hat.copyFrom(model.head);
         if (model instanceof net.minecraft.client.model.PlayerModel<?> pm) {

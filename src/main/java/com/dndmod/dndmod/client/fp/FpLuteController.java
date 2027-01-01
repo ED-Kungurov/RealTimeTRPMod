@@ -3,7 +3,7 @@ package com.dndmod.dndmod.client.fp;
 import com.dndmod.dndmod.client.fp.math.DeltaTimeTracker;
 import com.dndmod.dndmod.client.fp.math.FpEasing;
 import com.dndmod.dndmod.client.fp.math.SecondOrderSpring;
-import com.dndmod.dndmod.item.ModItems;
+import com.dndmod.dndmod.item.LuteItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -78,6 +78,7 @@ public final class FpLuteController {
     private float endStartPlay = 0.0F;
     private float endStartRes = 0.0F;
     private final float[] endStartStrum = new float[8];
+    private LuteItem.InstrumentKind endStartKind = LuteItem.InstrumentKind.LUTE;
     private boolean hasLastPlaySnapshot = false;
 
     private Phase phase = Phase.IDLE;
@@ -136,8 +137,8 @@ public final class FpLuteController {
         landingYSpring.update(dt, 0.0F);
         landingPitchSpring.update(dt, 0.0F);
 
-        // SLE-автомат: IDLE -> START -> LOOP -> END (с мягким перезапуском из текущей позы)
-        boolean usingLute = player.isUsingItem() && player.getUseItem().is(ModItems.LUTE.get());
+        // SLE-автомат: IDLE -> START -> LOOP -> END (лютня, лира, флейта — с мягким перезапуском из текущей позы)
+        boolean usingLute = player.isUsingItem() && FpSpellLuteProfile.isLuteFocus(player.getUseItem());
         switch (phase) {
             case IDLE -> {
                 if (usingLute) {
@@ -222,7 +223,7 @@ public final class FpLuteController {
         }
 
         ItemStack stack = event.getItemStack();
-        boolean thisIsLute = stack.is(ModItems.LUTE.get());
+        boolean thisIsLute = FpSpellLuteProfile.isLuteFocus(stack);
         boolean twoHandedActive = (phase != Phase.IDLE || playBlendSpring.value() > 0.02F);
 
         if (twoHandedActive) {
@@ -260,7 +261,7 @@ public final class FpLuteController {
         HumanoidArm holdArm = (hand == InteractionHand.MAIN_HAND)
                 ? player.getMainArm()
                 : player.getMainArm().getOpposite();
-        float idleSide = (holdArm == HumanoidArm.RIGHT) ? 1.0F : -1.0F;
+        LuteItem.InstrumentKind kind = FpSpellLuteProfile.getInstrumentKind(stack);
 
         float play = Mth.clamp(playBlendSpring.value(), 0.0F, 1.0F);
         float playEase = FpEasing.EASE_IN_OUT_SINE.eval(play);
@@ -284,7 +285,13 @@ public final class FpLuteController {
         float procRoll = (Mth.sin(t * 1.15F - 0.6F) * 0.8F + Mth.sin(walkPhase - 0.4F) * 1.2F * walkAmp) * procScale;
 
         // Детализированный 3D-перебор правой руки в фазе LOOP (только мягкие кривые Sine/Quad/Cubic)
-        sampleRightHandStrum(loopTime, strumScratch);
+        if (kind == LuteItem.InstrumentKind.LYRE) {
+            sampleLyrePluck(loopTime, strumScratch);
+        } else if (kind == LuteItem.InstrumentKind.FLUTE) {
+            sampleFluteFingering(loopTime, strumScratch);
+        } else {
+            sampleRightHandStrum(loopTime, strumScratch);
+        }
         float strumAcross = strumScratch[0] * playEase;
         float strumDepth = Mth.lerp(playEase, 0.044F, strumScratch[1]);
         float strumAlongNeck = strumScratch[2] * playEase;
@@ -293,22 +300,22 @@ public final class FpLuteController {
         float strumRollOff = strumScratch[5] * playEase;
         float strumPronOff = strumScratch[6] * playEase;
 
-        // Почти незаметная синхронная отдача корпуса лютни от касания правой руки (без лишней болтанки)
+        // Почти незаметная синхронная отдача корпуса инструмента от касания правой руки (без лишней болтанки)
         float res = bodyResonanceSpring.value() * playEase;
         float resRoll = res * 0.75F;
         float resPitch = res * 0.55F;
         float resYaw = res * 0.30F;
         float bodyLift = -res * 0.0035F;
 
-        // БАГФИКС: В фазе END раньше обе руки расходились одновременно, из-за чего лютня парила без перехвата.
-        // ПРИЧИНА: Переход в IDLE делался простым lerp обратно, без 3-этапной передачи грифа из рук в руки.
+        // БАГФИКС: В фазе END раньше обе руки расходились одновременно, из-за чего инструмент парил без перехвата.
+        // ПРИЧИНА: Переход в IDLE делался простым lerp обратно, без 3-этапной передачи из рук в руки.
         if (phase == Phase.END && hasLastPlaySnapshot) {
             float u = Mth.clamp(phaseTime / END_DURATION, 0.0F, 1.0F);
             float startPlayEase = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(endStartPlay, 0.0F, 1.0F));
             float depthStart = Mth.lerp(startPlayEase, 0.044F, endStartStrum[1]);
-            FpSpellLuteProfile.renderLuteNeckHandoff(
+            FpSpellLuteProfile.renderMusicalHandoff(
                     poseStack, event.getMultiBufferSource(), event.getPackedLight(),
-                    player, stack, holdArm,
+                    player, stack, endStartKind, holdArm,
                     endStartOrigin, endStartRot, endStartScale,
                     0.0F, endStartRes * 1.4F, endStartRes * 1.0F,
                     endStartStrum[0] * startPlayEase, depthStart, endStartStrum[2] * startPlayEase,
@@ -320,25 +327,55 @@ public final class FpLuteController {
             return;
         }
 
-        // 1. Ориентация и позиция лютни (дека со струнами +Z всегда направлена ОТ игрока, -Z камеры!)
+        // 1. Ориентация и позиция инструмента (лицевая сторона +Z всегда направлена ОТ игрока, -Z камеры!)
         float deg2rad = (float) (Math.PI / 180.0);
         Vector3f idleOrigin = new Vector3f();
         Quaternionf qIdle = new Quaternionf();
-        FpSpellLuteProfile.computeIdlePose(holdArm, procX, procY, procPitch, procRoll, equipDrop, idleOrigin, qIdle);
+        FpSpellLuteProfile.computeInstrumentIdlePose(kind, holdArm, procX, procY, procPitch, procRoll, equipDrop, idleOrigin, qIdle);
 
-        Vector3f playOrigin = new Vector3f(0.06F + procX * 0.5F, -0.34F + equipDrop * 0.35F + procY * 0.5F + bodyLift, -0.70F);
-        Quaternionf qPlay = new Quaternionf()
-                .rotateY((-14.0F + resYaw) * deg2rad)
-                .rotateZ((58.0F + resRoll) * deg2rad)
-                .rotateX((14.0F + resPitch) * deg2rad)
-                .rotateY(180.0F * deg2rad);
+        Vector3f playOrigin;
+        Quaternionf qPlay;
+        float idleScale;
+        float playScale;
+        switch (kind) {
+            case LYRE -> {
+                playOrigin = new Vector3f(0.04F + procX * 0.45F, -0.30F + equipDrop * 0.35F + procY * 0.45F + bodyLift, -0.68F);
+                qPlay = new Quaternionf()
+                        .rotateY((-18.0F + resYaw) * deg2rad)
+                        .rotateZ((12.0F + resRoll * 0.7F) * deg2rad)
+                        .rotateX((10.0F + resPitch * 0.7F) * deg2rad)
+                        .rotateY(180.0F * deg2rad);
+                idleScale = FpSpellLuteProfile.LYRE_IDLE_SCALE;
+                playScale = FpSpellLuteProfile.LYRE_PLAY_SCALE;
+            }
+            case FLUTE -> {
+                playOrigin = new Vector3f(0.14F + procX * 0.35F, -0.22F + equipDrop * 0.30F + procY * 0.35F + bodyLift * 0.6F, -0.58F);
+                qPlay = new Quaternionf()
+                        .rotateY((-18.0F + resYaw * 0.6F) * deg2rad)
+                        .rotateZ((-84.0F + resRoll * 0.5F) * deg2rad)
+                        .rotateX((8.0F + resPitch * 0.6F) * deg2rad)
+                        .rotateY(180.0F * deg2rad);
+                idleScale = FpSpellLuteProfile.FLUTE_IDLE_SCALE;
+                playScale = FpSpellLuteProfile.FLUTE_PLAY_SCALE;
+            }
+            default -> {
+                playOrigin = new Vector3f(0.06F + procX * 0.5F, -0.34F + equipDrop * 0.35F + procY * 0.5F + bodyLift, -0.70F);
+                qPlay = new Quaternionf()
+                        .rotateY((-14.0F + resYaw) * deg2rad)
+                        .rotateZ((58.0F + resRoll) * deg2rad)
+                        .rotateX((14.0F + resPitch) * deg2rad)
+                        .rotateY(180.0F * deg2rad);
+                idleScale = IDLE_SCALE;
+                playScale = PLAY_SCALE;
+            }
+        }
 
         if (qIdle.dot(qPlay) < 0.0F) {
             qPlay.mul(-1.0F);
         }
         Quaternionf curRot = new Quaternionf(qIdle).slerp(qPlay, playEase);
         Vector3f curOrigin = new Vector3f(idleOrigin).lerp(playOrigin, playEase);
-        float curScale = Mth.lerp(playEase, IDLE_SCALE, PLAY_SCALE);
+        float curScale = Mth.lerp(playEase, idleScale, playScale);
 
         if (phase == Phase.START || phase == Phase.LOOP) {
             endStartOrigin.set(curOrigin);
@@ -346,11 +383,12 @@ public final class FpLuteController {
             endStartScale = curScale;
             endStartPlay = play;
             endStartRes = res;
+            endStartKind = kind;
             System.arraycopy(strumScratch, 0, endStartStrum, 0, 8);
             hasLastPlaySnapshot = true;
         }
 
-        // Отрисовка 3D-лютни через ItemDisplayContext.NONE (чистые координаты lute_3d.json без двойного поворота)
+        // Отрисовка 3D-инструмента через ItemDisplayContext.NONE (чистые координаты *_3d.json без двойного поворота)
         poseStack.pushPose();
         poseStack.translate(curOrigin.x, curOrigin.y, curOrigin.z);
         poseStack.mulPose(curRot);
@@ -369,78 +407,186 @@ public final class FpLuteController {
         );
         poseStack.popPose();
 
-        // 2. Живые мировые якоря на самой модели лютни.
-        // Левая рука зафиксирована строго в точке NECK_GRIP_LOCAL (без самостоятельного «ездения» по грифу)
-        // и движется 100% синхронно с микро-отдачей самой лютни.
+        // 2. Живые мировые якоря на самой модели инструмента
         Matrix4f luteMat = new Matrix4f().translation(curOrigin).rotate(curRot).scale(curScale);
-        Vector3f neckCam = luteMat.transformPosition(new Vector3f(NECK_GRIP_LOCAL));
-        Vector3f stringsCam = luteMat.transformPosition(new Vector3f(STRINGS_LOCAL));
+        Vector3f localIdleAnchor = switch (kind) {
+            case LYRE -> FpSpellLuteProfile.LYRE_IDLE_GRIP_LOCAL;
+            case FLUTE -> FpSpellLuteProfile.FLUTE_IDLE_GRIP_LOCAL;
+            default -> NECK_GRIP_LOCAL;
+        };
+        Vector3f localLeftHold = switch (kind) {
+            case LYRE -> FpSpellLuteProfile.LYRE_LEFT_HOLD_LOCAL;
+            case FLUTE -> FpSpellLuteProfile.FLUTE_LEFT_HAND_LOCAL;
+            default -> NECK_GRIP_LOCAL;
+        };
+        Vector3f localRightPlay = switch (kind) {
+            case LYRE -> FpSpellLuteProfile.LYRE_STRINGS_LOCAL;
+            case FLUTE -> FpSpellLuteProfile.FLUTE_RIGHT_HAND_LOCAL;
+            default -> STRINGS_LOCAL;
+        };
+
+        Vector3f idleAnchorCam = luteMat.transformPosition(new Vector3f(localIdleAnchor));
+        Vector3f leftHoldCam = luteMat.transformPosition(new Vector3f(localLeftHold));
+        Vector3f stringsCam = luteMat.transformPosition(new Vector3f(localRightPlay));
         Vector3f stringsNorm = curRot.transform(new Vector3f(0.0F, 0.0F, 1.0F)).normalize();
         Vector3f acrossStrings = curRot.transform(new Vector3f(1.0F, 0.0F, 0.0F)).normalize();
         Vector3f alongNeckDir = curRot.transform(new Vector3f(0.0F, 1.0F, 0.0F)).normalize();
 
-        Vector3f strumTarget = new Vector3f(stringsCam)
-                .fma(strumDepth, stringsNorm)
-                .fma(strumAcross, acrossStrings)
-                .fma(strumAlongNeck, alongNeckDir)
-                .add(0.03F, 0.015F + Math.abs(strumAcross) * 0.14F, 0.0F);
+        Vector3f strumTarget;
+        if (kind == LuteItem.InstrumentKind.FLUTE) {
+            strumTarget = new Vector3f(stringsCam)
+                    .fma(0.02F, stringsNorm)
+                    .add(0.0F, -strumAcross * 0.14F, 0.0F);
+        } else {
+            strumTarget = new Vector3f(stringsCam)
+                    .fma(strumDepth, stringsNorm)
+                    .fma(strumAcross, acrossStrings)
+                    .fma(strumAlongNeck, alongNeckDir)
+                    .add(kind == LuteItem.InstrumentKind.LYRE ? 0.025F : 0.03F,
+                            0.015F + Math.abs(strumAcross) * (kind == LuteItem.InstrumentKind.LYRE ? 0.06F : 0.14F),
+                            0.0F);
+        }
 
         float armEase = FpEasing.EASE_IN_OUT_CUBIC.eval(play);
         float light = event.getPackedLight();
+        float idlePitch = (kind == LuteItem.InstrumentKind.FLUTE) ? -60.0F : -58.0F;
+        float idleYaw = (kind == LuteItem.InstrumentKind.FLUTE) ? 26.0F : 22.0F;
+        float idleRoll = (kind == LuteItem.InstrumentKind.FLUTE) ? -12.0F : -10.0F;
+        float leftPlayPitch = (kind == LuteItem.InstrumentKind.FLUTE ? -64.0F : -52.0F) + res * 1.4F;
+        float leftPlayYaw = (kind == LuteItem.InstrumentKind.FLUTE) ? 30.0F : 28.0F;
+        float leftPlayRoll = (kind == LuteItem.InstrumentKind.FLUTE ? -16.0F : -10.0F) + res * 1.0F;
+        float leftPlayPron = (kind == LuteItem.InstrumentKind.FLUTE) ? -28.0F : -35.0F;
+        float rightPlayPitch = (kind == LuteItem.InstrumentKind.FLUTE ? -62.0F : -58.0F) + strumPitchOff;
+        float rightPlayYaw = 36.0F + strumYawOff;
+        float rightPlayRoll = (kind == LuteItem.InstrumentKind.FLUTE ? 14.0F : 16.0F) + strumRollOff;
+        float rightPlayPron = (kind == LuteItem.InstrumentKind.FLUTE ? 24.0F : 20.0F) + strumPronOff;
+        float handScale = (kind == LuteItem.InstrumentKind.FLUTE) ? 0.78F : 0.80F;
 
-        // 3. Видимые 3D-руки игрока (в IDLE — хват за гриф; при игре — левая жёстко на грифе, правая перебирает струны)
+        // 3. Видимые 3D-руки игрока
         if (holdArm == HumanoidArm.RIGHT) {
-            // Правая рука: с грифа переносится по мягкой дуге над корпусом на струны
-            Vector3f rightPos = new Vector3f(neckCam).lerp(strumTarget, armEase);
+            Vector3f rightPos = new Vector3f(idleAnchorCam).lerp(strumTarget, armEase);
             float clearance = Mth.sin(playEase * Mth.PI);
-            rightPos.fma(clearance * 0.09F, stringsNorm);
-            rightPos.y += clearance * 0.04F;
+            rightPos.fma(clearance * (kind == LuteItem.InstrumentKind.FLUTE ? 0.045F : 0.09F), stringsNorm);
+            rightPos.y += clearance * (kind == LuteItem.InstrumentKind.FLUTE ? 0.025F : 0.04F);
 
-            float rPitch = Mth.lerp(armEase, -58.0F, -58.0F + strumPitchOff);
-            float rYaw = Mth.lerp(armEase, 22.0F, 36.0F + strumYawOff);
-            float rRoll = Mth.lerp(armEase, -10.0F, 16.0F + strumRollOff);
-            float rPron = Mth.lerp(armEase, 8.0F, 20.0F + strumPronOff);
-            float rScale = Mth.lerp(armEase, 0.82F, 0.80F);
             FpArmRenderer.renderArm(
                     poseStack, event.getMultiBufferSource(), (int) light, player,
                     HumanoidArm.RIGHT, rightPos.x, rightPos.y, rightPos.z,
-                    rPitch, rYaw, rRoll, rPron, rScale
+                    Mth.lerp(armEase, idlePitch, rightPlayPitch),
+                    Mth.lerp(armEase, idleYaw, rightPlayYaw),
+                    Mth.lerp(armEase, idleRoll, rightPlayRoll),
+                    Mth.lerp(armEase, 8.0F, rightPlayPron),
+                    Mth.lerp(armEase, 0.82F, handScale)
             );
 
-            // Левая рука: плавно поднимается снизу-слева и фиксируется на грифе синхронно с лютней
             if (play > 0.01F) {
-                Vector3f leftEntry = new Vector3f(neckCam.x - 0.14F, neckCam.y - 0.34F, neckCam.z + 0.10F);
-                Vector3f leftPos = new Vector3f(leftEntry).lerp(neckCam, armEase);
+                Vector3f leftEntry = new Vector3f(leftHoldCam.x - 0.14F, leftHoldCam.y - 0.34F, leftHoldCam.z + 0.10F);
+                Vector3f leftPos = new Vector3f(leftEntry).lerp(leftHoldCam, armEase);
+                if (kind == LuteItem.InstrumentKind.FLUTE) {
+                    leftPos.y += strumAcross * 0.12F * armEase;
+                }
                 FpArmRenderer.renderArm(
                         poseStack, event.getMultiBufferSource(), (int) light, player,
                         HumanoidArm.LEFT, -leftPos.x, leftPos.y, leftPos.z,
-                        -52.0F + res * 1.4F, 28.0F, -10.0F + res * 1.0F, -35.0F, 0.80F
+                        leftPlayPitch, leftPlayYaw, leftPlayRoll, leftPlayPron, handScale
                 );
             }
         } else {
-            // Лютня в левой руке: левая всегда зафиксирована на грифе
-            float lPitch = Mth.lerp(armEase, -58.0F, -52.0F + res * 1.4F);
-            float lYaw = Mth.lerp(armEase, 22.0F, 28.0F);
-            float lRoll = Mth.lerp(armEase, -10.0F, -10.0F + res * 1.0F);
-            float lPron = Mth.lerp(armEase, 8.0F, -35.0F);
-            float lScale = Mth.lerp(armEase, 0.82F, 0.80F);
+            Vector3f leftPos = new Vector3f(idleAnchorCam).lerp(leftHoldCam, armEase);
+            if (kind == LuteItem.InstrumentKind.FLUTE) {
+                leftPos.y += strumAcross * 0.12F * armEase;
+            }
             FpArmRenderer.renderArm(
                     poseStack, event.getMultiBufferSource(), (int) light, player,
-                    HumanoidArm.LEFT, -neckCam.x, neckCam.y, neckCam.z,
-                    lPitch, lYaw, lRoll, lPron, lScale
+                    HumanoidArm.LEFT, -leftPos.x, leftPos.y, leftPos.z,
+                    Mth.lerp(armEase, idlePitch, leftPlayPitch),
+                    Mth.lerp(armEase, idleYaw, leftPlayYaw),
+                    Mth.lerp(armEase, idleRoll, leftPlayRoll),
+                    Mth.lerp(armEase, 8.0F, leftPlayPron),
+                    Mth.lerp(armEase, 0.82F, handScale)
             );
 
-            // Правая рука: плавно поднимается снизу-справа и перебирает струны
             if (play > 0.01F) {
                 Vector3f rightEntry = new Vector3f(strumTarget.x + 0.16F, strumTarget.y - 0.34F, strumTarget.z + 0.10F);
                 Vector3f rightPos = new Vector3f(rightEntry).lerp(strumTarget, armEase);
                 FpArmRenderer.renderArm(
                         poseStack, event.getMultiBufferSource(), (int) light, player,
                         HumanoidArm.RIGHT, rightPos.x, rightPos.y, rightPos.z,
-                        -58.0F + strumPitchOff, 36.0F + strumYawOff, 16.0F + strumRollOff, 20.0F + strumPronOff, 0.80F
+                        rightPlayPitch, rightPlayYaw, rightPlayRoll, rightPlayPron, handScale
                 );
             }
         }
+    }
+
+    /**
+     * Спокойное 4-дольное арпеджио-перебирание струн лиры (только Sine/Quad/Cubic).
+     */
+    private static void sampleLyrePluck(float time, float[] out) {
+        float beatDur = LOOP_DURATION / 4.0F;
+        float b = Mth.clamp(time / beatDur, 0.0F, 3.9999F);
+        int idx = (int) b;
+        float bf = b - idx;
+        float arc = Mth.sin(bf * Mth.PI);
+        float u = FpEasing.EASE_IN_OUT_SINE.eval(bf);
+        float uQuad = FpEasing.EASE_IN_OUT_QUAD.eval(bf);
+        switch (idx) {
+            case 0 -> {
+                out[0] = Mth.lerp(u, -0.045F, 0.048F);
+                out[1] = 0.042F - arc * 0.014F;
+                out[2] = Mth.lerp(u, -0.010F, 0.012F);
+                out[3] = Mth.lerp(u, -4.5F, 5.0F);
+                out[4] = Mth.lerp(u, -3.0F, 3.5F);
+                out[5] = Mth.lerp(u, 6.0F, -8.0F);
+                out[6] = Mth.lerp(u, -6.0F, 10.0F);
+                out[7] = arc * 0.65F;
+            }
+            case 1 -> {
+                out[0] = Mth.lerp(uQuad, 0.048F, -0.038F);
+                out[1] = 0.044F + arc * 0.018F;
+                out[2] = Mth.lerp(uQuad, 0.012F, -0.008F);
+                out[3] = Mth.lerp(uQuad, 5.0F, -3.8F);
+                out[4] = Mth.lerp(uQuad, 3.5F, -2.5F);
+                out[5] = Mth.lerp(uQuad, -8.0F, 6.5F);
+                out[6] = Mth.lerp(uQuad, 10.0F, -8.0F);
+                out[7] = -arc * 0.15F;
+            }
+            case 2 -> {
+                out[0] = Mth.lerp(u, -0.038F, 0.052F);
+                out[1] = 0.040F - arc * 0.016F;
+                out[2] = Mth.lerp(u, -0.008F, 0.016F);
+                out[3] = Mth.lerp(u, -3.8F, 5.5F);
+                out[4] = Mth.lerp(u, -2.5F, 4.0F);
+                out[5] = Mth.lerp(u, 6.5F, -9.0F);
+                out[6] = Mth.lerp(u, -8.0F, 11.0F);
+                out[7] = arc * 0.80F;
+            }
+            default -> {
+                out[0] = Mth.lerp(u, 0.052F, -0.045F);
+                out[1] = 0.042F - Mth.sin(bf * Mth.TWO_PI) * 0.006F;
+                out[2] = Mth.lerp(u, 0.016F, -0.010F);
+                out[3] = Mth.lerp(u, 5.5F, -4.5F);
+                out[4] = Mth.lerp(u, 4.0F, -3.0F);
+                out[5] = Mth.lerp(u, -9.0F, 6.0F);
+                out[6] = Mth.lerp(u, 11.0F, -6.0F);
+                out[7] = arc * 0.25F;
+            }
+        }
+    }
+
+    /**
+     * Спокойная 4-дольная аппликатура поперечной флейты (противофазный перебор кистей + дыхание корпуса).
+     */
+    private static void sampleFluteFingering(float time, float[] out) {
+        float w = (time / LOOP_DURATION) * Mth.TWO_PI;
+        float fingerWave = Mth.sin(w * 2.0F) * 0.042F + Mth.sin(w * 4.0F + 0.6F) * 0.016F;
+        out[0] = fingerWave;
+        out[1] = 0.020F;
+        out[2] = 0.0F;
+        out[3] = Mth.cos(w * 2.0F) * 4.0F;
+        out[4] = Mth.sin(w) * 2.5F;
+        out[5] = Mth.sin(w * 2.0F + 0.5F) * 5.0F;
+        out[6] = Mth.cos(w * 2.0F) * 6.0F;
+        out[7] = Mth.sin(w) * 0.45F;
     }
 
     /**
@@ -546,5 +692,6 @@ public final class FpLuteController {
         hasLastPlaySnapshot = false;
         endStartPlay = 0.0F;
         endStartRes = 0.0F;
+        endStartKind = LuteItem.InstrumentKind.LUTE;
     }
 }

@@ -763,68 +763,15 @@ public final class FpSpellCastController {
             return;
         }
 
-        // Лёгкий демпфированный сдвиг (0.20F), чтобы лютня не болталась отдельно от рук во время игры
-        float ox = currentLute.originX + procX * 0.20F;
-        float oy = currentLute.originY + offY * 0.20F;
-        float oz = currentLute.originZ;
-        float scale = currentLute.scale;
-
-        luteRotScratch.identity()
-                .rotateY((currentLute.bodyYawDeg + swayYaw * 0.18F) * DEG2RAD)
-                .rotateZ(currentLute.bodyRollDeg * DEG2RAD)
-                .rotateX((currentLute.bodyPitchDeg + swayPitch * 0.18F) * DEG2RAD)
-                .rotateY(180.0F * DEG2RAD);
-
-        // 1. Отрисовка 3D-лютни через ItemDisplayContext.NONE (чистые координаты lute_3d.json)
-        ps.pushPose();
-        ps.translate(ox, oy, oz);
-        ps.mulPose(luteRotScratch);
-        ps.scale(scale, scale, scale);
-        Minecraft.getInstance().getItemRenderer().renderStatic(
-                player, activeFocusStack, ItemDisplayContext.NONE, false,
-                ps, event.getMultiBufferSource(), player.level(),
-                event.getPackedLight(), OverlayTexture.NO_OVERLAY,
-                player.getId()
+        // Единый рендер музыкального фокуса (лютня, лира, флейта) с жёсткими якорями на модели
+        FpSpellLuteProfile.renderMusicalFocusScene(
+                ps, event.getMultiBufferSource(), event.getPackedLight(),
+                player, activeFocusStack, currentLute,
+                procX, offY, swayYaw, swayPitch, vecA
         );
-        ps.popPose();
-
-        // 2. Живые якоря на самой модели лютни (обе руки жёстко привязаны к корпусу!)
-        matrixScratch.identity().translation(ox, oy, oz).rotate(luteRotScratch).scale(scale);
-        Vector3f neckCam = matrixScratch.transformPosition(vecA.set(FpSpellLuteProfile.NECK_GRIP_LOCAL));
-        Vector3f stringsCam = matrixScratch.transformPosition(vecB.set(FpSpellLuteProfile.STRINGS_LOCAL));
-        Vector3f stringsNorm = luteRotScratch.transform(vecC.set(0.0F, 0.0F, 1.0F)).normalize();
-        Vector3f acrossStrings = luteRotScratch.transform(vecD.set(1.0F, 0.0F, 0.0F)).normalize();
-        Vector3f alongNeckDir = luteRotScratch.transform(vecE.set(0.0F, 1.0F, 0.0F)).normalize();
-
-        // 3. Левая рука строго на грифе (небольшой сдвиг по ладам вдоль оси грифа)
-        float leftX = neckCam.x + alongNeckDir.x * currentLute.leftFretShift;
-        float leftY = neckCam.y + alongNeckDir.y * currentLute.leftFretShift;
-        float leftZ = neckCam.z + alongNeckDir.z * currentLute.leftFretShift;
-        FpArmRenderer.renderArm(
-                ps, event.getMultiBufferSource(), event.getPackedLight(), player,
-                HumanoidArm.LEFT, -leftX, leftY, leftZ,
-                -52.0F + currentLute.leftPitchOff, 28.0F,
-                -10.0F + currentLute.leftRollOff, -35.0F, 0.80F
-        );
-
-        // 4. Правая рука играет/бьёт по струнам (идентично системе координат FpLuteController)
-        float strumX = stringsCam.x + currentLute.depth * stringsNorm.x + currentLute.across * acrossStrings.x + currentLute.alongNeck * alongNeckDir.x + 0.03F;
-        float strumY = stringsCam.y + currentLute.depth * stringsNorm.y + currentLute.across * acrossStrings.y + currentLute.alongNeck * alongNeckDir.y + 0.015F + Math.abs(currentLute.across) * 0.14F;
-        float strumZ = stringsCam.z + currentLute.depth * stringsNorm.z + currentLute.across * acrossStrings.z + currentLute.alongNeck * alongNeckDir.z;
-        FpArmRenderer.renderArm(
-                ps, event.getMultiBufferSource(), event.getPackedLight(), player,
-                HumanoidArm.RIGHT, strumX, strumY, strumZ,
-                -58.0F + currentLute.pitchOff, 36.0F + currentLute.yawOff,
-                16.0F + currentLute.rollOff, 20.0F + currentLute.pronOff, 0.80F
-        );
-
-        // 5. Светящийся 3D-эффект школы прямо перед розеткой лютни
-        float vfxX = stringsCam.x + stringsNorm.x * 0.14F;
-        float vfxY = stringsCam.y + stringsNorm.y * 0.14F;
-        float vfxZ = stringsCam.z + stringsNorm.z * 0.14F;
         FpSpellVfxRenderer.render(
                 ps, event.getMultiBufferSource(), schoolProfile,
-                vfxX, vfxY, vfxZ, totalTime, vfxIntensity, castSurge
+                vecA.x, vecA.y, vecA.z, totalTime, vfxIntensity, castSurge
         );
     }
 
