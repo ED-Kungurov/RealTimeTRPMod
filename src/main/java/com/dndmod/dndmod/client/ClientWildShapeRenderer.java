@@ -219,9 +219,21 @@ public class ClientWildShapeRenderer {
             }
 
             // Фикс заторможенного возвращения в обычное состояние (slideBack) и наложения анимаций Бриза.
+            // БАГФИКС: При удержании Пробела в воздухе анимация прыжка Бриза не начиналась повторно после приземления.
+            // ПРИЧИНА: Переход 2 -> 0 -> 1 происходил в одном тике, поэтому ветка остановки (else) не выполнялась,
+            // а longJump.startIfStopped() игнорировал уже запущенный с прошлого прыжка клип.
             if (le instanceof Breeze breeze) {
                 int breezeJumpStatus = player.getPersistentData().getInt("BreezeJumpStatus");
-                if (breezeJumpStatus == 1 || breezeJumpStatus == 2) {
+                int prevJumpStatus = breeze.getPersistentData().getInt("ClientLastBreezeJumpStatus");
+                if (breezeJumpStatus == 1) {
+                    if (prevJumpStatus != 1) {
+                        breeze.longJump.start(breeze.tickCount);
+                    } else {
+                        breeze.longJump.startIfStopped(breeze.tickCount);
+                    }
+                    breeze.slide.stop();
+                    breeze.slideBack.stop();
+                } else if (breezeJumpStatus == 2) {
                     breeze.longJump.startIfStopped(breeze.tickCount);
                     breeze.slide.stop();
                     breeze.slideBack.stop();
@@ -236,6 +248,7 @@ public class ClientWildShapeRenderer {
                         breeze.slide.stop();
                     }
                 }
+                breeze.getPersistentData().putInt("ClientLastBreezeJumpStatus", breezeJumpStatus);
             }
 
             if (le instanceof Parrot parrot && isNewTick) {

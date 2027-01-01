@@ -33,7 +33,9 @@ public record BreezeJumpRequestPacket() implements CustomPacketPayload {
                 String activeForm = sp.getPersistentData().getString("ActiveWildShape");
                 if ("breeze".equals(activeForm)) {
                     int status = sp.getPersistentData().getInt("BreezeJumpStatus");
-                    if (status == 0) {
+                    // БАГФИКС: Запрещаем старт зарядки прыжка Бриза на сервере, если игрок не на земле.
+                    // ПРИЧИНА: Клиент или задержка пакета могли инициировать зарядку прыжка в воздухе.
+                    if (status == 0 && sp.onGround()) {
                         sp.getPersistentData().putInt("BreezeJumpStatus", 1);
                         sp.getPersistentData().putInt("BreezeJumpCharge", 10);
                         sp.hurtMarked = true;

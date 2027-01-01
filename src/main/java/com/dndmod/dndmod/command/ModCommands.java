@@ -88,8 +88,10 @@ public class ModCommands {
                                     PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncActiveMetamagicPacket("", 0));
                                     PacketDistributor.sendToPlayer(player, new com.dndmod.dndmod.network.packet.SyncLayoutCooldownsPacket(0, 0, 0, 0));
+                                    // БАГФИКС: Сообщение после /dnd recreate всегда выводилось на русском языке.
+                                    // ПРИЧИНА: Использовался Component.literal вместо Component.translatable с ключами в lang-файлах.
                                     context.getSource().sendSuccess(() ->
-                                            Component.literal("Персонаж сброшен. Создайте нового!"), false);
+                                            Component.translatable("command.dndmod.recreate.success"), false);
                                     return 1;
                                 })
                         )
@@ -186,10 +188,10 @@ public class ModCommands {
                                     return 1;
                                 })
                         )
-                        .then(buildResourceCommand("rage", "очков ярости", "Очки ярости"))
-                        .then(buildResourceCommand("inspiration", "очков вдохновения", "Очки вдохновения"))
-                        .then(buildResourceCommand("metamagic", "очков метамагии", "Очки метамагии"))
-                        .then(buildResourceCommand("divinity", "очков божественного канала", "Очки божественного канала"))
+                        .then(buildResourceCommand("rage"))
+                        .then(buildResourceCommand("inspiration"))
+                        .then(buildResourceCommand("metamagic"))
+                        .then(buildResourceCommand("divinity"))
                         // /dnd reload_spells
                         .then(Commands.literal("reload_spells")
                                 .requires(source -> source.hasPermission(2))
@@ -253,7 +255,7 @@ public class ModCommands {
         
         net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effectHolder = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(effectId).orElse(null);
         if (effectHolder == null) {
-            context.getSource().sendFailure(Component.literal("Эффект не найден: " + effectId));
+            context.getSource().sendFailure(Component.translatable("command.dndmod.effect.not_found", effectId.toString()));
             return 0;
         }
         
@@ -275,16 +277,17 @@ public class ModCommands {
             livingTarget.addEffect(instance);
             
             context.getSource().sendSuccess(() ->
-                    Component.literal("Эффект " + effectId + " успешно наложен на " + target.getName().getString() + " от лица " + caster.getName().getString()), true);
+                    Component.translatable("command.dndmod.effect.applied", effectId.toString(), target.getDisplayName(), caster.getDisplayName()), true);
             return 1;
         } else {
-            context.getSource().sendFailure(Component.literal("Цель должна быть живым существом"));
+            context.getSource().sendFailure(Component.translatable("command.dndmod.effect.not_living"));
             return 0;
         }
     }
 
-    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildResourceCommand(
-            String literal, String genitiveLabel, String nominativeLabel) {
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildResourceCommand(String literal) {
+        String genitiveKey = "command.dndmod.resource." + literal + ".genitive";
+        String nominativeKey = "command.dndmod.resource." + literal + ".nominative";
         return Commands.literal(literal)
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("spend")
@@ -296,7 +299,8 @@ public class ModCommands {
                                     data.setClassResourceCharges(data.getClassResourceCharges() - amount);
                                     PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                                     context.getSource().sendSuccess(() ->
-                                            Component.literal("Потрачено " + amount + " " + genitiveLabel + ". Текущий заряд: " + data.getClassResourceCharges()), false);
+                                            Component.translatable("command.dndmod.resource.spend",
+                                                    amount, Component.translatable(genitiveKey), data.getClassResourceCharges()), false);
                                     return 1;
                                 })
                         )
@@ -308,7 +312,8 @@ public class ModCommands {
                             data.setClassResourceCharges(data.getMaxClassResource());
                             PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                             context.getSource().sendSuccess(() ->
-                                    Component.literal(nominativeLabel + " полностью восстановлены! Текущий заряд: " + data.getClassResourceCharges()), false);
+                                    Component.translatable("command.dndmod.resource.restore",
+                                            Component.translatable(nominativeKey), data.getClassResourceCharges()), false);
                             return 1;
                         })
                 )
@@ -321,7 +326,8 @@ public class ModCommands {
                                     data.setClassResourceCharges(amount);
                                     PacketDistributor.sendToPlayer(player, SyncCharacterPacket.from(data));
                                     context.getSource().sendSuccess(() ->
-                                            Component.literal(nominativeLabel + " установлены в: " + data.getClassResourceCharges()), false);
+                                            Component.translatable("command.dndmod.resource.set",
+                                                    Component.translatable(nominativeKey), data.getClassResourceCharges()), false);
                                     return 1;
                                 })
                         )

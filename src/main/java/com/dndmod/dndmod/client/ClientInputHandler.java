@@ -971,10 +971,15 @@ public class ClientInputHandler {
             if (status == 1 || status == 2) {
                 input.jumping = false;
             } else if (input.jumping && status == 0) {
+                // БАГФИКС: Зарядка прыжка Бриза могла запуститься в воздухе (например, при сходе с уступа).
+                // ПРИЧИНА: Отсутствовала проверка player.onGround(); при удержании Пробела в воздухе после прыжка
+                // повторная зарядка и анимация корректно запустятся сразу в тик приземления.
                 input.jumping = false;
-                player.getPersistentData().putInt("BreezeJumpStatus", 1);
-                player.getPersistentData().putInt("BreezeJumpCharge", 10);
-                PacketDistributor.sendToServer(new BreezeJumpRequestPacket());
+                if (player.onGround()) {
+                    player.getPersistentData().putInt("BreezeJumpStatus", 1);
+                    player.getPersistentData().putInt("BreezeJumpCharge", 10);
+                    PacketDistributor.sendToServer(new BreezeJumpRequestPacket());
+                }
             }
         }
 
