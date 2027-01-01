@@ -1,6 +1,7 @@
 package com.dndmod.dndmod.client.fp;
 
 import com.dndmod.dndmod.client.fp.FpClassAbilityProfile.LuteAnimConfig;
+import com.dndmod.dndmod.client.fp.FpClassAbilityProfile.PresentationMode;
 import com.dndmod.dndmod.client.fp.FpClassAbilityProfile.VfxMotif;
 import com.dndmod.dndmod.client.fp.FpSpellLuteProfile.LuteFrame;
 import com.dndmod.dndmod.client.fp.FpSpellSchoolProfile.ArmSample;
@@ -8,13 +9,10 @@ import com.dndmod.dndmod.client.fp.FpSpellStaffProfile.GripSample;
 import net.minecraft.core.particles.ParticleTypes;
 
 /**
- * Профили анимаций от первого лица для всех классовых способностей, реакций и Песни отдыха Барда
- * (стандарт Punchy! 2.5+ / 2.6, строго Camera Lock 0.0°):
- * - bardic_inspiration (CALM, лютня + fallback руки): тёплый вдохновляющий перебор и раскрытие аккорда.
- * - combat_inspiration (AGGRESSIVE, лютня + fallback руки): героический пауэр-аккорд вниз (Коллегия Доблести).
- * - cutting_words (AGGRESSIVE, лютня + fallback руки): резкий диссонирующий скрежет вверх (реакция).
- * - combat_inspiration_ac (AGGRESSIVE, оружие/руки, без лютни): чёткий защитный отвод Доблести (реакция).
- * - song_of_rest (CALM, лютня + fallback руки): колыбельный перебор на коротком отдыхе.
+ * Профили FP-анимаций для всех 5 способностей Барда (Punchy! 2.5+ / 2.6, Camera Lock 0.0°):
+ * - bardic_inspiration, combat_inspiration, cutting_words, song_of_rest: MAGIC_LUTE (проверенная игра
+ *   обеими руками на лютне + корректные симметричные fallback-жесты дирижёра при отсутствии лютни).
+ * - combat_inspiration_ac: MAGIC_WEAPON_CHANNEL в родном handheld-пространстве (защитный отвод клинком).
  */
 final class FpBardAbilityProfiles {
 
@@ -25,7 +23,7 @@ final class FpBardAbilityProfiles {
     }
 
     static void registerAll() {
-        // 1. Вдохновение барда (CALM, лютня + fallback руки) — светлый восходящий мажорный аккорд
+        // 1. Вдохновение барда (CALM, MAGIC_LUTE + дирижирующий fallback)
         FpClassAbilityProfile.register(new FpClassAbilityProfile(
                 "bardic_inspiration",
                 true, false, false,
@@ -34,15 +32,14 @@ final class FpBardAbilityProfiles {
                 VfxMotif.BARD_INSPIRATION_CHORD,
                 0xFFD86B, 0xD79EFF,
                 ParticleTypes.NOTE, ParticleTypes.END_ROD,
-                // Fallback руками (если лютни нет): мягкий дирижирующий жест
-                new ArmSample(0.36F, -0.34F, -0.68F, -62.0F, 16.0F, -10.0F, -10.0F, 0.78F),
-                new ArmSample(0.42F, -0.34F, -0.68F, -60.0F, -14.0F, 10.0F, 10.0F, 0.78F),
-                new ArmSample(0.39F, -0.30F, -0.71F, -57.0F, 12.0F, -6.0F, -14.0F, 0.78F),
-                new ArmSample(0.45F, -0.29F, -0.72F, -55.0F, -10.0F, 4.0F, 14.0F, 0.78F),
-                new ArmSample(0.42F, -0.24F, -0.76F, -50.0F, 8.0F, -2.0F, -20.0F, 0.80F),
-                new ArmSample(0.48F, -0.22F, -0.78F, -48.0F, -6.0F, -2.0F, 20.0F, 0.80F),
-                new ArmSample(0.39F, -0.29F, -0.72F, -56.0F, 12.0F, -6.0F, -14.0F, 0.78F),
-                new ArmSample(0.45F, -0.28F, -0.73F, -54.0F, -10.0F, 4.0F, 14.0F, 0.78F),
+                new ArmSample(0.36F, -0.34F, -0.68F, -62.0F, 16.0F, -10.0F, 12.0F, 0.80F),
+                new ArmSample(0.36F, -0.34F, -0.68F, -62.0F, 16.0F, -10.0F, 12.0F, 0.80F),
+                new ArmSample(0.39F, -0.30F, -0.71F, -57.0F, 12.0F, -6.0F, 14.0F, 0.80F),
+                new ArmSample(0.39F, -0.30F, -0.71F, -57.0F, 12.0F, -6.0F, 14.0F, 0.80F),
+                new ArmSample(0.44F, -0.22F, -0.78F, -76.0F, 8.0F, 4.0F, 22.0F, 0.82F),
+                new ArmSample(0.44F, -0.22F, -0.78F, -76.0F, 8.0F, 4.0F, 22.0F, 0.82F),
+                new ArmSample(0.40F, -0.28F, -0.74F, -68.0F, 12.0F, 0.0F, 18.0F, 0.80F),
+                new ArmSample(0.40F, -0.28F, -0.74F, -68.0F, 12.0F, 0.0F, 18.0F, 0.80F),
                 ZERO_GRIP, ZERO_GRIP, ZERO_GRIP, ZERO_GRIP,
                 0.012F, 0.010F, 2.2F, 2.0F, 0.0F, 0.0F, 0.0F,
                 false, 0.0F, 0.0F, 0.0F,
@@ -56,10 +53,11 @@ final class FpBardAbilityProfiles {
                         new LuteFrame(0.06F, -0.30F, -0.71F, -11.0F, 61.0F, 16.0F, PLAY_SCALE,
                                 0.010F, 2.0F, 2.0F, -0.024F, 0.042F, -0.004F, -3.0F, -2.0F, 4.0F, -4.0F),
                         0.92F, 0.015F, 1.0F
-                )
+                ),
+                PresentationMode.MAGIC_LUTE
         ));
 
-        // 2. Боевое вдохновение (AGGRESSIVE, лютня + fallback руки) — героический пауэр-аккорд вниз
+        // 2. Боевое вдохновение (AGGRESSIVE, MAGIC_LUTE + боевой дирижёрский взмах)
         FpClassAbilityProfile.register(new FpClassAbilityProfile(
                 "combat_inspiration",
                 false, false, false,
@@ -68,15 +66,14 @@ final class FpBardAbilityProfiles {
                 VfxMotif.BARD_VALOR_FANFARE,
                 0xFFB338, 0xFF4F4F,
                 ParticleTypes.NOTE, ParticleTypes.CRIT,
-                // Fallback руками: боевой клич и рубящий жест вперёд
-                new ArmSample(0.38F, -0.35F, -0.68F, -64.0F, 14.0F, -12.0F, -8.0F, 0.80F),
-                new ArmSample(0.43F, -0.34F, -0.68F, -62.0F, -12.0F, 12.0F, 12.0F, 0.80F),
-                new ArmSample(0.35F, -0.27F, -0.64F, -52.0F, 22.0F, -4.0F, -18.0F, 0.80F),
-                new ArmSample(0.49F, -0.20F, -0.64F, -44.0F, -22.0F, -6.0F, 22.0F, 0.80F),
-                new ArmSample(0.42F, -0.32F, -0.78F, -72.0F, 4.0F, -20.0F, -10.0F, 0.82F),
-                new ArmSample(0.40F, -0.36F, -0.82F, -82.0F, 4.0F, 32.0F, -18.0F, 0.82F),
-                new ArmSample(0.43F, -0.33F, -0.79F, -74.0F, 2.0F, -22.0F, -12.0F, 0.82F),
-                new ArmSample(0.39F, -0.37F, -0.83F, -84.0F, 6.0F, 34.0F, -20.0F, 0.82F),
+                new ArmSample(0.38F, -0.35F, -0.68F, -64.0F, 14.0F, -12.0F, 10.0F, 0.80F),
+                new ArmSample(0.38F, -0.34F, -0.68F, -64.0F, 14.0F, -12.0F, 10.0F, 0.80F),
+                new ArmSample(0.34F, -0.26F, -0.64F, -52.0F, 22.0F, -4.0F, 18.0F, 0.82F),
+                new ArmSample(0.46F, -0.20F, -0.64F, -48.0F, 18.0F, -8.0F, 22.0F, 0.82F),
+                new ArmSample(0.42F, -0.32F, -0.78F, -76.0F, 6.0F, 10.0F, 8.0F, 0.82F),
+                new ArmSample(0.34F, -0.34F, -0.84F, -82.0F, 18.0F, 22.0F, 16.0F, 0.84F),
+                new ArmSample(0.44F, -0.34F, -0.79F, -78.0F, 4.0F, 12.0F, 6.0F, 0.82F),
+                new ArmSample(0.32F, -0.36F, -0.86F, -84.0F, 20.0F, 24.0F, 18.0F, 0.84F),
                 ZERO_GRIP, ZERO_GRIP, ZERO_GRIP, ZERO_GRIP,
                 0.014F, 0.012F, 3.0F, 2.6F, 0.0F, 0.0F, 0.0F,
                 false, 0.0F, 0.0F, 0.0F,
@@ -90,10 +87,11 @@ final class FpBardAbilityProfiles {
                         new LuteFrame(0.04F, -0.34F, -0.78F, -6.0F, 44.0F, 2.0F, PLAY_SCALE,
                                 0.034F, -7.0F, 7.0F, -0.088F, 0.026F, -0.022F, -22.0F, -12.0F, 24.0F, -22.0F),
                         1.22F, 0.016F, 1.5F
-                )
+                ),
+                PresentationMode.MAGIC_LUTE
         ));
 
-        // 3. Острое словцо (реакция, AGGRESSIVE, лютня + fallback руки) — резкий диссонирующий скрежет вверх
+        // 3. Острое словцо (реакция, AGGRESSIVE, MAGIC_LUTE + резкий насмешливый флик вверх)
         FpClassAbilityProfile.register(new FpClassAbilityProfile(
                 "cutting_words",
                 false, false, false,
@@ -102,15 +100,14 @@ final class FpBardAbilityProfiles {
                 VfxMotif.BARD_CUTTING_DISCORD,
                 0xA84BFF, 0xFF47B8,
                 ParticleTypes.NOTE, ParticleTypes.WITCH,
-                // Fallback руками: резкий насмешливый щелчок/взмах вверх
-                new ArmSample(0.38F, -0.35F, -0.68F, -64.0F, 14.0F, -12.0F, -8.0F, 0.80F),
-                new ArmSample(0.43F, -0.34F, -0.68F, -62.0F, -12.0F, 10.0F, 10.0F, 0.80F),
-                new ArmSample(0.35F, -0.38F, -0.64F, -72.0F, 20.0F, -18.0F, 8.0F, 0.80F),
-                new ArmSample(0.47F, -0.40F, -0.64F, -76.0F, -18.0F, 24.0F, -14.0F, 0.80F),
-                new ArmSample(0.41F, -0.26F, -0.78F, -48.0F, 4.0F, 4.0F, -22.0F, 0.82F),
-                new ArmSample(0.41F, -0.20F, -0.80F, -40.0F, 4.0F, -14.0F, 26.0F, 0.82F),
-                new ArmSample(0.42F, -0.25F, -0.79F, -46.0F, 2.0F, 6.0F, -24.0F, 0.82F),
-                new ArmSample(0.40F, -0.19F, -0.81F, -38.0F, 6.0F, -16.0F, 28.0F, 0.82F),
+                new ArmSample(0.38F, -0.35F, -0.68F, -64.0F, 14.0F, -12.0F, 8.0F, 0.80F),
+                new ArmSample(0.38F, -0.34F, -0.68F, -62.0F, 14.0F, -10.0F, 10.0F, 0.80F),
+                new ArmSample(0.35F, -0.38F, -0.64F, -54.0F, 20.0F, -18.0F, 12.0F, 0.80F),
+                new ArmSample(0.42F, -0.40F, -0.62F, -52.0F, 22.0F, -22.0F, 16.0F, 0.82F),
+                new ArmSample(0.42F, -0.26F, -0.78F, -78.0F, 6.0F, 6.0F, 16.0F, 0.82F),
+                new ArmSample(0.34F, -0.20F, -0.82F, -84.0F, 12.0F, 18.0F, 26.0F, 0.84F),
+                new ArmSample(0.44F, -0.25F, -0.79F, -78.0F, 4.0F, 8.0F, 14.0F, 0.82F),
+                new ArmSample(0.32F, -0.19F, -0.84F, -86.0F, 14.0F, 20.0F, 28.0F, 0.84F),
                 ZERO_GRIP, ZERO_GRIP, ZERO_GRIP, ZERO_GRIP,
                 0.015F, 0.012F, 3.4F, 2.8F, 0.0F, 0.0F, 0.0F,
                 false, 0.0F, 0.0F, 0.0F,
@@ -124,36 +121,37 @@ final class FpBardAbilityProfiles {
                         new LuteFrame(0.03F, -0.27F, -0.76F, -5.0F, 68.0F, 24.0F, PLAY_SCALE,
                                 0.036F, 7.0F, 7.0F, 0.088F, 0.032F, 0.028F, 22.0F, 12.0F, -24.0F, 24.0F),
                         1.15F, 0.020F, 1.8F
-                )
+                ),
+                PresentationMode.MAGIC_LUTE
         ));
 
-        // 4. Боевое вдохновение — защита КД (реакция, AGGRESSIVE, без лютни, с оружием в руке)
+        // 4. Боевое вдохновение — защита КД (реакция, AGGRESSIVE, MAGIC_WEAPON_CHANNEL в родном handheld-пространстве)
         FpClassAbilityProfile.register(new FpClassAbilityProfile(
                 "combat_inspiration_ac",
                 false, true, false,
-                0.28F, 1.80F, 0.48F, 0.30F,
-                6.0F, 0.62F, 1.15F,
+                0.20F, 1.80F, 0.44F, 0.30F,
+                6.0F, 0.60F, 1.24F,
                 VfxMotif.BARD_VALOR_AEGIS,
                 0xFFD452, 0xFFF7D6,
                 ParticleTypes.END_ROD, ParticleTypes.NOTE,
-                new ArmSample(0.40F, -0.35F, -0.68F, -62.0F, 14.0F, -12.0F, -10.0F, 0.80F),
-                new ArmSample(0.46F, -0.35F, -0.70F, -62.0F, -10.0F, 8.0F, 12.0F, 0.80F),
-                new ArmSample(0.36F, -0.37F, -0.66F, -66.0F, 22.0F, -20.0F, -14.0F, 0.80F),
-                new ArmSample(0.50F, -0.38F, -0.66F, -68.0F, -22.0F, 20.0F, 18.0F, 0.80F),
-                new ArmSample(0.42F, -0.26F, -0.78F, -46.0F, -6.0F, 10.0F, -18.0F, 0.82F),
-                new ArmSample(0.40F, -0.24F, -0.80F, -44.0F, 12.0F, -26.0F, -20.0F, 0.82F),
-                new ArmSample(0.43F, -0.25F, -0.79F, -45.0F, -7.0F, 12.0F, -19.0F, 0.82F),
-                new ArmSample(0.39F, -0.23F, -0.81F, -43.0F, 14.0F, -28.0F, -22.0F, 0.82F),
-                ZERO_GRIP,
-                new GripSample(-8.0F, -14.0F, 16.0F),
-                new GripSample(14.0F, 26.0F, -36.0F),
-                new GripSample(15.0F, 28.0F, -38.0F),
-                0.012F, 0.010F, 2.4F, 2.0F, 2.5F, 2.5F, 0.0F,
-                true, -10.0F, 0.045F, 14.0F,
-                null
+                new ArmSample(0.40F, -0.35F, -0.68F, -62.0F, 14.0F, -12.0F, 8.0F, 0.80F),
+                new ArmSample(0.36F, -0.32F, -0.74F, 6.0F, 12.0F, 10.0F, 4.0F, 0.86F),
+                new ArmSample(0.36F, -0.38F, -0.64F, -54.0F, 22.0F, -18.0F, 14.0F, 0.80F),
+                new ArmSample(0.42F, -0.34F, -0.68F, 10.0F, 8.0F, 6.0F, 0.0F, 0.86F),
+                new ArmSample(0.46F, -0.28F, -0.76F, -76.0F, 6.0F, 8.0F, 4.0F, 0.82F),
+                new ArmSample(0.26F, -0.28F, -0.84F, 12.0F, 30.0F, 34.0F, 18.0F, 0.86F),
+                new ArmSample(0.48F, -0.30F, -0.74F, -74.0F, 4.0F, 10.0F, 2.0F, 0.80F),
+                new ArmSample(0.28F, -0.30F, -0.82F, 10.0F, 28.0F, 32.0F, 16.0F, 0.86F),
+                new GripSample(2.0F, 6.0F, 8.0F),
+                new GripSample(4.0F, 4.0F, 4.0F),
+                new GripSample(10.0F, 14.0F, 24.0F),
+                new GripSample(8.0F, 12.0F, 22.0F),
+                0.011F, 0.010F, 2.2F, 2.0F, 2.2F, 2.2F, 0.0F,
+                true, -12.0F, 0.08F, 16.0F,
+                null, PresentationMode.MAGIC_WEAPON_CHANNEL
         ));
 
-        // 5. Песнь отдыха (CALM, лютня + fallback руки) — плавный колыбельный перебор
+        // 5. Песнь отдыха (CALM, MAGIC_LUTE + мягкий укачивающий fallback)
         FpClassAbilityProfile.register(new FpClassAbilityProfile(
                 "song_of_rest",
                 true, false, false,
@@ -162,15 +160,14 @@ final class FpBardAbilityProfiles {
                 VfxMotif.BARD_REST_LULLABY,
                 0x5CE1B8, 0xFFE39A,
                 ParticleTypes.NOTE, ParticleTypes.HAPPY_VILLAGER,
-                // Fallback руками: мягкое укачивающее раскрытие ладоней
-                new ArmSample(0.36F, -0.34F, -0.68F, -62.0F, 14.0F, -10.0F, -10.0F, 0.78F),
-                new ArmSample(0.42F, -0.34F, -0.68F, -60.0F, -14.0F, 10.0F, 10.0F, 0.78F),
-                new ArmSample(0.39F, -0.30F, -0.71F, -58.0F, 10.0F, -6.0F, -13.0F, 0.78F),
-                new ArmSample(0.45F, -0.30F, -0.71F, -56.0F, -10.0F, 6.0F, 13.0F, 0.78F),
-                new ArmSample(0.42F, -0.25F, -0.75F, -53.0F, 6.0F, -2.0F, -17.0F, 0.80F),
-                new ArmSample(0.47F, -0.25F, -0.75F, -51.0F, -6.0F, 2.0F, 17.0F, 0.80F),
-                new ArmSample(0.39F, -0.30F, -0.71F, -58.0F, 10.0F, -6.0F, -13.0F, 0.78F),
-                new ArmSample(0.45F, -0.30F, -0.71F, -56.0F, -10.0F, 6.0F, 13.0F, 0.78F),
+                new ArmSample(0.36F, -0.35F, -0.68F, -62.0F, 14.0F, -10.0F, 14.0F, 0.80F),
+                new ArmSample(0.36F, -0.35F, -0.68F, -62.0F, 14.0F, -10.0F, 14.0F, 0.80F),
+                new ArmSample(0.39F, -0.31F, -0.71F, -58.0F, 12.0F, -6.0F, 18.0F, 0.80F),
+                new ArmSample(0.39F, -0.31F, -0.71F, -58.0F, 12.0F, -6.0F, 18.0F, 0.80F),
+                new ArmSample(0.42F, -0.26F, -0.75F, -70.0F, 8.0F, 2.0F, 22.0F, 0.82F),
+                new ArmSample(0.42F, -0.26F, -0.75F, -70.0F, 8.0F, 2.0F, 22.0F, 0.82F),
+                new ArmSample(0.39F, -0.31F, -0.71F, -62.0F, 12.0F, -4.0F, 18.0F, 0.80F),
+                new ArmSample(0.39F, -0.31F, -0.71F, -62.0F, 12.0F, -4.0F, 18.0F, 0.80F),
                 ZERO_GRIP, ZERO_GRIP, ZERO_GRIP, ZERO_GRIP,
                 0.010F, 0.008F, 1.8F, 1.6F, 0.0F, 0.0F, 0.0F,
                 false, 0.0F, 0.0F, 0.0F,
@@ -184,7 +181,8 @@ final class FpBardAbilityProfiles {
                         new LuteFrame(0.06F, -0.31F, -0.71F, -13.0F, 59.0F, 15.0F, PLAY_SCALE,
                                 0.004F, 1.0F, 1.0F, -0.016F, 0.042F, -0.004F, -2.0F, -1.0F, 2.0F, -3.0F),
                         0.76F, 0.012F, 0.85F
-                )
+                ),
+                PresentationMode.MAGIC_LUTE
         ));
     }
 }
