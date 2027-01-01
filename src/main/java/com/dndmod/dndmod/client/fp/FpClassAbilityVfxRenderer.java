@@ -45,7 +45,7 @@ public final class FpClassAbilityVfxRenderer {
             float castSurge,
             float hitFlash,
             boolean hitCrit) {
-        if ((intensity <= 0.01F && hitFlash <= 0.01F) || profile == null) {
+        if ((intensity <= 0.01F && hitFlash <= 0.01F) || profile == null || !profile.isVfxEnabled()) {
             return;
         }
 
@@ -67,53 +67,8 @@ public final class FpClassAbilityVfxRenderer {
         Matrix4f m = poseStack.last().pose();
 
         switch (profile.motif) {
-            case RAGE_BURST -> {
-                // Расходящиеся рваные лучи ярости из центра груди
-                poseStack.mulPose(Axis.ZP.rotation(timeSec * (1.4F + castSurge * 4.0F)));
-                m = poseStack.last().pose();
-                drawRing(vc, m, scale * 0.62F, scale * 0.80F, 12, r1, g1, b1, aMain);
-                int spikes = 10;
-                for (int i = 0; i < spikes; i++) {
-                    float ang = i * (Mth.TWO_PI / spikes);
-                    float outer = scale * (1.10F + castSurge * 0.90F + (i % 2 == 0 ? 0.18F : 0.0F));
-                    drawBeam(vc, m,
-                            Mth.cos(ang) * scale * 0.42F, Mth.sin(ang) * scale * 0.42F,
-                            Mth.cos(ang) * outer, Mth.sin(ang) * outer,
-                            scale * 0.10F, r2, g2, b2, aAccent, r1, g1, b1, 16);
-                }
-            }
-            case CLEAVE_ARC -> {
-                // Широкая диагональная дуга безрассудного рассечения
-                poseStack.mulPose(Axis.ZP.rotation(-0.65F + castSurge * 0.35F));
-                m = poseStack.last().pose();
-                drawArc(vc, m, scale * 1.15F, scale * 1.48F, -1.1F, 1.1F, 14, r1, g1, b1, aMain);
-                drawArc(vc, m, scale * 0.90F, scale * 1.12F, -0.85F, 0.85F, 12, r2, g2, b2, aAccent);
-            }
-            case FRENZY_CROSS -> {
-                // Двойной перекрестный разрез бешенства (X-образные молнии)
-                float len = scale * (1.28F + castSurge * 0.85F);
-                float w = scale * (0.14F + castSurge * 0.06F);
-                drawBeam(vc, m, -len, len * 0.72F, len, -len * 0.72F, w, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-                drawBeam(vc, m, -len, -len * 0.72F, len, len * 0.72F, w, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-                drawRing(vc, m, scale * 0.45F, scale * 0.60F, 8, r1, g1, b1, aSoft);
-            }
-            case SAVAGE_CLAWS -> {
-                // Три параллельных восходящих следа когтей/лезвий
-                float len = scale * (1.10F + castSurge * 0.75F);
-                float w = scale * 0.09F;
-                for (int i = -1; i <= 1; i++) {
-                    float ox = i * scale * 0.34F;
-                    float shift = i * 0.04F;
-                    drawBeam(vc, m, ox - len * 0.45F, -len * 0.65F + shift, ox + len * 0.45F, len * 0.65F + shift,
-                            w, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-                }
-            }
-            case DREAD_WAVE -> {
-                // Расширяющаяся зловещая аура устрашения
-                float pulse = 1.0F + 0.14F * Mth.sin(timeSec * 3.8F);
-                drawRing(vc, m, scale * 0.72F * pulse, scale * 0.90F * pulse, 14, r1, g1, b1, aMain);
-                drawRing(vc, m, scale * (1.05F + castSurge * 0.65F), scale * (1.22F + castSurge * 0.65F), 14, r2, g2, b2, aSoft);
-            }
+            // Удалены неиспользуемые магические 3D-фигуры боевых классов (Воин, Варвар, Плут, физический Следопыт).
+            case NONE -> { }
             case EAGLE_WINGS -> {
                 // Симметричные боковые крылья/дуги орлиного взора (центр полностью свободен!)
                 float spread = scale * 1.95F;
@@ -128,105 +83,6 @@ public final class FpClassAbilityVfxRenderer {
                 m = poseStack.last().pose();
                 drawArc(vc, m, scale * 0.58F, scale * 0.74F, 0.0F, 2.5F, 12, r1, g1, b1, aMain);
                 drawArc(vc, m, scale * 0.85F, scale * 1.00F, (float) Math.PI, (float) Math.PI + 2.5F, 12, r2, g2, b2, aAccent);
-            }
-            case LUNGE_PIERCE -> {
-                // Узкий стальной клин-шеврон выпада вправо-вниз (прицел свободен)
-                float len = scale * (1.15F + castSurge * 0.95F);
-                float w = scale * 0.08F;
-                drawBeam(vc, m, 0.08F, -0.06F, 0.08F + len * 0.55F, 0.04F, w, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-                drawBeam(vc, m, 0.14F, -0.11F, 0.14F + len * 0.48F, 0.02F, w * 0.7F, r1, g1, b1, aMain, r2, g2, b2, 24);
-            }
-            case SHOVE_WAVE -> {
-                // Двойная плотная волна толчка эфесом
-                float rad = scale * (0.68F + castSurge * 0.78F);
-                drawArc(vc, m, rad * 0.82F, rad, -0.95F, 0.95F, 10, r1, g1, b1, aMain);
-                drawArc(vc, m, rad * 0.56F, rad * 0.70F, -0.75F, 0.75F, 8, r2, g2, b2, aAccent);
-            }
-            case PRECISION_LINE -> {
-                // Тонкая хирургическая линия и компактное кольцо фокуса сбоку от прицела
-                float off = 0.09F;
-                drawRing(vc, m, scale * 0.34F, scale * 0.42F, 12, r2, g2, b2, aAccent);
-                drawBeam(vc, m, off, -scale * 0.82F, off, scale * 0.82F, scale * 0.032F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-            }
-            case GOAD_SLASH -> {
-                // Острый провоцирующий крест-росчерк
-                poseStack.mulPose(Axis.ZP.rotation(0.45F - castSurge * 0.25F));
-                m = poseStack.last().pose();
-                drawArc(vc, m, scale * 0.90F, scale * 1.12F, -1.05F, 0.65F, 12, r1, g1, b1, aMain);
-                drawArc(vc, m, scale * 0.72F, scale * 0.86F, 2.2F, 3.6F, 10, r2, g2, b2, aAccent);
-            }
-            case DISARM_HOOK -> {
-                // Восходящая дуга-крюк для выбивания оружия
-                poseStack.mulPose(Axis.ZP.rotation(0.90F + castSurge * 0.35F));
-                m = poseStack.last().pose();
-                drawArc(vc, m, scale * 0.64F, scale * 0.86F, -0.35F, 2.15F, 12, r2, g2, b2, aAccent);
-                drawBeam(vc, m, -scale * 0.22F, -scale * 0.48F, scale * 0.46F, scale * 0.56F, scale * 0.065F, r1, g1, b1, aMain, r2, g2, b2, 24);
-            }
-            case DISTRACT_FLICK -> {
-                // Быстрый отвлекающий блик слева + встречный срез справа
-                float len = scale * (0.95F + castSurge * 0.65F);
-                drawBeam(vc, m, -len * 0.85F, len * 0.25F, -len * 0.15F, len * 0.52F, scale * 0.075F, r2, g2, b2, aAccent, r1, g1, b1, 18);
-                drawArc(vc, m, scale * 0.78F, scale * 0.98F, -0.80F, 0.80F, 10, r1, g1, b1, aMain);
-            }
-            case SWEEP_ARC -> {
-                // Выверенная широкая горизонтальная дуга широкого удара
-                poseStack.mulPose(Axis.ZP.rotation(0.06F));
-                m = poseStack.last().pose();
-                drawArc(vc, m, scale * 1.02F, scale * 1.24F, -1.25F, 0.45F, 14, r1, g1, b1, aMain);
-                drawArc(vc, m, scale * 0.84F, scale * 0.98F, -1.05F, 0.35F, 12, r2, g2, b2, aAccent);
-            }
-            case RALLY_BANNER -> {
-                // Спокойные золотые дуги знамени по краям (центр чистый!)
-                float spread = scale * 1.70F;
-                drawArc(vc, m, spread * 0.72F, spread * 0.86F, -0.55F, 0.55F, 10, r1, g1, b1, aMain);
-                drawArc(vc, m, spread * 0.72F, spread * 0.86F, (float) Math.PI - 0.55F, (float) Math.PI + 0.55F, 10, r1, g1, b1, aMain);
-                drawArc(vc, m, spread * 0.56F, spread * 0.66F, 1.10F, 2.04F, 8, r2, g2, b2, aSoft);
-            }
-            case FEINT_CROSS -> {
-                // Двухтемповый переломный штрих финта
-                float len = scale * (0.98F + castSurge * 0.72F);
-                drawBeam(vc, m, -len * 0.55F, -len * 0.42F, len * 0.42F, len * 0.48F, scale * 0.08F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-                drawBeam(vc, m, -len * 0.25F, len * 0.28F, len * 0.55F, -len * 0.22F, scale * 0.055F, r1, g1, b1, aMain, r2, g2, b2, 22);
-            }
-            case EVASIVE_RING -> {
-                // Лёгкое защитное кольцо-дуга по краям стойки уклонения
-                float pulse = 1.0F + 0.08F * Mth.sin(timeSec * 3.2F);
-                drawArc(vc, m, scale * 0.92F * pulse, scale * 1.06F * pulse, -0.85F, 0.85F, 10, r1, g1, b1, aMain);
-                drawArc(vc, m, scale * 0.92F * pulse, scale * 1.06F * pulse, (float) Math.PI - 0.85F, (float) Math.PI + 0.85F, 10, r2, g2, b2, aSoft);
-            }
-            case PARRY_CLASH -> {
-                // Жёсткий диагональный блок-перекрестье парирования
-                float len = scale * (1.05F + castSurge * 0.55F);
-                drawBeam(vc, m, -len * 0.55F, -len * 0.65F, len * 0.55F, len * 0.65F, scale * 0.095F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-                drawRing(vc, m, scale * 0.36F, scale * 0.50F, 10, r2, g2, b2, aMain);
-            }
-            case RIPOSTE_COUNTER -> {
-                // Отражающий отвод + мгновенная стрела контратаки
-                float len = scale * (1.18F + castSurge * 0.88F);
-                drawArc(vc, m, scale * 0.58F, scale * 0.72F, 0.65F, 2.25F, 10, r1, g1, b1, aMain);
-                drawBeam(vc, m, -0.05F, -0.05F, len * 0.65F, 0.14F, scale * 0.085F, r2, g2, b2, aAccent, r1, g1, b1, 20);
-            }
-            case SECOND_WIND_BREATH -> {
-                // Спокойные изумрудно-золотые дуги дыхания по краям экрана (центр свободен!)
-                float spread = scale * 1.65F;
-                drawArc(vc, m, spread * 0.72F, spread * 0.88F, -0.62F, 0.62F, 10, r1, g1, b1, aMain);
-                drawArc(vc, m, spread * 0.72F, spread * 0.88F, (float) Math.PI - 0.62F, (float) Math.PI + 0.62F, 10, r1, g1, b1, aMain);
-                drawArc(vc, m, spread * 0.92F, spread * 1.00F, -0.42F, 0.42F, 8, r2, g2, b2, aSoft);
-                drawArc(vc, m, spread * 0.92F, spread * 1.00F, (float) Math.PI - 0.42F, (float) Math.PI + 0.42F, 8, r2, g2, b2, aSoft);
-            }
-            case ACTION_SURGE_BURST -> {
-                // Собранные концентрические кольца всплеска с 6 строгими насечками (без рваной ярости)
-                poseStack.mulPose(Axis.ZP.rotation(timeSec * (0.9F + castSurge * 2.2F)));
-                m = poseStack.last().pose();
-                drawRing(vc, m, scale * 0.58F, scale * 0.72F, 14, r1, g1, b1, aMain);
-                drawRing(vc, m, scale * 0.88F, scale * 0.98F, 14, r2, g2, b2, aSoft);
-                for (int i = 0; i < 6; i++) {
-                    float ang = i * (Mth.TWO_PI / 6.0F);
-                    float c = Mth.cos(ang), s = Mth.sin(ang);
-                    drawBeam(vc, m, c * scale * 0.62F, s * scale * 0.62F,
-                            c * scale * (1.06F + castSurge * 0.58F), s * scale * (1.06F + castSurge * 0.58F),
-                            scale * 0.065F, r2, g2, b2, aAccent, r1, g1, b1, 20);
-                }
             }
             case WEAPON_BOND_SEAL -> {
                 // Руническое кольцо и ромб привязки оружия сбоку от прицела
@@ -645,35 +501,6 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, spread * 0.96F, spread * 1.12F, -0.50F, 0.52F, 10, r2, g2, b2, aAccent);
                 drawArc(vc, m, spread * 0.96F, spread * 1.12F, (float) Math.PI - 0.52F, (float) Math.PI + 0.50F, 10, r2, g2, b2, aAccent);
             }
-            // ==================== ПЛУТ (AGGRESSIVE) ====================
-            case ROGUE_UNCANNY_DODGE -> {
-                // Парные диагональные теневые полумесяцы уклонения и резкий серебряный блик
-                poseStack.mulPose(Axis.ZP.rotation(-0.42F + castSurge * 0.35F));
-                m = poseStack.last().pose();
-                drawArc(vc, m, scale * 0.88F, scale * 1.12F, -1.05F, 0.85F, 12, r1, g1, b1, aMain);
-                drawArc(vc, m, scale * 0.68F, scale * 0.84F, 2.05F, 3.85F, 12, r2, g2, b2, aAccent);
-                drawBeam(vc, m, -scale * 0.80F, -scale * 0.25F, scale * 0.86F, scale * 0.42F,
-                        scale * 0.065F, r2, g2, b2, aAccent, r1, g1, b1, 20);
-            }
-            case ROGUE_SHADOW_DASH -> {
-                // Горизонтальные полосы ветра и теней по краям экрана (прицел полностью чист!)
-                float spread = scale * (1.35F + castSurge * 0.45F);
-                for (int i = -1; i <= 1; i++) {
-                    float oy = i * scale * 0.28F;
-                    float w = scale * (i == 0 ? 0.062F : 0.044F);
-                    drawBeam(vc, m, -spread, oy, -spread * 0.42F, oy + 0.015F, w, r2, g2, b2, aAccent, r1, g1, b1, 18);
-                    drawBeam(vc, m, spread, oy, spread * 0.42F, oy + 0.015F, w, r2, g2, b2, aAccent, r1, g1, b1, 18);
-                }
-            }
-            // ==================== СЛЕДОПЫТ (СБАЛАНСИРОВАННЫЙ ОХОТНИК) ====================
-            case RANGER_GIANT_SLAYER -> {
-                // Восходящая изумрудно-стальная дуга контр-удара и двойные линии клыка
-                poseStack.mulPose(Axis.ZP.rotation(0.55F + castSurge * 0.25F));
-                m = poseStack.last().pose();
-                drawArc(vc, m, scale * 0.90F, scale * 1.14F, -0.95F, 1.05F, 14, r1, g1, b1, aMain);
-                drawBeam(vc, m, -scale * 0.55F, -scale * 0.45F, scale * 0.72F, scale * 0.58F,
-                        scale * 0.062F, r2, g2, b2, aAccent, r1, g1, b1, aSoft);
-            }
             case RANGER_HUNTERS_MARK -> {
                 // Четыре угловых охотничьих скобки прицела по периферии (0% перекрытия центра!)
                 float d = scale * (1.18F - castSurge * 0.16F);
@@ -773,14 +600,6 @@ public final class FpClassAbilityVfxRenderer {
                     drawBeam(vc, m, -spread * 0.58F, oy, -spread * 1.05F, oy * 1.35F, scale * 0.068F, r2, g2, b2, aAccent, r1, g1, b1, 18);
                 }
             }
-            case SHARED_PROTECTION_WARD -> {
-                // Стальные бастионные дуги защиты союзника (центр свободен)
-                float spread = scale * 1.56F;
-                drawArc(vc, m, spread * 0.72F, spread * 0.90F, -0.74F, 0.74F, 12, r1, g1, b1, aMain);
-                drawArc(vc, m, spread * 0.72F, spread * 0.90F, (float) Math.PI - 0.74F, (float) Math.PI + 0.74F, 12, r1, g1, b1, aMain);
-                drawArc(vc, m, spread * 0.94F, spread * 1.04F, -0.48F, 0.48F, 10, r2, g2, b2, aAccent);
-                drawArc(vc, m, spread * 0.94F, spread * 1.04F, (float) Math.PI - 0.48F, (float) Math.PI + 0.48F, 10, r2, g2, b2, aAccent);
-            }
             case SHARED_SHIELD_BARRIER -> {
                 // Кристальный шестигранный барьер заклинания «Щит» по периферии
                 float sHex = scale * (1.02F + castSurge * 0.32F);
@@ -801,6 +620,7 @@ public final class FpClassAbilityVfxRenderer {
                 drawArc(vc, m, spread * 0.94F, spread * 1.02F, -0.35F, 0.45F, 8, r2, g2, b2, aSoft);
                 drawArc(vc, m, spread * 0.94F, spread * 1.02F, (float) Math.PI - 0.45F, (float) Math.PI + 0.35F, 8, r2, g2, b2, aSoft);
             }
+            default -> { }
         }
 
         // Короткая вспышка стальных искр при подтверждённом попадании / парировании
@@ -833,8 +653,9 @@ public final class FpClassAbilityVfxRenderer {
             double ox = (player.getRandom().nextDouble() - 0.5) * 0.36;
             double oy = (player.getRandom().nextDouble() - 0.5) * 0.28;
             double oz = (player.getRandom().nextDouble() - 0.5) * 0.36;
+            // Для чисто физических боевых способностей (Воин, Варвар, Плут) не спавним магические ENCHANTED_HIT
             player.level().addParticle(
-                    (i % 2 == 0) ? ParticleTypes.CRIT : ParticleTypes.ENCHANTED_HIT,
+                    (profile.isMartialMode() || i % 2 == 0) ? ParticleTypes.CRIT : ParticleTypes.ENCHANTED_HIT,
                     base.x + ox, base.y + oy, base.z + oz,
                     ox * 0.45, oy * 0.35 + 0.04, oz * 0.45
             );
