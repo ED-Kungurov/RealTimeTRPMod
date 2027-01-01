@@ -53,7 +53,7 @@ public final class FpLuteController {
 
     private static final float START_DURATION = 0.38F;
     private static final float LOOP_DURATION = 1.20F; // 4 доли × 0.30 с (6 тиков мелодии LuteItem)
-    private static final float END_DURATION = 0.36F;
+    private static final float END_DURATION = FpSpellLuteProfile.HANDOFF_END_DURATION;
 
     private static final float IDLE_SCALE = 0.56F;
     private static final float PLAY_SCALE = 0.66F;
@@ -70,6 +70,15 @@ public final class FpLuteController {
 
     // Буфер без аллокаций: [across, depth, alongNeck, pitchOff, yawOff, rollOff, pronOff, pressure]
     private final float[] strumScratch = new float[8];
+
+    // Снимок позы на момент выхода из START/LOOP для бесшовного перекладывания грифа в фазе END
+    private final Vector3f endStartOrigin = new Vector3f();
+    private final Quaternionf endStartRot = new Quaternionf();
+    private float endStartScale = PLAY_SCALE;
+    private float endStartPlay = 0.0F;
+    private float endStartRes = 0.0F;
+    private final float[] endStartStrum = new float[8];
+    private boolean hasLastPlaySnapshot = false;
 
     private Phase phase = Phase.IDLE;
     private float phaseTime = 0.0F;
@@ -164,17 +173,25 @@ public final class FpLuteController {
                     phaseTime = 0.0F;
                 } else {
                     phaseTime += dt;
-                    if (phaseTime >= END_DURATION && playBlendSpring.value() < 0.01F) {
+                    // БАГФИКС: Ранее playBlendSpring тянул обе руки одновременно при завершении игры.
+                    // ПРИЧИНА: Синхронизируем playBlendSpring с кривой перекладывания грифа, чтобы при
+                    // повторном нажатии ПКМ в середине END старт игры подхватывал текущую позу без скачка.
+                    float u = Mth.clamp(phaseTime / END_DURATION, 0.0F, 1.0F);
+                    playBlendSpring.reset(1.0F - FpSpellLuteProfile.evalHandoffBodyProgress(u));
+                    if (phaseTime >= END_DURATION) {
                         phase = Phase.IDLE;
                         phaseTime = 0.0F;
                         loopTime = 0.0F;
+                        playBlendSpring.reset(0.0F);
                     }
                 }
             }
         }
 
-        float blendTarget = (phase == Phase.START || phase == Phase.LOOP) ? 1.0F : 0.0F;
-        playBlendSpring.update(dt, blendTarget);
+        if (phase != Phase.END) {
+            float blendTarget = (phase == Phase.START || phase == Phase.LOOP) ? 1.0F : 0.0F;
+            playBlendSpring.update(dt, blendTarget);
+        }
 
         // Едва заметный синхронный отклик корпуса лютни строго от нажима правой руки при штрихе
         // (фикс рассинхрона, когда лютня, левая и правая руки жили своей жизнью).
@@ -283,15 +300,31 @@ public final class FpLuteController {
         float resYaw = res * 0.30F;
         float bodyLift = -res * 0.0035F;
 
+        // БАГФИКС: В фазе END раньше обе руки расходились одновременно, из-за чего лютня парила без перехвата.
+        // ПРИЧИНА: Переход в IDLE делался простым lerp обратно, без 3-этапной передачи грифа из рук в руки.
+        if (phase == Phase.END && hasLastPlaySnapshot) {
+            float u = Mth.clamp(phaseTime / END_DURATION, 0.0F, 1.0F);
+            float startPlayEase = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(endStartPlay, 0.0F, 1.0F));
+            float depthStart = Mth.lerp(startPlayEase, 0.044F, endStartStrum[1]);
+            FpSpellLuteProfile.renderLuteNeckHandoff(
+                    poseStack, event.getMultiBufferSource(), event.getPackedLight(),
+                    player, stack, holdArm,
+                    endStartOrigin, endStartRot, endStartScale,
+                    0.0F, endStartRes * 1.4F, endStartRes * 1.0F,
+                    endStartStrum[0] * startPlayEase, depthStart, endStartStrum[2] * startPlayEase,
+                    endStartStrum[3] * startPlayEase, endStartStrum[4] * startPlayEase,
+                    endStartStrum[5] * startPlayEase, endStartStrum[6] * startPlayEase,
+                    endStartPlay, u, true,
+                    procX, procY, procPitch, procRoll, equipDrop, null
+            );
+            return;
+        }
+
         // 1. Ориентация и позиция лютни (дека со струнами +Z всегда направлена ОТ игрока, -Z камеры!)
         float deg2rad = (float) (Math.PI / 180.0);
-        Vector3f idleNeckPos = new Vector3f(idleSide * 0.46F + procX, -0.18F + equipDrop + procY, -0.82F);
-        Quaternionf qIdle = new Quaternionf()
-                .rotateY(idleSide * 160.0F * deg2rad)
-                .rotateX((-18.0F + procPitch) * deg2rad)
-                .rotateZ((idleSide * 10.0F + procRoll) * deg2rad);
-        Vector3f idleOrigin = new Vector3f(NECK_GRIP_LOCAL).mul(-IDLE_SCALE);
-        qIdle.transform(idleOrigin).add(idleNeckPos);
+        Vector3f idleOrigin = new Vector3f();
+        Quaternionf qIdle = new Quaternionf();
+        FpSpellLuteProfile.computeIdlePose(holdArm, procX, procY, procPitch, procRoll, equipDrop, idleOrigin, qIdle);
 
         Vector3f playOrigin = new Vector3f(0.06F + procX * 0.5F, -0.34F + equipDrop * 0.35F + procY * 0.5F + bodyLift, -0.70F);
         Quaternionf qPlay = new Quaternionf()
@@ -306,6 +339,16 @@ public final class FpLuteController {
         Quaternionf curRot = new Quaternionf(qIdle).slerp(qPlay, playEase);
         Vector3f curOrigin = new Vector3f(idleOrigin).lerp(playOrigin, playEase);
         float curScale = Mth.lerp(playEase, IDLE_SCALE, PLAY_SCALE);
+
+        if (phase == Phase.START || phase == Phase.LOOP) {
+            endStartOrigin.set(curOrigin);
+            endStartRot.set(curRot);
+            endStartScale = curScale;
+            endStartPlay = play;
+            endStartRes = res;
+            System.arraycopy(strumScratch, 0, endStartStrum, 0, 8);
+            hasLastPlaySnapshot = true;
+        }
 
         // Отрисовка 3D-лютни через ItemDisplayContext.NONE (чистые координаты lute_3d.json без двойного поворота)
         poseStack.pushPose();
@@ -500,5 +543,8 @@ public final class FpLuteController {
         lastVy = 0.0F;
         walkPhase = 0.0F;
         walkAmp = 0.0F;
+        hasLastPlaySnapshot = false;
+        endStartPlay = 0.0F;
+        endStartRes = 0.0F;
     }
 }

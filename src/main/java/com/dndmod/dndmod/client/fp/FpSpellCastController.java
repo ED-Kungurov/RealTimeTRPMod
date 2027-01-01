@@ -64,6 +64,7 @@ public final class FpSpellCastController {
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
     private static final float BLEND_FROM_CURRENT_SEC = 0.075F;
     private static final float PREP_END_SEC = 0.24F;
+    private static final float LUTE_PREP_END_SEC = FpSpellLuteProfile.HANDOFF_END_DURATION;
     private static final ArmSample HIDDEN_LOW = new ArmSample(0.48F, -0.56F, -0.60F, -78.0F, 8.0F, -22.0F, -10.0F, 0.78F);
     private static final ArmSample HIDDEN_FOCUS_LOW = new ArmSample(0.48F, -0.56F, -0.64F, -16.0F, -10.0F, -8.0F, -8.0F, 0.86F);
     private static final GripSample ZERO_GRIP = new GripSample(0.0F, 0.0F, 0.0F);
@@ -115,6 +116,7 @@ public final class FpSpellCastController {
     private final LuteFrame currentLute = new LuteFrame();
     private final LuteFrame blendStartLute = new LuteFrame();
     private final LuteFrame targetLute = new LuteFrame();
+    private boolean luteReturnToIdleOnEnd = false;
 
     // Временные матрицы и векторы для расчёта наконечника посоха и якорей лютни без аллокаций
     private final Matrix4f matrixScratch = new Matrix4f();
@@ -362,7 +364,11 @@ public final class FpSpellCastController {
                 phaseTime = loopTime;
             }
         } else {
-            if (!selectedHotbar.isEmpty()) {
+            // БАГФИКС: При отмене подготовки заклинания с лютней (переключение C/Z обратно на лютню)
+            // анимация мгновенно обрывалась через clearActive() без фазы PREP_END и перекладывания грифа.
+            // ПРИЧИНА: Любой непустой selectedHotbar воспринимался как смена оружия, даже если это сама лютня.
+            boolean returningToLute = (activeMode == FocusMode.LUTE && FpSpellLuteProfile.isLuteFocus(selectedHotbar));
+            if (!selectedHotbar.isEmpty() && !returningToLute) {
                 clearActive();
                 return;
             }
@@ -370,7 +376,7 @@ public final class FpSpellCastController {
                 enterPrepEnd();
             } else if (phase == Phase.PREP_END) {
                 phaseTime += dt;
-                if (phaseTime >= PREP_END_SEC) {
+                if (phaseTime >= getPrepEndDuration()) {
                     clearActive();
                     return;
                 }
@@ -735,6 +741,28 @@ public final class FpSpellCastController {
             FpSpellSchoolProfile schoolProfile,
             float procX, float offY, float swayYaw, float swayPitch,
             float vfxIntensity, float castSurge) {
+        // БАГФИКС: При отмене подготовки заклинания с лютней обе руки оставались на струнах и уходили вниз.
+        // ПРИЧИНА: PREP_END не использовал общий CALM-переход перекладывания грифа из рук в руки.
+        if (phase == Phase.PREP_END) {
+            float u = Mth.clamp(phaseTime / getPrepEndDuration(), 0.0F, 1.0F);
+            float equipDrop = event.getEquipProgress() * -0.42F;
+            FpSpellLuteProfile.renderLuteNeckHandoffFromFrame(
+                    ps, event.getMultiBufferSource(), event.getPackedLight(),
+                    player, activeFocusStack, activeFocusArm,
+                    blendStartLute, swayYaw, swayPitch,
+                    u, luteReturnToIdleOnEnd,
+                    procX, offY, swayPitch * 0.45F, 0.0F, equipDrop, vecA
+            );
+            float fade = 1.0F - u;
+            if (vfxIntensity * fade > 0.01F) {
+                FpSpellVfxRenderer.render(
+                        ps, event.getMultiBufferSource(), schoolProfile,
+                        vecA.x, vecA.y, vecA.z, totalTime, vfxIntensity * fade, castSurge
+                );
+            }
+            return;
+        }
+
         // Лёгкий демпфированный сдвиг (0.20F), чтобы лютня не болталась отдельно от рук во время игры
         float ox = currentLute.originX + procX * 0.20F;
         float oy = currentLute.originY + offY * 0.20F;
@@ -846,9 +874,25 @@ public final class FpSpellCastController {
         rollNextLoopCycle();
     }
 
+    private float getPrepEndDuration() {
+        return (activeMode == FocusMode.LUTE && !activeFocusStack.isEmpty())
+                ? LUTE_PREP_END_SEC
+                : PREP_END_SEC;
+    }
+
     private void enterPrepEnd() {
+        luteReturnToIdleOnEnd = false;
         if (activeMode == FocusMode.LUTE) {
             snapshotLute(currentLute);
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player != null) {
+                int activeLayout = HotbarLayoutManager.getActiveLayout(player);
+                ItemStack selectedHotbar = player.getInventory().getSelected();
+                ItemStack physicalMain = (activeLayout != 0) ? player.getMainHandItem() : selectedHotbar;
+                ItemStack physicalOff = player.getOffhandItem();
+                luteReturnToIdleOnEnd = FpSpellLuteProfile.isLuteFocus(physicalMain)
+                        || FpSpellLuteProfile.isLuteFocus(physicalOff);
+            }
         } else {
             snapshotArms(currentLeft, currentRight, currentGrip);
         }
@@ -875,6 +919,7 @@ public final class FpSpellCastController {
         activeSchool = null;
         activeMode = FocusMode.NONE;
         activeFocusStack = ItemStack.EMPTY;
+        luteReturnToIdleOnEnd = false;
     }
 
     private float phaseNorm(float startDur, float loopDur, float castDur) {
@@ -882,7 +927,7 @@ public final class FpSpellCastController {
             case PREP_START -> Mth.clamp(phaseTime / startDur, 0.0F, 1.0F);
             case PREP_LOOP -> Mth.clamp(loopTime / loopDur, 0.0F, 1.0F);
             case CAST -> Mth.clamp(phaseTime / castDur, 0.0F, 1.0F);
-            case PREP_END -> Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F);
+            case PREP_END -> Mth.clamp(phaseTime / getPrepEndDuration(), 0.0F, 1.0F);
             default -> 0.0F;
         };
     }

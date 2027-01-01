@@ -47,6 +47,7 @@ public final class FpClassAbilityController {
     private static final float DEG2RAD = (float) (Math.PI / 180.0);
     private static final float BLEND_FROM_CURRENT_SEC = 0.070F;
     private static final float PREP_END_SEC = 0.22F;
+    private static final float LUTE_PREP_END_SEC = FpSpellLuteProfile.HANDOFF_END_DURATION;
     private static final ArmSample HIDDEN_LOW = new ArmSample(0.46F, -0.56F, -0.62F, -76.0F, 8.0F, -20.0F, -10.0F, 0.80F);
     private static final ArmSample HIDDEN_HANDHELD_LOW = new ArmSample(0.48F, -0.58F, -0.66F, -24.0F, -12.0F, -10.0F, -8.0F, 0.86F);
     private static final GripSample ZERO_GRIP = new GripSample(0.0F, 0.0F, 0.0F);
@@ -117,6 +118,7 @@ public final class FpClassAbilityController {
     private boolean activeRenderSecondaryArm = true;
     private boolean activeRenderAnyHands = true;
     private ItemStack activePrimaryStack = ItemStack.EMPTY;
+    private boolean luteReturnToIdleOnEnd = false;
     private final LuteFrame currentLute = new LuteFrame();
     private final LuteFrame blendStartLute = new LuteFrame();
     private final LuteFrame targetLute = new LuteFrame();
@@ -347,7 +349,7 @@ public final class FpClassAbilityController {
                 enterPrepEnd();
             } else if (phase == Phase.PREP_END) {
                 phaseTime += dt;
-                if (phaseTime >= PREP_END_SEC) {
+                if (phaseTime >= getPrepEndDuration()) {
                     clearActive();
                     return;
                 }
@@ -391,7 +393,7 @@ public final class FpClassAbilityController {
                         Mth.clamp(phaseTime / Math.max(0.05F, activeProfile.castDuration), 0.0F, 1.0F),
                         activeProfile.calmStyle, targetLute);
                 case PREP_END -> {
-                    float u = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F));
+                    float u = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(phaseTime / getPrepEndDuration(), 0.0F, 1.0F));
                     FpSpellLuteProfile.lerpFrame(blendStartLute, HIDDEN_LUTE_LOW, u, targetLute);
                 }
                 default -> { }
@@ -464,7 +466,7 @@ public final class FpClassAbilityController {
             case PREP_START -> Mth.clamp(phaseTime / Math.max(0.05F, profile.prepStartDuration), 0.0F, 1.0F);
             case PREP_LOOP -> Mth.clamp(loopTime / Math.max(0.05F, profile.prepLoopDuration), 0.0F, 1.0F);
             case CAST -> Mth.clamp(phaseTime / Math.max(0.05F, profile.castDuration), 0.0F, 1.0F);
-            case PREP_END -> Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F);
+            case PREP_END -> Mth.clamp(phaseTime / getPrepEndDuration(), 0.0F, 1.0F);
             default -> 0.0F;
         };
 
@@ -693,6 +695,29 @@ public final class FpClassAbilityController {
             FpClassAbilityProfile profile,
             float procX, float procY, float swayYaw, float swayPitch,
             float vfxIntensity, float castSurge, float hitFlash, boolean hitCrit) {
+        // БАГФИКС: При отмене подготовки действия барда с лютней (например, Вдохновения барда)
+        // инструмент раньше просто опускался в HIDDEN_LUTE_LOW с приклеенными к струнам руками и прыгал в IDLE.
+        // ПРИЧИНА: Отсутствовал переход перекладывания грифа из рук в руки в фазе PREP_END.
+        if (phase == Phase.PREP_END) {
+            float u = Mth.clamp(phaseTime / getPrepEndDuration(), 0.0F, 1.0F);
+            float equipDrop = event.getEquipProgress() * -0.42F;
+            FpSpellLuteProfile.renderLuteNeckHandoffFromFrame(
+                    ps, event.getMultiBufferSource(), event.getPackedLight(),
+                    player, activePrimaryStack, activePrimaryArm,
+                    blendStartLute, swayYaw, swayPitch,
+                    u, luteReturnToIdleOnEnd,
+                    procX, procY, swayPitch * 0.45F, 0.0F, equipDrop, vecA
+            );
+            float fade = 1.0F - u;
+            if (profile.isVfxEnabled() && vfxIntensity * fade > 0.01F) {
+                FpClassAbilityVfxRenderer.render(
+                        ps, event.getMultiBufferSource(), profile,
+                        vecA.x, vecA.y, vecA.z, totalTime, vfxIntensity * fade, castSurge, hitFlash, hitCrit
+                );
+            }
+            return;
+        }
+
         // Лёгкий демпфированный сдвиг (0.20F), чтобы лютня оставалась собранной в руках во время игры
         float ox = currentLute.originX + procX * 0.20F;
         float oy = currentLute.originY + procY * 0.20F;
@@ -938,8 +963,28 @@ public final class FpClassAbilityController {
         rollNextLoopCycle(profile);
     }
 
+    private float getPrepEndDuration() {
+        return (activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_LUTE && !activePrimaryStack.isEmpty())
+                ? LUTE_PREP_END_SEC
+                : PREP_END_SEC;
+    }
+
     private void enterPrepEnd() {
         snapshotCurrentAsBlendStart(activeProfile);
+        luteReturnToIdleOnEnd = false;
+        if (activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_LUTE && !activePrimaryStack.isEmpty()) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            if (player != null) {
+                int activeLayout = HotbarLayoutManager.getActiveLayout(player);
+                ItemStack selectedHotbar = player.getInventory().getSelected();
+                ItemStack physicalMain = (activeLayout != 0)
+                        ? player.getMainHandItem()
+                        : (isAbilityTokenItem(selectedHotbar) ? ItemStack.EMPTY : selectedHotbar);
+                ItemStack physicalOff = player.getOffhandItem();
+                luteReturnToIdleOnEnd = FpSpellLuteProfile.isLuteFocus(physicalMain)
+                        || FpSpellLuteProfile.isLuteFocus(physicalOff);
+            }
+        }
         phase = Phase.PREP_END;
         phaseTime = 0.0F;
         blendElapsed = 0.0F;
@@ -954,6 +999,7 @@ public final class FpClassAbilityController {
         activeRenderSecondaryArm = true;
         activeRenderAnyHands = true;
         activePrimaryStack = ItemStack.EMPTY;
+        luteReturnToIdleOnEnd = false;
         phaseTime = 0.0F;
         loopTime = 0.0F;
         continuousLoopTime = 0.0F;
