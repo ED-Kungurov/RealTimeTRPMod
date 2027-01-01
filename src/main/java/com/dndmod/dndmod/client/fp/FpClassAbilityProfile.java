@@ -293,6 +293,7 @@ public final class FpClassAbilityProfile {
     private static final Vector3f EULER_OUT = new Vector3f();
 
     private static final ArmSample ENTRY_LOW = new ArmSample(0.48F, -0.34F, -0.63F, -78.0F, 8.0F, -22.0F, -10.0F, 0.78F);
+    private static final ArmSample ENTRY_HANDHELD_LOW = new ArmSample(0.46F, -0.38F, -0.68F, -14.0F, -10.0F, -8.0F, -8.0F, 0.86F);
     private static final GripSample ZERO_GRIP = new GripSample(0.0F, 0.0F, 0.0F);
 
     private static final Map<String, FpClassAbilityProfile> REGISTRY = new HashMap<>();
@@ -585,6 +586,13 @@ public final class FpClassAbilityProfile {
                 || presentationMode == PresentationMode.MARTIAL_PHYSICAL_BARE;
     }
 
+    public boolean usesHandheldPrimarySpace() {
+        return presentationMode == PresentationMode.MARTIAL_WEAPON_MAIN
+                || presentationMode == PresentationMode.MARTIAL_RANGED_BOW
+                || presentationMode == PresentationMode.MAGIC_WEAPON_CHANNEL
+                || presentationMode == PresentationMode.MAGIC_STAFF_FOCUS;
+    }
+
     public static void register(FpClassAbilityProfile profile) {
         if (profile != null && profile.abilityId != null && !profile.abilityId.isEmpty()) {
             REGISTRY.put(profile.abilityId, profile);
@@ -627,7 +635,7 @@ public final class FpClassAbilityProfile {
         float t = Mth.clamp(tNorm, 0.0F, 1.0F);
         float u = calmStyle ? FpEasing.EASE_IN_OUT_SINE.eval(t) : FpEasing.EASE_OUT_BACK.eval(t);
         FpSpellSchoolProfile.slerpSample(ENTRY_LOW, prepLeft, u, outLeft);
-        FpSpellSchoolProfile.slerpSample(ENTRY_LOW, prepRight, u, outRight);
+        FpSpellSchoolProfile.slerpSample(usesHandheldPrimarySpace() ? ENTRY_HANDHELD_LOW : ENTRY_LOW, prepRight, u, outRight);
         slerpGrip(ZERO_GRIP, prepGrip, u, outGrip);
     }
 

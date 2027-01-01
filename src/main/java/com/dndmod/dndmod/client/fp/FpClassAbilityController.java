@@ -48,6 +48,7 @@ public final class FpClassAbilityController {
     private static final float BLEND_FROM_CURRENT_SEC = 0.070F;
     private static final float PREP_END_SEC = 0.22F;
     private static final ArmSample HIDDEN_LOW = new ArmSample(0.46F, -0.56F, -0.62F, -76.0F, 8.0F, -20.0F, -10.0F, 0.80F);
+    private static final ArmSample HIDDEN_HANDHELD_LOW = new ArmSample(0.48F, -0.58F, -0.66F, -24.0F, -12.0F, -10.0F, -8.0F, 0.86F);
     private static final GripSample ZERO_GRIP = new GripSample(0.0F, 0.0F, 0.0F);
     private static final LuteFrame HIDDEN_LUTE_LOW = new LuteFrame(
             0.22F, -0.58F, -0.78F,
@@ -424,7 +425,10 @@ public final class FpClassAbilityController {
             case PREP_END -> {
                 float u = FpEasing.EASE_IN_OUT_SINE.eval(Mth.clamp(phaseTime / PREP_END_SEC, 0.0F, 1.0F));
                 FpSpellSchoolProfile.slerpSample(blendStartLeft, HIDDEN_LOW, u, targetLeft);
-                FpSpellSchoolProfile.slerpSample(blendStartRight, HIDDEN_LOW, u, targetRight);
+                FpSpellSchoolProfile.slerpSample(
+                        blendStartRight,
+                        activeProfile.usesHandheldPrimarySpace() ? HIDDEN_HANDHELD_LOW : HIDDEN_LOW,
+                        u, targetRight);
                 FpClassAbilityProfile.slerpGrip(blendStartGrip, ZERO_GRIP, u, targetGrip);
             }
             default -> { }
@@ -589,10 +593,20 @@ public final class FpClassAbilityController {
                         || activeMode == FpClassAbilityProfile.PresentationMode.MAGIC_STAFF_FOCUS
         );
 
+        // БАГФИКС: Оружие в renderHeldItemWithArm уже получает DEFAULT_PITCH_DEG (-66°) внутри renderHandheldArm.
+        // ПРИЧИНА: Без поправки пространства профили в bare-space при адаптации к оружию/посоху клевали вниз на -120°,
+        // а оружейные профили без предмета задирались вверх. Конвертируем pitch только при смене пространства.
+        float spacePitchOffset = 0.0F;
+        if (holdsItem && !profile.usesHandheldPrimarySpace()) {
+            spacePitchOffset = 66.0F;
+        } else if (!holdsItem && profile.usesHandheldPrimarySpace()) {
+            spacePitchOffset = -66.0F;
+        }
+
         float px = currentRight.x + primarySide * procX;
         float py = currentRight.y + procY;
         float pz = currentRight.z + hitZ;
-        float pPitch = currentRight.pitch + swayPitch + hitPitch;
+        float pPitch = currentRight.pitch + swayPitch + hitPitch + spacePitchOffset;
         float pYaw = currentRight.yaw + primarySide * swayYaw;
         float pRoll = currentRight.roll;
         float gRx = currentGrip.rx + hitPitch * 0.55F;
@@ -949,7 +963,7 @@ public final class FpClassAbilityController {
     private void snapshotCurrentAsBlendStart(FpClassAbilityProfile nextProfile) {
         if (phase == Phase.IDLE && nextProfile != null) {
             blendStartLeft.copyFrom(HIDDEN_LOW);
-            blendStartRight.copyFrom(HIDDEN_LOW);
+            blendStartRight.copyFrom(nextProfile.usesHandheldPrimarySpace() ? HIDDEN_HANDHELD_LOW : HIDDEN_LOW);
             blendStartGrip.copyFrom(ZERO_GRIP);
             blendStartLute.copyFrom(HIDDEN_LUTE_LOW);
         } else {
